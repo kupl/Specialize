@@ -1,0 +1,161 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "LOAD_GLOBAL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyDict_CheckExact ( dict )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2344,
+      "uop": "_LOAD_GLOBAL_MODULE"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2344,
+      "uop": "_LOAD_GLOBAL_MODULE"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "res_o == NULL",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2344,
+      "uop": "_LOAD_GLOBAL_MODULE"
+    },
+    {
+      "classification": "free_threaded_retry",
+      "condition": "! increfed",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2344,
+      "uop": "_LOAD_GLOBAL_MODULE"
+    }
+  ],
+  "family": "LOAD_GLOBAL",
+  "fast_action": {
+    "body": "{ PyDictObject * dict = ( PyDictObject * ) GLOBALS ( ) ; DEOPT_IF ( ! PyDict_CheckExact ( dict ) ) ; PyDictKeysObject * keys = FT_ATOMIC_LOAD_PTR_ACQUIRE ( dict -> ma_keys ) ; DEOPT_IF ( FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version ) ; assert ( keys -> dk_kind == DICT_KEYS_UNICODE ) ; PyDictUnicodeEntry * entries = DK_UNICODE_ENTRIES ( keys ) ; assert ( index < DK_SIZE ( keys ) ) ; PyObject * res_o = FT_ATOMIC_LOAD_PTR_CONSUME ( entries [ index ] . me_value ) ; DEOPT_IF ( res_o == NULL ) ; #if Py_GIL_DISABLED\n int increfed = _Py_TryIncrefCompareStackRef ( & entries [ index ] . me_value , res_o , & res ) ; DEOPT_IF ( ! increfed ) ; res = PyStackRef_FromPyObjectNew ( res_o ) ; STAT_INC ( LOAD_GLOBAL , hit ) ; }",
+    "helper": null,
+    "inputs": [],
+    "kind": "uop",
+    "outputs": [
+      "res"
+    ],
+    "semantic_operation": null,
+    "source_line": 2344,
+    "trusted_contract": "trusted:uop:_LOAD_GLOBAL_MODULE",
+    "uop": "_LOAD_GLOBAL_MODULE"
+  },
+  "guards": [
+    {
+      "condition": "! PyDict_CheckExact ( dict )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": "PyDict_CheckExact",
+      "source_line": 2344,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_LOAD_GLOBAL_MODULE"
+    },
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 2344,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_LOAD_GLOBAL_MODULE"
+    },
+    {
+      "condition": "res_o == NULL",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 2344,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_LOAD_GLOBAL_MODULE"
+    }
+  ],
+  "name": "LOAD_GLOBAL_MODULE",
+  "opcode": 197,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_NOP",
+      "source_line": 148,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "version",
+          "size": 1
+        },
+        {
+          "name": "unused",
+          "size": 1
+        },
+        {
+          "name": "index",
+          "size": 1
+        }
+      ],
+      "kind": "uop",
+      "name": "_LOAD_GLOBAL_MODULE",
+      "source_line": 2344,
+      "stack": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_PUSH_NULL_CONDITIONAL",
+      "source_line": 2321,
+      "stack": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "null",
+            "peek": false,
+            "size": "oparg & 1",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 2382
+  }
+}

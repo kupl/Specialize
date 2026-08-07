@@ -1,0 +1,222 @@
+{
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "construction_source_file": "Python/specialize.c",
+  "constructions": [
+    {
+      "assertions": [
+        "Py_TYPE ( descr ) == & PyProperty_Type",
+        "tp_version != 0"
+      ],
+      "cache_bindings": [
+        {
+          "execution_name": "type_version",
+          "execution_uop": "_GUARD_TYPE_VERSION",
+          "layout_field": "type_version",
+          "offset": 1,
+          "size": 2,
+          "writer": "write_u32",
+          "written_value": "tp_version"
+        },
+        {
+          "execution_name": "func_version",
+          "execution_uop": "_LOAD_ATTR_PROPERTY_FRAME",
+          "layout_field": "keys_version",
+          "offset": 3,
+          "size": 2,
+          "writer": "write_u32",
+          "written_value": "func_version"
+        },
+        {
+          "execution_name": "fget",
+          "execution_uop": "_LOAD_ATTR_PROPERTY_FRAME",
+          "layout_field": "descr",
+          "offset": 5,
+          "size": 4,
+          "writer": "write_ptr",
+          "written_value": "fget"
+        }
+      ],
+      "cache_size": 9,
+      "cache_type": "_PyLoadMethodCache",
+      "cache_writes": [
+        {
+          "cache_variable": "lm_cache",
+          "field": "type_version",
+          "source_line": 857,
+          "value": "tp_version",
+          "writer": "write_u32"
+        },
+        {
+          "cache_variable": "lm_cache",
+          "field": "keys_version",
+          "source_line": 858,
+          "value": "func_version",
+          "writer": "write_u32"
+        },
+        {
+          "cache_variable": "lm_cache",
+          "field": "descr",
+          "source_line": 860,
+          "value": "fget",
+          "writer": "write_ptr"
+        }
+      ],
+      "construction_function": "do_specialize_instance_load_attr",
+      "construction_source_line": 821,
+      "deopt_target": "LOAD_ATTR",
+      "descriptor_case": "PROPERTY",
+      "execution_cache_reads": [
+        {
+          "name": "type_version",
+          "offset": 1,
+          "size": 2,
+          "source_line": 2895,
+          "uop": "_GUARD_TYPE_VERSION"
+        },
+        {
+          "name": "func_version",
+          "offset": 3,
+          "size": 2,
+          "source_line": 3089,
+          "uop": "_LOAD_ATTR_PROPERTY_FRAME"
+        },
+        {
+          "name": "fget",
+          "offset": 5,
+          "size": 4,
+          "source_line": 3089,
+          "uop": "_LOAD_ATTR_PROPERTY_FRAME"
+        }
+      ],
+      "execution_guards": [
+        "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+        "IS_PEP523_HOOKED ( tstate )",
+        "f -> func_version != func_version",
+        "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )"
+      ],
+      "execution_source_line": 3103,
+      "failure_checks": [
+        {
+          "condition": "fget == NULL",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 826,
+          "specialization_failure": "SPEC_FAIL_EXPECTED_ERROR",
+          "success_assumption": "not (fget == NULL)"
+        },
+        {
+          "condition": "! Py_IS_TYPE ( fget , & PyFunction_Type )",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 830,
+          "specialization_failure": "SPEC_FAIL_ATTR_PROPERTY_NOT_PY_FUNCTION",
+          "success_assumption": "not (! Py_IS_TYPE ( fget , & PyFunction_Type ))"
+        },
+        {
+          "condition": "! function_check_args ( fget , 1 , LOAD_ATTR )",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 834,
+          "specialization_failure": null,
+          "success_assumption": "not (! function_check_args ( fget , 1 , LOAD_ATTR ))"
+        },
+        {
+          "condition": "oparg & 1",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 837,
+          "specialization_failure": "SPEC_FAIL_ATTR_METHOD",
+          "success_assumption": "not (oparg & 1)"
+        },
+        {
+          "condition": "! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) )",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 842,
+          "specialization_failure": "SPEC_FAIL_OTHER",
+          "success_assumption": "not (! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ))"
+        },
+        {
+          "condition": "! _PyObject_HasDeferredRefcount ( fget )",
+          "failure_return": "- 1",
+          "feature_condition": [
+            "defined(Py_GIL_DISABLED)"
+          ],
+          "source_line": 847,
+          "specialization_failure": "SPEC_FAIL_ATTR_DESCR_NOT_DEFERRED",
+          "success_assumption": "not (! _PyObject_HasDeferredRefcount ( fget ))"
+        },
+        {
+          "condition": "func_version == 0",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 853,
+          "specialization_failure": null,
+          "success_assumption": "not (func_version == 0)"
+        }
+      ],
+      "family": "LOAD_ATTR",
+      "fast_contract": "trusted:macro:LOAD_ATTR_PROPERTY",
+      "install_source_line": 861,
+      "layout": [
+        {
+          "alternative_group": null,
+          "c_type": "_Py_BackoffCounter",
+          "name": "counter",
+          "offset": 0,
+          "size": 1,
+          "source_line": 109
+        },
+        {
+          "alternative_group": null,
+          "c_type": "uint16_t",
+          "name": "type_version",
+          "offset": 1,
+          "size": 2,
+          "source_line": 110
+        },
+        {
+          "alternative_group": "union@3",
+          "c_type": "uint16_t",
+          "name": "keys_version",
+          "offset": 3,
+          "size": 2,
+          "source_line": 112
+        },
+        {
+          "alternative_group": "union@3",
+          "c_type": "uint16_t",
+          "name": "dict_offset",
+          "offset": 3,
+          "size": 1,
+          "source_line": 113
+        },
+        {
+          "alternative_group": null,
+          "c_type": "uint16_t",
+          "name": "descr",
+          "offset": 5,
+          "size": 4,
+          "source_line": 115
+        }
+      ],
+      "source_bindings": [
+        {
+          "expression": "( ( _PyPropertyObject * ) descr ) -> prop_get",
+          "name": "fget",
+          "source_line": 825
+        },
+        {
+          "expression": "function_get_version ( fget , LOAD_ATTR )",
+          "name": "func_version",
+          "source_line": 852
+        }
+      ],
+      "target_opcode": "LOAD_ATTR_PROPERTY"
+    }
+  ],
+  "cpython_version": "3.15.0b4",
+  "layout_source_file": "Include/internal/pycore_code.h",
+  "schema_version": 1,
+  "total_constructions": 1
+}

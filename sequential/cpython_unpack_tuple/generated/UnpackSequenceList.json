@@ -1,0 +1,162 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "UNPACK_SEQUENCE"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyList_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 535,
+      "uop": "_GUARD_TOS_LIST"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! LOCK_OBJECT ( seq_o )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2125,
+      "uop": "_UNPACK_SEQUENCE_LIST"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "PyList_GET_SIZE ( seq_o ) != oparg",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2125,
+      "uop": "_UNPACK_SEQUENCE_LIST"
+    }
+  ],
+  "family": "UNPACK_SEQUENCE",
+  "fast_action": {
+    "body": "{ PyObject * seq_o = PyStackRef_AsPyObjectBorrow ( seq ) ; assert ( PyList_CheckExact ( seq_o ) ) ; DEOPT_IF ( ! LOCK_OBJECT ( seq_o ) ) ; if ( PyList_GET_SIZE ( seq_o ) != oparg ) { UNLOCK_OBJECT ( seq_o ) ; DEOPT_IF ( true ) ; } STAT_INC ( UNPACK_SEQUENCE , hit ) ; PyObject * * items = _PyList_ITEMS ( seq_o ) ; for ( int i = oparg ; -- i >= 0 ; ) { * values ++ = PyStackRef_FromPyObjectNew ( items [ i ] ) ; } UNLOCK_OBJECT ( seq_o ) ; DECREF_INPUTS ( ) ; }",
+    "helper": null,
+    "inputs": [
+      "seq"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "values"
+    ],
+    "semantic_operation": null,
+    "source_line": 2125,
+    "trusted_contract": "trusted:uop:_UNPACK_SEQUENCE_LIST",
+    "uop": "_UNPACK_SEQUENCE_LIST"
+  },
+  "guards": [
+    {
+      "condition": "! PyList_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "tos"
+      ],
+      "predicate": "PyList_CheckExact",
+      "source_line": 535,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TOS_LIST"
+    },
+    {
+      "condition": "! LOCK_OBJECT ( seq_o )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "seq"
+      ],
+      "predicate": "LOCK_OBJECT",
+      "source_line": 2125,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_UNPACK_SEQUENCE_LIST"
+    },
+    {
+      "condition": "PyList_GET_SIZE ( seq_o ) != oparg",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "seq"
+      ],
+      "predicate": null,
+      "source_line": 2125,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_UNPACK_SEQUENCE_LIST"
+    }
+  ],
+  "name": "UNPACK_SEQUENCE_LIST",
+  "opcode": 216,
+  "parts": [
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_TOS_LIST",
+      "source_line": 535,
+      "stack": {
+        "inputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_UNPACK_SEQUENCE_LIST",
+      "source_line": 2125,
+      "stack": {
+        "inputs": [
+          {
+            "name": "seq",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "values",
+            "peek": false,
+            "size": "oparg",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 2122
+  }
+}

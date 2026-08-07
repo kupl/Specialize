@@ -1,0 +1,233 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "COMPARE_OP"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyFloat_CheckExact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 773,
+      "uop": "_GUARD_TOS_FLOAT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyFloat_CheckExact ( left_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 768,
+      "uop": "_GUARD_NOS_FLOAT"
+    }
+  ],
+  "family": "COMPARE_OP",
+  "fast_action": {
+    "body": "{ PyObject * left_o = PyStackRef_AsPyObjectBorrow ( left ) ; PyObject * right_o = PyStackRef_AsPyObjectBorrow ( right ) ; STAT_INC ( COMPARE_OP , hit ) ; double dleft = PyFloat_AS_DOUBLE ( left_o ) ; double dright = PyFloat_AS_DOUBLE ( right_o ) ; int sign_ish = COMPARISON_BIT ( dleft , dright ) ; l = left ; r = right ; DEAD ( left ) ; DEAD ( right ) ; res = ( sign_ish & oparg ) ? PyStackRef_True : PyStackRef_False ; }",
+    "helper": null,
+    "inputs": [
+      "left",
+      "right"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "res",
+      "l",
+      "r"
+    ],
+    "semantic_operation": null,
+    "source_line": 3295,
+    "trusted_contract": "trusted:uop:_COMPARE_OP_FLOAT",
+    "uop": "_COMPARE_OP_FLOAT"
+  },
+  "guards": [
+    {
+      "condition": "! PyFloat_CheckExact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "value"
+      ],
+      "predicate": "PyFloat_CheckExact",
+      "source_line": 773,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TOS_FLOAT"
+    },
+    {
+      "condition": "! PyFloat_CheckExact ( left_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "left"
+      ],
+      "predicate": "PyFloat_CheckExact",
+      "source_line": 768,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_FLOAT"
+    }
+  ],
+  "name": "COMPARE_OP_FLOAT",
+  "opcode": 169,
+  "parts": [
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_TOS_FLOAT",
+      "source_line": 773,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_NOS_FLOAT",
+      "source_line": 768,
+      "stack": {
+        "inputs": [
+          {
+            "name": "left",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "left",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_COMPARE_OP_FLOAT",
+      "source_line": 3295,
+      "stack": {
+        "inputs": [
+          {
+            "name": "left",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "right",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "l",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "r",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_FLOAT",
+      "source_line": 374,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_FLOAT",
+      "source_line": 374,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 3286
+  }
+}

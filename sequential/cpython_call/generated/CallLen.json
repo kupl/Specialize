@@ -1,0 +1,288 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "CALL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyStackRef_IsNull ( null )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4704,
+      "uop": "_GUARD_NOS_NULL"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "callable_o != interp -> callable_cache . len",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5030,
+      "uop": "_GUARD_CALLABLE_LEN"
+    }
+  ],
+  "family": "CALL",
+  "fast_action": {
+    "body": "{ STAT_INC ( CALL , hit ) ; PyObject * arg_o = PyStackRef_AsPyObjectBorrow ( arg ) ; Py_ssize_t len_i = PyObject_Length ( arg_o ) ; if ( len_i < 0 ) { ERROR_NO_POP ( ) ; } PyObject * res_o = PyLong_FromSsize_t ( len_i ) ; assert ( ( res_o != NULL ) ^ ( _PyErr_Occurred ( tstate ) != NULL ) ) ; if ( res_o == NULL ) { ERROR_NO_POP ( ) ; } a = arg ; c = callable ; INPUTS_DEAD ( ) ; res = PyStackRef_FromPyObjectSteal ( res_o ) ; }",
+    "helper": null,
+    "inputs": [
+      "callable",
+      "null",
+      "arg"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "res",
+      "a",
+      "c"
+    ],
+    "semantic_operation": null,
+    "source_line": 5036,
+    "trusted_contract": "trusted:uop:_CALL_LEN",
+    "uop": "_CALL_LEN"
+  },
+  "guards": [
+    {
+      "condition": "! PyStackRef_IsNull ( null )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "null"
+      ],
+      "predicate": "PyStackRef_IsNull",
+      "source_line": 4704,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_NULL"
+    },
+    {
+      "condition": "callable_o != interp -> callable_cache . len",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable"
+      ],
+      "predicate": null,
+      "source_line": 5030,
+      "stack_offset_expressions": [
+        "2"
+      ],
+      "stack_offsets": [
+        2
+      ],
+      "uop": "_GUARD_CALLABLE_LEN"
+    }
+  ],
+  "name": "CALL_LEN",
+  "opcode": 157,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "kind": "skip",
+      "name": "unused/2",
+      "size": 2
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_NOS_NULL",
+      "source_line": 4704,
+      "stack": {
+        "inputs": [
+          {
+            "name": "null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_CALLABLE_LEN",
+      "source_line": 5030,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CALL_LEN",
+      "source_line": 5036,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null",
+            "peek": false,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "arg",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "a",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "c",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 5036,
+      "uop": "_CALL_LEN"
+    },
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 5036,
+      "uop": "_CALL_LEN"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 5021
+  }
+}

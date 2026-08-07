@@ -1,0 +1,146 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "UNPACK_SEQUENCE"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyTuple_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 965,
+      "uop": "_GUARD_TOS_TUPLE"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "PyTuple_GET_SIZE ( seq_o ) != 2",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 1579,
+      "uop": "_UNPACK_SEQUENCE_TWO_TUPLE"
+    }
+  ],
+  "family": "UNPACK_SEQUENCE",
+  "fast_action": {
+    "body": "{ assert ( oparg == 2 ) ; PyObject * seq_o = PyStackRef_AsPyObjectBorrow ( seq ) ; assert ( PyTuple_CheckExact ( seq_o ) ) ; DEOPT_IF ( PyTuple_GET_SIZE ( seq_o ) != 2 ) ; STAT_INC ( UNPACK_SEQUENCE , hit ) ; val0 = PyStackRef_FromPyObjectNew ( PyTuple_GET_ITEM ( seq_o , 0 ) ) ; val1 = PyStackRef_FromPyObjectNew ( PyTuple_GET_ITEM ( seq_o , 1 ) ) ; PyStackRef_CLOSE ( seq ) ; }",
+    "helper": null,
+    "inputs": [
+      "seq"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "val1",
+      "val0"
+    ],
+    "semantic_operation": null,
+    "source_line": 1579,
+    "trusted_contract": "trusted:uop:_UNPACK_SEQUENCE_TWO_TUPLE",
+    "uop": "_UNPACK_SEQUENCE_TWO_TUPLE"
+  },
+  "guards": [
+    {
+      "condition": "! PyTuple_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "tos"
+      ],
+      "predicate": "PyTuple_CheckExact",
+      "source_line": 965,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TOS_TUPLE"
+    },
+    {
+      "condition": "PyTuple_GET_SIZE ( seq_o ) != 2",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "seq"
+      ],
+      "predicate": null,
+      "source_line": 1579,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_UNPACK_SEQUENCE_TWO_TUPLE"
+    }
+  ],
+  "name": "UNPACK_SEQUENCE_TWO_TUPLE",
+  "opcode": 211,
+  "parts": [
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_TOS_TUPLE",
+      "source_line": 965,
+      "stack": {
+        "inputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_UNPACK_SEQUENCE_TWO_TUPLE",
+      "source_line": 1579,
+      "stack": {
+        "inputs": [
+          {
+            "name": "seq",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "val1",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "val0",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "c63aec69bd59c55314c06c23f4c22c03de76fe45",
+    "cpython_version": "3.14.6",
+    "file": "Python/bytecodes.c",
+    "line": 1576
+  }
+}

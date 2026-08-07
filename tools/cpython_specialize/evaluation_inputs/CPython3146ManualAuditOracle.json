@@ -1,0 +1,332 @@
+{
+  "auditor": "manual source/NSIR review",
+  "entries": [
+    {
+      "end_line": 336,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "action.stack_effect",
+          "source_fact": "LOAD_CONST_MORTAL pushes one new mortal stack reference",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "construction_variant_id",
+          "source_fact": "constant producer distinguishes mortal from immortal values",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "Producer-selected constant ownership is represented explicitly.",
+      "opcode": "LOAD_CONST_MORTAL",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "7fd280f69064c78aaf159aac43335f6d3a58159ae84fb137a46f7e214926306f",
+      "start_line": 333
+    },
+    {
+      "end_line": 517,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards[0].predicate",
+          "source_fact": "EXIT_IF uses PyLong_CheckExact",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "action.semantic_features",
+          "source_fact": "both zero and nonzero branches consume the input",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "Exact-int truthiness excludes int subclasses.",
+      "opcode": "TO_BOOL_INT",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "1e4aca1dc513d982ccaada0ae04e68869463f172d0936ba9d2d2e02ace3bb0b0",
+      "start_line": 504
+    },
+    {
+      "end_line": 588,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards[0].condition",
+          "source_fact": "the macro contains the type-version guard",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "action.semantic_features",
+          "source_fact": "_REPLACE_WITH_TRUE closes the old value and returns True",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "The proof relies on the separately joined installation invariant.",
+      "opcode": "TO_BOOL_ALWAYS_TRUE",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "86c7e82e5b3f5faaf1e8c3c2772db1b63acda676f8a38d2bfdbb60df58e2a254",
+      "start_line": 580
+    },
+    {
+      "end_line": 673,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards",
+          "source_fact": "both operands pass PyLong_CheckExact guards",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "action.helper",
+          "source_fact": "the fast action calls _PyLong_Add and consumes both inputs",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "This is the original minimum end-to-end specialization family.",
+      "opcode": "BINARY_OP_ADD_INT",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "943c67f9b70ccf65aad214ccc3b1ce761da7a6ed52564ebd3330c3061ebc134d",
+      "start_line": 614
+    },
+    {
+      "end_line": 755,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards",
+          "source_fact": "both operands use PyUnicode_CheckExact guards",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "construction_variant_id",
+          "source_fact": "PyUnicode_Concat is followed by specialized closes and INPUTS_DEAD",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "The 3.14 consuming ownership protocol is distinct from 3.15 retained inputs.",
+      "opcode": "BINARY_OP_ADD_UNICODE",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "a982f4b87107ae36762ebd7a32637e3cbfe9ced9ec462a7c91074c8326c11ca2",
+      "start_line": 552
+    },
+    {
+      "end_line": 835,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards[0]",
+          "source_fact": "descriptor guard result deopts when false",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "action.semantic_features",
+          "source_fact": "descriptor action consumes both inputs and propagates NULL as an exception",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "The approved 3.14 descriptor table has the guard-only layout.",
+      "opcode": "BINARY_OP_EXTEND",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "673e06492c5794ba71be7c2fd579c1296efc7d7cfaf43e68bcdbd86a0c5b48a7",
+      "start_line": 810
+    },
+    {
+      "end_line": 918,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards",
+          "source_fact": "the action checks exact list/int plus compact nonnegative bounds",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "action.stack_effect",
+          "source_fact": "successful lookup returns one result and consumes both inputs",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "The free-threaded branch remains outside the initial proof profile.",
+      "opcode": "BINARY_OP_SUBSCR_LIST_INT",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "3f6fd72af2cb0e279ca1edc6c130d6df5654ef87a4d5a54b51cbb0b4a5a67cb3",
+      "start_line": 891
+    },
+    {
+      "end_line": 1050,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards",
+          "source_fact": "eval-frame, heap-type, cached-function-version, and stack-space checks all deopt",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "construction_variant_id",
+          "source_fact": "the action initializes a two-argument Python frame and pushes it",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "This audit covers a hybrid specialization that can enter Python code.",
+      "opcode": "BINARY_OP_SUBSCR_GETITEM",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "de39966dd716c0e339e344008b7f27b63d8b5521b66b0c23787f7843ad0fab0e",
+      "start_line": 1021
+    },
+    {
+      "end_line": 1588,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards",
+          "source_fact": "exact tuple and length-two conditions guard the fast path",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "action.output_arity",
+          "source_fact": "the action produces exactly two stack references and closes the tuple",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "The size check is an action-internal DEOPT_IF in 3.14.",
+      "opcode": "UNPACK_SEQUENCE_TWO_TUPLE",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "cf19d257f22e1c125d023838c7bae6188e3a0fd0c1c432643e855dd06f2cd947",
+      "start_line": 1576
+    },
+    {
+      "end_line": 2731,
+      "expected_status": {
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "guards",
+          "source_fact": "exact-int guards are followed by compact-int deopts for both operands",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "action.semantic_features",
+          "source_fact": "comparison consumes both inputs and returns an exact boolean",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "The consuming comparison variant differs structurally from the 3.15 retained form.",
+      "opcode": "COMPARE_OP_INT",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "passed",
+      "source_span_sha256": "ba41f310b2c392ce3ef59912e19055389e6cb5b48b57983936ec7864b65dd085",
+      "start_line": 2688
+    },
+    {
+      "end_line": 2364,
+      "expected_status": {
+        "extraction_status": "extraction-failure",
+        "match_status": "not-run",
+        "proof_status": "not-run",
+        "trust_status": "not-applicable"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "provider diagnostic",
+          "source_fact": "the 3.14 managed-values path differs from the frozen 3.15 cache-construction protocol",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "missing NSIR",
+          "source_fact": "no rule-level NSIR is emitted after the capability-scoped provider failure",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "This is a safe extraction failure, not evidence of a CPython semantic bug.",
+      "opcode": "LOAD_ATTR_INSTANCE_VALUE",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "failed",
+      "source_span_sha256": "ed8f18ec8773a454343ff0d6558637b665225ec876bbd350bd2b6a7091e46acb",
+      "start_line": 2328
+    },
+    {
+      "end_line": 4050,
+      "expected_status": {
+        "extraction_status": "extraction-failure",
+        "match_status": "not-run",
+        "proof_status": "not-run",
+        "trust_status": "not-applicable"
+      },
+      "fact_checks": [
+        {
+          "nsir_field": "provider diagnostic",
+          "source_fact": "the 3.14 CALL installation/failure protocol differs from the frozen 3.15 construction provider",
+          "verdict": "passed"
+        },
+        {
+          "nsir_field": "missing NSIR",
+          "source_fact": "the rule remains fail-closed before template matching",
+          "verdict": "passed"
+        }
+      ],
+      "notes": "The macro visibly includes recursion and frame-entry guards, but its joined installer evidence is unsupported.",
+      "opcode": "CALL_PY_EXACT_ARGS",
+      "source_file": "Python/bytecodes.c",
+      "source_nsir_fidelity": "failed",
+      "source_span_sha256": "db84c56a0c223ec016e0ba7e89942664b4ac8e5eeeb6f317c0e053030976acd0",
+      "start_line": 4000
+    }
+  ],
+  "sample_method": "stratified sample: ten extraction-ok rules across eight semantic families plus two capability-scoped extraction failures",
+  "schema_version": 1,
+  "source_commit": "c63aec69bd59c55314c06c23f4c22c03de76fe45"
+}

@@ -1,0 +1,293 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "STORE_SUBSCR"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! _PyLong_CheckExactAndCompact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 640,
+      "uop": "_GUARD_TOS_INT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyList_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 530,
+      "uop": "_GUARD_NOS_LIST"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! LOCK_OBJECT ( list )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 1415,
+      "uop": "_STORE_SUBSCR_LIST_INT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "index < 0 || index >= len",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 1415,
+      "uop": "_STORE_SUBSCR_LIST_INT"
+    }
+  ],
+  "family": "STORE_SUBSCR",
+  "fast_action": {
+    "body": "{ PyObject * sub = PyStackRef_AsPyObjectBorrow ( sub_st ) ; PyObject * list = PyStackRef_AsPyObjectBorrow ( list_st ) ; assert ( PyLong_CheckExact ( sub ) ) ; assert ( PyList_CheckExact ( list ) ) ; Py_ssize_t index = _PyLong_CompactValue ( ( PyLongObject * ) sub ) ; DEOPT_IF ( ! LOCK_OBJECT ( list ) ) ; Py_ssize_t len = PyList_GET_SIZE ( list ) ; if ( index < 0 ) { index += len ; } if ( index < 0 || index >= len ) { UNLOCK_OBJECT ( list ) ; DEOPT_IF ( true ) ; } STAT_INC ( STORE_SUBSCR , hit ) ; PyObject * old_value = PyList_GET_ITEM ( list , index ) ; FT_ATOMIC_STORE_PTR_RELEASE ( _PyList_ITEMS ( list ) [ index ] , PyStackRef_AsPyObjectSteal ( value ) ) ; assert ( old_value != NULL ) ; UNLOCK_OBJECT ( list ) ; INPUTS_DEAD ( ) ; ls = list_st ; ss = sub_st ; Py_DECREF ( old_value ) ; }",
+    "helper": null,
+    "inputs": [
+      "value",
+      "list_st",
+      "sub_st"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "ls",
+      "ss"
+    ],
+    "semantic_operation": null,
+    "source_line": 1415,
+    "trusted_contract": "trusted:uop:_STORE_SUBSCR_LIST_INT",
+    "uop": "_STORE_SUBSCR_LIST_INT"
+  },
+  "guards": [
+    {
+      "condition": "! _PyLong_CheckExactAndCompact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "value"
+      ],
+      "predicate": "_PyLong_CheckExactAndCompact",
+      "source_line": 640,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TOS_INT"
+    },
+    {
+      "condition": "! PyList_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "nos"
+      ],
+      "predicate": "PyList_CheckExact",
+      "source_line": 530,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_LIST"
+    },
+    {
+      "condition": "! LOCK_OBJECT ( list )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "value",
+        "list_st",
+        "sub_st"
+      ],
+      "predicate": "LOCK_OBJECT",
+      "source_line": 1415,
+      "stack_offset_expressions": [
+        "2",
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        2,
+        1,
+        0
+      ],
+      "uop": "_STORE_SUBSCR_LIST_INT"
+    },
+    {
+      "condition": "index < 0 || index >= len",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "value",
+        "list_st",
+        "sub_st"
+      ],
+      "predicate": null,
+      "source_line": 1415,
+      "stack_offset_expressions": [
+        "2",
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        2,
+        1,
+        0
+      ],
+      "uop": "_STORE_SUBSCR_LIST_INT"
+    }
+  ],
+  "name": "STORE_SUBSCR_LIST_INT",
+  "opcode": 209,
+  "parts": [
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_TOS_INT",
+      "source_line": 640,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_NOS_LIST",
+      "source_line": 530,
+      "stack": {
+        "inputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_STORE_SUBSCR_LIST_INT",
+      "source_line": 1415,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "list_st",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "sub_st",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "ls",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "ss",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_INT",
+      "source_line": 369,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 1412
+  }
+}

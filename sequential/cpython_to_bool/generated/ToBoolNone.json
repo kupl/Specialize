@@ -1,0 +1,96 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "TO_BOOL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyStackRef_IsNone ( value )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 556,
+      "uop": "_TO_BOOL_NONE"
+    }
+  ],
+  "family": "TO_BOOL",
+  "fast_action": {
+    "body": "{ EXIT_IF ( ! PyStackRef_IsNone ( value ) ) ; DEAD ( value ) ; STAT_INC ( TO_BOOL , hit ) ; res = PyStackRef_False ; }",
+    "helper": null,
+    "inputs": [
+      "value"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "res"
+    ],
+    "semantic_operation": null,
+    "source_line": 556,
+    "trusted_contract": "trusted:uop:_TO_BOOL_NONE",
+    "uop": "_TO_BOOL_NONE"
+  },
+  "guards": [
+    {
+      "condition": "! PyStackRef_IsNone ( value )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "value"
+      ],
+      "predicate": "PyStackRef_IsNone",
+      "source_line": 556,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_TO_BOOL_NONE"
+    }
+  ],
+  "name": "TO_BOOL_NONE",
+  "opcode": 214,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "kind": "skip",
+      "name": "unused/2",
+      "size": 2
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_TO_BOOL_NONE",
+      "source_line": 556,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 556
+  }
+}

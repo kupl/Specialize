@@ -1,0 +1,221 @@
+"""Deterministic trusted-computing-base inventory for one proof run."""
+
+from __future__ import annotations
+
+import sys
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from typing import Iterable
+
+from .contracts import PROFILE_EXCLUSIONS
+from .manifest import (
+    RunManifest,
+    _sha256_paths,
+    canonical_json,
+    sha256_file,
+    sha256_text,
+)
+from .schema import ProofPlan
+
+
+TCB_INVENTORY_SCHEMA_VERSION = 1
+
+
+@dataclass(frozen=True)
+class TrustedComponent:
+    component_id: str
+    category: str
+    trust_role: str
+    identity: str
+    content_sha256: str
+    tracked_dirty: bool | None
+
+
+@dataclass(frozen=True)
+class TCBInventory:
+    schema_version: int
+    inventory_id: str
+    run_id: str
+    components: tuple[TrustedComponent, ...]
+    selected_trusted_contract_count: int
+    selected_trusted_contracts_sha256: str
+    excluded_runtime_feature_count: int
+    proof_profile_sha256: str
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["inventory_id"]
+        return payload
+
+    def expected_inventory_id(self) -> str:
+        return sha256_text(canonical_json(self.identity_payload()))
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+def _selected_contract_payloads(plans: Iterable[ProofPlan]) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            {
+                canonical_json(asdict(contract))
+                for plan in plans
+                for contract in plan.contracts
+            }
+        )
+    )
+
+
+def _runtime_binary(project_root: Path, local_name: str, fallback: Path) -> Path:
+    local = project_root / local_name
+    return local if local.is_file() else fallback
+
+
+def build_tcb_inventory(
+    *,
+    manifest: RunManifest,
+    plans: Iterable[ProofPlan],
+    project_root: Path,
+) -> TCBInventory:
+    """List every non-source premise trusted by the automated proof result."""
+
+    project_root = project_root.resolve()
+    cris_root = project_root / "CRIS"
+    observation_boundary = (
+        project_root / "sequential/cpython_common/Specialization.v"
+    )
+    rocq_binary = _runtime_binary(
+        project_root, "_opam/bin/rocq", Path("/usr/bin/rocq")
+    )
+    python_binary = Path(sys.executable).resolve()
+    contracts = _selected_contract_payloads(plans)
+    components = (
+        TrustedComponent(
+            component_id="cpython-cases-generator",
+            category="source-front-end",
+            trust_role=(
+                "parses bytecodes.c into the analyzer model consumed by the extractor"
+            ),
+            identity=manifest.source_commit,
+            content_sha256=manifest.source_analyzer_sha256,
+            tracked_dirty=manifest.source_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="specialization-proof-implementation",
+            category="custom-verifier",
+            trust_role=(
+                "extracts, normalizes, matches, generates, and validates proof plans"
+            ),
+            identity=manifest.project_revision,
+            content_sha256=manifest.proof_implementation_sha256,
+            tracked_dirty=manifest.project_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="structural-template-registry",
+            category="proof-schema",
+            trust_role="selects the proof schema from normalized source structure",
+            identity="registered-templates",
+            content_sha256=manifest.template_registry_sha256,
+            tracked_dirty=manifest.project_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="trusted-contract-registry",
+            category="imaginary-specification",
+            trust_role="axiomatizes approved C helper and cache boundaries",
+            identity="approved-contracts",
+            content_sha256=manifest.contract_registry_sha256,
+            tracked_dirty=manifest.project_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="selected-trusted-contracts",
+            category="imaginary-specification",
+            trust_role="records the exact contract subset consumed by this run",
+            identity=f"count={len(contracts)}",
+            content_sha256=manifest.selected_contracts_sha256,
+            tracked_dirty=None,
+        ),
+        TrustedComponent(
+            component_id="proof-profile",
+            category="scope-assumption",
+            trust_role="defines runtime features excluded from the initial model",
+            identity=manifest.proof_profile_id,
+            content_sha256=manifest.proof_profile_sha256,
+            tracked_dirty=manifest.project_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="contextual-observation-boundary",
+            category="semantic-definition",
+            trust_role="defines conditional contextual refinement and dispatch",
+            identity=manifest.observation_boundary_id,
+            content_sha256=sha256_file(observation_boundary),
+            tracked_dirty=manifest.project_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="cris-framework",
+            category="proof-framework",
+            trust_role="supplies contextual-refinement definitions and lemmas",
+            identity=manifest.cris_revision,
+            content_sha256=_sha256_paths(
+                cris_root, tuple(cris_root.rglob("*.v"))
+            ),
+            tracked_dirty=manifest.cris_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="rocq-kernel",
+            category="proof-kernel",
+            trust_role="checks generated theorem and witness artifacts",
+            identity=manifest.rocq_version,
+            content_sha256=(
+                sha256_file(rocq_binary) if rocq_binary.is_file() else "unavailable"
+            ),
+            tracked_dirty=None,
+        ),
+        TrustedComponent(
+            component_id="python-runtime",
+            category="generator-runtime",
+            trust_role="executes analyzer, extractor, matcher, and validators",
+            identity=manifest.python_version,
+            content_sha256=sha256_file(python_binary),
+            tracked_dirty=None,
+        ),
+    )
+    inventory = TCBInventory(
+        schema_version=TCB_INVENTORY_SCHEMA_VERSION,
+        inventory_id="",
+        run_id=manifest.run_id,
+        components=components,
+        selected_trusted_contract_count=len(contracts),
+        selected_trusted_contracts_sha256=manifest.selected_contracts_sha256,
+        excluded_runtime_feature_count=len(PROFILE_EXCLUSIONS),
+        proof_profile_sha256=manifest.proof_profile_sha256,
+    )
+    return replace(inventory, inventory_id=inventory.expected_inventory_id())
+
+
+def validate_tcb_inventory(
+    inventory: TCBInventory, manifest: RunManifest
+) -> tuple[str, ...]:
+    errors: list[str] = []
+    if inventory.inventory_id != inventory.expected_inventory_id():
+        errors.append("TCB inventory id does not match its canonical payload")
+    if inventory.run_id != manifest.run_id:
+        errors.append("TCB inventory run id differs from run manifest")
+    component_ids = tuple(item.component_id for item in inventory.components)
+    if len(component_ids) != len(set(component_ids)):
+        errors.append("TCB inventory contains duplicate component ids")
+    if (
+        inventory.selected_trusted_contracts_sha256
+        != manifest.selected_contracts_sha256
+    ):
+        errors.append("TCB inventory selected contracts differ from run manifest")
+    if inventory.proof_profile_sha256 != manifest.proof_profile_sha256:
+        errors.append("TCB inventory proof profile differs from run manifest")
+    for component in inventory.components:
+        digest = component.content_sha256
+        if digest != "unavailable" and (
+            len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest)
+        ):
+            errors.append(
+                f"TCB component has invalid content hash: {component.component_id}"
+            )
+    return tuple(errors)

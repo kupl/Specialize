@@ -1,0 +1,91 @@
+{
+  "components": [
+    {
+      "category": "source-front-end",
+      "component_id": "cpython-cases-generator",
+      "content_sha256": "ce9d8c0df47a154a5339011e361693d45588505300ab443fb5f20e1df197b888",
+      "identity": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+      "tracked_dirty": false,
+      "trust_role": "parses bytecodes.c into the analyzer model consumed by the extractor"
+    },
+    {
+      "category": "custom-verifier",
+      "component_id": "specialization-proof-implementation",
+      "content_sha256": "72688074539b64075f3d2eaff12a5189db539a844b77b677484a84f051c9fcce",
+      "identity": "8a29ce47c4626d1a5cd3aa1d9fe7ac8e2995390e",
+      "tracked_dirty": true,
+      "trust_role": "extracts, normalizes, matches, generates, and validates proof plans"
+    },
+    {
+      "category": "proof-schema",
+      "component_id": "structural-template-registry",
+      "content_sha256": "ce0dc09ab2d3025611868ea820b05861dbdae016ecb8571afda8c7b8544eea18",
+      "identity": "registered-templates",
+      "tracked_dirty": true,
+      "trust_role": "selects the proof schema from normalized source structure"
+    },
+    {
+      "category": "imaginary-specification",
+      "component_id": "trusted-contract-registry",
+      "content_sha256": "1dd31223d41eafa30c1280021c89936b2a82ccc114bd223f0b4e49f1e1d6a6bc",
+      "identity": "approved-contracts",
+      "tracked_dirty": true,
+      "trust_role": "axiomatizes approved C helper and cache boundaries"
+    },
+    {
+      "category": "imaginary-specification",
+      "component_id": "selected-trusted-contracts",
+      "content_sha256": "1391a144946ee0362a83bfba88bcf065166c40d1fbf9bb2e2a87226f791178fd",
+      "identity": "count=260",
+      "tracked_dirty": null,
+      "trust_role": "records the exact contract subset consumed by this run"
+    },
+    {
+      "category": "scope-assumption",
+      "component_id": "proof-profile",
+      "content_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
+      "identity": "cpython-specialization-initial-exclusions.v1",
+      "tracked_dirty": true,
+      "trust_role": "defines runtime features excluded from the initial model"
+    },
+    {
+      "category": "semantic-definition",
+      "component_id": "contextual-observation-boundary",
+      "content_sha256": "3e0f601ba3bb48c712ab155c43927e1007058c4a503fd94897eb5f5e846f5422",
+      "identity": "cris-conditional-contextual-refinement.v1",
+      "tracked_dirty": true,
+      "trust_role": "defines conditional contextual refinement and dispatch"
+    },
+    {
+      "category": "proof-framework",
+      "component_id": "cris-framework",
+      "content_sha256": "c0f0c00821ba5fab77d0a793a86299fb3322b85d19d16e7e007b98d8666a91fe",
+      "identity": "adcc126604a37dd70e7f29ac3ce083242bc059d2",
+      "tracked_dirty": false,
+      "trust_role": "supplies contextual-refinement definitions and lemmas"
+    },
+    {
+      "category": "proof-kernel",
+      "component_id": "rocq-kernel",
+      "content_sha256": "5948052d31c665228b388974b87a376eda3925867651fe0ba707d9d6616170c5",
+      "identity": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+      "tracked_dirty": null,
+      "trust_role": "checks generated theorem and witness artifacts"
+    },
+    {
+      "category": "generator-runtime",
+      "component_id": "python-runtime",
+      "content_sha256": "1643dacd9feaedc58f3cc581e4d22577dfe25c09b10282936186ccf0f2e61118",
+      "identity": "3.12.3",
+      "tracked_dirty": null,
+      "trust_role": "executes analyzer, extractor, matcher, and validators"
+    }
+  ],
+  "excluded_runtime_feature_count": 6,
+  "inventory_id": "009456f9e7ca1f2f96a82311df167238265e85dead5eb40360e0fe7f56c6b762",
+  "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
+  "run_id": "4d2ed29b742fd786fc23c40fa51bd6a30c183a2412a0d4bdbf5cc314f152046d",
+  "schema_version": 1,
+  "selected_trusted_contract_count": 260,
+  "selected_trusted_contracts_sha256": "1391a144946ee0362a83bfba88bcf065166c40d1fbf9bb2e2a87226f791178fd"
+}

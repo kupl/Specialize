@@ -1,0 +1,227 @@
+{
+  "cache_layout": [
+    {
+      "alternative_group": null,
+      "c_type": "_Py_BackoffCounter",
+      "name": "counter",
+      "offset": 0,
+      "size": 1,
+      "source_line": 170
+    }
+  ],
+  "cache_layout_source": "Include/internal/pycore_code.h",
+  "cache_size": 1,
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
+  "execution": [
+    {
+      "callargs_conversion_before_callable_guard": true,
+      "deopt_target": "CALL_FUNCTION_EX",
+      "family": "CALL_FUNCTION_EX",
+      "guards": [
+        [
+          "_CHECK_PEP_523",
+          "IS_PEP523_HOOKED ( tstate )",
+          []
+        ],
+        [
+          "_CHECK_IS_PY_CALLABLE_EX",
+          "Py_TYPE ( func ) != & PyFunction_Type",
+          [
+            "3"
+          ]
+        ],
+        [
+          "_CHECK_IS_PY_CALLABLE_EX",
+          "( ( PyFunctionObject * ) func ) -> vectorcall != _PyFunction_Vectorcall",
+          [
+            "3"
+          ]
+        ]
+      ],
+      "has_recursion_guard": false,
+      "macro_parts": [
+        "_RECORD_4OS",
+        "unused/1",
+        "_CHECK_PEP_523",
+        "_MAKE_CALLARGS_A_TUPLE",
+        "_CHECK_IS_PY_CALLABLE_EX",
+        "_PY_FRAME_EX",
+        "_SAVE_RETURN_OFFSET",
+        "_PUSH_FRAME"
+      ],
+      "opcode": 152,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5650,
+          "uop": "_MAKE_CALLARGS_A_TUPLE"
+        },
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5650,
+          "uop": "_MAKE_CALLARGS_A_TUPLE"
+        },
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5770,
+          "uop": "_PY_FRAME_EX"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5793,
+      "target": "CALL_EX_PY",
+      "trusted_contract": "trusted:macro:CALL_EX_PY",
+      "variant_id": "extended-python"
+    },
+    {
+      "callargs_conversion_before_callable_guard": false,
+      "deopt_target": "CALL_FUNCTION_EX",
+      "family": "CALL_FUNCTION_EX",
+      "guards": [
+        [
+          "_CHECK_IS_NOT_PY_CALLABLE_EX",
+          "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall",
+          [
+            "3"
+          ]
+        ]
+      ],
+      "has_recursion_guard": false,
+      "macro_parts": [
+        "unused/1",
+        "_CHECK_IS_NOT_PY_CALLABLE_EX",
+        "_MAKE_CALLARGS_A_TUPLE",
+        "_CALL_FUNCTION_EX_NON_PY_GENERAL",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": 151,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5650,
+          "uop": "_MAKE_CALLARGS_A_TUPLE"
+        },
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5650,
+          "uop": "_MAKE_CALLARGS_A_TUPLE"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "result_o == NULL",
+          "primitive": "ERROR_IF",
+          "source_line": 5808,
+          "uop": "_CALL_FUNCTION_EX_NON_PY_GENERAL"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5824,
+      "target": "CALL_EX_NON_PY_GENERAL",
+      "trusted_contract": "trusted:macro:CALL_EX_NON_PY_GENERAL",
+      "variant_id": "extended-non-python"
+    }
+  ],
+  "generic_execution": {
+    "bytecode_source_file": "Python/bytecodes.c",
+    "ceval_macro_source_file": "Python/ceval_macros.h",
+    "enter_recursive_line": 406,
+    "generic_call_line": 5667,
+    "generic_entry_checks_recursion": true,
+    "generic_uses_inline_frame_entry": true,
+    "make_tuple_line": 5650,
+    "push_frame_line": 4661,
+    "python_frame_line": 5770,
+    "specialized_push_decrements_without_check": true,
+    "start_frame_line": 6605,
+    "tuple_conversion_argument_preservation_contract_required": true
+  },
+  "installer": {
+    "exact_python_selector": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall",
+    "function": "_Py_Specialize_CallFunctionEx",
+    "function_line": 2795,
+    "non_python_fallback": true,
+    "paths": [
+      {
+        "branch_facts": [
+          {
+            "branch_taken": true,
+            "condition": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall"
+          }
+        ],
+        "function": "_Py_Specialize_CallFunctionEx",
+        "origin_line": 2807,
+        "source_line": 2807,
+        "target": "CALL_EX_PY"
+      },
+      {
+        "branch_facts": [],
+        "function": "_Py_Specialize_CallFunctionEx",
+        "origin_line": 2810,
+        "source_line": 2810,
+        "target": "CALL_EX_NON_PY_GENERAL"
+      }
+    ],
+    "requires_specialization_enabled_for_python": true,
+    "source_file": "Python/specialize.c"
+  },
+  "remaining_trusted_contracts": [
+    "successful PySequence_Tuple conversion preserves the logical positional argument sequence; its allocation behavior is excluded",
+    "the bytecode verifier supplies NULL in the reserved slot and NULL or an exact dict for kwargs",
+    "_PyEvalFramePushAndInit_Ex and eventual generic Python execution have the same completion in the positive-recursion safe region",
+    "direct PyObject_Call and the generic non-instrumented external-call branch have the same completion",
+    "reference ownership, allocation failure, free-threaded mode, tracing/profiling, Tier 2/JIT, signals, and C stack exhaustion remain outside the current profile"
+  ],
+  "schema_version": 2,
+  "targets": {
+    "non_python": "CALL_EX_NON_PY_GENERAL",
+    "python": "CALL_EX_PY"
+  },
+  "verification_failure_regions": [
+    {
+      "bug_classification": false,
+      "classification": "contextual_refinement_failure",
+      "generic_observation": "RecursionError at start_frame",
+      "profile": "initial-in-profile",
+      "specialized_observation": "frame result through unchecked _PUSH_FRAME",
+      "state_predicate": "exact built-in Python function with default vectorcall, PEP 523 disabled, well-formed CALL_FUNCTION_EX stack, and py_recursion_remaining = 0",
+      "target": "CALL_EX_PY",
+      "witness_theorem": "CallExConstructionExtracted.source_call_ex_py_refinement_failure_region"
+    }
+  ],
+  "verification_results": [
+    {
+      "counterexample_theorem": "CPythonCallEx.call_ex_py_extracted_guard_not_sufficient_for_refinement",
+      "missing_source_guard": "_CHECK_RECURSION_REMAINING",
+      "reason": "the extracted guard admits recursion_remaining = 0; generic inline entry observes RecursionError while the specialized _PUSH_FRAME path has no recursion check",
+      "status": "refuted",
+      "target": "CALL_EX_PY",
+      "theorem": "CPythonCallEx.call_ex_py_refinement_in_safe_region"
+    },
+    {
+      "counterexample_theorem": null,
+      "missing_source_guard": null,
+      "reason": null,
+      "status": "proved",
+      "target": "CALL_EX_NON_PY_GENERAL",
+      "theorem": "CPythonCallEx.call_ex_non_py_refinement"
+    }
+  ]
+}

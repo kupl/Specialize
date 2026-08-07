@@ -1,0 +1,30 @@
+{
+  "command_profile": [
+    "python",
+    "-m",
+    "tools.cpython_specialize.templates.cli",
+    "--all-discovered",
+    "--kernel-check"
+  ],
+  "contract_registry_sha256": "37b18e3146df61a9afabaee8152a3e218ddd34ec5aab5a5d603ef6b620be23a2",
+  "cris_revision": "adcc126604a37dd70e7f29ac3ce083242bc059d2",
+  "cris_tracked_dirty": false,
+  "kernel_check_requested": true,
+  "observation_boundary_id": "cris-conditional-contextual-refinement.v1",
+  "project_revision": "8a29ce47c4626d1a5cd3aa1d9fe7ac8e2995390e",
+  "project_tracked_dirty": true,
+  "proof_implementation_sha256": "d8b726abe005f782299531bae9a161e69f131f918e89c56baef413d266925303",
+  "proof_profile_id": "cpython-specialization-initial-exclusions.v1",
+  "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
+  "python_version": "3.12.3",
+  "rocq_version": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+  "run_id": "009244dd097098084c4e7d0dce3c42451844d60c286914d32663d68a4d2a76e2",
+  "schema_version": 1,
+  "selected_contracts_sha256": "cd89c2e0dcb13595b01b8911adbbcecd56b2e0dbbab09efb0370c713512c2c98",
+  "selection_mode": "all-discovered",
+  "source_analyzer_sha256": "f1db0e95cd162ddcf44ed290f69d67a8b66e529b6754b119426f6e8214d436da",
+  "source_commit": "c63aec69bd59c55314c06c23f4c22c03de76fe45",
+  "source_tracked_dirty": false,
+  "source_version": "3.14.6",
+  "template_registry_sha256": "24a1eeb6cc963d851331370a0379596a1e7fa4a961b20c918aa43c69496e8d6f"
+}

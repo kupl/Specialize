@@ -1,0 +1,427 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "CALL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "IS_PEP523_HOOKED ( tstate )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 4625,
+      "uop": "_CHECK_PEP_523"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyStackRef_IsNull ( self_or_null )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4791,
+      "uop": "_CHECK_OBJECT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyType_Check ( callable_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4791,
+      "uop": "_CHECK_OBJECT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4791,
+      "uop": "_CHECK_OBJECT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "tstate -> py_recursion_remaining <= 1",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 4644,
+      "uop": "_CHECK_RECURSION_REMAINING"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize + _Py_InitCleanup . co_framesize )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4799,
+      "uop": "_ALLOCATE_OBJECT"
+    }
+  ],
+  "family": "CALL",
+  "fast_action": {
+    "body": "/* _RECORD_CALLABLE */ { RECORD_VALUE ( PyStackRef_AsPyObjectBorrow ( func ) ) ; } /* _CHECK_PEP_523 */ { DEOPT_IF ( IS_PEP523_HOOKED ( tstate ) ) ; } /* _CHECK_OBJECT */ { PyObject * callable_o = PyStackRef_AsPyObjectBorrow ( callable ) ; EXIT_IF ( ! PyStackRef_IsNull ( self_or_null ) ) ; EXIT_IF ( ! PyType_Check ( callable_o ) ) ; PyTypeObject * tp = ( PyTypeObject * ) callable_o ; EXIT_IF ( FT_ATOMIC_LOAD_UINT32_RELAXED ( tp -> tp_version_tag ) != type_version ) ; } /* _CHECK_RECURSION_REMAINING */ { DEOPT_IF ( tstate -> py_recursion_remaining <= 1 ) ; } /* _ALLOCATE_OBJECT */ { PyObject * callable_o = PyStackRef_AsPyObjectBorrow ( callable ) ; assert ( PyStackRef_IsNull ( self_or_null ) ) ; assert ( PyType_Check ( callable_o ) ) ; PyTypeObject * tp = ( PyTypeObject * ) callable_o ; assert ( tp -> tp_new == PyBaseObject_Type . tp_new ) ; assert ( tp -> tp_flags & Py_TPFLAGS_HEAPTYPE ) ; assert ( tp -> tp_alloc == PyType_GenericAlloc ) ; PyHeapTypeObject * cls = ( PyHeapTypeObject * ) callable_o ; PyFunctionObject * init_func = ( PyFunctionObject * ) FT_ATOMIC_LOAD_PTR_ACQUIRE ( cls -> _spec_cache . init ) ; PyCodeObject * code = ( PyCodeObject * ) init_func -> func_code ; EXIT_IF ( ! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize + _Py_InitCleanup . co_framesize ) ) ; STAT_INC ( CALL , hit ) ; PyObject * self_o = PyType_GenericAlloc ( tp , 0 ) ; if ( self_o == NULL ) { ERROR_NO_POP ( ) ; } self_or_null = PyStackRef_FromPyObjectSteal ( self_o ) ; _PyStackRef temp = callable ; callable = PyStackRef_FromPyObjectNew ( init_func ) ; PyStackRef_CLOSE ( temp ) ; } /* _CREATE_INIT_FRAME */ { _PyInterpreterFrame * shim = _PyFrame_PushTrampolineUnchecked ( tstate , ( PyCodeObject * ) & _Py_InitCleanup , 1 , frame ) ; assert ( _PyFrame_GetBytecode ( shim ) [ 0 ] . op . code == EXIT_INIT_CHECK ) ; assert ( _PyFrame_GetBytecode ( shim ) [ 1 ] . op . code == RETURN_VALUE ) ; shim -> localsplus [ 0 ] = PyStackRef_DUP ( self ) ; _PyInterpreterFrame * temp = _PyEvalFramePushAndInit ( tstate , init , NULL , args - 1 , oparg + 1 , NULL , shim ) ; DEAD ( init ) ; DEAD ( self ) ; DEAD ( args ) ; SYNC_SP ( ) ; if ( temp == NULL ) { _PyEval_FrameClearAndPop ( tstate , shim ) ; ERROR_NO_POP ( ) ; } frame -> return_offset = 1 + INLINE_CACHE_ENTRIES_CALL ; tstate -> py_recursion_remaining -- ; init_frame = PyStackRef_Wrap ( temp ) ; } /* _PUSH_FRAME */ { assert ( ! IS_PEP523_HOOKED ( tstate ) ) ; _PyInterpreterFrame * temp = PyStackRef_Unwrap ( new_frame ) ; DEAD ( new_frame ) ; SYNC_SP ( ) ; _PyFrame_SetStackPointer ( frame , stack_pointer ) ; assert ( temp -> previous == frame || temp -> previous -> previous == frame ) ; CALL_STAT_INC ( inlined_py_calls ) ; frame = tstate -> current_frame = temp ; tstate -> py_recursion_remaining -- ; LOAD_SP ( ) ; LOAD_IP ( 0 ) ; DTRACE_FUNCTION_ENTRY ( ) ; LLTRACE_RESUME_FRAME ( ) ; }",
+    "helper": null,
+    "inputs": [
+      "func",
+      "self",
+      "args"
+    ],
+    "kind": "macro",
+    "outputs": [],
+    "semantic_operation": null,
+    "source_line": 4848,
+    "trusted_contract": "trusted:macro:CALL_ALLOC_AND_ENTER_INIT",
+    "uop": "macro:CALL_ALLOC_AND_ENTER_INIT"
+  },
+  "guards": [
+    {
+      "condition": "IS_PEP523_HOOKED ( tstate )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 4625,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_CHECK_PEP_523"
+    },
+    {
+      "condition": "! PyStackRef_IsNull ( self_or_null )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null"
+      ],
+      "predicate": "PyStackRef_IsNull",
+      "source_line": 4791,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_CHECK_OBJECT"
+    },
+    {
+      "condition": "! PyType_Check ( callable_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null"
+      ],
+      "predicate": "PyType_Check",
+      "source_line": 4791,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_CHECK_OBJECT"
+    },
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null"
+      ],
+      "predicate": null,
+      "source_line": 4791,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_CHECK_OBJECT"
+    },
+    {
+      "condition": "tstate -> py_recursion_remaining <= 1",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 4644,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_CHECK_RECURSION_REMAINING"
+    },
+    {
+      "condition": "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize + _Py_InitCleanup . co_framesize )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null"
+      ],
+      "predicate": "_PyThreadState_HasStackSpace",
+      "source_line": 4799,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_ALLOCATE_OBJECT"
+    }
+  ],
+  "name": "CALL_ALLOC_AND_ENTER_INIT",
+  "opcode": 144,
+  "parts": [
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_CALLABLE",
+      "source_line": 6453,
+      "stack": {
+        "inputs": [
+          {
+            "name": "func",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "func",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_PEP_523",
+      "source_line": 4625,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "type_version",
+          "size": 2
+        }
+      ],
+      "kind": "uop",
+      "name": "_CHECK_OBJECT",
+      "source_line": 4791,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_RECURSION_REMAINING",
+      "source_line": 4644,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_ALLOCATE_OBJECT",
+      "source_line": 4799,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CREATE_INIT_FRAME",
+      "source_line": 4823,
+      "stack": {
+        "inputs": [
+          {
+            "name": "init",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": false,
+            "size": "oparg",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "init_frame",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_PUSH_FRAME",
+      "source_line": 4661,
+      "stack": {
+        "inputs": [
+          {
+            "name": "new_frame",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 4799,
+      "uop": "_ALLOCATE_OBJECT"
+    },
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 4823,
+      "uop": "_CREATE_INIT_FRAME"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 4848
+  }
+}

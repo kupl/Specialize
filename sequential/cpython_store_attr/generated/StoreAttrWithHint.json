@@ -1,0 +1,310 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "STORE_ATTR"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2895,
+      "uop": "_GUARD_TYPE_VERSION"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "dict == NULL",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 3184,
+      "uop": "_STORE_ATTR_WITH_HINT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! LOCK_OBJECT ( dict )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 3184,
+      "uop": "_STORE_ATTR_WITH_HINT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "hint >= ( size_t ) dict -> ma_keys -> dk_nentries || dict -> ma_keys -> dk_kind != DICT_KEYS_UNICODE",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 3184,
+      "uop": "_STORE_ATTR_WITH_HINT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "ep -> me_key != name",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 3184,
+      "uop": "_STORE_ATTR_WITH_HINT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "old_value == NULL",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 3184,
+      "uop": "_STORE_ATTR_WITH_HINT"
+    }
+  ],
+  "family": "STORE_ATTR",
+  "fast_action": {
+    "body": "{ PyObject * owner_o = PyStackRef_AsPyObjectBorrow ( owner ) ; assert ( Py_TYPE ( owner_o ) -> tp_flags & Py_TPFLAGS_MANAGED_DICT ) ; PyDictObject * dict = _PyObject_GetManagedDict ( owner_o ) ; DEOPT_IF ( dict == NULL ) ; DEOPT_IF ( ! LOCK_OBJECT ( dict ) ) ; assert ( PyDict_CheckExact ( ( PyObject * ) dict ) ) ; PyObject * name = GETITEM ( FRAME_CO_NAMES , oparg ) ; if ( hint >= ( size_t ) dict -> ma_keys -> dk_nentries || dict -> ma_keys -> dk_kind != DICT_KEYS_UNICODE ) { UNLOCK_OBJECT ( dict ) ; DEOPT_IF ( true ) ; } PyDictUnicodeEntry * ep = DK_UNICODE_ENTRIES ( dict -> ma_keys ) + hint ; if ( ep -> me_key != name ) { UNLOCK_OBJECT ( dict ) ; DEOPT_IF ( true ) ; } PyObject * old_value = ep -> me_value ; if ( old_value == NULL ) { UNLOCK_OBJECT ( dict ) ; DEOPT_IF ( true ) ; } _PyDict_NotifyEvent ( PyDict_EVENT_MODIFIED , dict , name , PyStackRef_AsPyObjectBorrow ( value ) ) ; FT_ATOMIC_STORE_PTR_RELEASE ( ep -> me_value , PyStackRef_AsPyObjectSteal ( value ) ) ; UNLOCK_OBJECT ( dict ) ; STAT_INC ( STORE_ATTR , hit ) ; o = owner ; DEAD ( owner ) ; Py_XDECREF ( old_value ) ; }",
+    "helper": null,
+    "inputs": [
+      "value",
+      "owner"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "o"
+    ],
+    "semantic_operation": null,
+    "source_line": 3184,
+    "trusted_contract": "trusted:uop:_STORE_ATTR_WITH_HINT",
+    "uop": "_STORE_ATTR_WITH_HINT"
+  },
+  "guards": [
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2895,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TYPE_VERSION"
+    },
+    {
+      "condition": "dict == NULL",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "value",
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 3184,
+      "stack_offset_expressions": [
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        1,
+        0
+      ],
+      "uop": "_STORE_ATTR_WITH_HINT"
+    },
+    {
+      "condition": "! LOCK_OBJECT ( dict )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "value",
+        "owner"
+      ],
+      "predicate": "LOCK_OBJECT",
+      "source_line": 3184,
+      "stack_offset_expressions": [
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        1,
+        0
+      ],
+      "uop": "_STORE_ATTR_WITH_HINT"
+    },
+    {
+      "condition": "hint >= ( size_t ) dict -> ma_keys -> dk_nentries || dict -> ma_keys -> dk_kind != DICT_KEYS_UNICODE",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "value",
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 3184,
+      "stack_offset_expressions": [
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        1,
+        0
+      ],
+      "uop": "_STORE_ATTR_WITH_HINT"
+    },
+    {
+      "condition": "ep -> me_key != name",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "value",
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 3184,
+      "stack_offset_expressions": [
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        1,
+        0
+      ],
+      "uop": "_STORE_ATTR_WITH_HINT"
+    },
+    {
+      "condition": "old_value == NULL",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "value",
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 3184,
+      "stack_offset_expressions": [
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        1,
+        0
+      ],
+      "uop": "_STORE_ATTR_WITH_HINT"
+    }
+  ],
+  "name": "STORE_ATTR_WITH_HINT",
+  "opcode": 207,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_TOS_TYPE",
+      "source_line": 6415,
+      "stack": {
+        "inputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "type_version",
+          "size": 2
+        }
+      ],
+      "kind": "uop",
+      "name": "_GUARD_TYPE_VERSION",
+      "source_line": 2895,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "hint",
+          "size": 1
+        }
+      ],
+      "kind": "uop",
+      "name": "_STORE_ATTR_WITH_HINT",
+      "source_line": 3184,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "owner",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "o",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 3219
+  }
+}

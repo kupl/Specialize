@@ -1,0 +1,232 @@
+{
+  "bytecode_source_file": "Python/bytecodes.c",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
+  "execution": [
+    {
+      "deopt_target": "JUMP_BACKWARD",
+      "family": "JUMP_BACKWARD",
+      "guards": [],
+      "macro_parts": [
+        "unused/1",
+        "_CHECK_PERIODIC",
+        "_JUMP_BACKWARD_NO_INTERRUPT"
+      ],
+      "opcode": 182,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 158,
+          "uop": "_CHECK_PERIODIC"
+        }
+      ],
+      "source_line": 3583,
+      "target": "JUMP_BACKWARD_NO_JIT",
+      "trusted_contract": "trusted:macro:JUMP_BACKWARD_NO_JIT"
+    },
+    {
+      "deopt_target": "JUMP_BACKWARD",
+      "family": "JUMP_BACKWARD",
+      "guards": [],
+      "macro_parts": [
+        "unused/1",
+        "_CHECK_PERIODIC",
+        "_JUMP_BACKWARD_NO_INTERRUPT",
+        "_JIT"
+      ],
+      "opcode": 181,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 158,
+          "uop": "_CHECK_PERIODIC"
+        }
+      ],
+      "source_line": 3588,
+      "target": "JUMP_BACKWARD_JIT",
+      "trusted_contract": "trusted:macro:JUMP_BACKWARD_JIT"
+    },
+    {
+      "deopt_target": "RESUME",
+      "family": "RESUME",
+      "guards": [
+        [
+          "_RESUME_CHECK",
+          "_Py_emscripten_signal_clock == 0"
+        ],
+        [
+          "_RESUME_CHECK",
+          "eval_breaker != version"
+        ],
+        [
+          "_RESUME_CHECK",
+          "frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "_RESUME_CHECK"
+      ],
+      "opcode": 200,
+      "runtime_effects": [],
+      "source_line": 226,
+      "target": "RESUME_CHECK",
+      "trusted_contract": "trusted:uop:_RESUME_CHECK"
+    },
+    {
+      "deopt_target": "RESUME",
+      "family": "RESUME",
+      "guards": [
+        [
+          "_RESUME_CHECK",
+          "_Py_emscripten_signal_clock == 0"
+        ],
+        [
+          "_RESUME_CHECK",
+          "eval_breaker != version"
+        ],
+        [
+          "_RESUME_CHECK",
+          "frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "_RESUME_CHECK",
+        "_JIT"
+      ],
+      "opcode": 201,
+      "runtime_effects": [],
+      "source_line": 245,
+      "target": "RESUME_CHECK_JIT",
+      "trusted_contract": "trusted:macro:RESUME_CHECK_JIT"
+    }
+  ],
+  "generic_instructions": [
+    {
+      "macro_parts": [
+        "unused/1",
+        "_SPECIALIZE_JUMP_BACKWARD",
+        "_CHECK_PERIODIC",
+        "_JUMP_BACKWARD_NO_INTERRUPT"
+      ],
+      "name": "JUMP_BACKWARD",
+      "source_fragments": [
+        "FT_ATOMIC_STORE_UINT8_RELAXED",
+        "check_periodics ( tstate )",
+        "JUMPBY ( - oparg )"
+      ],
+      "source_line": 3577
+    },
+    {
+      "macro_parts": [
+        "_LOAD_BYTECODE",
+        "_MAYBE_INSTRUMENT",
+        "_QUICKEN_RESUME",
+        "_CHECK_PERIODIC_IF_NOT_YIELD_FROM"
+      ],
+      "name": "RESUME",
+      "source_fragments": [
+        "_PyEval_GetExecutableCode",
+        "_Py_Instrument",
+        "_Py_Specialize_Resume",
+        "check_periodics ( tstate )"
+      ],
+      "source_line": 220
+    }
+  ],
+  "installations": [
+    {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "this_instr -> op . code == JUMP_BACKWARD"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tstate -> interp -> jit"
+        }
+      ],
+      "function": "_SPECIALIZE_JUMP_BACKWARD",
+      "resolution": "dataflow",
+      "source_file": "Python/bytecodes.c",
+      "source_line": 3540,
+      "target": "JUMP_BACKWARD_NO_JIT"
+    },
+    {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "this_instr -> op . code == JUMP_BACKWARD"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tstate -> interp -> jit"
+        }
+      ],
+      "function": "_SPECIALIZE_JUMP_BACKWARD",
+      "resolution": "dataflow",
+      "source_file": "Python/bytecodes.c",
+      "source_line": 3540,
+      "target": "JUMP_BACKWARD_JIT"
+    },
+    {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "tstate -> tracing == 0 && instr -> op . code == RESUME"
+        }
+      ],
+      "function": "_Py_Specialize_Resume",
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2990,
+      "target": "RESUME_CHECK"
+    },
+    {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "tstate -> tracing == 0 && instr -> op . code == RESUME"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tstate -> interp -> jit"
+        },
+        {
+          "branch_taken": true,
+          "condition": "co != NULL && PyCode_Check ( co ) && ( co -> co_flags & ( CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR ) ) == 0"
+        }
+      ],
+      "function": "_Py_Specialize_Resume",
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2985,
+      "target": "RESUME_CHECK_JIT"
+    }
+  ],
+  "jit": {
+    "calls_try_initialize_tracing": true,
+    "checks_backoff_counter": true,
+    "enters_tracing_on_success": true,
+    "excludes_active_jit_tracing": true,
+    "excludes_existing_executor": true,
+    "restarts_or_advances_counter": true,
+    "source_file": "Python/bytecodes.c",
+    "source_line": 3548,
+    "uop": "_JIT"
+  },
+  "remaining_trusted_contracts": [
+    "the bytecode verifier and instruction decoder establish oparg <= the current instruction offset for backward jumps",
+    "matching eval-breaker/instrumentation/TLBC checks make the omitted generic RESUME maintenance observationally silent",
+    "tier-2 tracing or executor entry has the same eventual Python-level outcome as continued tier-1 execution",
+    "counter updates and opcode replacement are internal and unobservable at the selected contextual boundary",
+    "free-threaded bytecode replacement and Emscripten signal-clock mutation are represented only by their extracted guards"
+  ],
+  "schema_version": 1,
+  "specialization_source_file": "Python/specialize.c"
+}

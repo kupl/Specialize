@@ -1,0 +1,233 @@
+{
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
+  "one_arg_execution": {
+    "str_one": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "null",
+        "arg"
+      ],
+      "fast_outputs": [
+        "res",
+        "a"
+      ],
+      "guard_conditions": [
+        "! PyStackRef_IsNull ( null )",
+        "callable_o != ( PyObject * ) & PyUnicode_Type"
+      ],
+      "guard_offset_expressions": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_GUARD_NOS_NULL",
+        "_GUARD_CALLABLE_STR_1",
+        "_CALL_STR_1",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_STR_1",
+      "opcode_number": 166,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 4740,
+          "uop": "_CALL_STR_1"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 4754,
+      "trusted_contract": "trusted:uop:_CALL_STR_1"
+    },
+    "tuple_one": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "null",
+        "arg"
+      ],
+      "fast_outputs": [
+        "res",
+        "a"
+      ],
+      "guard_conditions": [
+        "! PyStackRef_IsNull ( null )",
+        "callable_o != ( PyObject * ) & PyTuple_Type"
+      ],
+      "guard_offset_expressions": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_GUARD_NOS_NULL",
+        "_GUARD_CALLABLE_TUPLE_1",
+        "_CALL_TUPLE_1",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_TUPLE_1",
+      "opcode_number": 167,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 4768,
+          "uop": "_CALL_TUPLE_1"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 4782,
+      "trusted_contract": "trusted:uop:_CALL_TUPLE_1"
+    },
+    "type_one": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "null",
+        "arg"
+      ],
+      "fast_outputs": [
+        "res",
+        "a"
+      ],
+      "guard_conditions": [
+        "! PyStackRef_IsNull ( null )",
+        "callable_o != ( PyObject * ) & PyType_Type"
+      ],
+      "guard_offset_expressions": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_GUARD_NOS_NULL",
+        "_GUARD_CALLABLE_TYPE_1",
+        "_CALL_TYPE_1",
+        "_POP_TOP"
+      ],
+      "opcode": "CALL_TYPE_1",
+      "opcode_number": 168,
+      "runtime_effects": [],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 4727,
+      "trusted_contract": "trusted:uop:_CALL_TYPE_1"
+    }
+  },
+  "one_arg_installation": {
+    "str_one": {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+        },
+        {
+          "branch_taken": true,
+          "condition": "nargs == 1 && oparg == 1"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyUnicode_Type"
+        }
+      ],
+      "function": "specialize_class_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1655,
+      "switch_cases": []
+    },
+    "tuple_one": {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+        },
+        {
+          "branch_taken": true,
+          "condition": "nargs == 1 && oparg == 1"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tp == & PyUnicode_Type"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tp == & PyType_Type"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyTuple_Type"
+        }
+      ],
+      "function": "specialize_class_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1663,
+      "switch_cases": []
+    },
+    "type_one": {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+        },
+        {
+          "branch_taken": true,
+          "condition": "nargs == 1 && oparg == 1"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tp == & PyUnicode_Type"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyType_Type"
+        }
+      ],
+      "function": "specialize_class_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1659,
+      "switch_cases": []
+    }
+  },
+  "remaining_trusted_contracts": [
+    "for exact type/str/tuple builtin classes installed with one argument, the direct Py_TYPE/PyObject_Str/PySequence_Tuple path has the generic vectorcall outcome; CALL_TYPE_1 also relies on the excluded pending-periodic-exception profile"
+  ],
+  "schema_version": 1
+}

@@ -1,0 +1,252 @@
+{
+  "cache_layout": [
+    {
+      "alternative_group": null,
+      "c_type": "_Py_BackoffCounter",
+      "name": "counter",
+      "offset": 0,
+      "size": 1,
+      "source_line": 109
+    },
+    {
+      "alternative_group": null,
+      "c_type": "uint16_t",
+      "name": "type_version",
+      "offset": 1,
+      "size": 2,
+      "source_line": 110
+    },
+    {
+      "alternative_group": "union@3",
+      "c_type": "uint16_t",
+      "name": "keys_version",
+      "offset": 3,
+      "size": 2,
+      "source_line": 112
+    },
+    {
+      "alternative_group": "union@3",
+      "c_type": "uint16_t",
+      "name": "dict_offset",
+      "offset": 3,
+      "size": 1,
+      "source_line": 113
+    },
+    {
+      "alternative_group": null,
+      "c_type": "uint16_t",
+      "name": "descr",
+      "offset": 5,
+      "size": 4,
+      "source_line": 115
+    }
+  ],
+  "cache_size": 9,
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "construction_source_file": "Python/specialize.c",
+  "constructions": [
+    {
+      "assertions": [
+        "PyType_Check ( owner )"
+      ],
+      "cache_bindings": [
+        {
+          "execution_name": "type_version",
+          "execution_uop": "_GUARD_TYPE_VERSION",
+          "layout_field": "type_version",
+          "offset": 1,
+          "size": 2,
+          "writer": "write_u32",
+          "written_value": "meta_version"
+        },
+        {
+          "execution_name": "type_version",
+          "execution_uop": "_CHECK_ATTR_CLASS",
+          "layout_field": "keys_version",
+          "offset": 3,
+          "size": 2,
+          "writer": "write_u32",
+          "written_value": "tp_version"
+        },
+        {
+          "execution_name": "descr",
+          "execution_uop": "_LOAD_ATTR_CLASS",
+          "layout_field": "descr",
+          "offset": 5,
+          "size": 4,
+          "writer": "write_ptr",
+          "written_value": "descr"
+        }
+      ],
+      "cache_size": 9,
+      "cache_type": "_PyLoadMethodCache",
+      "cache_writes": [
+        {
+          "cache_variable": "cache",
+          "field": "descr",
+          "size": 4,
+          "source_line": 1231,
+          "value": "descr",
+          "writer": "write_ptr"
+        },
+        {
+          "cache_variable": "cache",
+          "field": "keys_version",
+          "size": 2,
+          "source_line": 1233,
+          "value": "tp_version",
+          "writer": "write_u32"
+        },
+        {
+          "cache_variable": "cache",
+          "field": "type_version",
+          "size": 2,
+          "source_line": 1234,
+          "value": "meta_version",
+          "writer": "write_u32"
+        }
+      ],
+      "construction_function": "specialize_class_load_attr",
+      "construction_source_line": 751,
+      "deopt_target": "LOAD_ATTR",
+      "excluded_exit_classes": [],
+      "excluded_exit_conditions": [],
+      "execution_cache_reads": [
+        {
+          "name": "type_version",
+          "offset": 1,
+          "size": 2,
+          "source_line": 2895,
+          "uop": "_GUARD_TYPE_VERSION"
+        },
+        {
+          "name": "type_version",
+          "offset": 3,
+          "size": 2,
+          "source_line": 3058,
+          "uop": "_CHECK_ATTR_CLASS"
+        },
+        {
+          "name": "descr",
+          "offset": 5,
+          "size": 4,
+          "source_line": 3066,
+          "uop": "_LOAD_ATTR_CLASS"
+        }
+      ],
+      "execution_guards": [
+        "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+        "! PyType_Check ( owner_o )",
+        "FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version"
+      ],
+      "execution_source_line": 3081,
+      "failure_checks": [
+        {
+          "condition": "Py_TYPE ( cls ) -> tp_getattro != _Py_type_getattro",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 1173,
+          "specialization_failure": "SPEC_FAIL_ATTR_METACLASS_OVERRIDDEN",
+          "success_assumption": "not (Py_TYPE ( cls ) -> tp_getattro != _Py_type_getattro)"
+        },
+        {
+          "condition": "tp_version == 0",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 1197,
+          "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
+          "success_assumption": "not (tp_version == 0)"
+        },
+        {
+          "condition": "( Py_TYPE ( cls ) -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE ) == 0",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 1203,
+          "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
+          "success_assumption": "not (( Py_TYPE ( cls ) -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE ) == 0)"
+        },
+        {
+          "condition": "meta_version == 0",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 1205,
+          "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
+          "success_assumption": "not (meta_version == 0)"
+        },
+        {
+          "condition": "Py_TYPE ( descr ) != cls",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 1215,
+          "specialization_failure": "SPEC_FAIL_ATTR_MUTABLE_CLASS",
+          "success_assumption": "not (Py_TYPE ( descr ) != cls)"
+        },
+        {
+          "condition": "Py_TYPE ( descr ) -> tp_descr_get || Py_TYPE ( descr ) -> tp_descr_set",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 1220,
+          "specialization_failure": "SPEC_FAIL_ATTR_OVERRIDING_DESCRIPTOR",
+          "success_assumption": "not (Py_TYPE ( descr ) -> tp_descr_get || Py_TYPE ( descr ) -> tp_descr_set)"
+        }
+      ],
+      "fast_contract": "trusted:macro:LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "install_source_line": 1235,
+      "installation_branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "metaclass_check"
+        }
+      ],
+      "metaclass_check": true,
+      "source_bindings": [
+        {
+          "expression": "( PyTypeObject * ) owner",
+          "name": "cls",
+          "source_line": 1171
+        },
+        {
+          "expression": "0",
+          "name": "meta_version",
+          "source_line": 1177
+        },
+        {
+          "expression": "classify_descriptor ( metadescriptor , false )",
+          "name": "metakind",
+          "source_line": 1179
+        },
+        {
+          "expression": "NULL",
+          "name": "descr",
+          "source_line": 1193
+        },
+        {
+          "expression": "0",
+          "name": "kind",
+          "source_line": 1194
+        },
+        {
+          "expression": "0",
+          "name": "tp_version",
+          "source_line": 1195
+        },
+        {
+          "expression": "analyze_descriptor_load ( cls , name , & descr , & tp_version )",
+          "name": "kind",
+          "source_line": 1196
+        }
+      ],
+      "target_expression": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "target_opcode": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "target_origin_line": 1235
+    }
+  ],
+  "cpython_version": "3.15.0b4",
+  "layout_source_file": "Include/internal/pycore_code.h",
+  "remaining_trusted_contracts": [
+    "metaclass-descriptor-classification+recursive-version-invalidation",
+    "class-descriptor-classification+recursive-version-invalidation",
+    "borrowed-class-descriptor-lifetime-under-mro-invalidation"
+  ],
+  "schema_version": 1
+}

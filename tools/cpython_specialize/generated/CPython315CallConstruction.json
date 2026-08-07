@@ -1,0 +1,1494 @@
+{
+  "bound_method_dispatcher": {
+    "callable_binding": {
+      "expression": "PyStackRef_AsPyObjectBorrow ( callable_st )",
+      "name": "callable",
+      "source_line": 1867
+    },
+    "function": "_Py_Specialize_Call",
+    "function_binding": {
+      "expression": "( ( PyMethodObject * ) callable ) -> im_func",
+      "name": "func",
+      "source_line": 1888
+    },
+    "function_branch_line": 1889,
+    "function_condition": "PyFunction_Check ( func )",
+    "function_source_line": 1865,
+    "method_branch_line": 1887,
+    "method_condition": "PyMethod_Check ( callable )",
+    "source_file": "Python/specialize.c",
+    "specialize_py_call": {
+      "arguments": [
+        "( PyFunctionObject * ) func",
+        "instr",
+        "nargs",
+        "true"
+      ],
+      "callee": "specialize_py_call",
+      "source_line": 1890
+    }
+  },
+  "bound_method_execution": {
+    "cache_name": "func_version",
+    "cache_size": 2,
+    "cache_uop": "_CHECK_FUNCTION_VERSION",
+    "deopt_target": "CALL",
+    "family": "CALL",
+    "fast_inputs": [
+      "callable",
+      "self",
+      "args"
+    ],
+    "fast_outputs": [],
+    "guard_conditions": [
+      "IS_PEP523_HOOKED ( tstate )",
+      "! PyStackRef_IsNull ( null )",
+      "Py_TYPE ( PyStackRef_AsPyObjectBorrow ( callable ) ) != & PyMethod_Type",
+      "! PyFunction_Check ( callable_o )",
+      "func -> func_version != func_version",
+      "code -> co_argcount != oparg + ( ! PyStackRef_IsNull ( self_or_null ) )",
+      "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
+      "tstate -> py_recursion_remaining <= 1"
+    ],
+    "guard_offset_expressions": [
+      [],
+      [
+        "oparg + 1",
+        "oparg"
+      ],
+      [
+        "oparg + 1",
+        "oparg"
+      ],
+      [
+        "oparg + 1"
+      ],
+      [
+        "oparg + 1"
+      ],
+      [
+        "oparg + 1",
+        "oparg"
+      ],
+      [
+        "oparg + 1"
+      ],
+      []
+    ],
+    "macro_parts": [
+      "_RECORD_BOUND_METHOD",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS",
+      "_INIT_CALL_BOUND_METHOD_EXACT_ARGS",
+      "flush",
+      "_CHECK_FUNCTION_VERSION",
+      "_CHECK_FUNCTION_EXACT_ARGS",
+      "_CHECK_STACK_SPACE",
+      "_CHECK_RECURSION_REMAINING",
+      "_INIT_CALL_PY_EXACT_ARGS",
+      "_SAVE_RETURN_OFFSET",
+      "_PUSH_FRAME"
+    ],
+    "opcode": "CALL_BOUND_METHOD_EXACT_ARGS",
+    "opcode_number": 145,
+    "runtime_effects": [],
+    "source_file": "Python/bytecodes.c",
+    "source_line": 4677,
+    "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_EXACT_ARGS"
+  },
+  "bound_method_general_execution": {
+    "cache_name": "func_version",
+    "cache_size": 2,
+    "cache_uop": "_CHECK_METHOD_VERSION",
+    "deopt_target": "CALL",
+    "family": "CALL",
+    "fast_inputs": [
+      "callable",
+      "self",
+      "args"
+    ],
+    "fast_outputs": [],
+    "guard_conditions": [
+      "IS_PEP523_HOOKED ( tstate )",
+      "Py_TYPE ( callable_o ) != & PyMethod_Type",
+      "! PyFunction_Check ( func )",
+      "( ( PyFunctionObject * ) func ) -> func_version != func_version",
+      "! PyStackRef_IsNull ( null )",
+      "tstate -> py_recursion_remaining <= 1"
+    ],
+    "guard_offset_expressions": [
+      [],
+      [
+        "oparg + 1",
+        "oparg"
+      ],
+      [
+        "oparg + 1",
+        "oparg"
+      ],
+      [
+        "oparg + 1",
+        "oparg"
+      ],
+      [
+        "oparg + 1",
+        "oparg"
+      ],
+      []
+    ],
+    "macro_parts": [
+      "_RECORD_BOUND_METHOD",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_METHOD_VERSION",
+      "_EXPAND_METHOD",
+      "flush",
+      "_CHECK_RECURSION_REMAINING",
+      "_PY_FRAME_GENERAL",
+      "_SAVE_RETURN_OFFSET",
+      "_PUSH_FRAME"
+    ],
+    "opcode": "CALL_BOUND_METHOD_GENERAL",
+    "opcode_number": 146,
+    "runtime_effects": [
+      {
+        "classification": "python_exception",
+        "condition": null,
+        "primitive": "ERROR_NO_POP",
+        "source_line": 4493,
+        "uop": "_PY_FRAME_GENERAL"
+      }
+    ],
+    "source_file": "Python/bytecodes.c",
+    "source_line": 4562,
+    "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_GENERAL"
+  },
+  "builtin_execution": {
+    "fast": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "fast_outputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "guard_conditions": [
+        "! PyCFunction_CheckExact ( callable_o )",
+        "PyCFunction_GET_FLAGS ( callable_o ) != METH_FASTCALL"
+      ],
+      "guard_offset_expressions": [
+        [
+          "oparg + 1"
+        ],
+        [
+          "oparg + 1"
+        ]
+      ],
+      "macro_parts": [
+        "_RECORD_CALLABLE",
+        "unused/1",
+        "unused/2",
+        "_GUARD_CALLABLE_BUILTIN_FAST",
+        "_CALL_BUILTIN_FAST",
+        "_POP_TOP_OPARG",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_BUILTIN_FAST",
+      "opcode_number": 148,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 4955,
+          "uop": "_CALL_BUILTIN_FAST"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 4977,
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST"
+    },
+    "fast_with_keywords": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "fast_outputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "guard_conditions": [
+        "! PyCFunction_CheckExact ( callable_o )",
+        "PyCFunction_GET_FLAGS ( callable_o ) != ( METH_FASTCALL | METH_KEYWORDS )"
+      ],
+      "guard_offset_expressions": [
+        [
+          "oparg + 1"
+        ],
+        [
+          "oparg + 1"
+        ]
+      ],
+      "macro_parts": [
+        "_RECORD_CALLABLE",
+        "unused/1",
+        "unused/2",
+        "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS",
+        "_CALL_BUILTIN_FAST_WITH_KEYWORDS",
+        "_POP_TOP_OPARG",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+      "opcode_number": 149,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 4993,
+          "uop": "_CALL_BUILTIN_FAST_WITH_KEYWORDS"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5011,
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS"
+    }
+  },
+  "builtin_installation": {
+    "fast": {
+      "branch_facts": [],
+      "function": "specialize_c_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1851,
+      "switch_cases": [
+        "METH_FASTCALL"
+      ]
+    },
+    "fast_with_keywords": {
+      "branch_facts": [],
+      "function": "specialize_c_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1855,
+      "switch_cases": [
+        "METH_FASTCALL | METH_KEYWORDS"
+      ]
+    }
+  },
+  "cache_layout": [
+    {
+      "alternative_group": null,
+      "c_type": "_Py_BackoffCounter",
+      "name": "counter",
+      "offset": 0,
+      "size": 1,
+      "source_line": 125
+    },
+    {
+      "alternative_group": null,
+      "c_type": "uint16_t",
+      "name": "func_version",
+      "offset": 1,
+      "size": 2,
+      "source_line": 126
+    }
+  ],
+  "cache_layout_source": "Include/internal/pycore_code.h",
+  "cache_size": 3,
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
+  "dispatcher": {
+    "callable_binding": {
+      "expression": "PyStackRef_AsPyObjectBorrow ( callable_st )",
+      "name": "callable",
+      "source_line": 1867
+    },
+    "exact_function_branch_line": 1876,
+    "exact_function_condition": "PyFunction_Check ( callable )",
+    "function": "_Py_Specialize_Call",
+    "function_source_line": 1865,
+    "source_file": "Python/specialize.c",
+    "specialize_py_call": {
+      "arguments": [
+        "( PyFunctionObject * ) callable",
+        "instr",
+        "nargs",
+        "false"
+      ],
+      "callee": "specialize_py_call",
+      "source_line": 1877
+    }
+  },
+  "execution": {
+    "cache_name": "func_version",
+    "cache_size": 2,
+    "cache_uop": "_CHECK_FUNCTION_VERSION",
+    "deopt_target": "CALL",
+    "family": "CALL",
+    "fast_inputs": [
+      "func",
+      "self",
+      "args"
+    ],
+    "fast_outputs": [],
+    "guard_conditions": [
+      "IS_PEP523_HOOKED ( tstate )",
+      "! PyFunction_Check ( callable_o )",
+      "func -> func_version != func_version",
+      "code -> co_argcount != oparg + ( ! PyStackRef_IsNull ( self_or_null ) )",
+      "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
+      "tstate -> py_recursion_remaining <= 1"
+    ],
+    "guard_offset_expressions": [
+      [],
+      [
+        "oparg + 1"
+      ],
+      [
+        "oparg + 1"
+      ],
+      [
+        "oparg + 1",
+        "oparg"
+      ],
+      [
+        "oparg + 1"
+      ],
+      []
+    ],
+    "macro_parts": [
+      "_RECORD_CALLABLE",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_FUNCTION_VERSION",
+      "_CHECK_FUNCTION_EXACT_ARGS",
+      "_CHECK_STACK_SPACE",
+      "_CHECK_RECURSION_REMAINING",
+      "_INIT_CALL_PY_EXACT_ARGS",
+      "_SAVE_RETURN_OFFSET",
+      "_PUSH_FRAME"
+    ],
+    "opcode": "CALL_PY_EXACT_ARGS",
+    "opcode_number": 164,
+    "runtime_effects": [],
+    "source_file": "Python/bytecodes.c",
+    "source_line": 4692,
+    "trusted_contract": "trusted:macro:CALL_PY_EXACT_ARGS"
+  },
+  "fixed_purpose_execution": {
+    "builtin_o": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "fast_outputs": [
+        "res",
+        "c",
+        "s"
+      ],
+      "guard_conditions": [
+        "! PyCFunction_CheckExact ( callable_o )",
+        "PyCFunction_GET_FLAGS ( callable_o ) != METH_O",
+        "total_args != 1",
+        "_Py_ReachedRecursionLimit ( tstate )"
+      ],
+      "guard_offset_expressions": [
+        [
+          "oparg + 1",
+          "oparg"
+        ],
+        [
+          "oparg + 1",
+          "oparg"
+        ],
+        [
+          "oparg + 1",
+          "oparg"
+        ],
+        []
+      ],
+      "macro_parts": [
+        "_RECORD_CALLABLE",
+        "unused/1",
+        "unused/2",
+        "_GUARD_CALLABLE_BUILTIN_O",
+        "_CHECK_RECURSION_LIMIT",
+        "_CALL_BUILTIN_O",
+        "_POP_TOP",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_BUILTIN_O",
+      "opcode_number": 150,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 4916,
+          "uop": "_CALL_BUILTIN_O"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 4938,
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_O"
+    },
+    "length": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "null",
+        "arg"
+      ],
+      "fast_outputs": [
+        "res",
+        "a",
+        "c"
+      ],
+      "guard_conditions": [
+        "! PyStackRef_IsNull ( null )",
+        "callable_o != interp -> callable_cache . len"
+      ],
+      "guard_offset_expressions": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_GUARD_NOS_NULL",
+        "_GUARD_CALLABLE_LEN",
+        "_CALL_LEN",
+        "_POP_TOP",
+        "_POP_TOP"
+      ],
+      "opcode": "CALL_LEN",
+      "opcode_number": 157,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5036,
+          "uop": "_CALL_LEN"
+        },
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5036,
+          "uop": "_CALL_LEN"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5021,
+      "trusted_contract": "trusted:uop:_CALL_LEN"
+    }
+  },
+  "fixed_purpose_installation": {
+    "builtin_o": {
+      "branch_facts": [
+        {
+          "branch_taken": false,
+          "condition": "callable == interp -> callable_cache . len && instr -> op . arg == 1"
+        }
+      ],
+      "function": "specialize_c_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1839,
+      "switch_cases": [
+        "METH_O"
+      ]
+    },
+    "function": "specialize_c_call",
+    "function_nonnull_check": {
+      "condition": "PyCFunction_GET_FUNCTION ( callable ) == NULL",
+      "failure_return": "1",
+      "feature_condition": [],
+      "source_line": 1821,
+      "specialization_failure": "SPEC_FAIL_OTHER",
+      "success_assumption": "not (PyCFunction_GET_FUNCTION ( callable ) == NULL)"
+    },
+    "len_selector_check": {
+      "condition": "callable == interp -> callable_cache . len && instr -> op . arg == 1",
+      "failure_return": "0",
+      "feature_condition": [],
+      "source_line": 1835,
+      "specialization_failure": null,
+      "success_assumption": "not (callable == interp -> callable_cache . len && instr -> op . arg == 1)"
+    },
+    "length": {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "callable == interp -> callable_cache . len && instr -> op . arg == 1"
+        }
+      ],
+      "function": "specialize_c_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1836,
+      "switch_cases": [
+        "METH_O"
+      ]
+    },
+    "one_argument_check": {
+      "condition": "nargs != 1",
+      "failure_return": "1",
+      "feature_condition": [],
+      "source_line": 1829,
+      "specialization_failure": "SPEC_FAIL_WRONG_NUMBER_ARGUMENTS",
+      "success_assumption": "not (nargs != 1)"
+    }
+  },
+  "general_execution": {
+    "cache_name": "func_version",
+    "cache_size": 2,
+    "cache_uop": "_CHECK_FUNCTION_VERSION",
+    "deopt_target": "CALL",
+    "family": "CALL",
+    "fast_inputs": [
+      "func",
+      "self",
+      "args"
+    ],
+    "fast_outputs": [],
+    "guard_conditions": [
+      "IS_PEP523_HOOKED ( tstate )",
+      "! PyFunction_Check ( callable_o )",
+      "func -> func_version != func_version",
+      "tstate -> py_recursion_remaining <= 1"
+    ],
+    "guard_offset_expressions": [
+      [],
+      [
+        "oparg + 1"
+      ],
+      [
+        "oparg + 1"
+      ],
+      []
+    ],
+    "macro_parts": [
+      "_RECORD_CALLABLE",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_FUNCTION_VERSION",
+      "_CHECK_RECURSION_REMAINING",
+      "_PY_FRAME_GENERAL",
+      "_SAVE_RETURN_OFFSET",
+      "_PUSH_FRAME"
+    ],
+    "opcode": "CALL_PY_GENERAL",
+    "opcode_number": 165,
+    "runtime_effects": [
+      {
+        "classification": "python_exception",
+        "condition": null,
+        "primitive": "ERROR_NO_POP",
+        "source_line": 4493,
+        "uop": "_PY_FRAME_GENERAL"
+      }
+    ],
+    "source_file": "Python/bytecodes.c",
+    "source_line": 4531,
+    "trusted_contract": "trusted:macro:CALL_PY_GENERAL"
+  },
+  "installation": {
+    "bound_method_general_selector_facts": [
+      {
+        "branch_taken": false,
+        "condition": "argcount == nargs + bound_method"
+      },
+      {
+        "branch_taken": true,
+        "condition": "bound_method"
+      }
+    ],
+    "bound_method_general_selector_origin_line": 1781,
+    "bound_method_selector_facts": [
+      {
+        "branch_taken": true,
+        "condition": "argcount == nargs + bound_method"
+      },
+      {
+        "branch_taken": true,
+        "condition": "bound_method"
+      }
+    ],
+    "bound_method_selector_origin_line": 1777,
+    "cache_write": {
+      "source_line": 1774,
+      "target": "cache -> func_version",
+      "value": "version",
+      "writer": "write_u32"
+    },
+    "failure_checks": [
+      {
+        "condition": "! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) )",
+        "failure_return": "- 1",
+        "feature_condition": [],
+        "source_line": 1753,
+        "specialization_failure": "SPEC_FAIL_CALL_PEP_523",
+        "success_assumption": "not (! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ))"
+      },
+      {
+        "condition": "func -> vectorcall != _PyFunction_Vectorcall",
+        "failure_return": "- 1",
+        "feature_condition": [],
+        "source_line": 1757,
+        "specialization_failure": "SPEC_FAIL_CALL_VECTORCALL",
+        "success_assumption": "not (func -> vectorcall != _PyFunction_Vectorcall)"
+      },
+      {
+        "condition": "kind == SPEC_FAIL_CODE_NOT_OPTIMIZED",
+        "failure_return": "- 1",
+        "feature_condition": [],
+        "source_line": 1762,
+        "specialization_failure": "SPEC_FAIL_CODE_NOT_OPTIMIZED",
+        "success_assumption": "not (kind == SPEC_FAIL_CODE_NOT_OPTIMIZED)"
+      },
+      {
+        "condition": "! _PyFunction_IsVersionValid ( version )",
+        "failure_return": "- 1",
+        "feature_condition": [],
+        "source_line": 1770,
+        "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
+        "success_assumption": "not (! _PyFunction_IsVersionValid ( version ))"
+      }
+    ],
+    "final_return": "0",
+    "final_return_line": 1784,
+    "function": "specialize_py_call",
+    "function_source_line": 1746,
+    "general_selector_facts": [
+      {
+        "branch_taken": false,
+        "condition": "argcount == nargs + bound_method"
+      },
+      {
+        "branch_taken": false,
+        "condition": "bound_method"
+      }
+    ],
+    "general_selector_origin_line": 1781,
+    "install_call": {
+      "arguments": [
+        "instr",
+        "opcode"
+      ],
+      "callee": "specialize",
+      "source_line": 1783
+    },
+    "selector_facts": [
+      {
+        "branch_taken": true,
+        "condition": "argcount == nargs + bound_method"
+      },
+      {
+        "branch_taken": false,
+        "condition": "bound_method"
+      }
+    ],
+    "selector_origin_line": 1777,
+    "simple_function_branch_line": 1766,
+    "simple_function_condition": "kind == SIMPLE_FUNCTION",
+    "source_bindings": [
+      {
+        "expression": "( _PyCallCache * ) ( instr + 1 )",
+        "name": "cache",
+        "source_line": 1749
+      },
+      {
+        "expression": "( PyCodeObject * ) func -> func_code",
+        "name": "code",
+        "source_line": 1750
+      },
+      {
+        "expression": "function_kind ( code )",
+        "name": "kind",
+        "source_line": 1751
+      },
+      {
+        "expression": "- 1",
+        "name": "argcount",
+        "source_line": 1761
+      },
+      {
+        "expression": "code -> co_argcount",
+        "name": "argcount",
+        "source_line": 1767
+      },
+      {
+        "expression": "_PyFunction_GetVersionForCurrentState ( func )",
+        "name": "version",
+        "source_line": 1769
+      },
+      {
+        "expression": "bound_method ? CALL_BOUND_METHOD_EXACT_ARGS : CALL_PY_EXACT_ARGS",
+        "name": "opcode",
+        "source_line": 1777
+      },
+      {
+        "expression": "bound_method ? CALL_BOUND_METHOD_GENERAL : CALL_PY_GENERAL",
+        "name": "opcode",
+        "source_line": 1781
+      }
+    ],
+    "source_file": "Python/specialize.c"
+  },
+  "invalidation": {
+    "clear_function": "func_clear_version",
+    "clear_line": 349,
+    "mutator_clear_lines": [
+      453,
+      462,
+      495,
+      528,
+      688,
+      775,
+      818
+    ],
+    "mutators": [
+      "PyFunction_SetDefaults",
+      "PyFunction_SetVectorcall",
+      "PyFunction_SetKwDefaults",
+      "PyFunction_SetClosure",
+      "func_set_code",
+      "func_set_defaults",
+      "func_set_kwdefaults"
+    ],
+    "relevant_fields": [
+      "func_closure",
+      "func_code",
+      "func_defaults",
+      "func_kwdefaults",
+      "vectorcall"
+    ],
+    "source_file": "Objects/funcobject.c"
+  },
+  "method_descriptor_execution": {
+    "fast": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "fast_outputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "guard_conditions": [
+        "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+        "method -> d_method -> ml_flags != METH_FASTCALL",
+        "total_args == 0",
+        "! Py_IS_TYPE ( self , method -> d_common . d_type )"
+      ],
+      "guard_offset_expressions": [
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST",
+        "_CALL_METHOD_DESCRIPTOR_FAST",
+        "_POP_TOP_OPARG",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_METHOD_DESCRIPTOR_FAST",
+      "opcode_number": 159,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5353,
+          "uop": "_CALL_METHOD_DESCRIPTOR_FAST"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5402,
+      "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST"
+    },
+    "fast_with_keywords": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "fast_outputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "guard_conditions": [
+        "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+        "method -> d_method -> ml_flags != ( METH_FASTCALL | METH_KEYWORDS )",
+        "total_args == 0",
+        "! Py_IS_TYPE ( self , method -> d_common . d_type )"
+      ],
+      "guard_offset_expressions": [
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ]
+      ],
+      "macro_parts": [
+        "_RECORD_CALLABLE",
+        "unused/1",
+        "unused/2",
+        "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+        "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+        "_POP_TOP_OPARG",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+      "opcode_number": 160,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5211,
+          "uop": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5259,
+      "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    },
+    "noargs": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "fast_outputs": [
+        "res",
+        "c",
+        "s"
+      ],
+      "guard_conditions": [
+        "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+        "method -> d_method -> ml_flags != METH_NOARGS",
+        "total_args != 1",
+        "! Py_IS_TYPE ( self , method -> d_common . d_type )",
+        "_Py_ReachedRecursionLimit ( tstate )"
+      ],
+      "guard_offset_expressions": [
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        []
+      ],
+      "macro_parts": [
+        "_RECORD_CALLABLE",
+        "unused/1",
+        "unused/2",
+        "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS",
+        "_CHECK_RECURSION_LIMIT",
+        "_CALL_METHOD_DESCRIPTOR_NOARGS",
+        "_POP_TOP",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_METHOD_DESCRIPTOR_NOARGS",
+      "opcode_number": 161,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5284,
+          "uop": "_CALL_METHOD_DESCRIPTOR_NOARGS"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5326,
+      "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_NOARGS"
+    },
+    "one_arg": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "fast_outputs": [
+        "res",
+        "c",
+        "s",
+        "a"
+      ],
+      "guard_conditions": [
+        "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+        "method -> d_method -> ml_flags != METH_O",
+        "total_args != 2",
+        "! Py_IS_TYPE ( self , method -> d_common . d_type )",
+        "_Py_ReachedRecursionLimit ( tstate )"
+      ],
+      "guard_offset_expressions": [
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        [
+          "oparg + 1",
+          "oparg",
+          "0"
+        ],
+        []
+      ],
+      "macro_parts": [
+        "_RECORD_CALLABLE",
+        "unused/1",
+        "unused/2",
+        "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O",
+        "_CHECK_RECURSION_LIMIT",
+        "_CALL_METHOD_DESCRIPTOR_O",
+        "_POP_TOP",
+        "_POP_TOP",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_METHOD_DESCRIPTOR_O",
+      "opcode_number": 162,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 5135,
+          "uop": "_CALL_METHOD_DESCRIPTOR_O"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5183,
+      "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_O"
+    }
+  },
+  "method_descriptor_installation": {
+    "fast": {
+      "branch_facts": [],
+      "function": "specialize_method_descriptor",
+      "source_file": "Python/specialize.c",
+      "source_line": 1733,
+      "switch_cases": [
+        "METH_FASTCALL"
+      ]
+    },
+    "fast_with_keywords": {
+      "branch_facts": [],
+      "function": "specialize_method_descriptor",
+      "source_file": "Python/specialize.c",
+      "source_line": 1737,
+      "switch_cases": [
+        "METH_FASTCALL | METH_KEYWORDS"
+      ]
+    },
+    "noargs": {
+      "branch_facts": [],
+      "function": "specialize_method_descriptor",
+      "source_file": "Python/specialize.c",
+      "source_line": 1711,
+      "switch_cases": [
+        "METH_NOARGS"
+      ]
+    },
+    "one_arg": {
+      "branch_facts": [],
+      "function": "specialize_method_descriptor",
+      "source_file": "Python/specialize.c",
+      "source_line": 1729,
+      "switch_cases": [
+        "METH_O"
+      ]
+    }
+  },
+  "non_py_execution": {
+    "deopt_target": "CALL",
+    "family": "CALL",
+    "fast_inputs": [
+      "callable",
+      "self_or_null",
+      "args"
+    ],
+    "fast_outputs": [
+      "res"
+    ],
+    "guard_conditions": [
+      "PyFunction_Check ( callable_o )",
+      "Py_TYPE ( callable_o ) == & PyMethod_Type"
+    ],
+    "guard_offset_expressions": [
+      [
+        "oparg + 1"
+      ],
+      [
+        "oparg + 1"
+      ]
+    ],
+    "macro_parts": [
+      "_RECORD_CALLABLE",
+      "unused/1",
+      "unused/2",
+      "_CHECK_IS_NOT_PY_CALLABLE",
+      "_CALL_NON_PY_GENERAL",
+      "_CHECK_PERIODIC_AT_END"
+    ],
+    "opcode": "CALL_NON_PY_GENERAL",
+    "opcode_number": 163,
+    "runtime_effects": [
+      {
+        "classification": "python_exception",
+        "condition": "res_o == NULL",
+        "primitive": "ERROR_IF",
+        "source_line": 4580,
+        "uop": "_CALL_NON_PY_GENERAL"
+      },
+      {
+        "classification": "python_exception",
+        "condition": "err != 0",
+        "primitive": "ERROR_IF",
+        "source_line": 163,
+        "uop": "_CHECK_PERIODIC_AT_END"
+      }
+    ],
+    "source_file": "Python/bytecodes.c",
+    "source_line": 4602,
+    "trusted_contract": "trusted:uop:_CALL_NON_PY_GENERAL"
+  },
+  "non_py_installation": {
+    "sites": [
+      {
+        "branch_facts": [],
+        "function": "specialize_class_call",
+        "source_file": "Python/specialize.c",
+        "source_line": 1695,
+        "switch_cases": []
+      },
+      {
+        "branch_facts": [],
+        "function": "specialize_method_descriptor",
+        "source_file": "Python/specialize.c",
+        "source_line": 1741,
+        "switch_cases": []
+      },
+      {
+        "branch_facts": [],
+        "function": "specialize_c_call",
+        "source_file": "Python/specialize.c",
+        "source_line": 1859,
+        "switch_cases": [
+          "default"
+        ]
+      },
+      {
+        "branch_facts": [
+          {
+            "branch_taken": false,
+            "condition": "PyCFunction_CheckExact ( callable )"
+          },
+          {
+            "branch_taken": false,
+            "condition": "PyFunction_Check ( callable )"
+          },
+          {
+            "branch_taken": false,
+            "condition": "PyType_Check ( callable )"
+          },
+          {
+            "branch_taken": false,
+            "condition": "Py_IS_TYPE ( callable , & PyMethodDescr_Type )"
+          },
+          {
+            "branch_taken": false,
+            "condition": "PyMethod_Check ( callable )"
+          }
+        ],
+        "function": "_Py_Specialize_Call",
+        "source_file": "Python/specialize.c",
+        "source_line": 1898,
+        "switch_cases": []
+      }
+    ]
+  },
+  "one_arg_execution": {
+    "str_one": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "null",
+        "arg"
+      ],
+      "fast_outputs": [
+        "res",
+        "a"
+      ],
+      "guard_conditions": [
+        "! PyStackRef_IsNull ( null )",
+        "callable_o != ( PyObject * ) & PyUnicode_Type"
+      ],
+      "guard_offset_expressions": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_GUARD_NOS_NULL",
+        "_GUARD_CALLABLE_STR_1",
+        "_CALL_STR_1",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_STR_1",
+      "opcode_number": 166,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 4740,
+          "uop": "_CALL_STR_1"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 4754,
+      "trusted_contract": "trusted:uop:_CALL_STR_1"
+    },
+    "tuple_one": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "null",
+        "arg"
+      ],
+      "fast_outputs": [
+        "res",
+        "a"
+      ],
+      "guard_conditions": [
+        "! PyStackRef_IsNull ( null )",
+        "callable_o != ( PyObject * ) & PyTuple_Type"
+      ],
+      "guard_offset_expressions": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_GUARD_NOS_NULL",
+        "_GUARD_CALLABLE_TUPLE_1",
+        "_CALL_TUPLE_1",
+        "_POP_TOP",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": "CALL_TUPLE_1",
+      "opcode_number": 167,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": null,
+          "primitive": "ERROR_NO_POP",
+          "source_line": 4768,
+          "uop": "_CALL_TUPLE_1"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 4782,
+      "trusted_contract": "trusted:uop:_CALL_TUPLE_1"
+    },
+    "type_one": {
+      "deopt_target": "CALL",
+      "family": "CALL",
+      "fast_inputs": [
+        "callable",
+        "null",
+        "arg"
+      ],
+      "fast_outputs": [
+        "res",
+        "a"
+      ],
+      "guard_conditions": [
+        "! PyStackRef_IsNull ( null )",
+        "callable_o != ( PyObject * ) & PyType_Type"
+      ],
+      "guard_offset_expressions": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_GUARD_NOS_NULL",
+        "_GUARD_CALLABLE_TYPE_1",
+        "_CALL_TYPE_1",
+        "_POP_TOP"
+      ],
+      "opcode": "CALL_TYPE_1",
+      "opcode_number": 168,
+      "runtime_effects": [],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 4727,
+      "trusted_contract": "trusted:uop:_CALL_TYPE_1"
+    }
+  },
+  "one_arg_installation": {
+    "str_one": {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+        },
+        {
+          "branch_taken": true,
+          "condition": "nargs == 1 && oparg == 1"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyUnicode_Type"
+        }
+      ],
+      "function": "specialize_class_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1655,
+      "switch_cases": []
+    },
+    "tuple_one": {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+        },
+        {
+          "branch_taken": true,
+          "condition": "nargs == 1 && oparg == 1"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tp == & PyUnicode_Type"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tp == & PyType_Type"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyTuple_Type"
+        }
+      ],
+      "function": "specialize_class_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1663,
+      "switch_cases": []
+    },
+    "type_one": {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+        },
+        {
+          "branch_taken": true,
+          "condition": "nargs == 1 && oparg == 1"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tp == & PyUnicode_Type"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyType_Type"
+        }
+      ],
+      "function": "specialize_class_call",
+      "source_file": "Python/specialize.c",
+      "source_line": 1659,
+      "switch_cases": []
+    }
+  },
+  "remaining_trusted_contracts": [
+    "matching function versions preserve the default Python vectorcall path and all call-critical function attributes",
+    "_PyFrame_PushUnchecked argument transfer, return-offset save, and _PUSH_FRAME observe the same eventual Python result as generic vectorcall",
+    "_PyEvalFramePushAndInit argument/default binding, including its Python exception outcome, plus frame transfer observes the same result as generic vectorcall",
+    "with monitoring inactive, _Py_VectorCall_StackRefSteal and the generic CALL instrumentation wrapper have the same return or Python-exception outcome",
+    "the shared _CHECK_PERIODIC_AT_END contract preserves its post-call Python exception outcome",
+    "for an exact PyCFunction with matching METH_FASTCALL flags, _Py_BuiltinCallFast*_StackRef has the same return or Python-exception outcome as generic vectorcall",
+    "for an exact PyMethodDescr_Type callable, matching receiver type, arity, flags, and recursion guard make the direct method-descriptor helper equivalent to generic vectorcall",
+    "for exact type/str/tuple builtin classes installed with one argument, the direct Py_TYPE/PyObject_Str/PySequence_Tuple path has the generic vectorcall outcome; CALL_TYPE_1 also relies on the excluded pending-periodic-exception profile",
+    "for CALL_BUILTIN_O, specialize_c_call's non-null function check plus the direct METH_O trampoline has the generic vectorcall outcome",
+    "for the source-identified builtin len callable installed at oparg one, PyObject_Length followed by exact-int boxing has the generic vectorcall outcome under the excluded allocation and pending-periodic-exception profile"
+  ],
+  "schema_version": 8
+}

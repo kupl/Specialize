@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "development_report": "tools/cpython_specialize/generated/CPython315TemplateInventory.json",
+  "rq1": [
+    {
+      "label": "CPython 3.14 branch 8ece4da",
+      "zero_touch_evaluation": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daZeroTouchEvaluation.json",
+      "final_freeze": "tools/cpython_specialize/generated/evaluation/CPython315GuardResearchFinalV13Freeze.json",
+      "final_report": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardResearchFinalV13.json",
+      "final_evaluation": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardResearchFinalV13Evaluation.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardResearchFinalV13Replay.json"
+    },
+    {
+      "label": "CPython 3.15 RC1 f20b504b",
+      "zero_touch_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bZeroTouchEvaluation.json",
+      "final_freeze": "tools/cpython_specialize/generated/evaluation/CPython315F20GuardResearchFinalV5Freeze.json",
+      "final_report": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5.json",
+      "final_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5Evaluation.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5Replay.json"
+    }
+  ],
+  "rq2": [
+    {
+      "label": "CPython 3.15.0b4 pinned",
+      "guard_report": "tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimality.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimalityReplay.json"
+    },
+    {
+      "label": "CPython 3.14 branch 8ece4da",
+      "guard_report": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardAdequacyMinimality.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardAdequacyMinimalityReplay.json"
+    },
+    {
+      "label": "CPython 3.15 RC1 f20b504b",
+      "guard_report": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardAdequacyMinimality.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardAdequacyMinimalityReplay.json"
+    }
+  ]
+}

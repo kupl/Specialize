@@ -1,0 +1,18 @@
+{
+  "authoritative_denominator": true,
+  "baseline_run_id": "6d9c201f465a85d7f567734c79d6187a3aca717b9448882026154d5612d06d1e",
+  "baseline_sha256": "6cabe03c8b46e7fb7fa185faedce26f80abb06aed9cd683f9284236ce849a076",
+  "exit_code": 0,
+  "non_success": 2,
+  "policy": "no-new-non-success",
+  "proved": 89,
+  "report_run_id": "6d9c201f465a85d7f567734c79d6187a3aca717b9448882026154d5612d06d1e",
+  "report_sha256": "6cabe03c8b46e7fb7fa185faedce26f80abb06aed9cd683f9284236ce849a076",
+  "result_id": "ec503f55dddfec5187c854f412fa9ce36fa806104f8284fb44bea9bdd4eba0c3",
+  "rule_identity_algorithm": "opcode-then-unique-nsir-fingerprint.v1",
+  "schema_version": 1,
+  "status": "passed",
+  "total": 91,
+  "violation_count": 0,
+  "violations": []
+}

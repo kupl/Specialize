@@ -1,0 +1,926 @@
+{
+  "ablation": {
+    "construction_provenance_omitted": {
+      "applicable_mutants": 2,
+      "false_acceptance_rate": 1.0,
+      "false_acceptances": 2
+    },
+    "name_only_matching": {
+      "applicable_mutants": 11,
+      "false_acceptance_rate": 1.0,
+      "false_acceptances": 11
+    },
+    "trusted_contract_lint_omitted": {
+      "applicable_mutants": 3,
+      "false_acceptance_rate": 1.0,
+      "false_acceptances": 3
+    }
+  },
+  "adaptation_effort": {
+    "adaptation_count": 15,
+    "human_time_recorded_count": 0,
+    "loc_recorded_count": 0,
+    "rows": [
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 3,
+        "changed_files": [
+          "Makefile",
+          "tools/cpython_specialize/templates/families/exact_sequence.py",
+          "tools/cpython_specialize/tests/test_heldout_unpack_action_deopt.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "fcba5aeffedc4de3d9b0565a0af7d472e33663ea0643edcdeb7664b34319300a",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "69f4427ffb3f2b3e5693ebc1fd959e9f15a2021547a90bbdca883f1603b295ca",
+        "selected_contract_count_delta": 0,
+        "summary": "add exact-sequence UNPACK templates for action-internal DEOPT arity guards and enforce action/macro arity coherence",
+        "template_count_delta": 2
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 9,
+        "changed_files": [
+          "Makefile",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/families/exact_comparison.py",
+          "tools/cpython_specialize/templates/matcher.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/tests/test_heldout_compare_consuming.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "299673e6fb8e722d99a8574bc1c3ae546c7305af83c88451ec854fdbf5bc4fe9",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "52d9541a6cdf34281adbd13afb9a8318726701b304258a71884afad5dcb0d014",
+        "selected_contract_count_delta": 0,
+        "summary": "add guard-split action-consuming COMPARE_OP template and fix CString proof artifact binding",
+        "template_count_delta": 1
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 10,
+        "changed_files": [
+          "Makefile",
+          "sequential/cpython_subscr/Subscript.v",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/evidence.py",
+          "tools/cpython_specialize/templates/families/direct_subscript.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/tests/test_heldout_subscript_consuming.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "152a0fb6c2bbde34760f0777a42139865e8713f1b4fe9700949c3aeef73e8e06",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "edcc31edbb99e1f356252219320359c34b2fc25790f808b7f8c4fcbfaf8dbe9f",
+        "selected_contract_count_delta": 0,
+        "summary": "add CPython 3.14 consuming direct-subscript stack, guard, and exception protocols",
+        "template_count_delta": 0
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 12,
+        "changed_files": [
+          "Makefile",
+          "sequential/cpython_to_bool/ToBool.v",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/evidence.py",
+          "tools/cpython_specialize/templates/families/to_bool_always_true.py",
+          "tools/cpython_specialize/templates/families/truthiness.py",
+          "tools/cpython_specialize/tests/test_extractor.py",
+          "tools/cpython_specialize/tests/test_heldout_truthiness_consuming.py",
+          "tools/cpython_specialize/to_bool_construction.py",
+          "tools/cpython_specialize/to_bool_construction_rocq_codegen.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "edcc31edbb99e1f356252219320359c34b2fc25790f808b7f8c4fcbfaf8dbe9f",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "fcba5aeffedc4de3d9b0565a0af7d472e33663ea0643edcdeb7664b34319300a",
+        "selected_contract_count_delta": 0,
+        "summary": "add CPython 3.14 consuming exact-value truthiness variants and compact ALWAYS_TRUE type-version protocol",
+        "template_count_delta": 0
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 13,
+        "changed_files": [
+          "Makefile",
+          "tools/cpython_specialize/binary_extend_construction.py",
+          "tools/cpython_specialize/binary_extend_construction_rocq_codegen.py",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/evidence.py",
+          "tools/cpython_specialize/templates/families/binary_extend.py",
+          "tools/cpython_specialize/templates/families/unicode_add.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/tests/test_heldout_binary_extend_consuming.py",
+          "tools/cpython_specialize/tests/test_heldout_unicode_add_consuming.py",
+          "tools/cpython_specialize/unicode_add_construction.py",
+          "tools/cpython_specialize/unicode_add_construction_rocq_codegen.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "3eea6ccf16a24070f9be78a33d7278bf1ebd664dae214bd6049b240942b3b113",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "8d98ae9749c0dbe08f18d7476025f4031e215b1a9170e5bd9d34de8080ac630a",
+        "selected_contract_count_delta": 0,
+        "summary": "add CPython 3.14 consuming unicode-add and guard-only descriptor-dispatch protocols",
+        "template_count_delta": 0
+      },
+      {
+        "adaptation_kind": "extractor-assisted",
+        "changed_file_count": 3,
+        "changed_files": [
+          "tools/cpython_specialize/installations.py",
+          "tools/cpython_specialize/templates/evaluation.py",
+          "tools/cpython_specialize/templates/evaluation_cli.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "300952cfb5baa5c9b51608a559abacb397d625052691eaafdd34141ccf47644d",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "f9106e0c4bf1970237a80642efb193cbbe3b035e8b9cfc3498b34a09409fe799",
+        "selected_contract_count_delta": 0,
+        "summary": "blank preprocessor logical lines before installation brace analysis",
+        "template_count_delta": 0
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 11,
+        "changed_files": [
+          "Makefile",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/subscript_getitem_construction.py",
+          "tools/cpython_specialize/subscript_getitem_construction_rocq_codegen.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/evidence.py",
+          "tools/cpython_specialize/templates/families/hybrid_getitem.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/tests/test_extractor.py",
+          "tools/cpython_specialize/tests/test_heldout_getitem_hybrid.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "8d98ae9749c0dbe08f18d7476025f4031e215b1a9170e5bd9d34de8080ac630a",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "152a0fb6c2bbde34760f0777a42139865e8713f1b4fe9700949c3aeef73e8e06",
+        "selected_contract_count_delta": 0,
+        "summary": "add CPython 3.14 hybrid BINARY_OP_SUBSCR_GETITEM installation and all-deopt frame-entry protocols",
+        "template_count_delta": 0
+      },
+      {
+        "adaptation_kind": "infrastructure-assisted",
+        "changed_file_count": 9,
+        "changed_files": [
+          "Makefile",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/cli.py",
+          "tools/cpython_specialize/templates/kernel_binding.py",
+          "tools/cpython_specialize/templates/pipeline.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/templates/validation.py",
+          "tools/cpython_specialize/tests/test_kernel_binding.py",
+          "tools/cpython_specialize/tests/test_template_report_validation.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "69f4427ffb3f2b3e5693ebc1fd959e9f15a2021547a90bbdca883f1603b295ca",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "299673e6fb8e722d99a8574bc1c3ae546c7305af83c88451ec854fdbf5bc4fe9",
+        "selected_contract_count_delta": 0,
+        "summary": "bind each generated Rocq module to the CRIS kernel target through a hashed Rocq dependency path and fail closed on orphan artifact slots",
+        "template_count_delta": 0
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 18,
+        "changed_files": [
+          "Makefile",
+          "sequential/cpython_load_const/LoadConst.v",
+          "sequential/cpython_load_const/LoadConstCRISProof.v",
+          "sequential/cpython_load_const/LoadConstGeneric.v",
+          "sequential/cpython_load_const/LoadConstHeader.v",
+          "sequential/cpython_load_const/LoadConstSpecialized.v",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/__init__.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/cli.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/evidence.py",
+          "tools/cpython_specialize/templates/families/load_const.py",
+          "tools/cpython_specialize/templates/matcher.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/templates/registry.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/tests/test_heldout_load_const.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "52d9541a6cdf34281adbd13afb9a8318726701b304258a71884afad5dcb0d014",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "4cdc7821b7be6cde18cbfffbac6daed5f0ed520219c40c9ac6aa21c9984d472c",
+        "selected_contract_count_delta": 0,
+        "summary": "add producer-selected LOAD_CONST stackref template, installation evidence, contracts, and CRIS/Rocq proof",
+        "template_count_delta": 1
+      },
+      {
+        "adaptation_kind": "extractor-assisted",
+        "changed_file_count": 4,
+        "changed_files": [
+          "Makefile",
+          "tools/cpython_specialize/templates/cli.py",
+          "tools/cpython_specialize/templates/providers.py",
+          "tools/cpython_specialize/templates/validation.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "446777213d191186c16d89c655f3b6867f0ef1637c23cb6808cd11b5873e74e5",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "300952cfb5baa5c9b51608a559abacb397d625052691eaafdd34141ccf47644d",
+        "selected_contract_count_delta": 0,
+        "summary": "isolate construction-provider failures by structural consumer family and record a validated provider ledger",
+        "template_count_delta": 0
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 12,
+        "changed_files": [
+          "Makefile",
+          "sequential/cpython_add_int/BinaryOpAddInt.v",
+          "sequential/cpython_float_binary/FloatBinaryCRISProof.v",
+          "tools/cpython_specialize/extractor.py",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/families/pure_binary.py",
+          "tools/cpython_specialize/templates/matcher.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/tests/test_heldout_pure_binary.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "559538e7467e101693ae2f181096dbf55959a8e4801fe8db0def306bb113b826",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "446777213d191186c16d89c655f3b6867f0ef1637c23cb6808cd11b5873e74e5",
+        "selected_contract_count_delta": 0,
+        "summary": "add source-derived CPython 3.14 consuming pure-binary templates, contracts, and Rocq lemmas",
+        "template_count_delta": 2
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 13,
+        "changed_files": [
+          "Makefile",
+          "sequential/cpython_add_int/BinaryOpAddInt.v",
+          "sequential/cpython_float_binary/FloatBinaryCRISProof.v",
+          "sequential/cpython_unpack_tuple/UnpackCRISProof.v",
+          "tools/cpython_specialize/extractor.py",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/families/pure_binary.py",
+          "tools/cpython_specialize/templates/matcher.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/tests/test_heldout_pure_binary.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "924b16cbb9cca1791af4c857f95be1e5b2bed7169c284ac98e344f367e9fcd98",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "446777213d191186c16d89c655f3b6867f0ef1637c23cb6808cd11b5873e74e5",
+        "selected_contract_count_delta": 0,
+        "summary": "add source-derived CPython 3.14 consuming pure-binary templates, contracts, and Rocq lemmas",
+        "template_count_delta": 2
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 16,
+        "changed_files": [
+          "Makefile",
+          "sequential/cpython_add_int/BinaryOpAddInt.v",
+          "sequential/cpython_compare_op/CompareOpCRISProof.v",
+          "sequential/cpython_control_flow/ControlFlowCRISProof.v",
+          "sequential/cpython_float_binary/FloatBinaryCRISProof.v",
+          "sequential/cpython_to_bool/ToBoolCRISProof.v",
+          "sequential/cpython_unpack_tuple/UnpackCRISProof.v",
+          "tools/cpython_specialize/extractor.py",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/families/pure_binary.py",
+          "tools/cpython_specialize/templates/matcher.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/tests/test_heldout_pure_binary.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "4c98c48a6da4c9aa90cbbb677597c722d41e8703818b72a7a6d54f1749d66d70",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "446777213d191186c16d89c655f3b6867f0ef1637c23cb6808cd11b5873e74e5",
+        "selected_contract_count_delta": 0,
+        "summary": "add source-derived CPython 3.14 consuming pure-binary templates, contracts, and Rocq lemmas",
+        "template_count_delta": 2
+      },
+      {
+        "adaptation_kind": "template-assisted",
+        "changed_file_count": 18,
+        "changed_files": [
+          "Makefile",
+          "sequential/cpython_add_int/BinaryOpAddInt.v",
+          "sequential/cpython_compare_op/CompareOpCRISProof.v",
+          "sequential/cpython_control_flow/ControlFlowCRISProof.v",
+          "sequential/cpython_float_binary/FloatBinaryCRISProof.v",
+          "sequential/cpython_to_bool/ToBoolCRISProof.v",
+          "sequential/cpython_unpack_tuple/UnpackCRISProof.v",
+          "tools/cpython_specialize/extractor.py",
+          "tools/cpython_specialize/rocq_codegen.py",
+          "tools/cpython_specialize/templates/artifacts.py",
+          "tools/cpython_specialize/templates/contracts.py",
+          "tools/cpython_specialize/templates/evaluation_cli.py",
+          "tools/cpython_specialize/templates/families/pure_binary.py",
+          "tools/cpython_specialize/templates/matcher.py",
+          "tools/cpython_specialize/templates/normalize.py",
+          "tools/cpython_specialize/templates/schema.py",
+          "tools/cpython_specialize/tests/test_evaluation.py",
+          "tools/cpython_specialize/tests/test_heldout_pure_binary.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "e8c7efaedbacbf50b29c597ab0e02b255313f1c4b2b6b5c56f7449b9c1e9eac8",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "446777213d191186c16d89c655f3b6867f0ef1637c23cb6808cd11b5873e74e5",
+        "selected_contract_count_delta": 0,
+        "summary": "add source-derived CPython 3.14 consuming pure-binary templates, contracts, and Rocq lemmas",
+        "template_count_delta": 2
+      },
+      {
+        "adaptation_kind": "infrastructure-assisted",
+        "changed_file_count": 7,
+        "changed_files": [
+          "Makefile",
+          "tools/cpython_specialize/extractor.py",
+          "tools/cpython_specialize/templates/cli.py",
+          "tools/cpython_specialize/templates/evaluation.py",
+          "tools/cpython_specialize/templates/evaluation_cli.py",
+          "tools/cpython_specialize/tests/test_evaluation.py",
+          "tools/cpython_specialize/tests/test_templates.py"
+        ],
+        "changed_loc": null,
+        "freeze_id": "4cdc7821b7be6cde18cbfffbac6daed5f0ed520219c40c9ac6aa21c9984d472c",
+        "human_minutes": null,
+        "human_time_status": "not-recorded",
+        "loc_status": "not-recorded",
+        "notes": null,
+        "parent_freeze_id": "e8c7efaedbacbf50b29c597ab0e02b255313f1c4b2b6b5c56f7449b9c1e9eac8",
+        "selected_contract_count_delta": 0,
+        "summary": "preserve typed immutable run-level artifacts when a required provider or pre-report pipeline stage fails",
+        "template_count_delta": 0
+      }
+    ]
+  },
+  "evaluation": "CPython3146HeldOutConsumingUnicodeExtendTemplateAssistedEvaluation.json",
+  "evaluation_sha256": "e035062a06ac4a0f7e0722e601fde0e2ee4785752ca5412a521269d1dc855837",
+  "held_out_report": "CPython3146HeldOutConsumingUnicodeExtendTemplateAssisted.json",
+  "held_out_report_sha256": "06e43ae722ee8f9dd8e18cb7ab7bf07ad7ad717d50be96d69df24447fdd19df3",
+  "limitations": [
+    "retrospective human time is reported as not-recorded, never estimated",
+    "mutation results measure pre-kernel admission, not Rocq proof soundness",
+    "the mutation corpus is representative rather than exhaustive",
+    "an assisted evaluation cannot be relabelled as zero-touch"
+  ],
+  "manual_audit": {
+    "audit_id": "ee05eb8b9b7a55a2fb377b629d48323b56f498f3acc76501a163a226d2d837aa",
+    "auditor": "manual source/NSIR review",
+    "entries": [
+      {
+        "end_line": 336,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "action.stack_effect",
+            "source_fact": "LOAD_CONST_MORTAL pushes one new mortal stack reference",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "construction_variant_id",
+            "source_fact": "constant producer distinguishes mortal from immortal values",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "Producer-selected constant ownership is represented explicitly.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "LOAD_CONST_MORTAL",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "7fd280f69064c78aaf159aac43335f6d3a58159ae84fb137a46f7e214926306f",
+        "start_line": 333,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 517,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards[0].predicate",
+            "source_fact": "EXIT_IF uses PyLong_CheckExact",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "action.semantic_features",
+            "source_fact": "both zero and nonzero branches consume the input",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "Exact-int truthiness excludes int subclasses.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "TO_BOOL_INT",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "1e4aca1dc513d982ccaada0ae04e68869463f172d0936ba9d2d2e02ace3bb0b0",
+        "start_line": 504,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 588,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards[0].condition",
+            "source_fact": "the macro contains the type-version guard",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "action.semantic_features",
+            "source_fact": "_REPLACE_WITH_TRUE closes the old value and returns True",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "The proof relies on the separately joined installation invariant.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "TO_BOOL_ALWAYS_TRUE",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "86c7e82e5b3f5faaf1e8c3c2772db1b63acda676f8a38d2bfdbb60df58e2a254",
+        "start_line": 580,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 673,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards",
+            "source_fact": "both operands pass PyLong_CheckExact guards",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "action.helper",
+            "source_fact": "the fast action calls _PyLong_Add and consumes both inputs",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "This is the original minimum end-to-end specialization family.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "BINARY_OP_ADD_INT",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "943c67f9b70ccf65aad214ccc3b1ce761da7a6ed52564ebd3330c3061ebc134d",
+        "start_line": 614,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 755,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards",
+            "source_fact": "both operands use PyUnicode_CheckExact guards",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "construction_variant_id",
+            "source_fact": "PyUnicode_Concat is followed by specialized closes and INPUTS_DEAD",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "The 3.14 consuming ownership protocol is distinct from 3.15 retained inputs.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "BINARY_OP_ADD_UNICODE",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "a982f4b87107ae36762ebd7a32637e3cbfe9ced9ec462a7c91074c8326c11ca2",
+        "start_line": 552,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 835,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards[0]",
+            "source_fact": "descriptor guard result deopts when false",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "action.semantic_features",
+            "source_fact": "descriptor action consumes both inputs and propagates NULL as an exception",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "The approved 3.14 descriptor table has the guard-only layout.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "BINARY_OP_EXTEND",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "673e06492c5794ba71be7c2fd579c1296efc7d7cfaf43e68bcdbd86a0c5b48a7",
+        "start_line": 810,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 918,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards",
+            "source_fact": "the action checks exact list/int plus compact nonnegative bounds",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "action.stack_effect",
+            "source_fact": "successful lookup returns one result and consumes both inputs",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "The free-threaded branch remains outside the initial proof profile.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "BINARY_OP_SUBSCR_LIST_INT",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "3f6fd72af2cb0e279ca1edc6c130d6df5654ef87a4d5a54b51cbb0b4a5a67cb3",
+        "start_line": 891,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 1050,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards",
+            "source_fact": "eval-frame, heap-type, cached-function-version, and stack-space checks all deopt",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "construction_variant_id",
+            "source_fact": "the action initializes a two-argument Python frame and pushes it",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "This audit covers a hybrid specialization that can enter Python code.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "BINARY_OP_SUBSCR_GETITEM",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "de39966dd716c0e339e344008b7f27b63d8b5521b66b0c23787f7843ad0fab0e",
+        "start_line": 1021,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 1588,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards",
+            "source_fact": "exact tuple and length-two conditions guard the fast path",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "action.output_arity",
+            "source_fact": "the action produces exactly two stack references and closes the tuple",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "The size check is an action-internal DEOPT_IF in 3.14.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "UNPACK_SEQUENCE_TWO_TUPLE",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "cf19d257f22e1c125d023838c7bae6188e3a0fd0c1c432643e855dd06f2cd947",
+        "start_line": 1576,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 2731,
+        "expected_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "guards",
+            "source_fact": "exact-int guards are followed by compact-int deopts for both operands",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "action.semantic_features",
+            "source_fact": "comparison consumes both inputs and returns an exact boolean",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "The consuming comparison variant differs structurally from the 3.15 retained form.",
+        "observed_status": {
+          "extraction_status": "ok",
+          "match_status": "unique",
+          "proof_status": "proved",
+          "trust_status": "trusted-contracts-used"
+        },
+        "opcode": "COMPARE_OP_INT",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "passed",
+        "source_span_sha256": "ba41f310b2c392ce3ef59912e19055389e6cb5b48b57983936ec7864b65dd085",
+        "start_line": 2688,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 2364,
+        "expected_status": {
+          "extraction_status": "extraction-failure",
+          "match_status": "not-run",
+          "proof_status": "not-run",
+          "trust_status": "not-applicable"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "provider diagnostic",
+            "source_fact": "the 3.14 managed-values path differs from the frozen 3.15 cache-construction protocol",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "missing NSIR",
+            "source_fact": "no rule-level NSIR is emitted after the capability-scoped provider failure",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "This is a safe extraction failure, not evidence of a CPython semantic bug.",
+        "observed_status": {
+          "extraction_status": "extraction-failure",
+          "match_status": "not-run",
+          "proof_status": "not-run",
+          "trust_status": "not-applicable"
+        },
+        "opcode": "LOAD_ATTR_INSTANCE_VALUE",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "failed",
+        "source_span_sha256": "ed8f18ec8773a454343ff0d6558637b665225ec876bbd350bd2b6a7091e46acb",
+        "start_line": 2328,
+        "status_matches_oracle": true
+      },
+      {
+        "end_line": 4050,
+        "expected_status": {
+          "extraction_status": "extraction-failure",
+          "match_status": "not-run",
+          "proof_status": "not-run",
+          "trust_status": "not-applicable"
+        },
+        "fact_checks": [
+          {
+            "nsir_field": "provider diagnostic",
+            "source_fact": "the 3.14 CALL installation/failure protocol differs from the frozen 3.15 construction provider",
+            "verdict": "passed"
+          },
+          {
+            "nsir_field": "missing NSIR",
+            "source_fact": "the rule remains fail-closed before template matching",
+            "verdict": "passed"
+          }
+        ],
+        "notes": "The macro visibly includes recursion and frame-entry guards, but its joined installer evidence is unsupported.",
+        "observed_status": {
+          "extraction_status": "extraction-failure",
+          "match_status": "not-run",
+          "proof_status": "not-run",
+          "trust_status": "not-applicable"
+        },
+        "opcode": "CALL_PY_EXACT_ARGS",
+        "source_file": "Python/bytecodes.c",
+        "source_nsir_fidelity": "failed",
+        "source_span_sha256": "db84c56a0c223ec016e0ba7e89942664b4ac8e5eeeb6f317c0e053030976acd0",
+        "start_line": 4000,
+        "status_matches_oracle": true
+      }
+    ],
+    "entry_count": 12,
+    "metrics": {
+      "fact_checks": 24,
+      "fact_checks_passed": 24,
+      "fact_provenance_audit_rate": 1.0,
+      "source_nsir_fidelity_passed": 10,
+      "source_nsir_fidelity_rate": 0.8333333333333334,
+      "triage_accuracy": 1.0,
+      "triage_status_matches": 12
+    },
+    "sample_method": "stratified sample: ten extraction-ok rules across eight semantic families plus two capability-scoped extraction failures",
+    "schema_version": 1,
+    "source_commit": "c63aec69bd59c55314c06c23f4c22c03de76fe45",
+    "source_version": "3.14.6"
+  },
+  "mutation_evaluation": {
+    "artifact": "CPython315MutationEvaluation.json",
+    "artifact_sha256": "6649231b289acbb9066873ef99a2a2c3dc521a47ecf0b201daba50dc57c1339b",
+    "baseline": {
+      "false_acceptance_rate": 0.0,
+      "false_acceptances": 0,
+      "rejected_mutants": 11
+    },
+    "evaluation_id": "dec48684ffe4a648e07d72f85960667cec999fb7190a7ef6786d0419492360fd",
+    "mutant_count": 11,
+    "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "source_version": "3.15.0b4"
+  },
+  "schema_version": 2,
+  "source_commit": "c63aec69bd59c55314c06c23f4c22c03de76fe45",
+  "source_version": "3.14.6",
+  "study_id": "ff0baa327eefa660c3ca1bdfac2832370785f68f8a9a39b71afb88ec2a72e1e8",
+  "taxonomy": {
+    "extraction_failures_by_provider": {
+      "call-construction": 20,
+      "call-kw-construction": 3,
+      "contains-op-construction": 2,
+      "control-flow-construction": 3,
+      "for-iter-construction": 4,
+      "load-attr-construction": 13,
+      "load-global-construction": 2,
+      "load-super-attr-construction": 2,
+      "send-construction": 1,
+      "store-attr-construction": 3,
+      "store-subscr-construction": 2
+    },
+    "matched_rules_by_template": {
+      "binary.descriptor-table-dispatch.v1": 1,
+      "binary.unicode-add-exact.v1": 2,
+      "comparison.exact-value-consuming.v1": 3,
+      "load-const.producer-selected-stackref.v1": 2,
+      "pure.exact-float-consuming-binary.v1": 3,
+      "pure.exact-int-consuming-binary.v1": 3,
+      "sequence.unpack-exact-list.v1": 1,
+      "sequence.unpack-exact-tuple-action-deopt.v1": 1,
+      "sequence.unpack-exact-two-tuple-action-deopt.v1": 1,
+      "subscript.direct.v1": 5,
+      "subscript.python-getitem-frame.v1": 1,
+      "truthiness.exact-value.v1": 5,
+      "truthiness.type-version-always-true.v1": 1
+    },
+    "status_cross_tab": [
+      {
+        "count": 55,
+        "extraction_status": "extraction-failure",
+        "match_status": "not-run",
+        "proof_status": "not-run",
+        "trust_status": "not-applicable"
+      },
+      {
+        "count": 29,
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "proof_status": "proved",
+        "trust_status": "trusted-contracts-used"
+      }
+    ],
+    "total": 84
+  }
+}

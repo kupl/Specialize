@@ -1,0 +1,276 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "STORE_ATTR"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! LOCK_OBJECT ( PyStackRef_AsPyObjectBorrow ( value ) )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 3171,
+      "uop": "_LOCK_OBJECT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2901,
+      "uop": "_GUARD_TYPE_VERSION_LOCKED"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "_PyObject_GetManagedDict ( owner_o ) || ! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 3140,
+      "uop": "_GUARD_DORV_NO_DICT"
+    }
+  ],
+  "family": "STORE_ATTR",
+  "fast_action": {
+    "body": "{ PyObject * owner_o = PyStackRef_AsPyObjectBorrow ( owner ) ; STAT_INC ( STORE_ATTR , hit ) ; assert ( _PyObject_GetManagedDict ( owner_o ) == NULL ) ; PyObject * * value_ptr = ( PyObject * * ) ( ( ( char * ) owner_o ) + offset ) ; PyObject * old_value = * value_ptr ; FT_ATOMIC_STORE_PTR_RELEASE ( * value_ptr , PyStackRef_AsPyObjectSteal ( value ) ) ; if ( old_value == NULL ) { PyDictValues * values = _PyObject_InlineValues ( owner_o ) ; Py_ssize_t index = value_ptr - values -> values ; _PyDictValues_AddToInsertionOrder ( values , index ) ; } UNLOCK_OBJECT ( owner_o ) ; o = owner ; DEAD ( owner ) ; Py_XDECREF ( old_value ) ; }",
+    "helper": null,
+    "inputs": [
+      "value",
+      "owner"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "o"
+    ],
+    "semantic_operation": null,
+    "source_line": 3152,
+    "trusted_contract": "trusted:uop:_STORE_ATTR_INSTANCE_VALUE",
+    "uop": "_STORE_ATTR_INSTANCE_VALUE"
+  },
+  "guards": [
+    {
+      "condition": "! LOCK_OBJECT ( PyStackRef_AsPyObjectBorrow ( value ) )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "value"
+      ],
+      "predicate": "LOCK_OBJECT",
+      "source_line": 3171,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_LOCK_OBJECT"
+    },
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2901,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TYPE_VERSION_LOCKED"
+    },
+    {
+      "condition": "_PyObject_GetManagedDict ( owner_o ) || ! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 3140,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_DORV_NO_DICT"
+    }
+  ],
+  "name": "STORE_ATTR_INSTANCE_VALUE",
+  "opcode": 205,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_TOS_TYPE",
+      "source_line": 6415,
+      "stack": {
+        "inputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_LOCK_OBJECT",
+      "source_line": 3171,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "type_version",
+          "size": 2
+        }
+      ],
+      "kind": "uop",
+      "name": "_GUARD_TYPE_VERSION_LOCKED",
+      "source_line": 2901,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_DORV_NO_DICT",
+      "source_line": 3140,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "offset",
+          "size": 1
+        }
+      ],
+      "kind": "uop",
+      "name": "_STORE_ATTR_INSTANCE_VALUE",
+      "source_line": 3152,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "owner",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "o",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 3175
+  }
+}

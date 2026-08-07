@@ -1,0 +1,229 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "CALL_KW"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "PyFunction_Check ( callable_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5608,
+      "uop": "_CHECK_IS_NOT_PY_CALLABLE_KW"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "Py_TYPE ( callable_o ) == & PyMethod_Type",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5608,
+      "uop": "_CHECK_IS_NOT_PY_CALLABLE_KW"
+    }
+  ],
+  "family": "CALL_KW",
+  "fast_action": {
+    "body": "{ #if TIER_ONE\n assert ( opcode != INSTRUMENTED_CALL ) ; int total_args = oparg ; _PyStackRef * arguments = args ; if ( ! PyStackRef_IsNull ( self_or_null ) ) { arguments -- ; total_args ++ ; } PyObject * res_o = _Py_VectorCall_StackRefSteal ( callable , arguments , total_args , kwnames ) ; DEAD ( kwnames ) ; DEAD ( args ) ; DEAD ( self_or_null ) ; DEAD ( callable ) ; ERROR_IF ( res_o == NULL ) ; res = PyStackRef_FromPyObjectSteal ( res_o ) ; }",
+    "helper": null,
+    "inputs": [
+      "callable",
+      "self_or_null",
+      "args",
+      "kwnames"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "res"
+    ],
+    "semantic_operation": null,
+    "source_line": 5615,
+    "trusted_contract": "trusted:uop:_CALL_KW_NON_PY",
+    "uop": "_CALL_KW_NON_PY"
+  },
+  "guards": [
+    {
+      "condition": "PyFunction_Check ( callable_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable"
+      ],
+      "predicate": null,
+      "source_line": 5608,
+      "stack_offset_expressions": [
+        "oparg + 2"
+      ],
+      "stack_offsets": [
+        3
+      ],
+      "uop": "_CHECK_IS_NOT_PY_CALLABLE_KW"
+    },
+    {
+      "condition": "Py_TYPE ( callable_o ) == & PyMethod_Type",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable"
+      ],
+      "predicate": null,
+      "source_line": 5608,
+      "stack_offset_expressions": [
+        "oparg + 2"
+      ],
+      "stack_offsets": [
+        3
+      ],
+      "uop": "_CHECK_IS_NOT_PY_CALLABLE_KW"
+    }
+  ],
+  "name": "CALL_KW_NON_PY",
+  "opcode": 155,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "kind": "skip",
+      "name": "unused/2",
+      "size": 2
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_IS_NOT_PY_CALLABLE_KW",
+      "source_line": 5608,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CALL_KW_NON_PY",
+      "source_line": 5615,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": false,
+            "size": "oparg",
+            "used": true
+          },
+          {
+            "name": "kwnames",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "replaced"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_PERIODIC_AT_END",
+      "source_line": 163,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": "res_o == NULL",
+      "primitive": "ERROR_IF",
+      "source_line": 5615,
+      "uop": "_CALL_KW_NON_PY"
+    },
+    {
+      "classification": "python_exception",
+      "condition": "err != 0",
+      "primitive": "ERROR_IF",
+      "source_line": 163,
+      "uop": "_CHECK_PERIODIC_AT_END"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 5638
+  }
+}

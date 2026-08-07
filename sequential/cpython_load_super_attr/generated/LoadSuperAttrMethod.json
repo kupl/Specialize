@@ -1,0 +1,237 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "LOAD_SUPER_ATTR"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "global_super != ( PyObject * ) & PySuper_Type",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2807,
+      "uop": "_GUARD_LOAD_SUPER_ATTR_METHOD"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyType_Check ( class )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2807,
+      "uop": "_GUARD_LOAD_SUPER_ATTR_METHOD"
+    }
+  ],
+  "family": "LOAD_SUPER_ATTR",
+  "fast_action": {
+    "body": "{ PyObject * class = PyStackRef_AsPyObjectBorrow ( class_st ) ; PyObject * self = PyStackRef_AsPyObjectBorrow ( self_st ) ; STAT_INC ( LOAD_SUPER_ATTR , hit ) ; PyObject * name = GETITEM ( FRAME_CO_NAMES , oparg >> 2 ) ; PyTypeObject * cls = ( PyTypeObject * ) class ; int method_found = 0 ; PyObject * attr_o ; { int * method_found_ptr = & method_found ; attr_o = _PySuper_Lookup ( cls , self , name , Py_TYPE ( self ) -> tp_getattro == PyObject_GenericGetAttr ? method_found_ptr : NULL ) ; } if ( attr_o == NULL ) { ERROR_NO_POP ( ) ; } if ( method_found ) { self_or_null = self_st ; DEAD ( self_st ) ; } else { PyStackRef_CLOSE ( self_st ) ; self_or_null = PyStackRef_NULL ; } DECREF_INPUTS ( ) ; attr = PyStackRef_FromPyObjectSteal ( attr_o ) ; }",
+    "helper": null,
+    "inputs": [
+      "global_super_st",
+      "class_st",
+      "self_st"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "attr",
+      "self_or_null"
+    ],
+    "semantic_operation": null,
+    "source_line": 2815,
+    "trusted_contract": "trusted:uop:_LOAD_SUPER_ATTR_METHOD",
+    "uop": "_LOAD_SUPER_ATTR_METHOD"
+  },
+  "guards": [
+    {
+      "condition": "global_super != ( PyObject * ) & PySuper_Type",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "global_super_st",
+        "class_st"
+      ],
+      "predicate": null,
+      "source_line": 2807,
+      "stack_offset_expressions": [
+        "2",
+        "1"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_GUARD_LOAD_SUPER_ATTR_METHOD"
+    },
+    {
+      "condition": "! PyType_Check ( class )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "global_super_st",
+        "class_st"
+      ],
+      "predicate": "PyType_Check",
+      "source_line": 2807,
+      "stack_offset_expressions": [
+        "2",
+        "1"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_GUARD_LOAD_SUPER_ATTR_METHOD"
+    }
+  ],
+  "name": "LOAD_SUPER_ATTR_METHOD",
+  "opcode": 199,
+  "parts": [
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_NOS",
+      "source_line": 6419,
+      "stack": {
+        "inputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_LOAD_SUPER_ATTR_METHOD",
+      "source_line": 2807,
+      "stack": {
+        "inputs": [
+          {
+            "name": "global_super_st",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "class_st",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "global_super_st",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "class_st",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_LOAD_SUPER_ATTR_METHOD",
+      "source_line": 2815,
+      "stack": {
+        "inputs": [
+          {
+            "name": "global_super_st",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "class_st",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_st",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "attr",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 2815,
+      "uop": "_LOAD_SUPER_ATTR_METHOD"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 2794
+  }
+}

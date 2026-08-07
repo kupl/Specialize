@@ -1,0 +1,383 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "CALL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5195,
+      "uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "method -> d_method -> ml_flags != ( METH_FASTCALL | METH_KEYWORDS )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5195,
+      "uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "total_args == 0",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5195,
+      "uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! Py_IS_TYPE ( self , method -> d_common . d_type )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5195,
+      "uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    }
+  ],
+  "family": "CALL",
+  "fast_action": {
+    "body": "{ PyObject * callable_o = PyStackRef_AsPyObjectBorrow ( callable ) ; PyMethodDescrObject * method = ( PyMethodDescrObject * ) callable_o ; int total_args = oparg ; _PyStackRef * arguments = args ; if ( ! PyStackRef_IsNull ( self_or_null ) ) { arguments -- ; total_args ++ ; } PyObject * self = PyStackRef_AsPyObjectBorrow ( arguments [ 0 ] ) ; assert ( self != NULL ) ; STAT_INC ( CALL , hit ) ; PyCFunctionFastWithKeywords cfunc = _PyCFunctionFastWithKeywords_CAST ( method -> d_method -> ml_meth ) ; PyObject * res_o = _PyCallMethodDescriptorFastWithKeywords_StackRef ( callable , cfunc , self , arguments , total_args ) ; if ( res_o == NULL ) { ERROR_NO_POP ( ) ; } _PyStackRef temp = callable ; callable = PyStackRef_FromPyObjectSteal ( res_o ) ; PyStackRef_CLOSE ( temp ) ; }",
+    "helper": null,
+    "inputs": [
+      "callable",
+      "self_or_null",
+      "args"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "callable",
+      "self_or_null",
+      "args"
+    ],
+    "semantic_operation": null,
+    "source_line": 5211,
+    "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+    "uop": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+  },
+  "guards": [
+    {
+      "condition": "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "predicate": "Py_IS_TYPE",
+      "source_line": 5195,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg",
+        "0"
+      ],
+      "stack_offsets": [
+        2,
+        1,
+        0
+      ],
+      "uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    },
+    {
+      "condition": "method -> d_method -> ml_flags != ( METH_FASTCALL | METH_KEYWORDS )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "predicate": null,
+      "source_line": 5195,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg",
+        "0"
+      ],
+      "stack_offsets": [
+        2,
+        1,
+        0
+      ],
+      "uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    },
+    {
+      "condition": "total_args == 0",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "predicate": null,
+      "source_line": 5195,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg",
+        "0"
+      ],
+      "stack_offsets": [
+        2,
+        1,
+        0
+      ],
+      "uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    },
+    {
+      "condition": "! Py_IS_TYPE ( self , method -> d_common . d_type )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null",
+        "args"
+      ],
+      "predicate": "Py_IS_TYPE",
+      "source_line": 5195,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg",
+        "0"
+      ],
+      "stack_offsets": [
+        2,
+        1,
+        0
+      ],
+      "uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    }
+  ],
+  "name": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+  "opcode": 160,
+  "parts": [
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_CALLABLE",
+      "source_line": 6453,
+      "stack": {
+        "inputs": [
+          {
+            "name": "func",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "func",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "kind": "skip",
+      "name": "unused/2",
+      "size": 2
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+      "source_line": 5195,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+      "source_line": 5211,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_OPARG",
+      "source_line": 384,
+      "stack": {
+        "inputs": [
+          {
+            "name": "args",
+            "peek": false,
+            "size": "oparg",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "replaced"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_PERIODIC_AT_END",
+      "source_line": 163,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 5211,
+      "uop": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+    },
+    {
+      "classification": "python_exception",
+      "condition": "err != 0",
+      "primitive": "ERROR_IF",
+      "source_line": 163,
+      "uop": "_CHECK_PERIODIC_AT_END"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 5259
+  }
+}

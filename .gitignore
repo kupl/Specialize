@@ -57,3 +57,7 @@ _opam
 .envrc
 .direnv
 CRIS
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/

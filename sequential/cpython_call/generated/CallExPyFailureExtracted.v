@@ -1,0 +1,63 @@
+(** The specialization installation path was checked against Python/specialize.c:2807 (_Py_Specialize_CallFunctionEx). *)
+(** Generated source-linked failure-region adapter from
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  This theorem does
+    not classify the CPython implementation as a bug.  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import CallEx.
+From CRIS.cpython_call.generated Require Import CallExConstructionExtracted.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module CallExPyFailureExtracted.
+  Import CPythonCallEx CallExConstructionExtracted.
+
+
+  Definition proof_binding_source_rule_sha256 : string :=
+    "74477ae8b98be00a91157ea75f4b17efc6ff0fc019e75cacb386090349570406".
+  Definition proof_binding_fast_action_kind : string :=
+    "macro".
+  Definition proof_binding_fast_action_uop : string :=
+    "macro:CALL_EX_PY".
+  Definition proof_binding_fast_action_helper : string :=
+    "".
+  Definition proof_binding_fast_action_operation : string :=
+    "".
+  Definition proof_binding_fast_action_body_sha256 : string :=
+    "9624c8938dda4f81651cc14b2b9b859c3e54bfc936c3c7d482a7749db3e57963".
+  Definition proof_binding_guard_facts_sha256 : string :=
+    "d227344febf1d7be15380797ed74e64db74d5e24a8d7c4bba46fd3dde6200b68".
+  Definition proof_binding_macro_parts_sha256 : string :=
+    "5b3409228ce46aab66ec0c92cf7915bcdbc5de1f6c6d19dab56e85dd5f445dae".
+
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_file : string := "Python/bytecodes.c".
+  Definition source_line : nat := 5793.
+  Definition opcode_name : string := "CALL_EX_PY".
+  Definition opcode_number : nat := 152.
+  Definition family_name : string := "CALL_FUNCTION_EX".
+  Definition deopt_target : string := "CALL_FUNCTION_EX".
+  Definition macro_parts : list string :=
+    ["_RECORD_4OS"; "unused/1"; "_CHECK_PEP_523"; "_MAKE_CALLARGS_A_TUPLE"; "_CHECK_IS_PY_CALLABLE_EX"; "_PY_FRAME_EX"; "_SAVE_RETURN_OFFSET"; "_PUSH_FRAME"].
+  Definition guard_conditions : list string :=
+    ["IS_PEP523_HOOKED ( tstate )"; "Py_TYPE ( func ) != & PyFunction_Type"; "( ( PyFunctionObject * ) func ) -> vectorcall != _PyFunction_Vectorcall"].
+  Definition witness_state_predicate : string :=
+    "exact built-in Python function with default vectorcall, PEP 523 disabled, well-formed CALL_FUNCTION_EX stack, and py_recursion_remaining = 0".
+  Definition generic_observation : string :=
+    "RecursionError at start_frame".
+  Definition specialized_observation : string :=
+    "frame result through unchecked _PUSH_FRAME".
+  Definition bug_classification : bool := false.
+
+  Theorem extracted_failure_region :
+    ex_source_precondition ex_recursion_counterexample /\
+    ex_frame_contract ex_recursion_counterexample /\
+    guard_call_ex_py ex_recursion_counterexample = true /\
+    ~ contextual_refinement
+        (specialized_call_ex_py ex_recursion_counterexample)
+        (generic_call_ex ex_recursion_counterexample).
+  Proof. exact source_call_ex_py_refinement_failure_region. Qed.
+End CallExPyFailureExtracted.
+
+Print Assumptions CallExPyFailureExtracted.extracted_failure_region.

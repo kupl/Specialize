@@ -1,0 +1,214 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "SEND"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyStackRef_IsNone ( val )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1739,
+      "uop": "_GUARD_TOS_IS_NONE"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "PyStackRef_IsNull ( nos )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1745,
+      "uop": "_GUARD_NOS_NOT_NULL"
+    }
+  ],
+  "family": "SEND",
+  "fast_action": {
+    "body": "{ PyObject * iter_o = PyStackRef_AsPyObjectBorrow ( iter ) ; Py_ssize_t index = PyStackRef_UntagInt ( null_or_index ) ; _PyObjectIndexPair next_index = Py_TYPE ( iter_o ) -> _tp_iteritem ( iter_o , index ) ; PyObject * next_o = next_index . object ; index = next_index . index ; if ( next_o == NULL ) { if ( index < 0 ) { ERROR_NO_POP ( ) ; } next = none ; DEAD ( none ) ; JUMPBY ( oparg ) ; DISPATCH ( ) ; } DEAD ( none ) ; next = PyStackRef_FromPyObjectSteal ( next_o ) ; null_or_index = PyStackRef_TagInt ( index ) ; }",
+    "helper": null,
+    "inputs": [
+      "iter",
+      "null_or_index",
+      "none"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "iter",
+      "null_or_index",
+      "next"
+    ],
+    "semantic_operation": null,
+    "source_line": 1749,
+    "trusted_contract": "trusted:uop:_SEND_VIRTUAL",
+    "uop": "_SEND_VIRTUAL"
+  },
+  "guards": [
+    {
+      "condition": "! PyStackRef_IsNone ( val )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "val"
+      ],
+      "predicate": "PyStackRef_IsNone",
+      "source_line": 1739,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TOS_IS_NONE"
+    },
+    {
+      "condition": "PyStackRef_IsNull ( nos )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "nos"
+      ],
+      "predicate": null,
+      "source_line": 1745,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_NOT_NULL"
+    }
+  ],
+  "name": "SEND_VIRTUAL",
+  "opcode": 204,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_TOS_IS_NONE",
+      "source_line": 1739,
+      "stack": {
+        "inputs": [
+          {
+            "name": "val",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "val",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_NOS_NOT_NULL",
+      "source_line": 1745,
+      "stack": {
+        "inputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "replaced"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_SEND_VIRTUAL",
+      "source_line": 1749,
+      "stack": {
+        "inputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "none",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "next",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 1749,
+      "uop": "_SEND_VIRTUAL"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 1789
+  }
+}

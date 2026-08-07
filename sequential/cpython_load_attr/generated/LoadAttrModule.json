@@ -1,0 +1,203 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "LOAD_ATTR"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "Py_TYPE ( owner_o ) -> tp_getattro != PyModule_Type . tp_getattro",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2951,
+      "uop": "_LOAD_ATTR_MODULE"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2951,
+      "uop": "_LOAD_ATTR_MODULE"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "attr_o == NULL",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2951,
+      "uop": "_LOAD_ATTR_MODULE"
+    },
+    {
+      "classification": "free_threaded_retry",
+      "condition": "! increfed",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2951,
+      "uop": "_LOAD_ATTR_MODULE"
+    }
+  ],
+  "family": "LOAD_ATTR",
+  "fast_action": {
+    "body": "{ PyObject * owner_o = PyStackRef_AsPyObjectBorrow ( owner ) ; EXIT_IF ( Py_TYPE ( owner_o ) -> tp_getattro != PyModule_Type . tp_getattro ) ; PyDictObject * dict = ( PyDictObject * ) ( ( PyModuleObject * ) owner_o ) -> md_dict ; assert ( dict != NULL ) ; PyDictKeysObject * keys = FT_ATOMIC_LOAD_PTR_ACQUIRE ( dict -> ma_keys ) ; EXIT_IF ( FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version ) ; assert ( keys -> dk_kind == DICT_KEYS_UNICODE ) ; assert ( index < FT_ATOMIC_LOAD_SSIZE_RELAXED ( keys -> dk_nentries ) ) ; PyDictUnicodeEntry * ep = DK_UNICODE_ENTRIES ( keys ) + index ; PyObject * attr_o = FT_ATOMIC_LOAD_PTR_CONSUME ( ep -> me_value ) ; EXIT_IF ( attr_o == NULL ) ; #ifdef Py_GIL_DISABLED\n int increfed = _Py_TryIncrefCompareStackRef ( & ep -> me_value , attr_o , & attr ) ; if ( ! increfed ) { EXIT_IF ( true ) ; } attr = PyStackRef_FromPyObjectNew ( attr_o ) ; STAT_INC ( LOAD_ATTR , hit ) ; o = owner ; DEAD ( owner ) ; }",
+    "helper": null,
+    "inputs": [
+      "owner"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "attr",
+      "o"
+    ],
+    "semantic_operation": null,
+    "source_line": 2951,
+    "trusted_contract": "trusted:uop:_LOAD_ATTR_MODULE",
+    "uop": "_LOAD_ATTR_MODULE"
+  },
+  "guards": [
+    {
+      "condition": "Py_TYPE ( owner_o ) -> tp_getattro != PyModule_Type . tp_getattro",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2951,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_LOAD_ATTR_MODULE"
+    },
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2951,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_LOAD_ATTR_MODULE"
+    },
+    {
+      "condition": "attr_o == NULL",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2951,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_LOAD_ATTR_MODULE"
+    }
+  ],
+  "name": "LOAD_ATTR_MODULE",
+  "opcode": 190,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "dict_version",
+          "size": 2
+        },
+        {
+          "name": "index",
+          "size": 1
+        }
+      ],
+      "kind": "uop",
+      "name": "_LOAD_ATTR_MODULE",
+      "source_line": 2951,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "attr",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "o",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/5",
+      "size": 5
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_PUSH_NULL_CONDITIONAL",
+      "source_line": 2321,
+      "stack": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "null",
+            "peek": false,
+            "size": "oparg & 1",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 2976
+  }
+}

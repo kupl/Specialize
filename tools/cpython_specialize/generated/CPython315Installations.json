@@ -1,0 +1,3564 @@
+{
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "covered_specializations": 91,
+  "cpython_version": "3.15.0b4",
+  "dataflow_resolved_sites": 7,
+  "direct_sites": 71,
+  "dynamic_target_expressions": [],
+  "installed_targets": [
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_ADD_FLOAT",
+      "site_lines": [
+        2398
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_ADD_INT",
+      "site_lines": [
+        2394
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_ADD_UNICODE",
+      "site_lines": [
+        2390
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_EXTEND",
+      "site_lines": [
+        2486
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_INPLACE_ADD_UNICODE",
+      "site_lines": [
+        2387
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_MULTIPLY_FLOAT",
+      "site_lines": [
+        2412
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_MULTIPLY_INT",
+      "site_lines": [
+        2408
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBSCR_DICT",
+      "site_lines": [
+        2453
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBSCR_GETITEM",
+      "site_lines": [
+        2475
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBSCR_LIST_INT",
+      "site_lines": [
+        2433
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBSCR_LIST_SLICE",
+      "site_lines": [
+        2457
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBSCR_STR_INT",
+      "site_lines": [
+        2442
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBSCR_TUPLE_INT",
+      "site_lines": [
+        2437
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBSCR_USTR_INT",
+      "site_lines": [
+        2445
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBTRACT_FLOAT",
+      "site_lines": [
+        2426
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_BinaryOp"
+      ],
+      "name": "BINARY_OP_SUBTRACT_INT",
+      "site_lines": [
+        2422
+      ]
+    },
+    {
+      "functions": [
+        "specialize_class_call"
+      ],
+      "name": "CALL_ALLOC_AND_ENTER_INIT",
+      "site_lines": [
+        1688
+      ]
+    },
+    {
+      "functions": [
+        "specialize_py_call"
+      ],
+      "name": "CALL_BOUND_METHOD_EXACT_ARGS",
+      "site_lines": [
+        1783
+      ]
+    },
+    {
+      "functions": [
+        "specialize_py_call"
+      ],
+      "name": "CALL_BOUND_METHOD_GENERAL",
+      "site_lines": [
+        1783
+      ]
+    },
+    {
+      "functions": [
+        "specialize_class_call"
+      ],
+      "name": "CALL_BUILTIN_CLASS",
+      "site_lines": [
+        1668
+      ]
+    },
+    {
+      "functions": [
+        "specialize_c_call"
+      ],
+      "name": "CALL_BUILTIN_FAST",
+      "site_lines": [
+        1851
+      ]
+    },
+    {
+      "functions": [
+        "specialize_c_call"
+      ],
+      "name": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+      "site_lines": [
+        1855
+      ]
+    },
+    {
+      "functions": [
+        "specialize_c_call"
+      ],
+      "name": "CALL_BUILTIN_O",
+      "site_lines": [
+        1839
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_CallFunctionEx"
+      ],
+      "name": "CALL_EX_NON_PY_GENERAL",
+      "site_lines": [
+        2810
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_CallFunctionEx"
+      ],
+      "name": "CALL_EX_PY",
+      "site_lines": [
+        2807
+      ]
+    },
+    {
+      "functions": [
+        "specialize_c_call"
+      ],
+      "name": "CALL_ISINSTANCE",
+      "site_lines": [
+        1847
+      ]
+    },
+    {
+      "functions": [
+        "specialize_py_call_kw"
+      ],
+      "name": "CALL_KW_BOUND_METHOD",
+      "site_lines": [
+        1814
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_CallKw"
+      ],
+      "name": "CALL_KW_NON_PY",
+      "site_lines": [
+        1929
+      ]
+    },
+    {
+      "functions": [
+        "specialize_py_call_kw"
+      ],
+      "name": "CALL_KW_PY",
+      "site_lines": [
+        1814
+      ]
+    },
+    {
+      "functions": [
+        "specialize_c_call"
+      ],
+      "name": "CALL_LEN",
+      "site_lines": [
+        1836
+      ]
+    },
+    {
+      "functions": [
+        "specialize_method_descriptor"
+      ],
+      "name": "CALL_LIST_APPEND",
+      "site_lines": [
+        1725
+      ]
+    },
+    {
+      "functions": [
+        "specialize_method_descriptor"
+      ],
+      "name": "CALL_METHOD_DESCRIPTOR_FAST",
+      "site_lines": [
+        1733
+      ]
+    },
+    {
+      "functions": [
+        "specialize_method_descriptor"
+      ],
+      "name": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+      "site_lines": [
+        1737
+      ]
+    },
+    {
+      "functions": [
+        "specialize_method_descriptor"
+      ],
+      "name": "CALL_METHOD_DESCRIPTOR_NOARGS",
+      "site_lines": [
+        1711
+      ]
+    },
+    {
+      "functions": [
+        "specialize_method_descriptor"
+      ],
+      "name": "CALL_METHOD_DESCRIPTOR_O",
+      "site_lines": [
+        1729
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_Call",
+        "specialize_c_call",
+        "specialize_class_call",
+        "specialize_method_descriptor"
+      ],
+      "name": "CALL_NON_PY_GENERAL",
+      "site_lines": [
+        1695,
+        1741,
+        1859,
+        1898
+      ]
+    },
+    {
+      "functions": [
+        "specialize_py_call"
+      ],
+      "name": "CALL_PY_EXACT_ARGS",
+      "site_lines": [
+        1783
+      ]
+    },
+    {
+      "functions": [
+        "specialize_py_call"
+      ],
+      "name": "CALL_PY_GENERAL",
+      "site_lines": [
+        1783
+      ]
+    },
+    {
+      "functions": [
+        "specialize_class_call"
+      ],
+      "name": "CALL_STR_1",
+      "site_lines": [
+        1655
+      ]
+    },
+    {
+      "functions": [
+        "specialize_class_call"
+      ],
+      "name": "CALL_TUPLE_1",
+      "site_lines": [
+        1663
+      ]
+    },
+    {
+      "functions": [
+        "specialize_class_call"
+      ],
+      "name": "CALL_TYPE_1",
+      "site_lines": [
+        1659
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_CompareOp"
+      ],
+      "name": "COMPARE_OP_FLOAT",
+      "site_lines": [
+        2578
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_CompareOp"
+      ],
+      "name": "COMPARE_OP_INT",
+      "site_lines": [
+        2578
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_CompareOp"
+      ],
+      "name": "COMPARE_OP_STR",
+      "site_lines": [
+        2578
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ContainsOp"
+      ],
+      "name": "CONTAINS_OP_DICT",
+      "site_lines": [
+        2945
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ContainsOp"
+      ],
+      "name": "CONTAINS_OP_SET",
+      "site_lines": [
+        2949
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ForIter"
+      ],
+      "name": "FOR_ITER_GEN",
+      "site_lines": [
+        2733
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ForIter"
+      ],
+      "name": "FOR_ITER_LIST",
+      "site_lines": [
+        2746
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ForIter"
+      ],
+      "name": "FOR_ITER_RANGE",
+      "site_lines": [
+        2722
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ForIter"
+      ],
+      "name": "FOR_ITER_TUPLE",
+      "site_lines": [
+        2750
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ForIter"
+      ],
+      "name": "FOR_ITER_VIRTUAL",
+      "site_lines": [
+        2754
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_GetIter"
+      ],
+      "name": "GET_ITER_SELF",
+      "site_lines": [
+        2968
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_GetIter"
+      ],
+      "name": "GET_ITER_VIRTUAL",
+      "site_lines": [
+        2964
+      ]
+    },
+    {
+      "functions": [
+        "_SPECIALIZE_JUMP_BACKWARD"
+      ],
+      "name": "JUMP_BACKWARD_JIT",
+      "site_lines": [
+        3540
+      ]
+    },
+    {
+      "functions": [
+        "_SPECIALIZE_JUMP_BACKWARD"
+      ],
+      "name": "JUMP_BACKWARD_NO_JIT",
+      "site_lines": [
+        3540
+      ]
+    },
+    {
+      "functions": [
+        "specialize_class_load_attr"
+      ],
+      "name": "LOAD_ATTR_CLASS",
+      "site_lines": [
+        1239
+      ]
+    },
+    {
+      "functions": [
+        "specialize_class_load_attr"
+      ],
+      "name": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "site_lines": [
+        1235
+      ]
+    },
+    {
+      "functions": [
+        "do_specialize_instance_load_attr"
+      ],
+      "name": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "site_lines": [
+        940
+      ]
+    },
+    {
+      "functions": [
+        "specialize_dict_access_inline"
+      ],
+      "name": "LOAD_ATTR_INSTANCE_VALUE",
+      "site_lines": [
+        658
+      ]
+    },
+    {
+      "functions": [
+        "specialize_attr_loadclassattr"
+      ],
+      "name": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "site_lines": [
+        1320
+      ]
+    },
+    {
+      "functions": [
+        "specialize_attr_loadclassattr"
+      ],
+      "name": "LOAD_ATTR_METHOD_NO_DICT",
+      "site_lines": [
+        1305
+      ]
+    },
+    {
+      "functions": [
+        "specialize_attr_loadclassattr"
+      ],
+      "name": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "site_lines": [
+        1290
+      ]
+    },
+    {
+      "functions": [
+        "specialize_module_load_attr_lock_held"
+      ],
+      "name": "LOAD_ATTR_MODULE",
+      "site_lines": [
+        444
+      ]
+    },
+    {
+      "functions": [
+        "specialize_attr_loadclassattr"
+      ],
+      "name": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "site_lines": [
+        1305
+      ]
+    },
+    {
+      "functions": [
+        "specialize_attr_loadclassattr"
+      ],
+      "name": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "site_lines": [
+        1290
+      ]
+    },
+    {
+      "functions": [
+        "do_specialize_instance_load_attr"
+      ],
+      "name": "LOAD_ATTR_PROPERTY",
+      "site_lines": [
+        861
+      ]
+    },
+    {
+      "functions": [
+        "do_specialize_instance_load_attr"
+      ],
+      "name": "LOAD_ATTR_SLOT",
+      "site_lines": [
+        889,
+        898
+      ]
+    },
+    {
+      "functions": [
+        "specialize_dict_access_hint"
+      ],
+      "name": "LOAD_ATTR_WITH_HINT",
+      "site_lines": [
+        690
+      ]
+    },
+    {
+      "functions": [
+        "specialize_load_global_lock_held"
+      ],
+      "name": "LOAD_GLOBAL_BUILTIN",
+      "site_lines": [
+        1447
+      ]
+    },
+    {
+      "functions": [
+        "specialize_load_global_lock_held"
+      ],
+      "name": "LOAD_GLOBAL_MODULE",
+      "site_lines": [
+        1397
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_LoadSuperAttr"
+      ],
+      "name": "LOAD_SUPER_ATTR_ATTR",
+      "site_lines": [
+        484
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_LoadSuperAttr"
+      ],
+      "name": "LOAD_SUPER_ATTR_METHOD",
+      "site_lines": [
+        484
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_Resume"
+      ],
+      "name": "RESUME_CHECK",
+      "site_lines": [
+        2990
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_Resume"
+      ],
+      "name": "RESUME_CHECK_JIT",
+      "site_lines": [
+        2985
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_Send"
+      ],
+      "name": "SEND_ASYNC_GEN",
+      "site_lines": [
+        2785
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_Send"
+      ],
+      "name": "SEND_GEN",
+      "site_lines": [
+        2777
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_Send"
+      ],
+      "name": "SEND_VIRTUAL",
+      "site_lines": [
+        2781
+      ]
+    },
+    {
+      "functions": [
+        "specialize_dict_access_inline"
+      ],
+      "name": "STORE_ATTR_INSTANCE_VALUE",
+      "site_lines": [
+        658
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_StoreAttr"
+      ],
+      "name": "STORE_ATTR_SLOT",
+      "site_lines": [
+        1087
+      ]
+    },
+    {
+      "functions": [
+        "specialize_dict_access_hint"
+      ],
+      "name": "STORE_ATTR_WITH_HINT",
+      "site_lines": [
+        690
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_StoreSubscr"
+      ],
+      "name": "STORE_SUBSCR_DICT",
+      "site_lines": [
+        1609
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_StoreSubscr"
+      ],
+      "name": "STORE_SUBSCR_LIST_INT",
+      "site_lines": [
+        1586
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ToBool"
+      ],
+      "name": "TO_BOOL_ALWAYS_TRUE",
+      "site_lines": [
+        2915
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ToBool"
+      ],
+      "name": "TO_BOOL_BOOL",
+      "site_lines": [
+        2915
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ToBool"
+      ],
+      "name": "TO_BOOL_INT",
+      "site_lines": [
+        2915
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ToBool"
+      ],
+      "name": "TO_BOOL_LIST",
+      "site_lines": [
+        2915
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ToBool"
+      ],
+      "name": "TO_BOOL_NONE",
+      "site_lines": [
+        2915
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_ToBool"
+      ],
+      "name": "TO_BOOL_STR",
+      "site_lines": [
+        2915
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_UnpackSequence"
+      ],
+      "name": "UNPACK_SEQUENCE_LIST",
+      "site_lines": [
+        2622
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_UnpackSequence"
+      ],
+      "name": "UNPACK_SEQUENCE_TUPLE",
+      "site_lines": [
+        2613
+      ]
+    },
+    {
+      "functions": [
+        "_Py_Specialize_UnpackSequence"
+      ],
+      "name": "UNPACK_SEQUENCE_TWO_TUPLE",
+      "site_lines": [
+        2610
+      ]
+    }
+  ],
+  "not_statically_installed": [],
+  "schema_version": 2,
+  "sites": [
+    {
+      "function": "specialize_module_load_attr_lock_held",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 444,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_ATTR_MODULE"
+      ],
+      "target_expression": "LOAD_ATTR_MODULE",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "LOAD_ATTR_MODULE",
+          "origin_line": 444,
+          "switch_cases": [],
+          "target": "LOAD_ATTR_MODULE"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_LoadSuperAttr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "dataflow",
+      "source_file": "Python/specialize.c",
+      "source_line": 484,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_SUPER_ATTR_ATTR",
+        "LOAD_SUPER_ATTR_METHOD"
+      ],
+      "target_expression": "load_code",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "load_method"
+            }
+          ],
+          "origin_expression": "LOAD_SUPER_ATTR_ATTR",
+          "origin_line": 483,
+          "switch_cases": [],
+          "target": "LOAD_SUPER_ATTR_ATTR"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "load_method"
+            }
+          ],
+          "origin_expression": "LOAD_SUPER_ATTR_METHOD",
+          "origin_line": 483,
+          "switch_cases": [],
+          "target": "LOAD_SUPER_ATTR_METHOD"
+        }
+      ]
+    },
+    {
+      "function": "specialize_dict_access_inline",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "dataflow",
+      "source_file": "Python/specialize.c",
+      "source_line": 658,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_ATTR_INSTANCE_VALUE",
+        "STORE_ATTR_INSTANCE_VALUE"
+      ],
+      "target_expression": "values_op",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "LOAD_ATTR_INSTANCE_VALUE",
+          "origin_line": 971,
+          "switch_cases": [],
+          "target": "LOAD_ATTR_INSTANCE_VALUE"
+        },
+        {
+          "branch_facts": [],
+          "origin_expression": "STORE_ATTR_INSTANCE_VALUE",
+          "origin_line": 1114,
+          "switch_cases": [
+            "ABSENT"
+          ],
+          "target": "STORE_ATTR_INSTANCE_VALUE"
+        }
+      ]
+    },
+    {
+      "function": "specialize_dict_access_hint",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "dataflow",
+      "source_file": "Python/specialize.c",
+      "source_line": 690,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_ATTR_WITH_HINT",
+        "STORE_ATTR_WITH_HINT"
+      ],
+      "target_expression": "hint_op",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "LOAD_ATTR_WITH_HINT",
+          "origin_line": 971,
+          "switch_cases": [],
+          "target": "LOAD_ATTR_WITH_HINT"
+        },
+        {
+          "branch_facts": [],
+          "origin_expression": "STORE_ATTR_WITH_HINT",
+          "origin_line": 1114,
+          "switch_cases": [
+            "ABSENT"
+          ],
+          "target": "STORE_ATTR_WITH_HINT"
+        }
+      ]
+    },
+    {
+      "function": "do_specialize_instance_load_attr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 861,
+      "switch_cases": [
+        "PROPERTY"
+      ],
+      "target_candidates": [
+        "LOAD_ATTR_PROPERTY"
+      ],
+      "target_expression": "LOAD_ATTR_PROPERTY",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "LOAD_ATTR_PROPERTY",
+          "origin_line": 861,
+          "switch_cases": [
+            "PROPERTY"
+          ],
+          "target": "LOAD_ATTR_PROPERTY"
+        }
+      ]
+    },
+    {
+      "function": "do_specialize_instance_load_attr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 889,
+      "switch_cases": [
+        "OBJECT_SLOT"
+      ],
+      "target_candidates": [
+        "LOAD_ATTR_SLOT"
+      ],
+      "target_expression": "LOAD_ATTR_SLOT",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "LOAD_ATTR_SLOT",
+          "origin_line": 889,
+          "switch_cases": [
+            "OBJECT_SLOT"
+          ],
+          "target": "LOAD_ATTR_SLOT"
+        }
+      ]
+    },
+    {
+      "function": "do_specialize_instance_load_attr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 898,
+      "switch_cases": [
+        "DUNDER_CLASS"
+      ],
+      "target_candidates": [
+        "LOAD_ATTR_SLOT"
+      ],
+      "target_expression": "LOAD_ATTR_SLOT",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "LOAD_ATTR_SLOT",
+          "origin_line": 898,
+          "switch_cases": [
+            "DUNDER_CLASS"
+          ],
+          "target": "LOAD_ATTR_SLOT"
+        }
+      ]
+    },
+    {
+      "function": "do_specialize_instance_load_attr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 940,
+      "switch_cases": [
+        "GETATTRIBUTE_IS_PYTHON_FUNCTION"
+      ],
+      "target_candidates": [
+        "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN"
+      ],
+      "target_expression": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+          "origin_line": 940,
+          "switch_cases": [
+            "GETATTRIBUTE_IS_PYTHON_FUNCTION"
+          ],
+          "target": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_StoreAttr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1087,
+      "switch_cases": [
+        "OBJECT_SLOT"
+      ],
+      "target_candidates": [
+        "STORE_ATTR_SLOT"
+      ],
+      "target_expression": "STORE_ATTR_SLOT",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "STORE_ATTR_SLOT",
+          "origin_line": 1087,
+          "switch_cases": [
+            "OBJECT_SLOT"
+          ],
+          "target": "STORE_ATTR_SLOT"
+        }
+      ]
+    },
+    {
+      "function": "specialize_class_load_attr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "metaclass_check"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1235,
+      "switch_cases": [
+        "METHOD",
+        "NON_DESCRIPTOR"
+      ],
+      "target_candidates": [
+        "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK"
+      ],
+      "target_expression": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "metaclass_check"
+            }
+          ],
+          "origin_expression": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+          "origin_line": 1235,
+          "switch_cases": [
+            "METHOD",
+            "NON_DESCRIPTOR"
+          ],
+          "target": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK"
+        }
+      ]
+    },
+    {
+      "function": "specialize_class_load_attr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1239,
+      "switch_cases": [
+        "METHOD",
+        "NON_DESCRIPTOR"
+      ],
+      "target_candidates": [
+        "LOAD_ATTR_CLASS"
+      ],
+      "target_expression": "LOAD_ATTR_CLASS",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "metaclass_check"
+            }
+          ],
+          "origin_expression": "LOAD_ATTR_CLASS",
+          "origin_line": 1239,
+          "switch_cases": [
+            "METHOD",
+            "NON_DESCRIPTOR"
+          ],
+          "target": "LOAD_ATTR_CLASS"
+        }
+      ]
+    },
+    {
+      "function": "specialize_attr_loadclassattr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1290,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_ATTR_METHOD_WITH_VALUES",
+        "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES"
+      ],
+      "target_expression": "is_method ? LOAD_ATTR_METHOD_WITH_VALUES : LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+            },
+            {
+              "branch_taken": true,
+              "condition": "is_method"
+            }
+          ],
+          "origin_expression": "LOAD_ATTR_METHOD_WITH_VALUES",
+          "origin_line": 1290,
+          "switch_cases": [],
+          "target": "LOAD_ATTR_METHOD_WITH_VALUES"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+            },
+            {
+              "branch_taken": false,
+              "condition": "is_method"
+            }
+          ],
+          "origin_expression": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+          "origin_line": 1290,
+          "switch_cases": [],
+          "target": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES"
+        }
+      ]
+    },
+    {
+      "function": "specialize_attr_loadclassattr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "dictoffset == 0"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1305,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_ATTR_METHOD_NO_DICT",
+        "LOAD_ATTR_NONDESCRIPTOR_NO_DICT"
+      ],
+      "target_expression": "is_method ? LOAD_ATTR_METHOD_NO_DICT : LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+            },
+            {
+              "branch_taken": true,
+              "condition": "dictoffset == 0"
+            },
+            {
+              "branch_taken": true,
+              "condition": "is_method"
+            }
+          ],
+          "origin_expression": "LOAD_ATTR_METHOD_NO_DICT",
+          "origin_line": 1305,
+          "switch_cases": [],
+          "target": "LOAD_ATTR_METHOD_NO_DICT"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+            },
+            {
+              "branch_taken": true,
+              "condition": "dictoffset == 0"
+            },
+            {
+              "branch_taken": false,
+              "condition": "is_method"
+            }
+          ],
+          "origin_expression": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+          "origin_line": 1305,
+          "switch_cases": [],
+          "target": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT"
+        }
+      ]
+    },
+    {
+      "function": "specialize_attr_loadclassattr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "is_method"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1320,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_ATTR_METHOD_LAZY_DICT"
+      ],
+      "target_expression": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+            },
+            {
+              "branch_taken": false,
+              "condition": "dictoffset == 0"
+            },
+            {
+              "branch_taken": true,
+              "condition": "is_method"
+            }
+          ],
+          "origin_expression": "LOAD_ATTR_METHOD_LAZY_DICT",
+          "origin_line": 1320,
+          "switch_cases": [],
+          "target": "LOAD_ATTR_METHOD_LAZY_DICT"
+        }
+      ]
+    },
+    {
+      "function": "specialize_load_global_lock_held",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "index != DKIX_EMPTY"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1397,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_GLOBAL_MODULE"
+      ],
+      "target_expression": "LOAD_GLOBAL_MODULE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "index != DKIX_EMPTY"
+            }
+          ],
+          "origin_expression": "LOAD_GLOBAL_MODULE",
+          "origin_line": 1397,
+          "switch_cases": [],
+          "target": "LOAD_GLOBAL_MODULE"
+        }
+      ]
+    },
+    {
+      "function": "specialize_load_global_lock_held",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1447,
+      "switch_cases": [],
+      "target_candidates": [
+        "LOAD_GLOBAL_BUILTIN"
+      ],
+      "target_expression": "LOAD_GLOBAL_BUILTIN",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "LOAD_GLOBAL_BUILTIN",
+          "origin_line": 1447,
+          "switch_cases": [],
+          "target": "LOAD_GLOBAL_BUILTIN"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_StoreSubscr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "container_type == & PyList_Type",
+        "PyLong_CheckExact ( sub )",
+        "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) && ( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] < ( size_t ) PyList_GET_SIZE ( container )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1586,
+      "switch_cases": [],
+      "target_candidates": [
+        "STORE_SUBSCR_LIST_INT"
+      ],
+      "target_expression": "STORE_SUBSCR_LIST_INT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "container_type == & PyList_Type"
+            },
+            {
+              "branch_taken": true,
+              "condition": "PyLong_CheckExact ( sub )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) && ( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] < ( size_t ) PyList_GET_SIZE ( container )"
+            }
+          ],
+          "origin_expression": "STORE_SUBSCR_LIST_INT",
+          "origin_line": 1586,
+          "switch_cases": [],
+          "target": "STORE_SUBSCR_LIST_INT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_StoreSubscr",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "container_type -> tp_as_mapping != NULL && container_type -> tp_as_mapping -> mp_ass_subscript == _PyDict_StoreSubscript"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1609,
+      "switch_cases": [],
+      "target_candidates": [
+        "STORE_SUBSCR_DICT"
+      ],
+      "target_expression": "STORE_SUBSCR_DICT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "container_type -> tp_as_mapping != NULL && container_type -> tp_as_mapping -> mp_ass_subscript == _PyDict_StoreSubscript"
+            }
+          ],
+          "origin_expression": "STORE_SUBSCR_DICT",
+          "origin_line": 1609,
+          "switch_cases": [],
+          "target": "STORE_SUBSCR_DICT"
+        }
+      ]
+    },
+    {
+      "function": "specialize_class_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
+        "nargs == 1 && oparg == 1",
+        "tp == & PyUnicode_Type"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1655,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_STR_1"
+      ],
+      "target_expression": "CALL_STR_1",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+            },
+            {
+              "branch_taken": true,
+              "condition": "nargs == 1 && oparg == 1"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp == & PyUnicode_Type"
+            }
+          ],
+          "origin_expression": "CALL_STR_1",
+          "origin_line": 1655,
+          "switch_cases": [],
+          "target": "CALL_STR_1"
+        }
+      ]
+    },
+    {
+      "function": "specialize_class_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
+        "nargs == 1 && oparg == 1",
+        "tp == & PyType_Type"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1659,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_TYPE_1"
+      ],
+      "target_expression": "CALL_TYPE_1",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+            },
+            {
+              "branch_taken": true,
+              "condition": "nargs == 1 && oparg == 1"
+            },
+            {
+              "branch_taken": false,
+              "condition": "tp == & PyUnicode_Type"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp == & PyType_Type"
+            }
+          ],
+          "origin_expression": "CALL_TYPE_1",
+          "origin_line": 1659,
+          "switch_cases": [],
+          "target": "CALL_TYPE_1"
+        }
+      ]
+    },
+    {
+      "function": "specialize_class_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
+        "nargs == 1 && oparg == 1",
+        "tp == & PyTuple_Type"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1663,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_TUPLE_1"
+      ],
+      "target_expression": "CALL_TUPLE_1",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+            },
+            {
+              "branch_taken": true,
+              "condition": "nargs == 1 && oparg == 1"
+            },
+            {
+              "branch_taken": false,
+              "condition": "tp == & PyUnicode_Type"
+            },
+            {
+              "branch_taken": false,
+              "condition": "tp == & PyType_Type"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp == & PyTuple_Type"
+            }
+          ],
+          "origin_expression": "CALL_TUPLE_1",
+          "origin_line": 1663,
+          "switch_cases": [],
+          "target": "CALL_TUPLE_1"
+        }
+      ]
+    },
+    {
+      "function": "specialize_class_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
+        "tp -> tp_vectorcall != NULL"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1668,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_BUILTIN_CLASS"
+      ],
+      "target_expression": "CALL_BUILTIN_CLASS",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp -> tp_vectorcall != NULL"
+            }
+          ],
+          "origin_expression": "CALL_BUILTIN_CLASS",
+          "origin_line": 1668,
+          "switch_cases": [],
+          "target": "CALL_BUILTIN_CLASS"
+        }
+      ]
+    },
+    {
+      "function": "specialize_class_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> tp_new == PyBaseObject_Type . tp_new",
+        "init != NULL && _PyType_CacheInitForSpecialization ( ( PyHeapTypeObject * ) tp , init , tp_version )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1688,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_ALLOC_AND_ENTER_INIT"
+      ],
+      "target_expression": "CALL_ALLOC_AND_ENTER_INIT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp -> tp_new == PyBaseObject_Type . tp_new"
+            },
+            {
+              "branch_taken": true,
+              "condition": "init != NULL && _PyType_CacheInitForSpecialization ( ( PyHeapTypeObject * ) tp , init , tp_version )"
+            }
+          ],
+          "origin_expression": "CALL_ALLOC_AND_ENTER_INIT",
+          "origin_line": 1688,
+          "switch_cases": [],
+          "target": "CALL_ALLOC_AND_ENTER_INIT"
+        }
+      ]
+    },
+    {
+      "function": "specialize_class_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1695,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_NON_PY_GENERAL"
+      ],
+      "target_expression": "CALL_NON_PY_GENERAL",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_NON_PY_GENERAL",
+          "origin_line": 1695,
+          "switch_cases": [],
+          "target": "CALL_NON_PY_GENERAL"
+        }
+      ]
+    },
+    {
+      "function": "specialize_method_descriptor",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1711,
+      "switch_cases": [
+        "METH_NOARGS"
+      ],
+      "target_candidates": [
+        "CALL_METHOD_DESCRIPTOR_NOARGS"
+      ],
+      "target_expression": "CALL_METHOD_DESCRIPTOR_NOARGS",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_METHOD_DESCRIPTOR_NOARGS",
+          "origin_line": 1711,
+          "switch_cases": [
+            "METH_NOARGS"
+          ],
+          "target": "CALL_METHOD_DESCRIPTOR_NOARGS"
+        }
+      ]
+    },
+    {
+      "function": "specialize_method_descriptor",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "( PyObject * ) descr == list_append && oparg == 1",
+        "PyList_CheckExact ( self_or_null )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1725,
+      "switch_cases": [
+        "METH_O"
+      ],
+      "target_candidates": [
+        "CALL_LIST_APPEND"
+      ],
+      "target_expression": "CALL_LIST_APPEND",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "( PyObject * ) descr == list_append && oparg == 1"
+            },
+            {
+              "branch_taken": true,
+              "condition": "PyList_CheckExact ( self_or_null )"
+            }
+          ],
+          "origin_expression": "CALL_LIST_APPEND",
+          "origin_line": 1725,
+          "switch_cases": [
+            "METH_O"
+          ],
+          "target": "CALL_LIST_APPEND"
+        }
+      ]
+    },
+    {
+      "function": "specialize_method_descriptor",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1729,
+      "switch_cases": [
+        "METH_O"
+      ],
+      "target_candidates": [
+        "CALL_METHOD_DESCRIPTOR_O"
+      ],
+      "target_expression": "CALL_METHOD_DESCRIPTOR_O",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_METHOD_DESCRIPTOR_O",
+          "origin_line": 1729,
+          "switch_cases": [
+            "METH_O"
+          ],
+          "target": "CALL_METHOD_DESCRIPTOR_O"
+        }
+      ]
+    },
+    {
+      "function": "specialize_method_descriptor",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1733,
+      "switch_cases": [
+        "METH_FASTCALL"
+      ],
+      "target_candidates": [
+        "CALL_METHOD_DESCRIPTOR_FAST"
+      ],
+      "target_expression": "CALL_METHOD_DESCRIPTOR_FAST",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_METHOD_DESCRIPTOR_FAST",
+          "origin_line": 1733,
+          "switch_cases": [
+            "METH_FASTCALL"
+          ],
+          "target": "CALL_METHOD_DESCRIPTOR_FAST"
+        }
+      ]
+    },
+    {
+      "function": "specialize_method_descriptor",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1737,
+      "switch_cases": [
+        "METH_FASTCALL | METH_KEYWORDS"
+      ],
+      "target_candidates": [
+        "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+      ],
+      "target_expression": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+          "origin_line": 1737,
+          "switch_cases": [
+            "METH_FASTCALL | METH_KEYWORDS"
+          ],
+          "target": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+        }
+      ]
+    },
+    {
+      "function": "specialize_method_descriptor",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1741,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_NON_PY_GENERAL"
+      ],
+      "target_expression": "CALL_NON_PY_GENERAL",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_NON_PY_GENERAL",
+          "origin_line": 1741,
+          "switch_cases": [],
+          "target": "CALL_NON_PY_GENERAL"
+        }
+      ]
+    },
+    {
+      "function": "specialize_py_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "dataflow",
+      "source_file": "Python/specialize.c",
+      "source_line": 1783,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_BOUND_METHOD_EXACT_ARGS",
+        "CALL_BOUND_METHOD_GENERAL",
+        "CALL_PY_EXACT_ARGS",
+        "CALL_PY_GENERAL"
+      ],
+      "target_expression": "opcode",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "argcount == nargs + bound_method"
+            },
+            {
+              "branch_taken": true,
+              "condition": "bound_method"
+            }
+          ],
+          "origin_expression": "CALL_BOUND_METHOD_EXACT_ARGS",
+          "origin_line": 1777,
+          "switch_cases": [],
+          "target": "CALL_BOUND_METHOD_EXACT_ARGS"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "argcount == nargs + bound_method"
+            },
+            {
+              "branch_taken": true,
+              "condition": "bound_method"
+            }
+          ],
+          "origin_expression": "CALL_BOUND_METHOD_GENERAL",
+          "origin_line": 1781,
+          "switch_cases": [],
+          "target": "CALL_BOUND_METHOD_GENERAL"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "argcount == nargs + bound_method"
+            },
+            {
+              "branch_taken": false,
+              "condition": "bound_method"
+            }
+          ],
+          "origin_expression": "CALL_PY_EXACT_ARGS",
+          "origin_line": 1777,
+          "switch_cases": [],
+          "target": "CALL_PY_EXACT_ARGS"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "argcount == nargs + bound_method"
+            },
+            {
+              "branch_taken": false,
+              "condition": "bound_method"
+            }
+          ],
+          "origin_expression": "CALL_PY_GENERAL",
+          "origin_line": 1781,
+          "switch_cases": [],
+          "target": "CALL_PY_GENERAL"
+        }
+      ]
+    },
+    {
+      "function": "specialize_py_call_kw",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1814,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_KW_BOUND_METHOD",
+        "CALL_KW_PY"
+      ],
+      "target_expression": "bound_method ? CALL_KW_BOUND_METHOD : CALL_KW_PY",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "bound_method"
+            }
+          ],
+          "origin_expression": "CALL_KW_BOUND_METHOD",
+          "origin_line": 1814,
+          "switch_cases": [],
+          "target": "CALL_KW_BOUND_METHOD"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "bound_method"
+            }
+          ],
+          "origin_expression": "CALL_KW_PY",
+          "origin_line": 1814,
+          "switch_cases": [],
+          "target": "CALL_KW_PY"
+        }
+      ]
+    },
+    {
+      "function": "specialize_c_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "callable == interp -> callable_cache . len && instr -> op . arg == 1"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1836,
+      "switch_cases": [
+        "METH_O"
+      ],
+      "target_candidates": [
+        "CALL_LEN"
+      ],
+      "target_expression": "CALL_LEN",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "callable == interp -> callable_cache . len && instr -> op . arg == 1"
+            }
+          ],
+          "origin_expression": "CALL_LEN",
+          "origin_line": 1836,
+          "switch_cases": [
+            "METH_O"
+          ],
+          "target": "CALL_LEN"
+        }
+      ]
+    },
+    {
+      "function": "specialize_c_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1839,
+      "switch_cases": [
+        "METH_O"
+      ],
+      "target_candidates": [
+        "CALL_BUILTIN_O"
+      ],
+      "target_expression": "CALL_BUILTIN_O",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_BUILTIN_O",
+          "origin_line": 1839,
+          "switch_cases": [
+            "METH_O"
+          ],
+          "target": "CALL_BUILTIN_O"
+        }
+      ]
+    },
+    {
+      "function": "specialize_c_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "nargs == 2",
+        "callable == interp -> callable_cache . isinstance && instr -> op . arg == 2"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1847,
+      "switch_cases": [
+        "METH_FASTCALL"
+      ],
+      "target_candidates": [
+        "CALL_ISINSTANCE"
+      ],
+      "target_expression": "CALL_ISINSTANCE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "nargs == 2"
+            },
+            {
+              "branch_taken": true,
+              "condition": "callable == interp -> callable_cache . isinstance && instr -> op . arg == 2"
+            }
+          ],
+          "origin_expression": "CALL_ISINSTANCE",
+          "origin_line": 1847,
+          "switch_cases": [
+            "METH_FASTCALL"
+          ],
+          "target": "CALL_ISINSTANCE"
+        }
+      ]
+    },
+    {
+      "function": "specialize_c_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1851,
+      "switch_cases": [
+        "METH_FASTCALL"
+      ],
+      "target_candidates": [
+        "CALL_BUILTIN_FAST"
+      ],
+      "target_expression": "CALL_BUILTIN_FAST",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_BUILTIN_FAST",
+          "origin_line": 1851,
+          "switch_cases": [
+            "METH_FASTCALL"
+          ],
+          "target": "CALL_BUILTIN_FAST"
+        }
+      ]
+    },
+    {
+      "function": "specialize_c_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1855,
+      "switch_cases": [
+        "METH_FASTCALL | METH_KEYWORDS"
+      ],
+      "target_candidates": [
+        "CALL_BUILTIN_FAST_WITH_KEYWORDS"
+      ],
+      "target_expression": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+          "origin_line": 1855,
+          "switch_cases": [
+            "METH_FASTCALL | METH_KEYWORDS"
+          ],
+          "target": "CALL_BUILTIN_FAST_WITH_KEYWORDS"
+        }
+      ]
+    },
+    {
+      "function": "specialize_c_call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1859,
+      "switch_cases": [
+        "default"
+      ],
+      "target_candidates": [
+        "CALL_NON_PY_GENERAL"
+      ],
+      "target_expression": "CALL_NON_PY_GENERAL",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_NON_PY_GENERAL",
+          "origin_line": 1859,
+          "switch_cases": [
+            "default"
+          ],
+          "target": "CALL_NON_PY_GENERAL"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_Call",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1898,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_NON_PY_GENERAL"
+      ],
+      "target_expression": "CALL_NON_PY_GENERAL",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "PyCFunction_CheckExact ( callable )"
+            },
+            {
+              "branch_taken": false,
+              "condition": "PyFunction_Check ( callable )"
+            },
+            {
+              "branch_taken": false,
+              "condition": "PyType_Check ( callable )"
+            },
+            {
+              "branch_taken": false,
+              "condition": "Py_IS_TYPE ( callable , & PyMethodDescr_Type )"
+            },
+            {
+              "branch_taken": false,
+              "condition": "PyMethod_Check ( callable )"
+            }
+          ],
+          "origin_expression": "CALL_NON_PY_GENERAL",
+          "origin_line": 1898,
+          "switch_cases": [],
+          "target": "CALL_NON_PY_GENERAL"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_CallKw",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 1929,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_KW_NON_PY"
+      ],
+      "target_expression": "CALL_KW_NON_PY",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "PyFunction_Check ( callable )"
+            },
+            {
+              "branch_taken": false,
+              "condition": "PyMethod_Check ( callable )"
+            }
+          ],
+          "origin_expression": "CALL_KW_NON_PY",
+          "origin_line": 1929,
+          "switch_cases": [],
+          "target": "CALL_KW_NON_PY"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyUnicode_CheckExact ( lhs )",
+        "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2387,
+      "switch_cases": [
+        "NB_ADD",
+        "NB_INPLACE_ADD"
+      ],
+      "target_candidates": [
+        "BINARY_OP_INPLACE_ADD_UNICODE"
+      ],
+      "target_expression": "BINARY_OP_INPLACE_ADD_UNICODE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyUnicode_CheckExact ( lhs )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs"
+            }
+          ],
+          "origin_expression": "BINARY_OP_INPLACE_ADD_UNICODE",
+          "origin_line": 2387,
+          "switch_cases": [
+            "NB_ADD",
+            "NB_INPLACE_ADD"
+          ],
+          "target": "BINARY_OP_INPLACE_ADD_UNICODE"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyUnicode_CheckExact ( lhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2390,
+      "switch_cases": [
+        "NB_ADD",
+        "NB_INPLACE_ADD"
+      ],
+      "target_candidates": [
+        "BINARY_OP_ADD_UNICODE"
+      ],
+      "target_expression": "BINARY_OP_ADD_UNICODE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyUnicode_CheckExact ( lhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_ADD_UNICODE",
+          "origin_line": 2390,
+          "switch_cases": [
+            "NB_ADD",
+            "NB_INPLACE_ADD"
+          ],
+          "target": "BINARY_OP_ADD_UNICODE"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2394,
+      "switch_cases": [
+        "NB_ADD",
+        "NB_INPLACE_ADD"
+      ],
+      "target_candidates": [
+        "BINARY_OP_ADD_INT"
+      ],
+      "target_expression": "BINARY_OP_ADD_INT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_ADD_INT",
+          "origin_line": 2394,
+          "switch_cases": [
+            "NB_ADD",
+            "NB_INPLACE_ADD"
+          ],
+          "target": "BINARY_OP_ADD_INT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyFloat_CheckExact ( lhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2398,
+      "switch_cases": [
+        "NB_ADD",
+        "NB_INPLACE_ADD"
+      ],
+      "target_candidates": [
+        "BINARY_OP_ADD_FLOAT"
+      ],
+      "target_expression": "BINARY_OP_ADD_FLOAT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyFloat_CheckExact ( lhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_ADD_FLOAT",
+          "origin_line": 2398,
+          "switch_cases": [
+            "NB_ADD",
+            "NB_INPLACE_ADD"
+          ],
+          "target": "BINARY_OP_ADD_FLOAT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2408,
+      "switch_cases": [
+        "NB_MULTIPLY",
+        "NB_INPLACE_MULTIPLY"
+      ],
+      "target_candidates": [
+        "BINARY_OP_MULTIPLY_INT"
+      ],
+      "target_expression": "BINARY_OP_MULTIPLY_INT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_MULTIPLY_INT",
+          "origin_line": 2408,
+          "switch_cases": [
+            "NB_MULTIPLY",
+            "NB_INPLACE_MULTIPLY"
+          ],
+          "target": "BINARY_OP_MULTIPLY_INT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyFloat_CheckExact ( lhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2412,
+      "switch_cases": [
+        "NB_MULTIPLY",
+        "NB_INPLACE_MULTIPLY"
+      ],
+      "target_candidates": [
+        "BINARY_OP_MULTIPLY_FLOAT"
+      ],
+      "target_expression": "BINARY_OP_MULTIPLY_FLOAT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyFloat_CheckExact ( lhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_MULTIPLY_FLOAT",
+          "origin_line": 2412,
+          "switch_cases": [
+            "NB_MULTIPLY",
+            "NB_INPLACE_MULTIPLY"
+          ],
+          "target": "BINARY_OP_MULTIPLY_FLOAT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2422,
+      "switch_cases": [
+        "NB_SUBTRACT",
+        "NB_INPLACE_SUBTRACT"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBTRACT_INT"
+      ],
+      "target_expression": "BINARY_OP_SUBTRACT_INT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBTRACT_INT",
+          "origin_line": 2422,
+          "switch_cases": [
+            "NB_SUBTRACT",
+            "NB_INPLACE_SUBTRACT"
+          ],
+          "target": "BINARY_OP_SUBTRACT_INT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyFloat_CheckExact ( lhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2426,
+      "switch_cases": [
+        "NB_SUBTRACT",
+        "NB_INPLACE_SUBTRACT"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBTRACT_FLOAT"
+      ],
+      "target_expression": "BINARY_OP_SUBTRACT_FLOAT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyFloat_CheckExact ( lhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBTRACT_FLOAT",
+          "origin_line": 2426,
+          "switch_cases": [
+            "NB_SUBTRACT",
+            "NB_INPLACE_SUBTRACT"
+          ],
+          "target": "BINARY_OP_SUBTRACT_FLOAT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+        "PyList_CheckExact ( lhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2433,
+      "switch_cases": [
+        "NB_SUBSCR"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBSCR_LIST_INT"
+      ],
+      "target_expression": "BINARY_OP_SUBSCR_LIST_INT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "PyList_CheckExact ( lhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBSCR_LIST_INT",
+          "origin_line": 2433,
+          "switch_cases": [
+            "NB_SUBSCR"
+          ],
+          "target": "BINARY_OP_SUBSCR_LIST_INT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+        "PyTuple_CheckExact ( lhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2437,
+      "switch_cases": [
+        "NB_SUBSCR"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBSCR_TUPLE_INT"
+      ],
+      "target_expression": "BINARY_OP_SUBSCR_TUPLE_INT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "PyTuple_CheckExact ( lhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBSCR_TUPLE_INT",
+          "origin_line": 2437,
+          "switch_cases": [
+            "NB_SUBSCR"
+          ],
+          "target": "BINARY_OP_SUBSCR_TUPLE_INT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+        "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+        "PyUnicode_IS_COMPACT_ASCII ( lhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2442,
+      "switch_cases": [
+        "NB_SUBSCR"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBSCR_STR_INT"
+      ],
+      "target_expression": "BINARY_OP_SUBSCR_STR_INT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "PyUnicode_IS_COMPACT_ASCII ( lhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBSCR_STR_INT",
+          "origin_line": 2442,
+          "switch_cases": [
+            "NB_SUBSCR"
+          ],
+          "target": "BINARY_OP_SUBSCR_STR_INT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+        "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2445,
+      "switch_cases": [
+        "NB_SUBSCR"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBSCR_USTR_INT"
+      ],
+      "target_expression": "BINARY_OP_SUBSCR_USTR_INT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+            },
+            {
+              "branch_taken": false,
+              "condition": "PyUnicode_IS_COMPACT_ASCII ( lhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBSCR_USTR_INT",
+          "origin_line": 2445,
+          "switch_cases": [
+            "NB_SUBSCR"
+          ],
+          "target": "BINARY_OP_SUBSCR_USTR_INT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "Py_TYPE ( lhs ) -> tp_as_mapping != NULL && Py_TYPE ( lhs ) -> tp_as_mapping -> mp_subscript == _PyDict_Subscript"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2453,
+      "switch_cases": [
+        "NB_SUBSCR"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBSCR_DICT"
+      ],
+      "target_expression": "BINARY_OP_SUBSCR_DICT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "Py_TYPE ( lhs ) -> tp_as_mapping != NULL && Py_TYPE ( lhs ) -> tp_as_mapping -> mp_subscript == _PyDict_Subscript"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBSCR_DICT",
+          "origin_line": 2453,
+          "switch_cases": [
+            "NB_SUBSCR"
+          ],
+          "target": "BINARY_OP_SUBSCR_DICT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyList_CheckExact ( lhs ) && PySlice_Check ( rhs )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2457,
+      "switch_cases": [
+        "NB_SUBSCR"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBSCR_LIST_SLICE"
+      ],
+      "target_expression": "BINARY_OP_SUBSCR_LIST_SLICE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyList_CheckExact ( lhs ) && PySlice_Check ( rhs )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBSCR_LIST_SLICE",
+          "origin_line": 2457,
+          "switch_cases": [
+            "NB_SUBSCR"
+          ],
+          "target": "BINARY_OP_SUBSCR_LIST_SLICE"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "descriptor && Py_TYPE ( descriptor ) == & PyFunction_Type && container_type -> tp_flags & Py_TPFLAGS_HEAPTYPE",
+        "kind == SIMPLE_FUNCTION && fcode -> co_argcount == 2 && _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ) && _PyType_CacheGetItemForSpecialization ( ht , descriptor , ( uint32_t ) tp_version )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2475,
+      "switch_cases": [
+        "NB_SUBSCR"
+      ],
+      "target_candidates": [
+        "BINARY_OP_SUBSCR_GETITEM"
+      ],
+      "target_expression": "BINARY_OP_SUBSCR_GETITEM",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "descriptor && Py_TYPE ( descriptor ) == & PyFunction_Type && container_type -> tp_flags & Py_TPFLAGS_HEAPTYPE"
+            },
+            {
+              "branch_taken": true,
+              "condition": "kind == SIMPLE_FUNCTION && fcode -> co_argcount == 2 && _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ) && _PyType_CacheGetItemForSpecialization ( ht , descriptor , ( uint32_t ) tp_version )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_SUBSCR_GETITEM",
+          "origin_line": 2475,
+          "switch_cases": [
+            "NB_SUBSCR"
+          ],
+          "target": "BINARY_OP_SUBSCR_GETITEM"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_BinaryOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "binary_op_extended_specialization ( lhs , rhs , oparg , & descr )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2486,
+      "switch_cases": [],
+      "target_candidates": [
+        "BINARY_OP_EXTEND"
+      ],
+      "target_expression": "BINARY_OP_EXTEND",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "binary_op_extended_specialization ( lhs , rhs , oparg , & descr )"
+            }
+          ],
+          "origin_expression": "BINARY_OP_EXTEND",
+          "origin_line": 2486,
+          "switch_cases": [],
+          "target": "BINARY_OP_EXTEND"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_CompareOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "dataflow",
+      "source_file": "Python/specialize.c",
+      "source_line": 2578,
+      "switch_cases": [],
+      "target_candidates": [
+        "COMPARE_OP_FLOAT",
+        "COMPARE_OP_INT",
+        "COMPARE_OP_STR"
+      ],
+      "target_expression": "specialized_op",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyFloat_CheckExact ( lhs )"
+            }
+          ],
+          "origin_expression": "COMPARE_OP_FLOAT",
+          "origin_line": 2549,
+          "switch_cases": [],
+          "target": "COMPARE_OP_FLOAT"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyLong_CheckExact ( lhs )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "_PyLong_IsCompact ( ( PyLongObject * ) lhs ) && _PyLong_IsCompact ( ( PyLongObject * ) rhs )"
+            }
+          ],
+          "origin_expression": "COMPARE_OP_INT",
+          "origin_line": 2554,
+          "switch_cases": [],
+          "target": "COMPARE_OP_INT"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyUnicode_CheckExact ( lhs )"
+            },
+            {
+              "branch_taken": false,
+              "condition": "cmp != Py_EQ && cmp != Py_NE"
+            }
+          ],
+          "origin_expression": "COMPARE_OP_STR",
+          "origin_line": 2569,
+          "switch_cases": [],
+          "target": "COMPARE_OP_STR"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_UnpackSequence",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyTuple_CheckExact ( seq )",
+        "PyTuple_GET_SIZE ( seq ) == 2"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2610,
+      "switch_cases": [],
+      "target_candidates": [
+        "UNPACK_SEQUENCE_TWO_TUPLE"
+      ],
+      "target_expression": "UNPACK_SEQUENCE_TWO_TUPLE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyTuple_CheckExact ( seq )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "PyTuple_GET_SIZE ( seq ) == 2"
+            }
+          ],
+          "origin_expression": "UNPACK_SEQUENCE_TWO_TUPLE",
+          "origin_line": 2610,
+          "switch_cases": [],
+          "target": "UNPACK_SEQUENCE_TWO_TUPLE"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_UnpackSequence",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyTuple_CheckExact ( seq )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2613,
+      "switch_cases": [],
+      "target_candidates": [
+        "UNPACK_SEQUENCE_TUPLE"
+      ],
+      "target_expression": "UNPACK_SEQUENCE_TUPLE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyTuple_CheckExact ( seq )"
+            }
+          ],
+          "origin_expression": "UNPACK_SEQUENCE_TUPLE",
+          "origin_line": 2613,
+          "switch_cases": [],
+          "target": "UNPACK_SEQUENCE_TUPLE"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_UnpackSequence",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyList_CheckExact ( seq )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2622,
+      "switch_cases": [],
+      "target_candidates": [
+        "UNPACK_SEQUENCE_LIST"
+      ],
+      "target_expression": "UNPACK_SEQUENCE_LIST",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyList_CheckExact ( seq )"
+            }
+          ],
+          "origin_expression": "UNPACK_SEQUENCE_LIST",
+          "origin_line": 2622,
+          "switch_cases": [],
+          "target": "UNPACK_SEQUENCE_LIST"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_ForIter",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyStackRef_IsNull ( null_or_index )",
+        "tp == & PyRangeIter_Type"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2722,
+      "switch_cases": [],
+      "target_candidates": [
+        "FOR_ITER_RANGE"
+      ],
+      "target_expression": "FOR_ITER_RANGE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyStackRef_IsNull ( null_or_index )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp == & PyRangeIter_Type"
+            }
+          ],
+          "origin_expression": "FOR_ITER_RANGE",
+          "origin_line": 2722,
+          "switch_cases": [],
+          "target": "FOR_ITER_RANGE"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_ForIter",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyStackRef_IsNull ( null_or_index )",
+        "tp == & PyGen_Type && oparg <= SHRT_MAX"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2733,
+      "switch_cases": [],
+      "target_candidates": [
+        "FOR_ITER_GEN"
+      ],
+      "target_expression": "FOR_ITER_GEN",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyStackRef_IsNull ( null_or_index )"
+            },
+            {
+              "branch_taken": false,
+              "condition": "tp == & PyRangeIter_Type"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp == & PyGen_Type && oparg <= SHRT_MAX"
+            }
+          ],
+          "origin_expression": "FOR_ITER_GEN",
+          "origin_line": 2733,
+          "switch_cases": [],
+          "target": "FOR_ITER_GEN"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_ForIter",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> _tp_iteritem != NULL",
+        "tp == & PyList_Type"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2746,
+      "switch_cases": [],
+      "target_candidates": [
+        "FOR_ITER_LIST"
+      ],
+      "target_expression": "FOR_ITER_LIST",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "PyStackRef_IsNull ( null_or_index )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp -> _tp_iteritem != NULL"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp == & PyList_Type"
+            }
+          ],
+          "origin_expression": "FOR_ITER_LIST",
+          "origin_line": 2746,
+          "switch_cases": [],
+          "target": "FOR_ITER_LIST"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_ForIter",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> _tp_iteritem != NULL",
+        "tp == & PyTuple_Type"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2750,
+      "switch_cases": [],
+      "target_candidates": [
+        "FOR_ITER_TUPLE"
+      ],
+      "target_expression": "FOR_ITER_TUPLE",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "PyStackRef_IsNull ( null_or_index )"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp -> _tp_iteritem != NULL"
+            },
+            {
+              "branch_taken": false,
+              "condition": "tp == & PyList_Type"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tp == & PyTuple_Type"
+            }
+          ],
+          "origin_expression": "FOR_ITER_TUPLE",
+          "origin_line": 2750,
+          "switch_cases": [],
+          "target": "FOR_ITER_TUPLE"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_ForIter",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2754,
+      "switch_cases": [],
+      "target_candidates": [
+        "FOR_ITER_VIRTUAL"
+      ],
+      "target_expression": "FOR_ITER_VIRTUAL",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": false,
+              "condition": "PyStackRef_IsNull ( null_or_index )"
+            }
+          ],
+          "origin_expression": "FOR_ITER_VIRTUAL",
+          "origin_line": 2754,
+          "switch_cases": [],
+          "target": "FOR_ITER_VIRTUAL"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_Send",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp == & PyGen_Type || tp == & PyCoro_Type"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2777,
+      "switch_cases": [],
+      "target_candidates": [
+        "SEND_GEN"
+      ],
+      "target_expression": "SEND_GEN",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp == & PyGen_Type || tp == & PyCoro_Type"
+            }
+          ],
+          "origin_expression": "SEND_GEN",
+          "origin_line": 2777,
+          "switch_cases": [],
+          "target": "SEND_GEN"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_Send",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> _tp_iteritem != NULL"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2781,
+      "switch_cases": [],
+      "target_candidates": [
+        "SEND_VIRTUAL"
+      ],
+      "target_expression": "SEND_VIRTUAL",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp -> _tp_iteritem != NULL"
+            }
+          ],
+          "origin_expression": "SEND_VIRTUAL",
+          "origin_line": 2781,
+          "switch_cases": [],
+          "target": "SEND_VIRTUAL"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_Send",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp == & _PyAsyncGenASend_Type"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2785,
+      "switch_cases": [],
+      "target_candidates": [
+        "SEND_ASYNC_GEN"
+      ],
+      "target_expression": "SEND_ASYNC_GEN",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp == & _PyAsyncGenASend_Type"
+            }
+          ],
+          "origin_expression": "SEND_ASYNC_GEN",
+          "origin_line": 2785,
+          "switch_cases": [],
+          "target": "SEND_ASYNC_GEN"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_CallFunctionEx",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2807,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_EX_PY"
+      ],
+      "target_expression": "CALL_EX_PY",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall"
+            }
+          ],
+          "origin_expression": "CALL_EX_PY",
+          "origin_line": 2807,
+          "switch_cases": [],
+          "target": "CALL_EX_PY"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_CallFunctionEx",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2810,
+      "switch_cases": [],
+      "target_candidates": [
+        "CALL_EX_NON_PY_GENERAL"
+      ],
+      "target_expression": "CALL_EX_NON_PY_GENERAL",
+      "target_provenance": [
+        {
+          "branch_facts": [],
+          "origin_expression": "CALL_EX_NON_PY_GENERAL",
+          "origin_line": 2810,
+          "switch_cases": [],
+          "target": "CALL_EX_NON_PY_GENERAL"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_ToBool",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [],
+      "resolution": "dataflow",
+      "source_file": "Python/specialize.c",
+      "source_line": 2915,
+      "switch_cases": [],
+      "target_candidates": [
+        "TO_BOOL_ALWAYS_TRUE",
+        "TO_BOOL_BOOL",
+        "TO_BOOL_INT",
+        "TO_BOOL_LIST",
+        "TO_BOOL_NONE",
+        "TO_BOOL_STR"
+      ],
+      "target_expression": "specialized_op",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyType_HasFeature ( Py_TYPE ( value ) , Py_TPFLAGS_HEAPTYPE )"
+            }
+          ],
+          "origin_expression": "TO_BOOL_ALWAYS_TRUE",
+          "origin_line": 2906,
+          "switch_cases": [],
+          "target": "TO_BOOL_ALWAYS_TRUE"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyBool_Check ( value )"
+            }
+          ],
+          "origin_expression": "TO_BOOL_BOOL",
+          "origin_line": 2872,
+          "switch_cases": [],
+          "target": "TO_BOOL_BOOL"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyLong_CheckExact ( value )"
+            }
+          ],
+          "origin_expression": "TO_BOOL_INT",
+          "origin_line": 2876,
+          "switch_cases": [],
+          "target": "TO_BOOL_INT"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyList_CheckExact ( value )"
+            }
+          ],
+          "origin_expression": "TO_BOOL_LIST",
+          "origin_line": 2880,
+          "switch_cases": [],
+          "target": "TO_BOOL_LIST"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "Py_IsNone ( value )"
+            }
+          ],
+          "origin_expression": "TO_BOOL_NONE",
+          "origin_line": 2884,
+          "switch_cases": [],
+          "target": "TO_BOOL_NONE"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyUnicode_CheckExact ( value )"
+            }
+          ],
+          "origin_expression": "TO_BOOL_STR",
+          "origin_line": 2888,
+          "switch_cases": [],
+          "target": "TO_BOOL_STR"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_ContainsOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PyAnyDict_CheckExact ( value )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2945,
+      "switch_cases": [],
+      "target_candidates": [
+        "CONTAINS_OP_DICT"
+      ],
+      "target_expression": "CONTAINS_OP_DICT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PyAnyDict_CheckExact ( value )"
+            }
+          ],
+          "origin_expression": "CONTAINS_OP_DICT",
+          "origin_line": 2945,
+          "switch_cases": [],
+          "target": "CONTAINS_OP_DICT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_ContainsOp",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2949,
+      "switch_cases": [],
+      "target_candidates": [
+        "CONTAINS_OP_SET"
+      ],
+      "target_expression": "CONTAINS_OP_SET",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )"
+            }
+          ],
+          "origin_expression": "CONTAINS_OP_SET",
+          "origin_line": 2949,
+          "switch_cases": [],
+          "target": "CONTAINS_OP_SET"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_GetIter",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> _tp_iteritem != NULL"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2964,
+      "switch_cases": [],
+      "target_candidates": [
+        "GET_ITER_VIRTUAL"
+      ],
+      "target_expression": "GET_ITER_VIRTUAL",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp -> _tp_iteritem != NULL"
+            }
+          ],
+          "origin_expression": "GET_ITER_VIRTUAL",
+          "origin_line": 2964,
+          "switch_cases": [],
+          "target": "GET_ITER_VIRTUAL"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_GetIter",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tp -> tp_iter == PyObject_SelfIter"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2968,
+      "switch_cases": [],
+      "target_candidates": [
+        "GET_ITER_SELF"
+      ],
+      "target_expression": "GET_ITER_SELF",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tp -> tp_iter == PyObject_SelfIter"
+            }
+          ],
+          "origin_expression": "GET_ITER_SELF",
+          "origin_line": 2968,
+          "switch_cases": [],
+          "target": "GET_ITER_SELF"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_Resume",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tstate -> tracing == 0 && instr -> op . code == RESUME",
+        "tstate -> interp -> jit",
+        "co != NULL && PyCode_Check ( co ) && ( co -> co_flags & ( CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR ) ) == 0"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2985,
+      "switch_cases": [],
+      "target_candidates": [
+        "RESUME_CHECK_JIT"
+      ],
+      "target_expression": "RESUME_CHECK_JIT",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tstate -> tracing == 0 && instr -> op . code == RESUME"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tstate -> interp -> jit"
+            },
+            {
+              "branch_taken": true,
+              "condition": "co != NULL && PyCode_Check ( co ) && ( co -> co_flags & ( CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR ) ) == 0"
+            }
+          ],
+          "origin_expression": "RESUME_CHECK_JIT",
+          "origin_line": 2985,
+          "switch_cases": [],
+          "target": "RESUME_CHECK_JIT"
+        }
+      ]
+    },
+    {
+      "function": "_Py_Specialize_Resume",
+      "installation_kind": "specialize_call",
+      "lexical_conditions": [
+        "tstate -> tracing == 0 && instr -> op . code == RESUME"
+      ],
+      "resolution": "direct",
+      "source_file": "Python/specialize.c",
+      "source_line": 2990,
+      "switch_cases": [],
+      "target_candidates": [
+        "RESUME_CHECK"
+      ],
+      "target_expression": "RESUME_CHECK",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "tstate -> tracing == 0 && instr -> op . code == RESUME"
+            }
+          ],
+          "origin_expression": "RESUME_CHECK",
+          "origin_line": 2990,
+          "switch_cases": [],
+          "target": "RESUME_CHECK"
+        }
+      ]
+    },
+    {
+      "function": "_SPECIALIZE_JUMP_BACKWARD",
+      "installation_kind": "bytecode_atomic_store",
+      "lexical_conditions": [
+        "this_instr -> op . code == JUMP_BACKWARD"
+      ],
+      "resolution": "dataflow",
+      "source_file": "Python/bytecodes.c",
+      "source_line": 3540,
+      "switch_cases": [],
+      "target_candidates": [
+        "JUMP_BACKWARD_JIT",
+        "JUMP_BACKWARD_NO_JIT"
+      ],
+      "target_expression": "desired",
+      "target_provenance": [
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "this_instr -> op . code == JUMP_BACKWARD"
+            },
+            {
+              "branch_taken": true,
+              "condition": "tstate -> interp -> jit"
+            }
+          ],
+          "origin_expression": "JUMP_BACKWARD_JIT",
+          "origin_line": 3539,
+          "switch_cases": [],
+          "target": "JUMP_BACKWARD_JIT"
+        },
+        {
+          "branch_facts": [
+            {
+              "branch_taken": true,
+              "condition": "this_instr -> op . code == JUMP_BACKWARD"
+            },
+            {
+              "branch_taken": false,
+              "condition": "tstate -> interp -> jit"
+            }
+          ],
+          "origin_expression": "JUMP_BACKWARD_NO_JIT",
+          "origin_line": 3539,
+          "switch_cases": [],
+          "target": "JUMP_BACKWARD_NO_JIT"
+        }
+      ]
+    }
+  ],
+  "source_files": [
+    "Python/specialize.c",
+    "Python/bytecodes.c"
+  ],
+  "total_install_sites": 78,
+  "total_specializations": 91,
+  "unresolved_sites": 0
+}

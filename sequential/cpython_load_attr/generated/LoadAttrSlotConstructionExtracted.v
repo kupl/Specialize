@@ -1,0 +1,51 @@
+(** Generated from one source-isolated versioned LOAD_ATTR route.
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+From Stdlib Require Import List String Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrSlot.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module LoadAttrSlotConstructionExtracted.
+  Import CPythonLoadAttrSlot.
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition object_slot_line : nat := 864.
+  Definition dunder_class_line : nat := 892.
+  Definition source_protocol : string :=
+    "object-slot-after-items+audit".
+
+  Inductive source_slot_kind : Type := SourceObjectSlot | SourceDunderClass.
+
+  Definition type_version_layout_contract (version offset : nat) : Prop :=
+    forall object,
+      owner_type_version object = version ->
+      owner_generic_behavior object = LookupSlot offset.
+
+  Record InstalledInput : Type := {
+    installed_source_kind : source_slot_kind;
+    installed_type_version : nat;
+    installed_offset : nat;
+    installed_state : State;
+    installed_version_nonzero : installed_type_version <> 0;
+    installed_layout_contract :
+      type_version_layout_contract installed_type_version installed_offset;
+  }.
+
+  Definition installed_cache (input : InstalledInput) : Cache :=
+    {| expected_type_version := installed_type_version input;
+       cached_offset := installed_offset input |}.
+
+  Theorem installed_cache_sound :
+    forall input, cache_sound (installed_cache input) (installed_state input).
+  Proof.
+    intros input object rest result Hstack Hversion Hmemory.
+    unfold installed_cache in Hversion |- *.
+    apply (installed_layout_contract input object). exact Hversion.
+  Qed.
+
+  Definition remaining_trusted_contracts : list string :=
+    ["descriptor-classification+type-version-invalidation"; "inline-values-routing+offset+shared-keys-stability"; "object-slot-offset+raw-pointer-read"; "managed-dict-routing+hint-revalidation"; "module-getattro+dict-keys-version-index-invalidation"].
+End LoadAttrSlotConstructionExtracted.
+
+Print Assumptions LoadAttrSlotConstructionExtracted.installed_cache_sound.

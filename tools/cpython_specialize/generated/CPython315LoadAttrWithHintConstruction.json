@@ -1,0 +1,158 @@
+{
+  "cache_layout": [
+    {
+      "alternative_group": null,
+      "c_type": "_Py_BackoffCounter",
+      "name": "counter",
+      "offset": 0,
+      "size": 1,
+      "source_line": 103
+    },
+    {
+      "alternative_group": null,
+      "c_type": "uint16_t",
+      "name": "version",
+      "offset": 1,
+      "size": 2,
+      "source_line": 104
+    },
+    {
+      "alternative_group": null,
+      "c_type": "uint16_t",
+      "name": "index",
+      "offset": 3,
+      "size": 1,
+      "source_line": 105
+    }
+  ],
+  "cache_size": 4,
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "construction_source_file": "Python/specialize.c",
+  "constructions": [
+    {
+      "assertions": [],
+      "cache_bindings": [
+        {
+          "execution_name": "type_version",
+          "execution_uop": "_GUARD_TYPE_VERSION",
+          "layout_field": "version",
+          "offset": 1,
+          "size": 2,
+          "writer": "write_u32",
+          "written_value": "tp_version"
+        },
+        {
+          "execution_name": "hint",
+          "execution_uop": "_LOAD_ATTR_WITH_HINT",
+          "layout_field": "index",
+          "offset": 3,
+          "size": 1,
+          "writer": "direct_uint16",
+          "written_value": "( uint16_t ) index"
+        }
+      ],
+      "cache_size": 4,
+      "cache_type": "_PyAttrCache",
+      "cache_writes": [
+        {
+          "cache_variable": "cache",
+          "field": "index",
+          "size": 1,
+          "source_line": 688,
+          "value": "( uint16_t ) index",
+          "writer": "direct_uint16"
+        },
+        {
+          "cache_variable": "cache",
+          "field": "version",
+          "size": 2,
+          "source_line": 689,
+          "value": "tp_version",
+          "writer": "write_u32"
+        }
+      ],
+      "construction_function": "specialize_dict_access_hint",
+      "construction_kind": "MATERIALIZED_DICT_HINT",
+      "construction_source_line": 663,
+      "deopt_target": "LOAD_ATTR",
+      "excluded_exit_classes": [
+        "free_threaded_retry",
+        "free_threaded_retry"
+      ],
+      "excluded_exit_conditions": [
+        "! _Py_IsOwnedByCurrentThread ( ( PyObject * ) dict ) && ! _PyObject_GC_IS_SHARED ( dict )",
+        "! increfed"
+      ],
+      "execution_cache_reads": [
+        {
+          "name": "type_version",
+          "offset": 1,
+          "size": 2,
+          "source_line": 2895,
+          "uop": "_GUARD_TYPE_VERSION"
+        },
+        {
+          "name": "hint",
+          "offset": 3,
+          "size": 1,
+          "source_line": 2983,
+          "uop": "_LOAD_ATTR_WITH_HINT"
+        }
+      ],
+      "execution_guards": [
+        "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+        "dict == NULL",
+        "hint >= ( size_t ) FT_ATOMIC_LOAD_SSIZE_RELAXED ( dk -> dk_nentries )",
+        "dk -> dk_kind != DICT_KEYS_UNICODE",
+        "FT_ATOMIC_LOAD_PTR_RELAXED ( ep -> me_key ) != name",
+        "attr_o == NULL"
+      ],
+      "execution_source_line": 3023,
+      "failure_checks": [
+        {
+          "condition": "_PyDict_HasSplitTable ( dict )",
+          "failure_return": "0",
+          "feature_condition": [],
+          "source_line": 676,
+          "specialization_failure": "SPEC_FAIL_ATTR_SPLIT_DICT",
+          "success_assumption": "not (_PyDict_HasSplitTable ( dict ))"
+        },
+        {
+          "condition": "index != ( uint16_t ) index",
+          "failure_return": "0",
+          "feature_condition": [],
+          "source_line": 681,
+          "specialization_failure": "index == DKIX_EMPTY ? SPEC_FAIL_ATTR_NOT_IN_DICT : SPEC_FAIL_OUT_OF_RANGE",
+          "success_assumption": "not (index != ( uint16_t ) index)"
+        }
+      ],
+      "fast_contract": "trusted:uop:_LOAD_ATTR_WITH_HINT",
+      "install_source_line": 690,
+      "source_bindings": [
+        {
+          "expression": "_PyDict_LookupIndex ( dict , name )",
+          "name": "index",
+          "source_line": 680
+        },
+        {
+          "expression": "( uint16_t ) index",
+          "name": "index",
+          "source_line": 688
+        }
+      ],
+      "target_expression": "hint_op",
+      "target_opcode": "LOAD_ATTR_WITH_HINT",
+      "target_origin_line": 971
+    }
+  ],
+  "cpython_version": "3.15.0b4",
+  "layout_source_file": "Include/internal/pycore_code.h",
+  "remaining_trusted_contracts": [
+    "descriptor-classification+type-version-invalidation",
+    "inline-values-routing+offset+shared-keys-stability",
+    "object-slot-offset+raw-pointer-read",
+    "managed-dict-routing+hint-revalidation",
+    "module-getattro+dict-keys-version-index-invalidation"
+  ],
+  "schema_version": 4
+}

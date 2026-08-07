@@ -1,0 +1,69 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "JUMP_BACKWARD"
+  },
+  "exits": [],
+  "family": "JUMP_BACKWARD",
+  "fast_action": {
+    "body": "/* _CHECK_PERIODIC */ { int err = check_periodics ( tstate ) ; ERROR_IF ( err != 0 ) ; } /* _JUMP_BACKWARD_NO_INTERRUPT */ { assert ( oparg <= INSTR_OFFSET ( ) ) ; JUMPBY ( - oparg ) ; }",
+    "helper": null,
+    "inputs": [],
+    "kind": "macro",
+    "outputs": [],
+    "semantic_operation": null,
+    "source_line": 3583,
+    "trusted_contract": "trusted:macro:JUMP_BACKWARD_NO_JIT",
+    "uop": "macro:JUMP_BACKWARD_NO_JIT"
+  },
+  "guards": [],
+  "name": "JUMP_BACKWARD_NO_JIT",
+  "opcode": 182,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_PERIODIC",
+      "source_line": 158,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "replaced"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_JUMP_BACKWARD_NO_INTERRUPT",
+      "source_line": 3689,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": "err != 0",
+      "primitive": "ERROR_IF",
+      "source_line": 158,
+      "uop": "_CHECK_PERIODIC"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 3583
+  }
+}

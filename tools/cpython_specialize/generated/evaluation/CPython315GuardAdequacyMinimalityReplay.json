@@ -1,0 +1,10 @@
+{
+  "guard_analysis_report_id": "4b84dc696520b15beaf3895f7deecabddb2c12c3ac9ebed15871fe606cca9017",
+  "proof_implementation_sha256": "19fef441e339d54eda5287ca1885f9baf1f9052f198d96593d58b0165da9f0d0",
+  "report": "tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimality.json",
+  "report_sha256": "7c64e88c05004585dc1730422dfb323aafef2fd892c5cc0736062f71bfe4cb31",
+  "result_id": "3c51c1c185fa41fcbee1f4ef66176236867950e344736b42bc8e942d08d31cc2",
+  "schema_version": 1,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "status": "verified"
+}

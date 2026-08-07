@@ -1,0 +1,39 @@
+{
+  "authoritative_denominator": true,
+  "baseline_run_id": null,
+  "baseline_sha256": null,
+  "exit_code": 3,
+  "non_success": 2,
+  "policy": "all-proved",
+  "proved": 89,
+  "report_run_id": "6d9c201f465a85d7f567734c79d6187a3aca717b9448882026154d5612d06d1e",
+  "report_sha256": "6cabe03c8b46e7fb7fa185faedce26f80abb06aed9cd683f9284236ce849a076",
+  "result_id": "5ea6a52e789a0c8cf5929c84e063d202637b7060bde29ffcec14c5a0644376c3",
+  "rule_identity_algorithm": "opcode-then-unique-nsir-fingerprint.v1",
+  "schema_version": 1,
+  "status": "failed",
+  "total": 91,
+  "violation_count": 2,
+  "violations": [
+    {
+      "baseline_opcode": null,
+      "baseline_proof_status": null,
+      "code": "rule-not-proved",
+      "match_kind": null,
+      "message": "all-proved requires proof_status=proved for every discovered rule",
+      "nsir_fingerprint": "nsir-22855686e775b3cf",
+      "opcode": "CALL_EX_PY",
+      "proof_status": "verification-failure-region"
+    },
+    {
+      "baseline_opcode": null,
+      "baseline_proof_status": null,
+      "code": "rule-not-proved",
+      "match_kind": null,
+      "message": "all-proved requires proof_status=proved for every discovered rule",
+      "nsir_fingerprint": "nsir-b8e1d1d40c05f6aa",
+      "opcode": "CALL_KW_BOUND_METHOD",
+      "proof_status": "verification-failure-region"
+    }
+  ]
+}

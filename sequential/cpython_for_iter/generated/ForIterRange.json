@@ -1,0 +1,219 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "FOR_ITER"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "Py_TYPE ( r ) != & PyRangeIter_Type",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4086,
+      "uop": "_ITER_CHECK_RANGE"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! _PyObject_IsUniquelyReferenced ( ( PyObject * ) r )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4086,
+      "uop": "_ITER_CHECK_RANGE"
+    }
+  ],
+  "family": "FOR_ITER",
+  "fast_action": {
+    "body": "/* _ITER_CHECK_RANGE */ { _PyRangeIterObject * r = ( _PyRangeIterObject * ) PyStackRef_AsPyObjectBorrow ( iter ) ; EXIT_IF ( Py_TYPE ( r ) != & PyRangeIter_Type ) ; #ifdef Py_GIL_DISABLED\n EXIT_IF ( ! _PyObject_IsUniquelyReferenced ( ( PyObject * ) r ) ) ; } /* _ITER_JUMP_RANGE */ { _PyRangeIterObject * r = ( _PyRangeIterObject * ) PyStackRef_AsPyObjectBorrow ( iter ) ; assert ( Py_TYPE ( r ) == & PyRangeIter_Type ) ; #ifdef Py_GIL_DISABLED\n assert ( _PyObject_IsUniquelyReferenced ( ( PyObject * ) r ) ) ; STAT_INC ( FOR_ITER , hit ) ; if ( r -> len <= 0 ) { JUMPBY ( oparg + 1 ) ; DISPATCH ( ) ; } } /* _ITER_NEXT_RANGE */ { _PyRangeIterObject * r = ( _PyRangeIterObject * ) PyStackRef_AsPyObjectBorrow ( iter ) ; assert ( Py_TYPE ( r ) == & PyRangeIter_Type ) ; #ifdef Py_GIL_DISABLED\n assert ( _PyObject_IsUniquelyReferenced ( ( PyObject * ) r ) ) ; assert ( r -> len > 0 ) ; long value = r -> start ; r -> start = value + r -> step ; r -> len -- ; PyObject * res = PyLong_FromLong ( value ) ; ERROR_IF ( res == NULL ) ; next = PyStackRef_FromPyObjectSteal ( res ) ; }",
+    "helper": null,
+    "inputs": [
+      "iter",
+      "null_or_index"
+    ],
+    "kind": "macro",
+    "outputs": [
+      "iter",
+      "null_or_index",
+      "next"
+    ],
+    "semantic_operation": null,
+    "source_line": 4130,
+    "trusted_contract": "trusted:macro:FOR_ITER_RANGE",
+    "uop": "macro:FOR_ITER_RANGE"
+  },
+  "guards": [
+    {
+      "condition": "Py_TYPE ( r ) != & PyRangeIter_Type",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "iter"
+      ],
+      "predicate": null,
+      "source_line": 4086,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_ITER_CHECK_RANGE"
+    },
+    {
+      "condition": "! _PyObject_IsUniquelyReferenced ( ( PyObject * ) r )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "iter"
+      ],
+      "predicate": "_PyObject_IsUniquelyReferenced",
+      "source_line": 4086,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_ITER_CHECK_RANGE"
+    }
+  ],
+  "name": "FOR_ITER_RANGE",
+  "opcode": 176,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_ITER_CHECK_RANGE",
+      "source_line": 4086,
+      "stack": {
+        "inputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "replaced"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_ITER_JUMP_RANGE",
+      "source_line": 4094,
+      "stack": {
+        "inputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_ITER_NEXT_RANGE",
+      "source_line": 4115,
+      "stack": {
+        "inputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "next",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": "res == NULL",
+      "primitive": "ERROR_IF",
+      "source_line": 4115,
+      "uop": "_ITER_NEXT_RANGE"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 4130
+  }
+}

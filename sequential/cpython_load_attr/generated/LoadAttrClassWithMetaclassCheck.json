@@ -1,0 +1,247 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "LOAD_ATTR"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2895,
+      "uop": "_GUARD_TYPE_VERSION"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyType_Check ( owner_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 3058,
+      "uop": "_CHECK_ATTR_CLASS"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 3058,
+      "uop": "_CHECK_ATTR_CLASS"
+    }
+  ],
+  "family": "LOAD_ATTR",
+  "fast_action": {
+    "body": "/* _RECORD_TOS */ { RECORD_VALUE ( PyStackRef_AsPyObjectBorrow ( tos ) ) ; } /* _GUARD_TYPE_VERSION */ { PyTypeObject * tp = Py_TYPE ( PyStackRef_AsPyObjectBorrow ( owner ) ) ; assert ( type_version != 0 ) ; EXIT_IF ( FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version ) ; } /* _CHECK_ATTR_CLASS */ { PyObject * owner_o = PyStackRef_AsPyObjectBorrow ( owner ) ; EXIT_IF ( ! PyType_Check ( owner_o ) ) ; assert ( type_version != 0 ) ; EXIT_IF ( FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version ) ; } /* _LOAD_ATTR_CLASS */ { STAT_INC ( LOAD_ATTR , hit ) ; assert ( descr != NULL ) ; attr = PyStackRef_FromPyObjectNew ( descr ) ; DECREF_INPUTS ( ) ; } /* _PUSH_NULL_CONDITIONAL */ { if ( oparg & 1 ) { null [ 0 ] = PyStackRef_NULL ; } }",
+    "helper": null,
+    "inputs": [
+      "tos"
+    ],
+    "kind": "macro",
+    "outputs": [
+      "null"
+    ],
+    "semantic_operation": null,
+    "source_line": 3081,
+    "trusted_contract": "trusted:macro:LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+    "uop": "macro:LOAD_ATTR_CLASS_WITH_METACLASS_CHECK"
+  },
+  "guards": [
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2895,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TYPE_VERSION"
+    },
+    {
+      "condition": "! PyType_Check ( owner_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": "PyType_Check",
+      "source_line": 3058,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_CHECK_ATTR_CLASS"
+    },
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 3058,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_CHECK_ATTR_CLASS"
+    }
+  ],
+  "name": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+  "opcode": 184,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_TOS",
+      "source_line": 6411,
+      "stack": {
+        "inputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "type_version",
+          "size": 2
+        }
+      ],
+      "kind": "uop",
+      "name": "_GUARD_TYPE_VERSION",
+      "source_line": 2895,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "type_version",
+          "size": 2
+        }
+      ],
+      "kind": "uop",
+      "name": "_CHECK_ATTR_CLASS",
+      "source_line": 3058,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "descr",
+          "size": 4
+        }
+      ],
+      "kind": "uop",
+      "name": "_LOAD_ATTR_CLASS",
+      "source_line": 3066,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "attr",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_PUSH_NULL_CONDITIONAL",
+      "source_line": 2321,
+      "stack": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "null",
+            "peek": false,
+            "size": "oparg & 1",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 3081
+  }
+}

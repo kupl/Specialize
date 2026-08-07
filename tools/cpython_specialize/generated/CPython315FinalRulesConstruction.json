@@ -1,0 +1,132 @@
+{
+  "binary_extend": {
+    "deopt_target": "BINARY_OP",
+    "effects": [
+      "_BINARY_OP_EXTEND:ERROR_NO_POP:python_exception"
+    ],
+    "family": "BINARY_OP",
+    "guards": [
+      "! match"
+    ],
+    "macro_parts": [
+      "unused/1",
+      "_GUARD_BINARY_OP_EXTEND",
+      "unused/-4",
+      "_BINARY_OP_EXTEND",
+      "_POP_TOP",
+      "_POP_TOP"
+    ],
+    "opcode": 132,
+    "source_file": "Python/bytecodes.c",
+    "source_line": 1066,
+    "target": "BINARY_OP_EXTEND",
+    "trusted_contract": "trusted:uop:_BINARY_OP_EXTEND"
+  },
+  "call_alloc_init": {
+    "deopt_target": "CALL",
+    "effects": [
+      "_ALLOCATE_OBJECT:ERROR_NO_POP:python_exception",
+      "_CREATE_INIT_FRAME:ERROR_NO_POP:python_exception"
+    ],
+    "family": "CALL",
+    "guards": [
+      "IS_PEP523_HOOKED ( tstate )",
+      "! PyStackRef_IsNull ( self_or_null )",
+      "! PyType_Check ( callable_o )",
+      "FT_ATOMIC_LOAD_UINT32_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "tstate -> py_recursion_remaining <= 1",
+      "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize + _Py_InitCleanup . co_framesize )"
+    ],
+    "macro_parts": [
+      "_RECORD_CALLABLE",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_OBJECT",
+      "_CHECK_RECURSION_REMAINING",
+      "_ALLOCATE_OBJECT",
+      "_CREATE_INIT_FRAME",
+      "_PUSH_FRAME"
+    ],
+    "opcode": 144,
+    "source_file": "Python/bytecodes.c",
+    "source_line": 4848,
+    "target": "CALL_ALLOC_AND_ENTER_INIT",
+    "trusted_contract": "trusted:macro:CALL_ALLOC_AND_ENTER_INIT"
+  },
+  "call_installation_function": "specialize_class_call",
+  "call_installation_line": 1688,
+  "call_installation_source_file": "Python/specialize.c",
+  "call_installer_fragments": [
+    "get_init_for_simple_managed_python_class(tp, &tp_version)",
+    "_PyType_CacheInitForSpecialization(",
+    "write_u32(cache->func_version, tp_version)",
+    "specialize(instr, CALL_ALLOC_AND_ENTER_INIT)"
+  ],
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
+  "descriptor_count": 40,
+  "descriptor_installer_fragments": [
+    "binary_op_extended_specialization(lhs, rhs, oparg, &descr)",
+    "specialize(instr, BINARY_OP_EXTEND)",
+    "write_ptr(cache->external_cache, (void*)descr)"
+  ],
+  "descriptor_rows": [
+    "NB_OR, compactlongs_guard, compactlongs_or, &PyLong_Type, 1, NULL, NULL",
+    "NB_AND, compactlongs_guard, compactlongs_and, &PyLong_Type, 1, NULL, NULL",
+    "NB_XOR, compactlongs_guard, compactlongs_xor, &PyLong_Type, 1, NULL, NULL",
+    "NB_INPLACE_OR, compactlongs_guard, compactlongs_or, &PyLong_Type, 1, NULL, NULL",
+    "NB_INPLACE_AND, compactlongs_guard, compactlongs_and, &PyLong_Type, 1, NULL, NULL",
+    "NB_INPLACE_XOR, compactlongs_guard, compactlongs_xor, &PyLong_Type, 1, NULL, NULL",
+    "NB_ADD, float_compactlong_guard, float_compactlong_add, &PyFloat_Type, 1, NULL, NULL",
+    "NB_SUBTRACT, float_compactlong_guard, float_compactlong_subtract, &PyFloat_Type, 1, NULL, NULL",
+    "NB_TRUE_DIVIDE, nonzero_float_compactlong_guard, float_compactlong_true_div, &PyFloat_Type, 1, NULL, NULL",
+    "NB_MULTIPLY, float_compactlong_guard, float_compactlong_multiply, &PyFloat_Type, 1, NULL, NULL",
+    "NB_INPLACE_ADD, float_compactlong_guard, float_compactlong_add, &PyFloat_Type, 1, NULL, NULL",
+    "NB_INPLACE_SUBTRACT, float_compactlong_guard, float_compactlong_subtract, &PyFloat_Type, 1, NULL, NULL",
+    "NB_INPLACE_TRUE_DIVIDE, nonzero_float_compactlong_guard, float_compactlong_true_div, &PyFloat_Type, 1, NULL, NULL",
+    "NB_INPLACE_MULTIPLY, float_compactlong_guard, float_compactlong_multiply, &PyFloat_Type, 1, NULL, NULL",
+    "NB_ADD, compactlong_float_guard, compactlong_float_add, &PyFloat_Type, 1, NULL, NULL",
+    "NB_SUBTRACT, compactlong_float_guard, compactlong_float_subtract, &PyFloat_Type, 1, NULL, NULL",
+    "NB_TRUE_DIVIDE, nonzero_compactlong_float_guard, compactlong_float_true_div, &PyFloat_Type, 1, NULL, NULL",
+    "NB_MULTIPLY, compactlong_float_guard, compactlong_float_multiply, &PyFloat_Type, 1, NULL, NULL",
+    "NB_INPLACE_ADD, compactlong_float_guard, compactlong_float_add, &PyFloat_Type, 1, NULL, NULL",
+    "NB_INPLACE_SUBTRACT, compactlong_float_guard, compactlong_float_subtract, &PyFloat_Type, 1, NULL, NULL",
+    "NB_INPLACE_TRUE_DIVIDE, nonzero_compactlong_float_guard, compactlong_float_true_div, &PyFloat_Type, 1, NULL, NULL",
+    "NB_INPLACE_MULTIPLY, compactlong_float_guard, compactlong_float_multiply, &PyFloat_Type, 1, NULL, NULL",
+    "NB_ADD, NULL, _PyList_Concat, &PyList_Type, 1, &PyList_Type, &PyList_Type",
+    "NB_ADD, NULL, _PyTuple_Concat, &PyTuple_Type, 0, &PyTuple_Type, &PyTuple_Type",
+    "NB_MULTIPLY, NULL, str_int_multiply, &PyUnicode_Type, 0, &PyUnicode_Type, &PyLong_Type",
+    "NB_MULTIPLY, NULL, int_str_multiply, &PyUnicode_Type, 0, &PyLong_Type, &PyUnicode_Type",
+    "NB_INPLACE_MULTIPLY, NULL, str_int_multiply, &PyUnicode_Type, 0, &PyUnicode_Type, &PyLong_Type",
+    "NB_INPLACE_MULTIPLY, NULL, int_str_multiply, &PyUnicode_Type, 0, &PyLong_Type, &PyUnicode_Type",
+    "NB_ADD, NULL, _PyBytes_Concat, &PyBytes_Type, 0, &PyBytes_Type, &PyBytes_Type",
+    "NB_INPLACE_ADD, NULL, _PyBytes_Concat, &PyBytes_Type, 0, &PyBytes_Type, &PyBytes_Type",
+    "NB_MULTIPLY, NULL, bytes_int_multiply, &PyBytes_Type, 0, &PyBytes_Type, &PyLong_Type",
+    "NB_MULTIPLY, NULL, int_bytes_multiply, &PyBytes_Type, 0, &PyLong_Type, &PyBytes_Type",
+    "NB_INPLACE_MULTIPLY, NULL, bytes_int_multiply, &PyBytes_Type, 0, &PyBytes_Type, &PyLong_Type",
+    "NB_INPLACE_MULTIPLY, NULL, int_bytes_multiply, &PyBytes_Type, 0, &PyLong_Type, &PyBytes_Type",
+    "NB_MULTIPLY, NULL, tuple_int_multiply, &PyTuple_Type, 0, &PyTuple_Type, &PyLong_Type",
+    "NB_MULTIPLY, NULL, int_tuple_multiply, &PyTuple_Type, 0, &PyLong_Type, &PyTuple_Type",
+    "NB_INPLACE_MULTIPLY, NULL, tuple_int_multiply, &PyTuple_Type, 0, &PyTuple_Type, &PyLong_Type",
+    "NB_INPLACE_MULTIPLY, NULL, int_tuple_multiply, &PyTuple_Type, 0, &PyLong_Type, &PyTuple_Type",
+    "NB_OR, NULL, _PyDict_Or, &PyDict_Type, 1, &PyDict_Type, &PyDict_Type",
+    "NB_INPLACE_OR, NULL, _PyDict_IOr, &PyDict_Type, 0, &PyDict_Type, &PyDict_Type"
+  ],
+  "init_cleanup_fragments": [
+    "EXIT_INIT_CHECK, 0",
+    "RETURN_VALUE, 0",
+    "__init__() should return None",
+    "PyType_GenericAlloc(tp, 0)",
+    "FT_ATOMIC_LOAD_PTR_ACQUIRE(cls->_spec_cache.init)"
+  ],
+  "remaining_trusted_contracts": [
+    "each descriptor action has the same Python-level completion as _PyEval_BinaryOps[oparg] when its extracted guard holds",
+    "the cached Python __init__, GenericAlloc, frame execution, and EXIT_INIT_CHECK shim have the same completion as generic type_call",
+    "allocation failure, reference counting, free-threaded mode, monitoring, signals, and Tier 2/JIT are outside the selected profile"
+  ],
+  "schema_version": 1,
+  "type_cache_fragments": [
+    "tp_version_tag == tp_version",
+    "FT_ATOMIC_STORE_PTR_RELEASE(type->_spec_cache.init, init)"
+  ]
+}

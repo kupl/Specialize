@@ -1,0 +1,194 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "LOAD_GLOBAL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyDict_CheckExact ( dict )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2335,
+      "uop": "_GUARD_GLOBALS_VERSION"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2335,
+      "uop": "_GUARD_GLOBALS_VERSION"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyDict_CheckExact ( dict )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2364,
+      "uop": "_LOAD_GLOBAL_BUILTINS"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2364,
+      "uop": "_LOAD_GLOBAL_BUILTINS"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "res_o == NULL",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2364,
+      "uop": "_LOAD_GLOBAL_BUILTINS"
+    },
+    {
+      "classification": "free_threaded_retry",
+      "condition": "! increfed",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2364,
+      "uop": "_LOAD_GLOBAL_BUILTINS"
+    }
+  ],
+  "family": "LOAD_GLOBAL",
+  "fast_action": {
+    "body": "/* _GUARD_GLOBALS_VERSION */ { PyDictObject * dict = ( PyDictObject * ) GLOBALS ( ) ; DEOPT_IF ( ! PyDict_CheckExact ( dict ) ) ; PyDictKeysObject * keys = FT_ATOMIC_LOAD_PTR_ACQUIRE ( dict -> ma_keys ) ; DEOPT_IF ( FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version ) ; assert ( keys -> dk_kind == DICT_KEYS_UNICODE ) ; } /* _LOAD_GLOBAL_BUILTINS */ { PyDictObject * dict = ( PyDictObject * ) BUILTINS ( ) ; DEOPT_IF ( ! PyDict_CheckExact ( dict ) ) ; PyDictKeysObject * keys = FT_ATOMIC_LOAD_PTR_ACQUIRE ( dict -> ma_keys ) ; DEOPT_IF ( FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version ) ; assert ( keys -> dk_kind == DICT_KEYS_UNICODE ) ; PyDictUnicodeEntry * entries = DK_UNICODE_ENTRIES ( keys ) ; PyObject * res_o = FT_ATOMIC_LOAD_PTR_CONSUME ( entries [ index ] . me_value ) ; DEOPT_IF ( res_o == NULL ) ; #if Py_GIL_DISABLED\n int increfed = _Py_TryIncrefCompareStackRef ( & entries [ index ] . me_value , res_o , & res ) ; DEOPT_IF ( ! increfed ) ; res = PyStackRef_FromPyObjectNew ( res_o ) ; STAT_INC ( LOAD_GLOBAL , hit ) ; } /* _PUSH_NULL_CONDITIONAL */ { if ( oparg & 1 ) { null [ 0 ] = PyStackRef_NULL ; } }",
+    "helper": null,
+    "inputs": [],
+    "kind": "macro",
+    "outputs": [
+      "null"
+    ],
+    "semantic_operation": null,
+    "source_line": 2388,
+    "trusted_contract": "trusted:macro:LOAD_GLOBAL_BUILTIN",
+    "uop": "macro:LOAD_GLOBAL_BUILTIN"
+  },
+  "guards": [
+    {
+      "condition": "! PyDict_CheckExact ( dict )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": "PyDict_CheckExact",
+      "source_line": 2335,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_GUARD_GLOBALS_VERSION"
+    },
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 2335,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_GUARD_GLOBALS_VERSION"
+    },
+    {
+      "condition": "! PyDict_CheckExact ( dict )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": "PyDict_CheckExact",
+      "source_line": 2364,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_LOAD_GLOBAL_BUILTINS"
+    },
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 2364,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_LOAD_GLOBAL_BUILTINS"
+    },
+    {
+      "condition": "res_o == NULL",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 2364,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_LOAD_GLOBAL_BUILTINS"
+    }
+  ],
+  "name": "LOAD_GLOBAL_BUILTIN",
+  "opcode": 196,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "version",
+          "size": 1
+        }
+      ],
+      "kind": "uop",
+      "name": "_GUARD_GLOBALS_VERSION",
+      "source_line": 2335,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "version",
+          "size": 1
+        },
+        {
+          "name": "index",
+          "size": 1
+        }
+      ],
+      "kind": "uop",
+      "name": "_LOAD_GLOBAL_BUILTINS",
+      "source_line": 2364,
+      "stack": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_PUSH_NULL_CONDITIONAL",
+      "source_line": 2321,
+      "stack": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "null",
+            "peek": false,
+            "size": "oparg & 1",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 2388
+  }
+}

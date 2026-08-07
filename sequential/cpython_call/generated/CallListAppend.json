@@ -1,0 +1,370 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "CALL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "callable_o != interp -> callable_cache . list_append",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5096,
+      "uop": "_GUARD_CALLABLE_LIST_APPEND"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "PyStackRef_IsNull ( nos )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1745,
+      "uop": "_GUARD_NOS_NOT_NULL"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyList_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 530,
+      "uop": "_GUARD_NOS_LIST"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! LOCK_OBJECT ( self_o )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 5102,
+      "uop": "_CALL_LIST_APPEND"
+    }
+  ],
+  "family": "CALL",
+  "fast_action": {
+    "body": "{ assert ( oparg == 1 ) ; PyObject * self_o = PyStackRef_AsPyObjectBorrow ( self ) ; DEOPT_IF ( ! LOCK_OBJECT ( self_o ) ) ; STAT_INC ( CALL , hit ) ; int err = _PyList_AppendTakeRef ( ( PyListObject * ) self_o , PyStackRef_AsPyObjectSteal ( arg ) ) ; UNLOCK_OBJECT ( self_o ) ; if ( err ) { ERROR_NO_POP ( ) ; } c = callable ; s = self ; DEAD ( callable ) ; DEAD ( self ) ; none = PyStackRef_None ; }",
+    "helper": null,
+    "inputs": [
+      "callable",
+      "self",
+      "arg"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "none",
+      "c",
+      "s"
+    ],
+    "semantic_operation": null,
+    "source_line": 5102,
+    "trusted_contract": "trusted:uop:_CALL_LIST_APPEND",
+    "uop": "_CALL_LIST_APPEND"
+  },
+  "guards": [
+    {
+      "condition": "callable_o != interp -> callable_cache . list_append",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable"
+      ],
+      "predicate": null,
+      "source_line": 5096,
+      "stack_offset_expressions": [
+        "2"
+      ],
+      "stack_offsets": [
+        2
+      ],
+      "uop": "_GUARD_CALLABLE_LIST_APPEND"
+    },
+    {
+      "condition": "PyStackRef_IsNull ( nos )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "nos"
+      ],
+      "predicate": null,
+      "source_line": 1745,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_NOT_NULL"
+    },
+    {
+      "condition": "! PyList_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "nos"
+      ],
+      "predicate": "PyList_CheckExact",
+      "source_line": 530,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_LIST"
+    },
+    {
+      "condition": "! LOCK_OBJECT ( self_o )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "callable",
+        "self",
+        "arg"
+      ],
+      "predicate": "LOCK_OBJECT",
+      "source_line": 5102,
+      "stack_offset_expressions": [
+        "2",
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        2,
+        1,
+        0
+      ],
+      "uop": "_CALL_LIST_APPEND"
+    }
+  ],
+  "name": "CALL_LIST_APPEND",
+  "opcode": 158,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "kind": "skip",
+      "name": "unused/2",
+      "size": 2
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_CALLABLE_LIST_APPEND",
+      "source_line": 5096,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_NOS_NOT_NULL",
+      "source_line": 1745,
+      "stack": {
+        "inputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_NOS_LIST",
+      "source_line": 530,
+      "stack": {
+        "inputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CALL_LIST_APPEND",
+      "source_line": 5102,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "arg",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "none",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "c",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "s",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 5102,
+      "uop": "_CALL_LIST_APPEND"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 5086
+  }
+}

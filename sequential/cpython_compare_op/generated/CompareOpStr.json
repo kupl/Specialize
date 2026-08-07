@@ -1,0 +1,233 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "COMPARE_OP"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyUnicode_CheckExact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 575,
+      "uop": "_GUARD_TOS_UNICODE"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyUnicode_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 570,
+      "uop": "_GUARD_NOS_UNICODE"
+    }
+  ],
+  "family": "COMPARE_OP",
+  "fast_action": {
+    "body": "{ PyObject * left_o = PyStackRef_AsPyObjectBorrow ( left ) ; PyObject * right_o = PyStackRef_AsPyObjectBorrow ( right ) ; STAT_INC ( COMPARE_OP , hit ) ; int eq = _PyUnicode_Equal ( left_o , right_o ) ; assert ( ( oparg >> 5 ) == Py_EQ || ( oparg >> 5 ) == Py_NE ) ; l = left ; r = right ; DEAD ( left ) ; DEAD ( right ) ; assert ( eq == 0 || eq == 1 ) ; assert ( ( oparg & 0xf ) == COMPARISON_NOT_EQUALS || ( oparg & 0xf ) == COMPARISON_EQUALS ) ; assert ( COMPARISON_NOT_EQUALS + 1 == COMPARISON_EQUALS ) ; res = ( ( COMPARISON_NOT_EQUALS + eq ) & oparg ) ? PyStackRef_True : PyStackRef_False ; }",
+    "helper": null,
+    "inputs": [
+      "left",
+      "right"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "res",
+      "l",
+      "r"
+    ],
+    "semantic_operation": null,
+    "source_line": 3335,
+    "trusted_contract": "trusted:uop:_COMPARE_OP_STR",
+    "uop": "_COMPARE_OP_STR"
+  },
+  "guards": [
+    {
+      "condition": "! PyUnicode_CheckExact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "value"
+      ],
+      "predicate": "PyUnicode_CheckExact",
+      "source_line": 575,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TOS_UNICODE"
+    },
+    {
+      "condition": "! PyUnicode_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "nos"
+      ],
+      "predicate": "PyUnicode_CheckExact",
+      "source_line": 570,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_UNICODE"
+    }
+  ],
+  "name": "COMPARE_OP_STR",
+  "opcode": 171,
+  "parts": [
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_TOS_UNICODE",
+      "source_line": 575,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_NOS_UNICODE",
+      "source_line": 570,
+      "stack": {
+        "inputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_COMPARE_OP_STR",
+      "source_line": 3335,
+      "stack": {
+        "inputs": [
+          {
+            "name": "left",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "right",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "l",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "r",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_UNICODE",
+      "source_line": 379,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_UNICODE",
+      "source_line": 379,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 3292
+  }
+}

@@ -1,0 +1,261 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "LOAD_ATTR"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2895,
+      "uop": "_GUARD_TYPE_VERSION"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4261,
+      "uop": "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4268,
+      "uop": "_GUARD_KEYS_VERSION"
+    }
+  ],
+  "family": "LOAD_ATTR",
+  "fast_action": {
+    "body": "{ assert ( oparg & 1 ) ; STAT_INC ( LOAD_ATTR , hit ) ; assert ( descr != NULL ) ; assert ( _PyType_HasFeature ( Py_TYPE ( descr ) , Py_TPFLAGS_METHOD_DESCRIPTOR ) ) ; attr = PyStackRef_FromPyObjectNew ( descr ) ; self = owner ; DEAD ( owner ) ; }",
+    "helper": null,
+    "inputs": [
+      "owner"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "attr",
+      "self"
+    ],
+    "semantic_operation": null,
+    "source_line": 4275,
+    "trusted_contract": "trusted:uop:_LOAD_ATTR_METHOD_WITH_VALUES",
+    "uop": "_LOAD_ATTR_METHOD_WITH_VALUES"
+  },
+  "guards": [
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2895,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TYPE_VERSION"
+    },
+    {
+      "condition": "! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": "FT_ATOMIC_LOAD_UINT8",
+      "source_line": 4261,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT"
+    },
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 4268,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_KEYS_VERSION"
+    }
+  ],
+  "name": "LOAD_ATTR_METHOD_WITH_VALUES",
+  "opcode": 189,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_TOS_TYPE",
+      "source_line": 6415,
+      "stack": {
+        "inputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "type_version",
+          "size": 2
+        }
+      ],
+      "kind": "uop",
+      "name": "_GUARD_TYPE_VERSION",
+      "source_line": 2895,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT",
+      "source_line": 4261,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "keys_version",
+          "size": 2
+        }
+      ],
+      "kind": "uop",
+      "name": "_GUARD_KEYS_VERSION",
+      "source_line": 4268,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "descr",
+          "size": 4
+        }
+      ],
+      "kind": "uop",
+      "name": "_LOAD_ATTR_METHOD_WITH_VALUES",
+      "source_line": 4275,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "attr",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 4286
+  }
+}

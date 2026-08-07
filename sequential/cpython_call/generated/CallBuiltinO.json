@@ -1,0 +1,375 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "CALL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyCFunction_CheckExact ( callable_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4905,
+      "uop": "_GUARD_CALLABLE_BUILTIN_O"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "PyCFunction_GET_FLAGS ( callable_o ) != METH_O",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4905,
+      "uop": "_GUARD_CALLABLE_BUILTIN_O"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "total_args != 1",
+      "exit_kind": "EXIT_IF",
+      "source_line": 4905,
+      "uop": "_GUARD_CALLABLE_BUILTIN_O"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "_Py_ReachedRecursionLimit ( tstate )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 5160,
+      "uop": "_CHECK_RECURSION_LIMIT"
+    }
+  ],
+  "family": "CALL",
+  "fast_action": {
+    "body": "{ PyObject * callable_o = PyStackRef_AsPyObjectBorrow ( callable ) ; if ( ! PyStackRef_IsNull ( self_or_null ) ) { args -- ; } STAT_INC ( CALL , hit ) ; PyCFunction cfunc = PyCFunction_GET_FUNCTION ( callable_o ) ; _PyStackRef arg = args [ 0 ] ; PyObject * res_o = _PyCFunction_TrampolineCall ( cfunc , PyCFunction_GET_SELF ( callable_o ) , PyStackRef_AsPyObjectBorrow ( arg ) ) ; _Py_LeaveRecursiveCallTstate ( tstate ) ; assert ( ( res_o != NULL ) ^ ( _PyErr_Occurred ( tstate ) != NULL ) ) ; if ( res_o == NULL ) { ERROR_NO_POP ( ) ; } c = callable ; s = args [ 0 ] ; INPUTS_DEAD ( ) ; res = PyStackRef_FromPyObjectSteal ( res_o ) ; }",
+    "helper": null,
+    "inputs": [
+      "callable",
+      "self_or_null",
+      "args"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "res",
+      "c",
+      "s"
+    ],
+    "semantic_operation": null,
+    "source_line": 4916,
+    "trusted_contract": "trusted:uop:_CALL_BUILTIN_O",
+    "uop": "_CALL_BUILTIN_O"
+  },
+  "guards": [
+    {
+      "condition": "! PyCFunction_CheckExact ( callable_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null"
+      ],
+      "predicate": "PyCFunction_CheckExact",
+      "source_line": 4905,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_GUARD_CALLABLE_BUILTIN_O"
+    },
+    {
+      "condition": "PyCFunction_GET_FLAGS ( callable_o ) != METH_O",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null"
+      ],
+      "predicate": null,
+      "source_line": 4905,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_GUARD_CALLABLE_BUILTIN_O"
+    },
+    {
+      "condition": "total_args != 1",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "callable",
+        "self_or_null"
+      ],
+      "predicate": null,
+      "source_line": 4905,
+      "stack_offset_expressions": [
+        "oparg + 1",
+        "oparg"
+      ],
+      "stack_offsets": [
+        2,
+        1
+      ],
+      "uop": "_GUARD_CALLABLE_BUILTIN_O"
+    },
+    {
+      "condition": "_Py_ReachedRecursionLimit ( tstate )",
+      "exit_kind": "EXIT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 5160,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_CHECK_RECURSION_LIMIT"
+    }
+  ],
+  "name": "CALL_BUILTIN_O",
+  "opcode": 150,
+  "parts": [
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_CALLABLE",
+      "source_line": 6453,
+      "stack": {
+        "inputs": [
+          {
+            "name": "func",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "func",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "kind": "skip",
+      "name": "unused/2",
+      "size": 2
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_CALLABLE_BUILTIN_O",
+      "source_line": 4905,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "callable",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": true,
+            "size": "oparg",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_RECURSION_LIMIT",
+      "source_line": 5160,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CALL_BUILTIN_O",
+      "source_line": 4916,
+      "stack": {
+        "inputs": [
+          {
+            "name": "callable",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "self_or_null",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "args",
+            "peek": false,
+            "size": "oparg",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "c",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "s",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "replaced"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_PERIODIC_AT_END",
+      "source_line": 163,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 4916,
+      "uop": "_CALL_BUILTIN_O"
+    },
+    {
+      "classification": "python_exception",
+      "condition": "err != 0",
+      "primitive": "ERROR_IF",
+      "source_line": 163,
+      "uop": "_CHECK_PERIODIC_AT_END"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 4938
+  }
+}

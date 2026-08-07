@@ -1,0 +1,308 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "BINARY_OP"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! _PyLong_CheckExactAndCompact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 640,
+      "uop": "_GUARD_TOS_INT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyUnicode_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 564,
+      "uop": "_GUARD_NOS_COMPACT_ASCII"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyUnicode_IS_COMPACT_ASCII ( o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 564,
+      "uop": "_GUARD_NOS_COMPACT_ASCII"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1188,
+      "uop": "_BINARY_OP_SUBSCR_STR_INT"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "PyUnicode_GET_LENGTH ( str ) <= index",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1188,
+      "uop": "_BINARY_OP_SUBSCR_STR_INT"
+    }
+  ],
+  "family": "BINARY_OP",
+  "fast_action": {
+    "body": "{ PyObject * sub = PyStackRef_AsPyObjectBorrow ( sub_st ) ; PyObject * str = PyStackRef_AsPyObjectBorrow ( str_st ) ; assert ( PyLong_CheckExact ( sub ) ) ; assert ( PyUnicode_CheckExact ( str ) ) ; EXIT_IF ( ! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) ) ; Py_ssize_t index = ( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] ; EXIT_IF ( PyUnicode_GET_LENGTH ( str ) <= index ) ; uint8_t c = PyUnicode_1BYTE_DATA ( str ) [ index ] ; assert ( c < 128 ) ; STAT_INC ( BINARY_OP , hit ) ; PyObject * res_o = ( PyObject * ) & _Py_SINGLETON ( strings ) . ascii [ c ] ; s = str_st ; i = sub_st ; INPUTS_DEAD ( ) ; res = PyStackRef_FromPyObjectBorrow ( res_o ) ; }",
+    "helper": null,
+    "inputs": [
+      "str_st",
+      "sub_st"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "res",
+      "s",
+      "i"
+    ],
+    "semantic_operation": null,
+    "source_line": 1188,
+    "trusted_contract": "trusted:uop:_BINARY_OP_SUBSCR_STR_INT",
+    "uop": "_BINARY_OP_SUBSCR_STR_INT"
+  },
+  "guards": [
+    {
+      "condition": "! _PyLong_CheckExactAndCompact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "value"
+      ],
+      "predicate": "_PyLong_CheckExactAndCompact",
+      "source_line": 640,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TOS_INT"
+    },
+    {
+      "condition": "! PyUnicode_CheckExact ( o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "nos"
+      ],
+      "predicate": "PyUnicode_CheckExact",
+      "source_line": 564,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_COMPACT_ASCII"
+    },
+    {
+      "condition": "! PyUnicode_IS_COMPACT_ASCII ( o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "nos"
+      ],
+      "predicate": "PyUnicode_IS_COMPACT_ASCII",
+      "source_line": 564,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_GUARD_NOS_COMPACT_ASCII"
+    },
+    {
+      "condition": "! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "str_st",
+        "sub_st"
+      ],
+      "predicate": "_PyLong_IsNonNegativeCompact",
+      "source_line": 1188,
+      "stack_offset_expressions": [
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        1,
+        0
+      ],
+      "uop": "_BINARY_OP_SUBSCR_STR_INT"
+    },
+    {
+      "condition": "PyUnicode_GET_LENGTH ( str ) <= index",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "str_st",
+        "sub_st"
+      ],
+      "predicate": null,
+      "source_line": 1188,
+      "stack_offset_expressions": [
+        "1",
+        "0"
+      ],
+      "stack_offsets": [
+        1,
+        0
+      ],
+      "uop": "_BINARY_OP_SUBSCR_STR_INT"
+    }
+  ],
+  "name": "BINARY_OP_SUBSCR_STR_INT",
+  "opcode": 139,
+  "parts": [
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_TOS_INT",
+      "source_line": 640,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_NOS_COMPACT_ASCII",
+      "source_line": 564,
+      "stack": {
+        "inputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/5",
+      "size": 5
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_BINARY_OP_SUBSCR_STR_INT",
+      "source_line": 1188,
+      "stack": {
+        "inputs": [
+          {
+            "name": "str_st",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "sub_st",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "s",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "i",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_INT",
+      "source_line": 369,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_UNICODE",
+      "source_line": 379,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 1185
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "cache_layout": [
+    {
+      "alternative_group": null,
+      "c_type": "_Py_BackoffCounter",
+      "name": "counter",
+      "offset": 0,
+      "size": 1,
+      "source_line": 103
+    },
+    {
+      "alternative_group": null,
+      "c_type": "uint16_t",
+      "name": "version",
+      "offset": 1,
+      "size": 2,
+      "source_line": 104
+    },
+    {
+      "alternative_group": null,
+      "c_type": "uint16_t",
+      "name": "index",
+      "offset": 3,
+      "size": 1,
+      "source_line": 105
+    }
+  ],
+  "cache_size": 4,
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "construction_source_file": "Python/specialize.c",
+  "constructions": [
+    {
+      "assertions": [
+        "index != DKIX_ERROR"
+      ],
+      "cache_bindings": [
+        {
+          "execution_name": "dict_version",
+          "execution_uop": "_LOAD_ATTR_MODULE",
+          "layout_field": "version",
+          "offset": 1,
+          "size": 2,
+          "writer": "write_u32",
+          "written_value": "keys_version"
+        },
+        {
+          "execution_name": "index",
+          "execution_uop": "_LOAD_ATTR_MODULE",
+          "layout_field": "index",
+          "offset": 3,
+          "size": 1,
+          "writer": "direct_uint16",
+          "written_value": "( uint16_t ) index"
+        }
+      ],
+      "cache_size": 4,
+      "cache_type": "_PyAttrCache",
+      "cache_writes": [
+        {
+          "cache_variable": "cache",
+          "field": "version",
+          "size": 2,
+          "source_line": 442,
+          "value": "keys_version",
+          "writer": "write_u32"
+        },
+        {
+          "cache_variable": "cache",
+          "field": "index",
+          "size": 1,
+          "source_line": 443,
+          "value": "( uint16_t ) index",
+          "writer": "direct_uint16"
+        }
+      ],
+      "construction_function": "specialize_module_load_attr_lock_held",
+      "construction_kind": "MODULE_DICT",
+      "construction_source_line": 412,
+      "deopt_target": "LOAD_ATTR",
+      "excluded_exit_classes": [
+        "free_threaded_retry"
+      ],
+      "excluded_exit_conditions": [
+        "! increfed"
+      ],
+      "execution_cache_reads": [
+        {
+          "name": "dict_version",
+          "offset": 1,
+          "size": 2,
+          "source_line": 2951,
+          "uop": "_LOAD_ATTR_MODULE"
+        },
+        {
+          "name": "index",
+          "offset": 3,
+          "size": 1,
+          "source_line": 2951,
+          "uop": "_LOAD_ATTR_MODULE"
+        }
+      ],
+      "execution_guards": [
+        "Py_TYPE ( owner_o ) -> tp_getattro != PyModule_Type . tp_getattro",
+        "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version",
+        "attr_o == NULL"
+      ],
+      "execution_source_line": 2976,
+      "failure_checks": [
+        {
+          "condition": "dict -> ma_keys -> dk_kind != DICT_KEYS_UNICODE",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 415,
+          "specialization_failure": "SPEC_FAIL_ATTR_NON_STRING",
+          "success_assumption": "not (dict -> ma_keys -> dk_kind != DICT_KEYS_UNICODE)"
+        },
+        {
+          "condition": "value != NULL && PyLazyImport_CheckExact ( value )",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 421,
+          "specialization_failure": "SPEC_FAIL_ATTR_MODULE_LAZY_VALUE",
+          "success_assumption": "not (value != NULL && PyLazyImport_CheckExact ( value ))"
+        },
+        {
+          "condition": "index != ( uint16_t ) index",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 426,
+          "specialization_failure": "index == DKIX_EMPTY ? SPEC_FAIL_ATTR_MODULE_ATTR_NOT_FOUND : SPEC_FAIL_OUT_OF_RANGE",
+          "success_assumption": "not (index != ( uint16_t ) index)"
+        },
+        {
+          "condition": "keys_version == 0",
+          "failure_return": "- 1",
+          "feature_condition": [],
+          "source_line": 435,
+          "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
+          "success_assumption": "not (keys_version == 0)"
+        }
+      ],
+      "fast_contract": "trusted:uop:_LOAD_ATTR_MODULE",
+      "install_source_line": 444,
+      "source_bindings": [
+        {
+          "expression": "_PyDict_LookupIndexAndValue ( dict , name , & value )",
+          "name": "index",
+          "source_line": 420
+        },
+        {
+          "expression": "_PyDict_GetKeysVersionForCurrentState ( _PyInterpreterState_GET ( ) , dict )",
+          "name": "keys_version",
+          "source_line": 433
+        },
+        {
+          "expression": "( uint16_t ) index",
+          "name": "index",
+          "source_line": 443
+        }
+      ],
+      "target_expression": "LOAD_ATTR_MODULE",
+      "target_opcode": "LOAD_ATTR_MODULE",
+      "target_origin_line": 412
+    }
+  ],
+  "cpython_version": "3.15.0b4",
+  "layout_source_file": "Include/internal/pycore_code.h",
+  "remaining_trusted_contracts": [
+    "descriptor-classification+type-version-invalidation",
+    "inline-values-routing+offset+shared-keys-stability",
+    "object-slot-offset+raw-pointer-read",
+    "managed-dict-routing+hint-revalidation",
+    "module-getattro+dict-keys-version-index-invalidation"
+  ],
+  "schema_version": 4
+}

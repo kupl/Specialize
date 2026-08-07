@@ -1,0 +1,281 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "LOAD_ATTR"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2895,
+      "uop": "_GUARD_TYPE_VERSION"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 2916,
+      "uop": "_CHECK_MANAGED_OBJECT_HAS_VALUES"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "attr_o == NULL",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2923,
+      "uop": "_LOAD_ATTR_INSTANCE_VALUE"
+    },
+    {
+      "classification": "free_threaded_retry",
+      "condition": "! increfed",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 2923,
+      "uop": "_LOAD_ATTR_INSTANCE_VALUE"
+    }
+  ],
+  "family": "LOAD_ATTR",
+  "fast_action": {
+    "body": "{ PyObject * owner_o = PyStackRef_AsPyObjectBorrow ( owner ) ; PyObject * * value_ptr = ( PyObject * * ) ( ( ( char * ) owner_o ) + offset ) ; PyObject * attr_o = FT_ATOMIC_LOAD_PTR_ACQUIRE ( * value_ptr ) ; DEOPT_IF ( attr_o == NULL ) ; #ifdef Py_GIL_DISABLED\n int increfed = _Py_TryIncrefCompareStackRef ( value_ptr , attr_o , & attr ) ; if ( ! increfed ) { DEOPT_IF ( true ) ; } attr = PyStackRef_FromPyObjectNew ( attr_o ) ; STAT_INC ( LOAD_ATTR , hit ) ; o = owner ; DEAD ( owner ) ; }",
+    "helper": null,
+    "inputs": [
+      "owner"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "attr",
+      "o"
+    ],
+    "semantic_operation": null,
+    "source_line": 2923,
+    "trusted_contract": "trusted:uop:_LOAD_ATTR_INSTANCE_VALUE",
+    "uop": "_LOAD_ATTR_INSTANCE_VALUE"
+  },
+  "guards": [
+    {
+      "condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2895,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TYPE_VERSION"
+    },
+    {
+      "condition": "! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": "FT_ATOMIC_LOAD_UINT8",
+      "source_line": 2916,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_CHECK_MANAGED_OBJECT_HAS_VALUES"
+    },
+    {
+      "condition": "attr_o == NULL",
+      "exit_kind": "DEOPT_IF",
+      "operands": [
+        "owner"
+      ],
+      "predicate": null,
+      "source_line": 2923,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_LOAD_ATTR_INSTANCE_VALUE"
+    }
+  ],
+  "name": "LOAD_ATTR_INSTANCE_VALUE",
+  "opcode": 186,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_TOS_TYPE",
+      "source_line": 6415,
+      "stack": {
+        "inputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "type_version",
+          "size": 2
+        }
+      ],
+      "kind": "uop",
+      "name": "_GUARD_TYPE_VERSION",
+      "source_line": 2895,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_MANAGED_OBJECT_HAS_VALUES",
+      "source_line": 2916,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "owner",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [
+        {
+          "name": "offset",
+          "size": 1
+        }
+      ],
+      "kind": "uop",
+      "name": "_LOAD_ATTR_INSTANCE_VALUE",
+      "source_line": 2923,
+      "stack": {
+        "inputs": [
+          {
+            "name": "owner",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "attr",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "o",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "pure"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP",
+      "source_line": 359,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/5",
+      "size": 5
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_PUSH_NULL_CONDITIONAL",
+      "source_line": 2321,
+      "stack": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "null",
+            "peek": false,
+            "size": "oparg & 1",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 2941
+  }
+}

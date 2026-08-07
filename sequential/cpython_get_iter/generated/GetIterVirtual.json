@@ -1,0 +1,136 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "GET_ITER"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "tp -> _tp_iteritem == NULL",
+      "exit_kind": "EXIT_IF",
+      "source_line": 3793,
+      "uop": "_GUARD_ITER_VIRTUAL"
+    }
+  ],
+  "family": "GET_ITER",
+  "fast_action": {
+    "body": "/* _RECORD_TOS_TYPE */ { RECORD_VALUE ( Py_TYPE ( PyStackRef_AsPyObjectBorrow ( tos ) ) ) ; } /* _GUARD_ITER_VIRTUAL */ { PyTypeObject * tp = Py_TYPE ( PyStackRef_AsPyObjectBorrow ( iterable ) ) ; EXIT_IF ( tp -> _tp_iteritem == NULL ) ; STAT_INC ( GET_ITER , hit ) ; } /* _PUSH_TAGGED_ZERO */ { zero = PyStackRef_TagInt ( 0 ) ; }",
+    "helper": null,
+    "inputs": [
+      "tos"
+    ],
+    "kind": "macro",
+    "outputs": [
+      "zero"
+    ],
+    "semantic_operation": null,
+    "source_line": 3803,
+    "trusted_contract": "trusted:macro:GET_ITER_VIRTUAL",
+    "uop": "macro:GET_ITER_VIRTUAL"
+  },
+  "guards": [
+    {
+      "condition": "tp -> _tp_iteritem == NULL",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "iterable"
+      ],
+      "predicate": null,
+      "source_line": 3793,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_ITER_VIRTUAL"
+    }
+  ],
+  "name": "GET_ITER_VIRTUAL",
+  "opcode": 180,
+  "parts": [
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_TOS_TYPE",
+      "source_line": 6415,
+      "stack": {
+        "inputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_ITER_VIRTUAL",
+      "source_line": 3793,
+      "stack": {
+        "inputs": [
+          {
+            "name": "iterable",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "iterable",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_PUSH_TAGGED_ZERO",
+      "source_line": 3799,
+      "stack": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "zero",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 3803
+  }
+}

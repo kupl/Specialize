@@ -1,0 +1,101 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "RESUME"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "_Py_emscripten_signal_clock == 0",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 230,
+      "uop": "_RESUME_CHECK"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "eval_breaker != version",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 230,
+      "uop": "_RESUME_CHECK"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 230,
+      "uop": "_RESUME_CHECK"
+    }
+  ],
+  "family": "RESUME",
+  "fast_action": {
+    "body": "{ #if defined(__EMSCRIPTEN__)\n DEOPT_IF ( _Py_emscripten_signal_clock == 0 ) ; _Py_emscripten_signal_clock -= Py_EMSCRIPTEN_SIGNAL_HANDLING ; uintptr_t eval_breaker = _Py_atomic_load_uintptr_relaxed ( & tstate -> eval_breaker ) ; uintptr_t version = FT_ATOMIC_LOAD_UINTPTR_ACQUIRE ( _PyFrame_GetCode ( frame ) -> _co_instrumentation_version ) ; assert ( ( version & _PY_EVAL_EVENTS_MASK ) == 0 ) ; DEOPT_IF ( eval_breaker != version ) ; #ifdef Py_GIL_DISABLED\n DEOPT_IF ( frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index ) ; }",
+    "helper": null,
+    "inputs": [],
+    "kind": "uop",
+    "outputs": [],
+    "semantic_operation": null,
+    "source_line": 230,
+    "trusted_contract": "trusted:uop:_RESUME_CHECK",
+    "uop": "_RESUME_CHECK"
+  },
+  "guards": [
+    {
+      "condition": "_Py_emscripten_signal_clock == 0",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 230,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_RESUME_CHECK"
+    },
+    {
+      "condition": "eval_breaker != version",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 230,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_RESUME_CHECK"
+    },
+    {
+      "condition": "frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 230,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_RESUME_CHECK"
+    }
+  ],
+  "name": "RESUME_CHECK",
+  "opcode": 200,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RESUME_CHECK",
+      "source_line": 230,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 226
+  }
+}

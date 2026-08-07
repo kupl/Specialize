@@ -1,0 +1,146 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "TO_BOOL"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! _PyLong_CheckExactAndCompact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 640,
+      "uop": "_GUARD_TOS_INT"
+    }
+  ],
+  "family": "TO_BOOL",
+  "fast_action": {
+    "body": "{ STAT_INC ( TO_BOOL , hit ) ; PyObject * value_o = PyStackRef_AsPyObjectBorrow ( value ) ; res = ( _PyLong_IsZero ( ( PyLongObject * ) value_o ) ) ? PyStackRef_False : PyStackRef_True ; v = value ; DEAD ( value ) ; }",
+    "helper": null,
+    "inputs": [
+      "value"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "res",
+      "v"
+    ],
+    "semantic_operation": null,
+    "source_line": 519,
+    "trusted_contract": "trusted:uop:_TO_BOOL_INT",
+    "uop": "_TO_BOOL_INT"
+  },
+  "guards": [
+    {
+      "condition": "! _PyLong_CheckExactAndCompact ( value_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "value"
+      ],
+      "predicate": "_PyLong_CheckExactAndCompact",
+      "source_line": 640,
+      "stack_offset_expressions": [
+        "0"
+      ],
+      "stack_offsets": [
+        0
+      ],
+      "uop": "_GUARD_TOS_INT"
+    }
+  ],
+  "name": "TO_BOOL_INT",
+  "opcode": 212,
+  "parts": [
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_TOS_INT",
+      "source_line": 640,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "kind": "skip",
+      "name": "unused/2",
+      "size": 2
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_TO_BOOL_INT",
+      "source_line": 519,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "res",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "v",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_POP_TOP_INT",
+      "source_line": 369,
+      "stack": {
+        "inputs": [
+          {
+            "name": "value",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 527
+  }
+}

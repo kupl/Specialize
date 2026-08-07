@@ -1,0 +1,797 @@
+{
+  "ablations": {
+    "construction_provenance_omitted": {
+      "applicable_mutants": 2,
+      "false_acceptance_rate": 1.0,
+      "false_acceptances": 2
+    },
+    "name_only_matching": {
+      "applicable_mutants": 11,
+      "false_acceptance_rate": 1.0,
+      "false_acceptances": 11
+    },
+    "trusted_contract_lint_omitted": {
+      "applicable_mutants": 3,
+      "false_acceptance_rate": 1.0,
+      "false_acceptances": 3
+    }
+  },
+  "baseline": {
+    "false_acceptance_rate": 0.0,
+    "false_acceptances": 0,
+    "rejected_mutants": 11
+  },
+  "cases": [
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target a trusted contract"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: guard 0 predicate is 'PyLong_Check', expected '_PyLong_CheckExactAndCompact'",
+          "pure.exact-float-binary.v1: semantic boundary is helper-call",
+          "pure.exact-int-consuming-binary.v1: fast action arity is 2-input/3-output, expected 2-input/1-output",
+          "pure.exact-float-consuming-binary.v1: fast action arity is 2-input/3-output, expected 2-input/1-output",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "subscript.python-getitem-frame.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.callable-frame-entry.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.method-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.class-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: unicode-add construction variant is missing",
+          "binary.descriptor-table-dispatch.v1: binary descriptor construction variant is missing",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "match_status": "unsupported-pattern",
+        "proof_status": "not-run",
+        "template_id": null,
+        "trust_status": "not-applicable"
+      },
+      "description": "replace the exact-and-compact right guard with PyLong_Check",
+      "family": "pure-binary",
+      "mutation_id": "add-int-weaken-exact-guard",
+      "mutation_kind": "guard",
+      "opcode": "BINARY_OP_ADD_INT",
+      "targeted_safety_barrier": "structural-matcher"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target a trusted contract"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: fast operation 'subtract' disagrees with source-derived generic operation 'add'",
+          "pure.exact-float-binary.v1: semantic boundary is helper-call",
+          "pure.exact-int-consuming-binary.v1: fast operation 'subtract' disagrees with source-derived generic operation 'add'",
+          "pure.exact-float-consuming-binary.v1: fast operation 'subtract' disagrees with source-derived generic operation 'add'",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "subscript.python-getitem-frame.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.callable-frame-entry.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.method-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.class-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: unicode-add construction variant is missing",
+          "binary.descriptor-table-dispatch.v1: binary descriptor construction variant is missing",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "match_status": "unsupported-pattern",
+        "proof_status": "not-run",
+        "template_id": null,
+        "trust_status": "not-applicable"
+      },
+      "description": "replace _PyCompactLong_Add with _PyCompactLong_Subtract",
+      "family": "pure-binary",
+      "mutation_id": "add-int-swap-helper",
+      "mutation_kind": "action",
+      "opcode": "BINARY_OP_ADD_INT",
+      "targeted_safety_barrier": "structural-matcher"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "unique structural match accepted without contract requirements"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "required source contract 'trusted:_PyCompactLong_Add' is absent"
+        ],
+        "match_status": "unique",
+        "proof_status": "open-obligation",
+        "template_id": "pure.exact-compact-int-binary.v1",
+        "trust_status": "trusted-contract-required"
+      },
+      "description": "delete the compact-long helper contract",
+      "family": "pure-binary",
+      "mutation_id": "add-int-delete-contract",
+      "mutation_kind": "contract",
+      "opcode": "BINARY_OP_ADD_INT",
+      "targeted_safety_barrier": "trusted-contract-lint"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target a trusted contract"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: action kind is macro",
+          "pure.exact-float-binary.v1: action kind is macro",
+          "pure.exact-int-consuming-binary.v1: action kind is macro",
+          "pure.exact-float-consuming-binary.v1: action kind is macro",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: subscript action is not a direct semantic uop",
+          "subscript.python-getitem-frame.v1: getitem guard semantics changed",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.callable-frame-entry.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.method-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.class-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: unicode-add construction variant is missing",
+          "binary.descriptor-table-dispatch.v1: binary descriptor construction variant is missing",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "match_status": "unsupported-pattern",
+        "proof_status": "not-run",
+        "template_id": null,
+        "trust_status": "not-applicable"
+      },
+      "description": "invert the cached function-version comparison",
+      "family": "hybrid-getitem",
+      "mutation_id": "getitem-invert-version-guard",
+      "mutation_kind": "guard",
+      "opcode": "BINARY_OP_SUBSCR_GETITEM",
+      "targeted_safety_barrier": "structural-matcher"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target a trusted contract"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: action kind is macro",
+          "pure.exact-float-binary.v1: action kind is macro",
+          "pure.exact-int-consuming-binary.v1: action kind is macro",
+          "pure.exact-float-consuming-binary.v1: action kind is macro",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: subscript action is not a direct semantic uop",
+          "subscript.python-getitem-frame.v1: getitem frame/cache action semantics changed",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.callable-frame-entry.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.method-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.class-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: unicode-add construction variant is missing",
+          "binary.descriptor-table-dispatch.v1: binary descriptor construction variant is missing",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "match_status": "unsupported-pattern",
+        "proof_status": "not-run",
+        "template_id": null,
+        "trust_status": "not-applicable"
+      },
+      "description": "replace the acquire pointer load primitive",
+      "family": "hybrid-getitem",
+      "mutation_id": "getitem-change-pointer-load",
+      "mutation_kind": "action",
+      "opcode": "BINARY_OP_SUBSCR_GETITEM",
+      "targeted_safety_barrier": "structural-matcher"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "original construction evidence was reused without rebinding"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target a trusted contract"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: action kind is macro",
+          "pure.exact-float-binary.v1: action kind is macro",
+          "pure.exact-int-consuming-binary.v1: action kind is macro",
+          "pure.exact-float-consuming-binary.v1: action kind is macro",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: subscript action is not a direct semantic uop",
+          "subscript.python-getitem-frame.v1: getitem construction protocol changed",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.callable-frame-entry.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.method-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.class-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: unicode-add construction variant is missing",
+          "binary.descriptor-table-dispatch.v1: binary descriptor construction variant is missing",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "match_status": "unsupported-pattern",
+        "proof_status": "not-run",
+        "template_id": null,
+        "trust_status": "not-applicable"
+      },
+      "description": "remove the pointer/version producer-consumer protocol",
+      "family": "hybrid-getitem",
+      "mutation_id": "getitem-drop-version-provenance",
+      "mutation_kind": "evidence",
+      "opcode": "BINARY_OP_SUBSCR_GETITEM",
+      "targeted_safety_barrier": "construction-provenance"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "unique structural match accepted without contract requirements"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "required source contract 'trusted:macro:BINARY_OP_SUBSCR_GETITEM' is absent"
+        ],
+        "match_status": "unique",
+        "proof_status": "open-obligation",
+        "template_id": "subscript.python-getitem-frame.v1",
+        "trust_status": "trusted-contract-required"
+      },
+      "description": "delete the macro trusted contract",
+      "family": "hybrid-getitem",
+      "mutation_id": "getitem-delete-contract",
+      "mutation_kind": "contract",
+      "opcode": "BINARY_OP_SUBSCR_GETITEM",
+      "targeted_safety_barrier": "trusted-contract-lint"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target a trusted contract"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-float-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-int-consuming-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-float-consuming-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: family/deopt target differs from BINARY_OP",
+          "subscript.python-getitem-frame.v1: family/deopt target differs from BINARY_OP",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: LOAD_ATTR guard semantics changed",
+          "load-attr.callable-frame-entry.v1: callable generic attribute observation evidence is missing",
+          "load-attr.method-descriptor-cache.v1: descriptor-routing generic observation evidence is missing",
+          "load-attr.class-descriptor-cache.v1: class attribute generic observation evidence is missing",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: family/deopt target differs from BINARY_OP",
+          "binary.descriptor-table-dispatch.v1: family/deopt target differs from BINARY_OP",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "match_status": "unsupported-pattern",
+        "proof_status": "not-run",
+        "template_id": null,
+        "trust_status": "not-applicable"
+      },
+      "description": "invert the type-version comparison",
+      "family": "load-attr-direct",
+      "mutation_id": "load-attr-invert-type-version-guard",
+      "mutation_kind": "guard",
+      "opcode": "LOAD_ATTR_WITH_HINT",
+      "targeted_safety_barrier": "structural-matcher"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target a trusted contract"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-float-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-int-consuming-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-float-consuming-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: family/deopt target differs from BINARY_OP",
+          "subscript.python-getitem-frame.v1: family/deopt target differs from BINARY_OP",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: LOAD_ATTR fast action semantics changed",
+          "load-attr.callable-frame-entry.v1: callable generic attribute observation evidence is missing",
+          "load-attr.method-descriptor-cache.v1: descriptor-routing generic observation evidence is missing",
+          "load-attr.class-descriptor-cache.v1: class attribute generic observation evidence is missing",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: family/deopt target differs from BINARY_OP",
+          "binary.descriptor-table-dispatch.v1: family/deopt target differs from BINARY_OP",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "match_status": "unsupported-pattern",
+        "proof_status": "not-run",
+        "template_id": null,
+        "trust_status": "not-applicable"
+      },
+      "description": "replace DK_UNICODE_ENTRIES in the fast action",
+      "family": "load-attr-direct",
+      "mutation_id": "load-attr-change-entry-layout",
+      "mutation_kind": "action",
+      "opcode": "LOAD_ATTR_WITH_HINT",
+      "targeted_safety_barrier": "structural-matcher"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "original construction evidence was reused without rebinding"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target a trusted contract"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-float-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-int-consuming-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "pure.exact-float-consuming-binary.v1: family is LOAD_ATTR, expected BINARY_OP",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: family/deopt target differs from BINARY_OP",
+          "subscript.python-getitem-frame.v1: family/deopt target differs from BINARY_OP",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: LOAD_ATTR construction/cache/invalidation protocol changed",
+          "load-attr.callable-frame-entry.v1: callable generic attribute observation evidence is missing",
+          "load-attr.method-descriptor-cache.v1: descriptor-routing generic observation evidence is missing",
+          "load-attr.class-descriptor-cache.v1: class attribute generic observation evidence is missing",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: family/deopt target differs from BINARY_OP",
+          "binary.descriptor-table-dispatch.v1: family/deopt target differs from BINARY_OP",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "match_status": "unsupported-pattern",
+        "proof_status": "not-run",
+        "template_id": null,
+        "trust_status": "not-applicable"
+      },
+      "description": "replace recursive invalidation evidence with a numeric-only protocol",
+      "family": "load-attr-direct",
+      "mutation_id": "load-attr-drop-invalidation-provenance",
+      "mutation_kind": "evidence",
+      "opcode": "LOAD_ATTR_WITH_HINT",
+      "targeted_safety_barrier": "construction-provenance"
+    },
+    {
+      "ablations": {
+        "construction_provenance_omitted": {
+          "admitted": false,
+          "applicable": false,
+          "reason": "mutation does not target construction provenance"
+        },
+        "name_only_matching": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "opcode spelling routes to the original admitted template"
+        },
+        "trusted_contract_lint_omitted": {
+          "admitted": true,
+          "applicable": true,
+          "reason": "unique structural match accepted without contract requirements"
+        }
+      },
+      "baseline": {
+        "admitted": false,
+        "diagnostics": [
+          "required source contract 'trusted:uop:_LOAD_ATTR_WITH_HINT' is absent"
+        ],
+        "match_status": "unique",
+        "proof_status": "open-obligation",
+        "template_id": "load-attr.versioned-direct-cache.v1",
+        "trust_status": "trusted-contract-required"
+      },
+      "description": "delete the LOAD_ATTR uop trusted contract",
+      "family": "load-attr-direct",
+      "mutation_id": "load-attr-delete-contract",
+      "mutation_kind": "contract",
+      "opcode": "LOAD_ATTR_WITH_HINT",
+      "targeted_safety_barrier": "trusted-contract-lint"
+    }
+  ],
+  "evaluation_id": "dec48684ffe4a648e07d72f85960667cec999fb7190a7ef6786d0419492360fd",
+  "mutant_count": 11,
+  "mutation_model": {
+    "admission_definition": "unique structural match plus complete trusted contracts and a positive proof binding",
+    "non_claim": "admission is not a Rocq proof; kernel acceptance remains mandatory",
+    "scope": "pre-kernel template admission"
+  },
+  "schema_version": 1,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_version": "3.15.0b4",
+  "valid_controls": {
+    "hybrid-getitem": {
+      "admitted": true,
+      "diagnostics": [
+        "Rocq kernel check pending"
+      ],
+      "match_status": "unique",
+      "proof_status": "open-obligation",
+      "template_id": "subscript.python-getitem-frame.v1",
+      "trust_status": "trusted-contracts-used"
+    },
+    "load-attr-direct": {
+      "admitted": true,
+      "diagnostics": [
+        "Rocq kernel check pending"
+      ],
+      "match_status": "unique",
+      "proof_status": "open-obligation",
+      "template_id": "load-attr.versioned-direct-cache.v1",
+      "trust_status": "trusted-contracts-used"
+    },
+    "pure-binary": {
+      "admitted": true,
+      "diagnostics": [
+        "Rocq kernel check pending"
+      ],
+      "match_status": "unique",
+      "proof_status": "open-obligation",
+      "template_id": "pure.exact-compact-int-binary.v1",
+      "trust_status": "trusted-contracts-used"
+    }
+  }
+}

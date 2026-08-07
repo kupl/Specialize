@@ -1,0 +1,82 @@
+(** Generated from one source-isolated
+    [specialize_class_load_attr] route in 3.15.0rc1+dev
+    (f20b504b17d1b35a1404b80ff3578dc9e4762660). Do not edit. *)
+From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrClass.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module LoadAttrClassImmutableConstructionExtracted__artifact_46c0f52c728b7d5220fe.
+  Import CPythonLoadAttrClass.
+
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "f20b504b17d1b35a1404b80ff3578dc9e4762660".
+  Definition construction_source : string :=
+    "Python/specialize.c".
+  Definition construction_function : string := "specialize_class_load_attr".
+  Definition cache_type : string := "_PyLoadMethodCache".
+  Definition cache_size : nat := 9.
+  Definition cache_field_names : list string :=
+    ["counter"; "type_version"; "keys_version"; "dict_offset"; "descr"].
+  Definition cache_offsets : list nat := [0; 1; 3; 3; 5].
+
+  Definition class_metaclass_check : bool :=
+    false.
+  Definition class_install_line : nat := 1239.
+  Definition class_branch_conditions : list string :=
+    ["metaclass_check"].
+  Definition class_branch_directions : list bool :=
+    [false].
+  Definition class_cache_offsets : list nat :=
+    [1; 5].
+  Definition class_layout_fields : list string :=
+    ["type_version"; "descr"].
+  Definition class_written_values : list string :=
+    ["tp_version"; "descr"].
+  Definition class_execution_uops : list string :=
+    ["_CHECK_ATTR_CLASS"; "_LOAD_ATTR_CLASS"].
+  Definition class_execution_guards : list string :=
+    ["! PyType_Check ( owner_o )"; "FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version"].
+  Definition class_source_protocol : string :=
+    "immutable-class-version@type-version".
+
+  Record InstalledInput (kind : specialization_kind) : Type := {
+    installed_class_version : nat;
+    installed_meta_version : nat;
+    installed_descriptor : nat;
+    installed_state : State;
+    installed_class_version_nonzero : installed_class_version <> 0;
+    installed_meta_version_required :
+      kind = ClassWithMetaclassCheck -> installed_meta_version <> 0;
+    installed_hybrid_contract :
+      cache_sound
+        {| cache_kind := kind;
+           expected_class_version := installed_class_version;
+           expected_meta_version := installed_meta_version;
+           cached_descriptor := installed_descriptor |}
+        installed_state;
+  }.
+
+  Arguments installed_class_version {kind} _.
+  Arguments installed_meta_version {kind} _.
+  Arguments installed_descriptor {kind} _.
+  Arguments installed_state {kind} _.
+  Arguments installed_hybrid_contract {kind} _.
+
+  Definition installed_cache {kind} (input : InstalledInput kind) : Cache :=
+    {| cache_kind := kind;
+       expected_class_version := installed_class_version input;
+       expected_meta_version := installed_meta_version input;
+       cached_descriptor := installed_descriptor input |}.
+
+  Theorem installed_cache_sound :
+    forall kind (input : InstalledInput kind),
+      cache_sound (installed_cache input) (installed_state input).
+  Proof. intros kind input. exact (installed_hybrid_contract input). Qed.
+
+  Definition remaining_trusted_contracts : list string :=
+    ["metaclass-descriptor-classification+recursive-version-invalidation"; "class-descriptor-classification+recursive-version-invalidation"; "borrowed-class-descriptor-lifetime-under-mro-invalidation"].
+End LoadAttrClassImmutableConstructionExtracted__artifact_46c0f52c728b7d5220fe.
+
+Print Assumptions LoadAttrClassImmutableConstructionExtracted__artifact_46c0f52c728b7d5220fe.installed_cache_sound.

@@ -1,0 +1,5334 @@
+{
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
+  "open_semantic_backends": 0,
+  "refuted_semantic_backends": 2,
+  "registered_semantic_backends": 89,
+  "rules": [
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_ADD_FLOAT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_FLOAT: not (! PyFloat_CheckExact ( value_o ))",
+            "_GUARD_NOS_FLOAT: not (! PyFloat_CheckExact ( left_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_ADD_FLOAT",
+            "_BINARY_OP_ADD_FLOAT:ERROR_NO_POP:allocation_failure must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 129,
+      "runtime_effect_obligations": [
+        "_BINARY_OP_ADD_FLOAT:ERROR_NO_POP:allocation_failure must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": "add",
+      "source_line": 840,
+      "trusted_contract": "trusted:uop:_BINARY_OP_ADD_FLOAT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_ADD_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_INT: not (! _PyLong_CheckExactAndCompact ( left_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:_PyCompactLong_Add"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 130,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": "add",
+      "source_line": 705,
+      "trusted_contract": "trusted:_PyCompactLong_Add",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_ADD_UNICODE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_UNICODE: not (! PyUnicode_CheckExact ( value_o ))",
+            "_GUARD_NOS_UNICODE: not (! PyUnicode_CheckExact ( o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_ADD_UNICODE",
+            "_BINARY_OP_ADD_UNICODE:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 131,
+      "runtime_effect_obligations": [
+        "_BINARY_OP_ADD_UNICODE:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 962,
+      "trusted_contract": "trusted:uop:_BINARY_OP_ADD_UNICODE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_EXTEND",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_BINARY_OP_EXTEND: not (! match)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_EXTEND",
+            "_BINARY_OP_EXTEND:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 132,
+      "runtime_effect_obligations": [
+        "_BINARY_OP_EXTEND:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1066,
+      "trusted_contract": "trusted:uop:_BINARY_OP_EXTEND",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_INPLACE_ADD_UNICODE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_UNICODE: not (! PyUnicode_CheckExact ( value_o ))",
+            "_GUARD_NOS_UNICODE: not (! PyUnicode_CheckExact ( o ))",
+            "_BINARY_OP_INPLACE_ADD_UNICODE: not (PyStackRef_AsPyObjectBorrow ( * target_local ) != left_o)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_INPLACE_ADD_UNICODE",
+            "_BINARY_OP_INPLACE_ADD_UNICODE:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 3,
+      "runtime_effect_obligations": [
+        "_BINARY_OP_INPLACE_ADD_UNICODE:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1069,
+      "trusted_contract": "trusted:uop:_BINARY_OP_INPLACE_ADD_UNICODE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_MULTIPLY_FLOAT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_FLOAT: not (! PyFloat_CheckExact ( value_o ))",
+            "_GUARD_NOS_FLOAT: not (! PyFloat_CheckExact ( left_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_MULTIPLY_FLOAT",
+            "_BINARY_OP_MULTIPLY_FLOAT:ERROR_NO_POP:allocation_failure must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 133,
+      "runtime_effect_obligations": [
+        "_BINARY_OP_MULTIPLY_FLOAT:ERROR_NO_POP:allocation_failure must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": "multiply",
+      "source_line": 838,
+      "trusted_contract": "trusted:uop:_BINARY_OP_MULTIPLY_FLOAT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_MULTIPLY_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_INT: not (! _PyLong_CheckExactAndCompact ( left_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:_PyCompactLong_Multiply"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 134,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": "multiply",
+      "source_line": 702,
+      "trusted_contract": "trusted:_PyCompactLong_Multiply",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBSCR_DICT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_NOS_DICT_SUBSCRIPT: not (! Py_TYPE ( o ) -> tp_as_mapping)",
+            "_GUARD_NOS_DICT_SUBSCRIPT: not (Py_TYPE ( o ) -> tp_as_mapping -> mp_subscript != _PyDict_Subscript)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_SUBSCR_DICT",
+            "_BINARY_OP_SUBSCR_DICT:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 135,
+      "runtime_effect_obligations": [
+        "_BINARY_OP_SUBSCR_DICT:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1307,
+      "trusted_contract": "trusted:uop:_BINARY_OP_SUBSCR_DICT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBSCR_GETITEM",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_BINARY_OP_SUBSCR_CHECK_FUNC: not (! PyType_HasFeature ( tp , Py_TPFLAGS_HEAPTYPE ))",
+            "_BINARY_OP_SUBSCR_CHECK_FUNC: not (getitem_o == NULL)",
+            "_BINARY_OP_SUBSCR_CHECK_FUNC: not (( ( PyFunctionObject * ) getitem_o ) -> func_version != cached_version)",
+            "_BINARY_OP_SUBSCR_CHECK_FUNC: not (! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:BINARY_OP_SUBSCR_GETITEM"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 136,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1366,
+      "trusted_contract": "trusted:macro:BINARY_OP_SUBSCR_GETITEM",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBSCR_LIST_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_LIST: not (! PyList_CheckExact ( o ))",
+            "_BINARY_OP_SUBSCR_LIST_INT: not (res_o == NULL)",
+            "_BINARY_OP_SUBSCR_LIST_INT: not (index < 0 || index >= PyList_GET_SIZE ( list ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_SUBSCR_LIST_INT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 137,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1134,
+      "trusted_contract": "trusted:uop:_BINARY_OP_SUBSCR_LIST_INT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBSCR_LIST_SLICE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_SLICE: not (! PySlice_Check ( o ))",
+            "_GUARD_NOS_LIST: not (! PyList_CheckExact ( o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_SUBSCR_LIST_SLICE",
+            "_BINARY_OP_SUBSCR_LIST_SLICE:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 138,
+      "runtime_effect_obligations": [
+        "_BINARY_OP_SUBSCR_LIST_SLICE:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1164,
+      "trusted_contract": "trusted:uop:_BINARY_OP_SUBSCR_LIST_SLICE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBSCR_STR_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_COMPACT_ASCII: not (! PyUnicode_CheckExact ( o ))",
+            "_GUARD_NOS_COMPACT_ASCII: not (! PyUnicode_IS_COMPACT_ASCII ( o ))",
+            "_BINARY_OP_SUBSCR_STR_INT: not (! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ))",
+            "_BINARY_OP_SUBSCR_STR_INT: not (PyUnicode_GET_LENGTH ( str ) <= index)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_SUBSCR_STR_INT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 139,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1185,
+      "trusted_contract": "trusted:uop:_BINARY_OP_SUBSCR_STR_INT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBSCR_TUPLE_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_TUPLE: not (! PyTuple_CheckExact ( o ))",
+            "_GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS: not (! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ))",
+            "_GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS: not (index >= PyTuple_GET_SIZE ( tuple ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_SUBSCR_TUPLE_INT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 140,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1240,
+      "trusted_contract": "trusted:uop:_BINARY_OP_SUBSCR_TUPLE_INT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBSCR_USTR_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_UNICODE: not (! PyUnicode_CheckExact ( o ))",
+            "_BINARY_OP_SUBSCR_USTR_INT: not (! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ))",
+            "_BINARY_OP_SUBSCR_USTR_INT: not (PyUnicode_GET_LENGTH ( str ) <= index)",
+            "_BINARY_OP_SUBSCR_USTR_INT: not (Py_ARRAY_LENGTH ( _Py_SINGLETON ( strings ) . ascii ) <= c)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_SUBSCR_USTR_INT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 141,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1207,
+      "trusted_contract": "trusted:uop:_BINARY_OP_SUBSCR_USTR_INT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBTRACT_FLOAT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_FLOAT: not (! PyFloat_CheckExact ( value_o ))",
+            "_GUARD_NOS_FLOAT: not (! PyFloat_CheckExact ( left_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_BINARY_OP_SUBTRACT_FLOAT",
+            "_BINARY_OP_SUBTRACT_FLOAT:ERROR_NO_POP:allocation_failure must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 142,
+      "runtime_effect_obligations": [
+        "_BINARY_OP_SUBTRACT_FLOAT:ERROR_NO_POP:allocation_failure must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": "subtract",
+      "source_line": 842,
+      "trusted_contract": "trusted:uop:_BINARY_OP_SUBTRACT_FLOAT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "BINARY_OP",
+      "name": "BINARY_OP_SUBTRACT_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_INT: not (! _PyLong_CheckExactAndCompact ( left_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:_PyCompactLong_Subtract"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 143,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": "subtract",
+      "source_line": 708,
+      "trusted_contract": "trusted:_PyCompactLong_Subtract",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_ALLOC_AND_ENTER_INIT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_CHECK_OBJECT: not (! PyStackRef_IsNull ( self_or_null ))",
+            "_CHECK_OBJECT: not (! PyType_Check ( callable_o ))",
+            "_CHECK_OBJECT: not (FT_ATOMIC_LOAD_UINT32_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_CHECK_RECURSION_REMAINING: not (tstate -> py_recursion_remaining <= 1)",
+            "_ALLOCATE_OBJECT: not (! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize + _Py_InitCleanup . co_framesize ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_ALLOC_AND_ENTER_INIT",
+            "_ALLOCATE_OBJECT:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CREATE_INIT_FRAME:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 144,
+      "runtime_effect_obligations": [
+        "_ALLOCATE_OBJECT:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CREATE_INIT_FRAME:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4848,
+      "trusted_contract": "trusted:macro:CALL_ALLOC_AND_ENTER_INIT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_BOUND_METHOD_EXACT_ARGS",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS: not (! PyStackRef_IsNull ( null ))",
+            "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS: not (Py_TYPE ( PyStackRef_AsPyObjectBorrow ( callable ) ) != & PyMethod_Type)",
+            "_CHECK_FUNCTION_VERSION: not (! PyFunction_Check ( callable_o ))",
+            "_CHECK_FUNCTION_VERSION: not (func -> func_version != func_version)",
+            "_CHECK_FUNCTION_EXACT_ARGS: not (code -> co_argcount != oparg + ( ! PyStackRef_IsNull ( self_or_null ) ))",
+            "_CHECK_STACK_SPACE: not (! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize ))",
+            "_CHECK_RECURSION_REMAINING: not (tstate -> py_recursion_remaining <= 1)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_BOUND_METHOD_EXACT_ARGS"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 145,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4677,
+      "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_EXACT_ARGS",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_BOUND_METHOD_GENERAL",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_CHECK_METHOD_VERSION: not (Py_TYPE ( callable_o ) != & PyMethod_Type)",
+            "_CHECK_METHOD_VERSION: not (! PyFunction_Check ( func ))",
+            "_CHECK_METHOD_VERSION: not (( ( PyFunctionObject * ) func ) -> func_version != func_version)",
+            "_CHECK_METHOD_VERSION: not (! PyStackRef_IsNull ( null ))",
+            "_CHECK_RECURSION_REMAINING: not (tstate -> py_recursion_remaining <= 1)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_BOUND_METHOD_GENERAL",
+            "_PY_FRAME_GENERAL:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 146,
+      "runtime_effect_obligations": [
+        "_PY_FRAME_GENERAL:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4562,
+      "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_GENERAL",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_BUILTIN_CLASS",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_BUILTIN_CLASS: not (! PyType_Check ( callable_o ))",
+            "_GUARD_CALLABLE_BUILTIN_CLASS: not (tp -> tp_vectorcall == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_BUILTIN_CLASS",
+            "_CALL_BUILTIN_CLASS:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 147,
+      "runtime_effect_obligations": [
+        "_CALL_BUILTIN_CLASS:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4895,
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_CLASS",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_BUILTIN_FAST",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_BUILTIN_FAST: not (! PyCFunction_CheckExact ( callable_o ))",
+            "_GUARD_CALLABLE_BUILTIN_FAST: not (PyCFunction_GET_FLAGS ( callable_o ) != METH_FASTCALL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_BUILTIN_FAST",
+            "_CALL_BUILTIN_FAST:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 148,
+      "runtime_effect_obligations": [
+        "_CALL_BUILTIN_FAST:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4977,
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS: not (! PyCFunction_CheckExact ( callable_o ))",
+            "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS: not (PyCFunction_GET_FLAGS ( callable_o ) != ( METH_FASTCALL | METH_KEYWORDS ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS",
+            "_CALL_BUILTIN_FAST_WITH_KEYWORDS:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 149,
+      "runtime_effect_obligations": [
+        "_CALL_BUILTIN_FAST_WITH_KEYWORDS:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5011,
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_BUILTIN_O",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_BUILTIN_O: not (! PyCFunction_CheckExact ( callable_o ))",
+            "_GUARD_CALLABLE_BUILTIN_O: not (PyCFunction_GET_FLAGS ( callable_o ) != METH_O)",
+            "_GUARD_CALLABLE_BUILTIN_O: not (total_args != 1)",
+            "_CHECK_RECURSION_LIMIT: not (_Py_ReachedRecursionLimit ( tstate ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_BUILTIN_O",
+            "_CALL_BUILTIN_O:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 150,
+      "runtime_effect_obligations": [
+        "_CALL_BUILTIN_O:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4938,
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_O",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL_FUNCTION_EX",
+      "name": "CALL_EX_NON_PY_GENERAL",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_IS_NOT_PY_CALLABLE_EX: not (Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_EX_NON_PY_GENERAL",
+            "_MAKE_CALLARGS_A_TUPLE:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_MAKE_CALLARGS_A_TUPLE:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CALL_FUNCTION_EX_NON_PY_GENERAL:ERROR_IF:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 151,
+      "runtime_effect_obligations": [
+        "_MAKE_CALLARGS_A_TUPLE:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_MAKE_CALLARGS_A_TUPLE:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CALL_FUNCTION_EX_NON_PY_GENERAL:ERROR_IF:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5824,
+      "trusted_contract": "trusted:macro:CALL_EX_NON_PY_GENERAL",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL_FUNCTION_EX",
+      "name": "CALL_EX_PY",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "Rocq counterexample certificate",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_CHECK_IS_PY_CALLABLE_EX: not (Py_TYPE ( func ) != & PyFunction_Type)",
+            "_CHECK_IS_PY_CALLABLE_EX: not (( ( PyFunctionObject * ) func ) -> vectorcall != _PyFunction_Vectorcall)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "Rocq counterexample certificate",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_EX_PY",
+            "_MAKE_CALLARGS_A_TUPLE:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_MAKE_CALLARGS_A_TUPLE:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_PY_FRAME_EX:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 152,
+      "runtime_effect_obligations": [
+        "_MAKE_CALLARGS_A_TUPLE:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_MAKE_CALLARGS_A_TUPLE:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_PY_FRAME_EX:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "refuted",
+      "semantic_operation": null,
+      "source_line": 5793,
+      "trusted_contract": "trusted:macro:CALL_EX_PY",
+      "verification_evidence": "CallExConstructionExtracted.source_call_ex_py_refinement_failure_region",
+      "verification_reason": "the extracted guard admits recursion_remaining = 0; generic inline entry observes _Py_EnterRecursivePy/RecursionError while the specialized _PUSH_FRAME path has no recursion check",
+      "verification_status": "refuted"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_ISINSTANCE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_THIRD_NULL: not (! PyStackRef_IsNull ( null ))",
+            "_GUARD_CALLABLE_ISINSTANCE: not (callable_o != interp -> callable_cache . isinstance)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_ISINSTANCE",
+            "_CALL_ISINSTANCE:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 153,
+      "runtime_effect_obligations": [
+        "_CALL_ISINSTANCE:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5079,
+      "trusted_contract": "trusted:uop:_CALL_ISINSTANCE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL_KW",
+      "name": "CALL_KW_BOUND_METHOD",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "Rocq counterexample certificate",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_CHECK_METHOD_VERSION_KW: not (Py_TYPE ( callable_o ) != & PyMethod_Type)",
+            "_CHECK_METHOD_VERSION_KW: not (! PyFunction_Check ( func ))",
+            "_CHECK_METHOD_VERSION_KW: not (( ( PyFunctionObject * ) func ) -> func_version != func_version)",
+            "_CHECK_METHOD_VERSION_KW: not (! PyStackRef_IsNull ( null ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "Rocq counterexample certificate",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_KW_BOUND_METHOD",
+            "_PY_FRAME_KW:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 154,
+      "runtime_effect_obligations": [
+        "_PY_FRAME_KW:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "refuted",
+      "semantic_operation": null,
+      "source_line": 5572,
+      "trusted_contract": "trusted:macro:CALL_KW_BOUND_METHOD",
+      "verification_evidence": "CallKwConstructionExtracted.source_call_kw_bound_method_refinement_refuted",
+      "verification_reason": "the extracted guard admits recursion_remaining = 0; generic inline entry observes _Py_EnterRecursivePy/RecursionError while the specialized _PUSH_FRAME path has no recursion check",
+      "verification_status": "refuted"
+    },
+    {
+      "family": "CALL_KW",
+      "name": "CALL_KW_NON_PY",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_IS_NOT_PY_CALLABLE_KW: not (PyFunction_Check ( callable_o ))",
+            "_CHECK_IS_NOT_PY_CALLABLE_KW: not (Py_TYPE ( callable_o ) == & PyMethod_Type)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_KW_NON_PY",
+            "_CALL_KW_NON_PY:ERROR_IF:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 155,
+      "runtime_effect_obligations": [
+        "_CALL_KW_NON_PY:ERROR_IF:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5638,
+      "trusted_contract": "trusted:uop:_CALL_KW_NON_PY",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL_KW",
+      "name": "CALL_KW_PY",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_CHECK_FUNCTION_VERSION_KW: not (! PyFunction_Check ( callable_o ))",
+            "_CHECK_FUNCTION_VERSION_KW: not (func -> func_version != func_version)",
+            "_CHECK_RECURSION_REMAINING: not (tstate -> py_recursion_remaining <= 1)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_KW_PY",
+            "_PY_FRAME_KW:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 156,
+      "runtime_effect_obligations": [
+        "_PY_FRAME_KW:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5541,
+      "trusted_contract": "trusted:macro:CALL_KW_PY",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_LEN",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_NOS_NULL: not (! PyStackRef_IsNull ( null ))",
+            "_GUARD_CALLABLE_LEN: not (callable_o != interp -> callable_cache . len)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_LEN",
+            "_CALL_LEN:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CALL_LEN:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 157,
+      "runtime_effect_obligations": [
+        "_CALL_LEN:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CALL_LEN:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5021,
+      "trusted_contract": "trusted:uop:_CALL_LEN",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_LIST_APPEND",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_LIST_APPEND: not (callable_o != interp -> callable_cache . list_append)",
+            "_GUARD_NOS_NOT_NULL: not (PyStackRef_IsNull ( nos ))",
+            "_GUARD_NOS_LIST: not (! PyList_CheckExact ( o ))",
+            "_CALL_LIST_APPEND: not (! LOCK_OBJECT ( self_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_LIST_APPEND",
+            "_CALL_LIST_APPEND:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 158,
+      "runtime_effect_obligations": [
+        "_CALL_LIST_APPEND:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5086,
+      "trusted_contract": "trusted:uop:_CALL_LIST_APPEND",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_METHOD_DESCRIPTOR_FAST",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST: not (! Py_IS_TYPE ( method , & PyMethodDescr_Type ))",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST: not (method -> d_method -> ml_flags != METH_FASTCALL)",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST: not (total_args == 0)",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST: not (! Py_IS_TYPE ( self , method -> d_common . d_type ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST",
+            "_CALL_METHOD_DESCRIPTOR_FAST:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 159,
+      "runtime_effect_obligations": [
+        "_CALL_METHOD_DESCRIPTOR_FAST:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5402,
+      "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS: not (! Py_IS_TYPE ( method , & PyMethodDescr_Type ))",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS: not (method -> d_method -> ml_flags != ( METH_FASTCALL | METH_KEYWORDS ))",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS: not (total_args == 0)",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS: not (! Py_IS_TYPE ( self , method -> d_common . d_type ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+            "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 160,
+      "runtime_effect_obligations": [
+        "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5259,
+      "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_METHOD_DESCRIPTOR_NOARGS",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS: not (! Py_IS_TYPE ( method , & PyMethodDescr_Type ))",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS: not (method -> d_method -> ml_flags != METH_NOARGS)",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS: not (total_args != 1)",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS: not (! Py_IS_TYPE ( self , method -> d_common . d_type ))",
+            "_CHECK_RECURSION_LIMIT: not (_Py_ReachedRecursionLimit ( tstate ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_METHOD_DESCRIPTOR_NOARGS",
+            "_CALL_METHOD_DESCRIPTOR_NOARGS:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 161,
+      "runtime_effect_obligations": [
+        "_CALL_METHOD_DESCRIPTOR_NOARGS:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5326,
+      "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_NOARGS",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_METHOD_DESCRIPTOR_O",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O: not (! Py_IS_TYPE ( method , & PyMethodDescr_Type ))",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O: not (method -> d_method -> ml_flags != METH_O)",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O: not (total_args != 2)",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O: not (! Py_IS_TYPE ( self , method -> d_common . d_type ))",
+            "_CHECK_RECURSION_LIMIT: not (_Py_ReachedRecursionLimit ( tstate ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_METHOD_DESCRIPTOR_O",
+            "_CALL_METHOD_DESCRIPTOR_O:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 162,
+      "runtime_effect_obligations": [
+        "_CALL_METHOD_DESCRIPTOR_O:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 5183,
+      "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_O",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_NON_PY_GENERAL",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_IS_NOT_PY_CALLABLE: not (PyFunction_Check ( callable_o ))",
+            "_CHECK_IS_NOT_PY_CALLABLE: not (Py_TYPE ( callable_o ) == & PyMethod_Type)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_NON_PY_GENERAL",
+            "_CALL_NON_PY_GENERAL:ERROR_IF:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 163,
+      "runtime_effect_obligations": [
+        "_CALL_NON_PY_GENERAL:ERROR_IF:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4602,
+      "trusted_contract": "trusted:uop:_CALL_NON_PY_GENERAL",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_PY_EXACT_ARGS",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_CHECK_FUNCTION_VERSION: not (! PyFunction_Check ( callable_o ))",
+            "_CHECK_FUNCTION_VERSION: not (func -> func_version != func_version)",
+            "_CHECK_FUNCTION_EXACT_ARGS: not (code -> co_argcount != oparg + ( ! PyStackRef_IsNull ( self_or_null ) ))",
+            "_CHECK_STACK_SPACE: not (! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize ))",
+            "_CHECK_RECURSION_REMAINING: not (tstate -> py_recursion_remaining <= 1)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_PY_EXACT_ARGS"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 164,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4692,
+      "trusted_contract": "trusted:macro:CALL_PY_EXACT_ARGS",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_PY_GENERAL",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_CHECK_FUNCTION_VERSION: not (! PyFunction_Check ( callable_o ))",
+            "_CHECK_FUNCTION_VERSION: not (func -> func_version != func_version)",
+            "_CHECK_RECURSION_REMAINING: not (tstate -> py_recursion_remaining <= 1)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:CALL_PY_GENERAL",
+            "_PY_FRAME_GENERAL:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 165,
+      "runtime_effect_obligations": [
+        "_PY_FRAME_GENERAL:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4531,
+      "trusted_contract": "trusted:macro:CALL_PY_GENERAL",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_STR_1",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_NOS_NULL: not (! PyStackRef_IsNull ( null ))",
+            "_GUARD_CALLABLE_STR_1: not (callable_o != ( PyObject * ) & PyUnicode_Type)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_STR_1",
+            "_CALL_STR_1:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 166,
+      "runtime_effect_obligations": [
+        "_CALL_STR_1:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4754,
+      "trusted_contract": "trusted:uop:_CALL_STR_1",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_TUPLE_1",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_NOS_NULL: not (! PyStackRef_IsNull ( null ))",
+            "_GUARD_CALLABLE_TUPLE_1: not (callable_o != ( PyObject * ) & PyTuple_Type)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_TUPLE_1",
+            "_CALL_TUPLE_1:ERROR_NO_POP:python_exception must be modeled or excluded",
+            "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 167,
+      "runtime_effect_obligations": [
+        "_CALL_TUPLE_1:ERROR_NO_POP:python_exception must be modeled or excluded",
+        "_CHECK_PERIODIC_AT_END:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4782,
+      "trusted_contract": "trusted:uop:_CALL_TUPLE_1",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CALL",
+      "name": "CALL_TYPE_1",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_NOS_NULL: not (! PyStackRef_IsNull ( null ))",
+            "_GUARD_CALLABLE_TYPE_1: not (callable_o != ( PyObject * ) & PyType_Type)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CALL_TYPE_1"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 168,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4727,
+      "trusted_contract": "trusted:uop:_CALL_TYPE_1",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "COMPARE_OP",
+      "name": "COMPARE_OP_FLOAT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_FLOAT: not (! PyFloat_CheckExact ( value_o ))",
+            "_GUARD_NOS_FLOAT: not (! PyFloat_CheckExact ( left_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_COMPARE_OP_FLOAT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 169,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3286,
+      "trusted_contract": "trusted:uop:_COMPARE_OP_FLOAT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "COMPARE_OP",
+      "name": "COMPARE_OP_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_INT: not (! _PyLong_CheckExactAndCompact ( left_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_COMPARE_OP_INT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 170,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3289,
+      "trusted_contract": "trusted:uop:_COMPARE_OP_INT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "COMPARE_OP",
+      "name": "COMPARE_OP_STR",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_UNICODE: not (! PyUnicode_CheckExact ( value_o ))",
+            "_GUARD_NOS_UNICODE: not (! PyUnicode_CheckExact ( o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_COMPARE_OP_STR"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 171,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3292,
+      "trusted_contract": "trusted:uop:_COMPARE_OP_STR",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CONTAINS_OP",
+      "name": "CONTAINS_OP_DICT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_ANY_DICT: not (! PyAnyDict_CheckExact ( o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CONTAINS_OP_DICT",
+            "_CONTAINS_OP_DICT:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 172,
+      "runtime_effect_obligations": [
+        "_CONTAINS_OP_DICT:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3430,
+      "trusted_contract": "trusted:uop:_CONTAINS_OP_DICT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "CONTAINS_OP",
+      "name": "CONTAINS_OP_SET",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_ANY_SET: not (! PyAnySet_CheckExact ( o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_CONTAINS_OP_SET",
+            "_CONTAINS_OP_SET:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 173,
+      "runtime_effect_obligations": [
+        "_CONTAINS_OP_SET:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3411,
+      "trusted_contract": "trusted:uop:_CONTAINS_OP_SET",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "FOR_ITER",
+      "name": "FOR_ITER_GEN",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_FOR_ITER_GEN_FRAME: not (Py_TYPE ( gen ) != & PyGen_Type)",
+            "_FOR_ITER_GEN_FRAME: not (! gen_try_set_executing ( ( PyGenObject * ) gen ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:FOR_ITER_GEN"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 174,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4151,
+      "trusted_contract": "trusted:macro:FOR_ITER_GEN",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "FOR_ITER",
+      "name": "FOR_ITER_LIST",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_ITER_CHECK_LIST: not (Py_TYPE ( iter_o ) != & PyList_Type)",
+            "_ITER_NEXT_LIST: not (result < 0)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:FOR_ITER_LIST"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 175,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4039,
+      "trusted_contract": "trusted:macro:FOR_ITER_LIST",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "FOR_ITER",
+      "name": "FOR_ITER_RANGE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_ITER_CHECK_RANGE: not (Py_TYPE ( r ) != & PyRangeIter_Type)",
+            "_ITER_CHECK_RANGE: not (! _PyObject_IsUniquelyReferenced ( ( PyObject * ) r ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:FOR_ITER_RANGE",
+            "_ITER_NEXT_RANGE:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 176,
+      "runtime_effect_obligations": [
+        "_ITER_NEXT_RANGE:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4130,
+      "trusted_contract": "trusted:macro:FOR_ITER_RANGE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "FOR_ITER",
+      "name": "FOR_ITER_TUPLE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_ITER_CHECK_TUPLE: not (Py_TYPE ( iter_o ) != & PyTuple_Type)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:FOR_ITER_TUPLE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 177,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4080,
+      "trusted_contract": "trusted:macro:FOR_ITER_TUPLE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "FOR_ITER",
+      "name": "FOR_ITER_VIRTUAL",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_NOT_NULL: not (PyStackRef_IsNull ( null_or_index ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_FOR_ITER_VIRTUAL",
+            "_FOR_ITER_VIRTUAL:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 178,
+      "runtime_effect_obligations": [
+        "_FOR_ITER_VIRTUAL:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3923,
+      "trusted_contract": "trusted:uop:_FOR_ITER_VIRTUAL",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "GET_ITER",
+      "name": "GET_ITER_SELF",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_ITERATOR: not (tp -> tp_iter != PyObject_SelfIter)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:GET_ITER_SELF"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 179,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3787,
+      "trusted_contract": "trusted:macro:GET_ITER_SELF",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "GET_ITER",
+      "name": "GET_ITER_VIRTUAL",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_ITER_VIRTUAL: not (tp -> _tp_iteritem == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:GET_ITER_VIRTUAL"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 180,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3803,
+      "trusted_contract": "trusted:macro:GET_ITER_VIRTUAL",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "JUMP_BACKWARD",
+      "name": "JUMP_BACKWARD_JIT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "guard = true (unconditional specialization)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:JUMP_BACKWARD_JIT",
+            "_CHECK_PERIODIC:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 181,
+      "runtime_effect_obligations": [
+        "_CHECK_PERIODIC:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3588,
+      "trusted_contract": "trusted:macro:JUMP_BACKWARD_JIT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "JUMP_BACKWARD",
+      "name": "JUMP_BACKWARD_NO_JIT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "guard = true (unconditional specialization)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:JUMP_BACKWARD_NO_JIT",
+            "_CHECK_PERIODIC:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 182,
+      "runtime_effect_obligations": [
+        "_CHECK_PERIODIC:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3583,
+      "trusted_contract": "trusted:macro:JUMP_BACKWARD_NO_JIT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_CLASS",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_ATTR_CLASS: not (! PyType_Check ( owner_o ))",
+            "_CHECK_ATTR_CLASS: not (FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_CLASS"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 183,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3073,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_CLASS",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_CHECK_ATTR_CLASS: not (! PyType_Check ( owner_o ))",
+            "_CHECK_ATTR_CLASS: not (FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:LOAD_ATTR_CLASS_WITH_METACLASS_CHECK"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 184,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3081,
+      "trusted_contract": "trusted:macro:LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME: not (f -> func_version != func_version)",
+            "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME: not (! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 185,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3131,
+      "trusted_contract": "trusted:macro:LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_INSTANCE_VALUE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_CHECK_MANAGED_OBJECT_HAS_VALUES: not (! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid ))",
+            "_LOAD_ATTR_INSTANCE_VALUE: not (attr_o == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_INSTANCE_VALUE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 186,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2941,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_INSTANCE_VALUE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_CHECK_ATTR_METHOD_LAZY_DICT: not (dict != NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_METHOD_LAZY_DICT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 187,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4361,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_METHOD_LAZY_DICT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_METHOD_NO_DICT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_METHOD_NO_DICT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 188,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4305,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_METHOD_NO_DICT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT: not (! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid ))",
+            "_GUARD_KEYS_VERSION: not (FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_METHOD_WITH_VALUES"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 189,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4286,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_METHOD_WITH_VALUES",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_MODULE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_LOAD_ATTR_MODULE: not (Py_TYPE ( owner_o ) -> tp_getattro != PyModule_Type . tp_getattro)",
+            "_LOAD_ATTR_MODULE: not (FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version)",
+            "_LOAD_ATTR_MODULE: not (attr_o == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_MODULE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 190,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2976,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_MODULE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_NONDESCRIPTOR_NO_DICT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 191,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4337,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT: not (! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid ))",
+            "_GUARD_KEYS_VERSION: not (FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 192,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 4320,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_PROPERTY",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_LOAD_ATTR_PROPERTY_FRAME: not (f -> func_version != func_version)",
+            "_LOAD_ATTR_PROPERTY_FRAME: not (! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:LOAD_ATTR_PROPERTY"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 193,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3103,
+      "trusted_contract": "trusted:macro:LOAD_ATTR_PROPERTY",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_SLOT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_LOAD_ATTR_SLOT: not (attr_o == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_SLOT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 194,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3049,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_SLOT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_ATTR",
+      "name": "LOAD_ATTR_WITH_HINT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_LOAD_ATTR_WITH_HINT: not (dict == NULL)",
+            "_LOAD_ATTR_WITH_HINT: not (hint >= ( size_t ) FT_ATOMIC_LOAD_SSIZE_RELAXED ( dk -> dk_nentries ))",
+            "_LOAD_ATTR_WITH_HINT: not (dk -> dk_kind != DICT_KEYS_UNICODE)",
+            "_LOAD_ATTR_WITH_HINT: not (FT_ATOMIC_LOAD_PTR_RELAXED ( ep -> me_key ) != name)",
+            "_LOAD_ATTR_WITH_HINT: not (attr_o == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_ATTR_WITH_HINT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 195,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3023,
+      "trusted_contract": "trusted:uop:_LOAD_ATTR_WITH_HINT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_GLOBAL",
+      "name": "LOAD_GLOBAL_BUILTIN",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_GLOBALS_VERSION: not (! PyDict_CheckExact ( dict ))",
+            "_GUARD_GLOBALS_VERSION: not (FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version)",
+            "_LOAD_GLOBAL_BUILTINS: not (! PyDict_CheckExact ( dict ))",
+            "_LOAD_GLOBAL_BUILTINS: not (FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version)",
+            "_LOAD_GLOBAL_BUILTINS: not (res_o == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:LOAD_GLOBAL_BUILTIN"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 196,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2388,
+      "trusted_contract": "trusted:macro:LOAD_GLOBAL_BUILTIN",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_GLOBAL",
+      "name": "LOAD_GLOBAL_MODULE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_LOAD_GLOBAL_MODULE: not (! PyDict_CheckExact ( dict ))",
+            "_LOAD_GLOBAL_MODULE: not (FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version)",
+            "_LOAD_GLOBAL_MODULE: not (res_o == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_GLOBAL_MODULE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 197,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2382,
+      "trusted_contract": "trusted:uop:_LOAD_GLOBAL_MODULE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_SUPER_ATTR",
+      "name": "LOAD_SUPER_ATTR_ATTR",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_LOAD_SUPER_ATTR_ATTR: not (global_super != ( PyObject * ) & PySuper_Type)",
+            "_LOAD_SUPER_ATTR_ATTR: not (! PyType_Check ( class ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_SUPER_ATTR_ATTR",
+            "_LOAD_SUPER_ATTR_ATTR:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 198,
+      "runtime_effect_obligations": [
+        "_LOAD_SUPER_ATTR_ATTR:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2778,
+      "trusted_contract": "trusted:uop:_LOAD_SUPER_ATTR_ATTR",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "LOAD_SUPER_ATTR",
+      "name": "LOAD_SUPER_ATTR_METHOD",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_LOAD_SUPER_ATTR_METHOD: not (global_super != ( PyObject * ) & PySuper_Type)",
+            "_GUARD_LOAD_SUPER_ATTR_METHOD: not (! PyType_Check ( class ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_LOAD_SUPER_ATTR_METHOD",
+            "_LOAD_SUPER_ATTR_METHOD:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 199,
+      "runtime_effect_obligations": [
+        "_LOAD_SUPER_ATTR_METHOD:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2794,
+      "trusted_contract": "trusted:uop:_LOAD_SUPER_ATTR_METHOD",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "RESUME",
+      "name": "RESUME_CHECK",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_RESUME_CHECK: not (_Py_emscripten_signal_clock == 0)",
+            "_RESUME_CHECK: not (eval_breaker != version)",
+            "_RESUME_CHECK: not (frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_RESUME_CHECK"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 200,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 226,
+      "trusted_contract": "trusted:uop:_RESUME_CHECK",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "RESUME",
+      "name": "RESUME_CHECK_JIT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_RESUME_CHECK: not (_Py_emscripten_signal_clock == 0)",
+            "_RESUME_CHECK: not (eval_breaker != version)",
+            "_RESUME_CHECK: not (frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:RESUME_CHECK_JIT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 201,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 245,
+      "trusted_contract": "trusted:macro:RESUME_CHECK_JIT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "SEND",
+      "name": "SEND_ASYNC_GEN",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_3OS_ASYNC_GEN_ASEND: not (! PyAsyncGenASend_CheckExact ( iter_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_SEND_ASYNC_GEN",
+            "_SEND_ASYNC_GEN:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 202,
+      "runtime_effect_obligations": [
+        "_SEND_ASYNC_GEN:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1821,
+      "trusted_contract": "trusted:uop:_SEND_ASYNC_GEN",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "SEND",
+      "name": "SEND_GEN",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_CHECK_PEP_523: not (IS_PEP523_HOOKED ( tstate ))",
+            "_SEND_GEN_FRAME: not (Py_TYPE ( gen ) != & PyGen_Type && Py_TYPE ( gen ) != & PyCoro_Type)",
+            "_SEND_GEN_FRAME: not (! gen_try_set_executing ( ( PyGenObject * ) gen ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:SEND_GEN"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 203,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1732,
+      "trusted_contract": "trusted:macro:SEND_GEN",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "SEND",
+      "name": "SEND_VIRTUAL",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_IS_NONE: not (! PyStackRef_IsNone ( val ))",
+            "_GUARD_NOS_NOT_NULL: not (PyStackRef_IsNull ( nos ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_SEND_VIRTUAL",
+            "_SEND_VIRTUAL:ERROR_NO_POP:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 204,
+      "runtime_effect_obligations": [
+        "_SEND_VIRTUAL:ERROR_NO_POP:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1789,
+      "trusted_contract": "trusted:uop:_SEND_VIRTUAL",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "STORE_ATTR",
+      "name": "STORE_ATTR_INSTANCE_VALUE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_LOCK_OBJECT: not (! LOCK_OBJECT ( PyStackRef_AsPyObjectBorrow ( value ) ))",
+            "_GUARD_TYPE_VERSION_LOCKED: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_GUARD_DORV_NO_DICT: not (_PyObject_GetManagedDict ( owner_o ) || ! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_STORE_ATTR_INSTANCE_VALUE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 205,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3175,
+      "trusted_contract": "trusted:uop:_STORE_ATTR_INSTANCE_VALUE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "STORE_ATTR",
+      "name": "STORE_ATTR_SLOT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_STORE_ATTR_SLOT: not (! LOCK_OBJECT ( owner_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_STORE_ATTR_SLOT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 206,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3240,
+      "trusted_contract": "trusted:uop:_STORE_ATTR_SLOT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "STORE_ATTR",
+      "name": "STORE_ATTR_WITH_HINT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)",
+            "_STORE_ATTR_WITH_HINT: not (dict == NULL)",
+            "_STORE_ATTR_WITH_HINT: not (! LOCK_OBJECT ( dict ))",
+            "_STORE_ATTR_WITH_HINT: not (hint >= ( size_t ) dict -> ma_keys -> dk_nentries || dict -> ma_keys -> dk_kind != DICT_KEYS_UNICODE)",
+            "_STORE_ATTR_WITH_HINT: not (ep -> me_key != name)",
+            "_STORE_ATTR_WITH_HINT: not (old_value == NULL)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_STORE_ATTR_WITH_HINT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 207,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 3219,
+      "trusted_contract": "trusted:uop:_STORE_ATTR_WITH_HINT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "STORE_SUBSCR",
+      "name": "STORE_SUBSCR_DICT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_NOS_DICT_STORE_SUBSCRIPT: not (! Py_TYPE ( o ) -> tp_as_mapping)",
+            "_GUARD_NOS_DICT_STORE_SUBSCRIPT: not (Py_TYPE ( o ) -> tp_as_mapping -> mp_ass_subscript != _PyDict_StoreSubscript)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_STORE_SUBSCR_DICT",
+            "_STORE_SUBSCR_DICT:ERROR_IF:python_exception must be modeled or excluded"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 208,
+      "runtime_effect_obligations": [
+        "_STORE_SUBSCR_DICT:ERROR_IF:python_exception must be modeled or excluded"
+      ],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1446,
+      "trusted_contract": "trusted:uop:_STORE_SUBSCR_DICT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "STORE_SUBSCR",
+      "name": "STORE_SUBSCR_LIST_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))",
+            "_GUARD_NOS_LIST: not (! PyList_CheckExact ( o ))",
+            "_STORE_SUBSCR_LIST_INT: not (! LOCK_OBJECT ( list ))",
+            "_STORE_SUBSCR_LIST_INT: not (index < 0 || index >= len)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_STORE_SUBSCR_LIST_INT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 209,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 1412,
+      "trusted_contract": "trusted:uop:_STORE_SUBSCR_LIST_INT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "TO_BOOL",
+      "name": "TO_BOOL_ALWAYS_TRUE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TYPE_VERSION: not (FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:macro:TO_BOOL_ALWAYS_TRUE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 210,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 597,
+      "trusted_contract": "trusted:macro:TO_BOOL_ALWAYS_TRUE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "TO_BOOL",
+      "name": "TO_BOOL_BOOL",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_TO_BOOL_BOOL: not (! PyStackRef_BoolCheck ( value ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_TO_BOOL_BOOL"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 211,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 514,
+      "trusted_contract": "trusted:uop:_TO_BOOL_BOOL",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "TO_BOOL",
+      "name": "TO_BOOL_INT",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_INT: not (! _PyLong_CheckExactAndCompact ( value_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_TO_BOOL_INT"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 212,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 527,
+      "trusted_contract": "trusted:uop:_TO_BOOL_INT",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "TO_BOOL",
+      "name": "TO_BOOL_LIST",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_LIST: not (! PyList_CheckExact ( o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:PyList_GET_SIZE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 213,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 545,
+      "trusted_contract": "trusted:PyList_GET_SIZE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "TO_BOOL",
+      "name": "TO_BOOL_NONE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_TO_BOOL_NONE: not (! PyStackRef_IsNone ( value ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_TO_BOOL_NONE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 214,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 556,
+      "trusted_contract": "trusted:uop:_TO_BOOL_NONE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "TO_BOOL",
+      "name": "TO_BOOL_STR",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_UNICODE: not (! PyUnicode_CheckExact ( value_o ))"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_TO_BOOL_STR"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 215,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 588,
+      "trusted_contract": "trusted:uop:_TO_BOOL_STR",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "UNPACK_SEQUENCE",
+      "name": "UNPACK_SEQUENCE_LIST",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_LIST: not (! PyList_CheckExact ( o ))",
+            "_UNPACK_SEQUENCE_LIST: not (! LOCK_OBJECT ( seq_o ))",
+            "_UNPACK_SEQUENCE_LIST: not (PyList_GET_SIZE ( seq_o ) != oparg)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_UNPACK_SEQUENCE_LIST"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 216,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2122,
+      "trusted_contract": "trusted:uop:_UNPACK_SEQUENCE_LIST",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "UNPACK_SEQUENCE",
+      "name": "UNPACK_SEQUENCE_TUPLE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_TUPLE: not (! PyTuple_CheckExact ( o ))",
+            "_UNPACK_SEQUENCE_TUPLE: not (PyTuple_GET_SIZE ( seq_o ) != oparg)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_UNPACK_SEQUENCE_TUPLE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 217,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2093,
+      "trusted_contract": "trusted:uop:_UNPACK_SEQUENCE_TUPLE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    },
+    {
+      "family": "UNPACK_SEQUENCE",
+      "name": "UNPACK_SEQUENCE_TWO_TUPLE",
+      "obligations": [
+        {
+          "conclusion": "fast_path_precondition(s)",
+          "dependencies": [],
+          "discharge": "opcode Rocq backend",
+          "kind": "guard_sufficiency",
+          "premise": [
+            "_GUARD_TOS_TUPLE: not (! PyTuple_CheckExact ( o ))",
+            "_UNPACK_SEQUENCE_TWO_TUPLE: not (PyTuple_GET_SIZE ( seq_o ) != 2)"
+          ]
+        },
+        {
+          "conclusion": "specialized(s) \u2291 generic(s)",
+          "dependencies": [
+            "guard_sufficiency"
+          ],
+          "discharge": "opcode Rocq backend",
+          "kind": "guarded_refinement",
+          "premise": [
+            "guard(s) = true",
+            "trusted:uop:_UNPACK_SEQUENCE_TWO_TUPLE"
+          ]
+        },
+        {
+          "conclusion": "generic(deopt(s)) \u2291 generic(s)",
+          "dependencies": [],
+          "discharge": "family re-entry semantics",
+          "kind": "deopt_preservation",
+          "premise": [
+            "guard(s) = false"
+          ]
+        },
+        {
+          "conclusion": "dispatch(s) \u2291 generic(s)",
+          "dependencies": [
+            "guarded_refinement",
+            "deopt_preservation"
+          ],
+          "discharge": "CPythonSpecialization.conditional_contextual_refinement",
+          "kind": "conditional_dispatch_refinement",
+          "premise": []
+        }
+      ],
+      "opcode": 218,
+      "runtime_effect_obligations": [],
+      "semantic_backend": "registered",
+      "semantic_operation": null,
+      "source_line": 2060,
+      "trusted_contract": "trusted:uop:_UNPACK_SEQUENCE_TWO_TUPLE",
+      "verification_evidence": "source-linked Rocq backend",
+      "verification_reason": null,
+      "verification_status": "proved"
+    }
+  ],
+  "schema_version": 4,
+  "source_file": "Python/bytecodes.c",
+  "total_obligations": 364,
+  "total_specializations": 91
+}

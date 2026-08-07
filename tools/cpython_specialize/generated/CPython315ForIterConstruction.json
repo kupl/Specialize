@@ -1,0 +1,117 @@
+{
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
+  "generic_next": {
+    "clears_stop_iteration": true,
+    "distinguishes_error_from_exhaustion": true,
+    "function": "_PyForIter_VirtualIteratorNext",
+    "function_source_line": 3740,
+    "source_file": "Python/ceval.c",
+    "tagged_selector": "PyStackRef_IsTaggedInt ( index )",
+    "tagged_selector_line": 3744,
+    "tp_iternext_call": "( * Py_TYPE ( iter_o ) -> tp_iternext ) ( iter_o )",
+    "updates_tagged_index": true,
+    "virtual_call": "Py_TYPE ( iter_o ) -> _tp_iteritem ( iter_o , i )"
+  },
+  "installation_function": "_Py_Specialize_ForIter",
+  "installation_paths": [
+    {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "PyStackRef_IsNull ( null_or_index )"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyRangeIter_Type"
+        }
+      ],
+      "source_line": 2722,
+      "target": "FOR_ITER_RANGE"
+    },
+    {
+      "branch_facts": [
+        {
+          "branch_taken": true,
+          "condition": "PyStackRef_IsNull ( null_or_index )"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tp == & PyRangeIter_Type"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyGen_Type && oparg <= SHRT_MAX"
+        }
+      ],
+      "source_line": 2733,
+      "target": "FOR_ITER_GEN"
+    },
+    {
+      "branch_facts": [
+        {
+          "branch_taken": false,
+          "condition": "PyStackRef_IsNull ( null_or_index )"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp -> _tp_iteritem != NULL"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyList_Type"
+        }
+      ],
+      "source_line": 2746,
+      "target": "FOR_ITER_LIST"
+    },
+    {
+      "branch_facts": [
+        {
+          "branch_taken": false,
+          "condition": "PyStackRef_IsNull ( null_or_index )"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp -> _tp_iteritem != NULL"
+        },
+        {
+          "branch_taken": false,
+          "condition": "tp == & PyList_Type"
+        },
+        {
+          "branch_taken": true,
+          "condition": "tp == & PyTuple_Type"
+        }
+      ],
+      "source_line": 2750,
+      "target": "FOR_ITER_TUPLE"
+    },
+    {
+      "branch_facts": [
+        {
+          "branch_taken": false,
+          "condition": "PyStackRef_IsNull ( null_or_index )"
+        }
+      ],
+      "source_line": 2754,
+      "target": "FOR_ITER_VIRTUAL"
+    }
+  ],
+  "installation_source_file": "Python/specialize.c",
+  "marker_origin": {
+    "function": "_PyEval_GetIter",
+    "source_file": "Python/ceval.c",
+    "tagged_zero_assignment": "* index_or_null = PyStackRef_TagInt ( 0 )",
+    "virtual_branch_line": 1121,
+    "virtual_selector": "tp -> _tp_iteritem != NULL"
+  },
+  "remaining_trusted_contracts": [
+    "the FOR_ITER stack pair originates from GET_ITER and current type slots preserve the selected protocol",
+    "exact list and tuple direct item access agrees with _tp_iteritem",
+    "the range direct state update agrees with range tp_iternext",
+    "the generator frame-push path agrees with generator tp_iternext through resumption",
+    "PyLong_FromLong allocation succeeds in the selected verification profile"
+  ],
+  "schema_version": 1
+}

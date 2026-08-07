@@ -1,0 +1,13542 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
+import hashlib
+import json
+import re
+
+from .cache_construction import CacheConstructionError
+from .call_ex_construction import (
+    NON_PY_TARGET as CALL_EX_NON_PY_TARGET,
+    validate_call_ex_rule,
+)
+from .call_kw_construction import (
+    NON_PY_TARGET as CALL_KW_NON_PY_TARGET,
+    PY_TARGET as CALL_KW_PY_TARGET,
+    validate_call_kw_rule,
+)
+from .call_purpose_construction import (
+    BUILTIN_CLASS as CALL_PURPOSE_BUILTIN_CLASS,
+    ISINSTANCE as CALL_PURPOSE_ISINSTANCE,
+    LIST_APPEND as CALL_PURPOSE_LIST_APPEND,
+    validate_call_purpose_rule,
+)
+from .control_flow_construction import (
+    JUMP_JIT as CONTROL_FLOW_JUMP_JIT,
+    JUMP_NO_JIT as CONTROL_FLOW_JUMP_NO_JIT,
+    RESUME_CHECK as CONTROL_FLOW_RESUME_CHECK,
+    RESUME_CHECK_JIT as CONTROL_FLOW_RESUME_CHECK_JIT,
+    validate_control_flow_rule,
+)
+from .installations import InstallationReport, InstallationSite
+from .ir import SkipPart, SpecializationRule, UopPart
+from .final_rules_construction import _rule as _validate_final_rule
+
+
+class CodegenError(RuntimeError):
+    pass
+
+
+PREDICATE_SEMANTICS = {
+    "_PyLong_CheckExactAndCompact": "is_exact_compact_int",
+    "PyLong_CheckExact": "is_exact_int",
+    "PyFloat_CheckExact": "is_exact_float",
+}
+
+HELPER_SEMANTICS = {
+    "_PyCompactLong_Add": "trusted_PyCompactLong_Add",
+    "_PyCompactLong_Multiply": "trusted_PyCompactLong_Multiply",
+    "_PyCompactLong_Subtract": "trusted_PyCompactLong_Subtract",
+    "_PyLong_Add": "trusted_PyLong_Add",
+    "_PyLong_Multiply": "trusted_PyLong_Multiply",
+    "_PyLong_Subtract": "trusted_PyLong_Subtract",
+}
+
+
+@dataclass(frozen=True)
+class IntBinaryBackendSpec:
+    generated_module: str
+    operation_name: str
+    guard_name: str
+    precondition_name: str
+    generic_name: str
+    model_specialized_name: str
+    guard_theorem: str
+    refinement_theorem: str
+    deopt_theorem: str
+
+
+INT_BINARY_BACKENDS: dict[str, IntBinaryBackendSpec] = {
+    "BINARY_OP_ADD_INT": IntBinaryBackendSpec(
+        generated_module="BinaryOpAddIntExtracted",
+        operation_name="add_int",
+        guard_name="guard_add_int",
+        precondition_name="fast_path_precondition",
+        generic_name="generic_binary_add",
+        model_specialized_name="specialized_add_int",
+        guard_theorem="add_int_guard_sufficient",
+        refinement_theorem="add_int_refinement",
+        deopt_theorem="add_int_deopt_preservation",
+    ),
+    "BINARY_OP_MULTIPLY_INT": IntBinaryBackendSpec(
+        generated_module="BinaryOpMultiplyIntExtracted",
+        operation_name="multiply_int",
+        guard_name="guard_multiply_int",
+        precondition_name="multiply_int_fast_path_precondition",
+        generic_name="generic_binary_multiply",
+        model_specialized_name="specialized_multiply_int",
+        guard_theorem="multiply_int_guard_sufficient",
+        refinement_theorem="multiply_int_refinement",
+        deopt_theorem="multiply_int_deopt_preservation",
+    ),
+    "BINARY_OP_SUBTRACT_INT": IntBinaryBackendSpec(
+        generated_module="BinaryOpSubtractIntExtracted",
+        operation_name="subtract_int",
+        guard_name="guard_subtract_int",
+        precondition_name="subtract_int_fast_path_precondition",
+        generic_name="generic_binary_subtract",
+        model_specialized_name="specialized_subtract_int",
+        guard_theorem="subtract_int_guard_sufficient",
+        refinement_theorem="subtract_int_refinement",
+        deopt_theorem="subtract_int_deopt_preservation",
+    ),
+}
+
+INT_BINARY_BACKENDS_BY_OPERATION: dict[str, IntBinaryBackendSpec] = {
+    spec.operation_name.removesuffix("_int"): spec
+    for spec in INT_BINARY_BACKENDS.values()
+}
+
+INT_BINARY_HELPERS_BY_OPERATION = {
+    "add": "_PyCompactLong_Add",
+    "multiply": "_PyCompactLong_Multiply",
+    "subtract": "_PyCompactLong_Subtract",
+}
+
+EXACT_INT_BINARY_HELPERS_BY_OPERATION = {
+    "add": "_PyLong_Add",
+    "multiply": "_PyLong_Multiply",
+    "subtract": "_PyLong_Subtract",
+}
+
+EXACT_INT_BINARY_BACKENDS_BY_OPERATION: dict[str, IntBinaryBackendSpec] = {
+    "add": IntBinaryBackendSpec(
+        generated_module="BinaryOpAddIntExtracted",
+        operation_name="add_exact_int",
+        guard_name="guard_exact_int_binary",
+        precondition_name="exact_int_fast_path_precondition",
+        generic_name="generic_binary_add",
+        model_specialized_name="specialized_add_exact_int",
+        guard_theorem="exact_int_guard_sufficient",
+        refinement_theorem="add_exact_int_refinement",
+        deopt_theorem="exact_int_binary_deopt_preservation",
+    ),
+    "multiply": IntBinaryBackendSpec(
+        generated_module="BinaryOpMultiplyIntExtracted",
+        operation_name="multiply_exact_int",
+        guard_name="guard_exact_int_binary",
+        precondition_name="exact_int_fast_path_precondition",
+        generic_name="generic_binary_multiply",
+        model_specialized_name="specialized_multiply_exact_int",
+        guard_theorem="exact_int_guard_sufficient",
+        refinement_theorem="multiply_exact_int_refinement",
+        deopt_theorem="exact_int_binary_deopt_preservation",
+    ),
+    "subtract": IntBinaryBackendSpec(
+        generated_module="BinaryOpSubtractIntExtracted",
+        operation_name="subtract_exact_int",
+        guard_name="guard_exact_int_binary",
+        precondition_name="exact_int_fast_path_precondition",
+        generic_name="generic_binary_subtract",
+        model_specialized_name="specialized_subtract_exact_int",
+        guard_theorem="exact_int_guard_sufficient",
+        refinement_theorem="subtract_exact_int_refinement",
+        deopt_theorem="exact_int_binary_deopt_preservation",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class FloatBinaryBackendSpec:
+    generated_module: str
+    operation_name: str
+    guard_name: str
+    precondition_name: str
+    generic_name: str
+    model_specialized_name: str
+    trusted_action_name: str
+    guard_theorem: str
+    refinement_theorem: str
+    deopt_theorem: str
+
+
+FLOAT_BINARY_BACKENDS: dict[str, FloatBinaryBackendSpec] = {
+    "BINARY_OP_ADD_FLOAT": FloatBinaryBackendSpec(
+        generated_module="BinaryOpAddFloatExtracted",
+        operation_name="add_float",
+        guard_name="guard_add_float",
+        precondition_name="add_float_fast_path_precondition",
+        generic_name="generic_binary_add",
+        model_specialized_name="specialized_add_float",
+        trusted_action_name="trusted_BinaryOpAddFloat",
+        guard_theorem="add_float_guard_sufficient",
+        refinement_theorem="add_float_refinement",
+        deopt_theorem="add_float_deopt_preservation",
+    ),
+    "BINARY_OP_MULTIPLY_FLOAT": FloatBinaryBackendSpec(
+        generated_module="BinaryOpMultiplyFloatExtracted",
+        operation_name="multiply_float",
+        guard_name="guard_multiply_float",
+        precondition_name="multiply_float_fast_path_precondition",
+        generic_name="generic_binary_multiply",
+        model_specialized_name="specialized_multiply_float",
+        trusted_action_name="trusted_BinaryOpMultiplyFloat",
+        guard_theorem="multiply_float_guard_sufficient",
+        refinement_theorem="multiply_float_refinement",
+        deopt_theorem="multiply_float_deopt_preservation",
+    ),
+    "BINARY_OP_SUBTRACT_FLOAT": FloatBinaryBackendSpec(
+        generated_module="BinaryOpSubtractFloatExtracted",
+        operation_name="subtract_float",
+        guard_name="guard_subtract_float",
+        precondition_name="subtract_float_fast_path_precondition",
+        generic_name="generic_binary_subtract",
+        model_specialized_name="specialized_subtract_float",
+        trusted_action_name="trusted_BinaryOpSubtractFloat",
+        guard_theorem="subtract_float_guard_sufficient",
+        refinement_theorem="subtract_float_refinement",
+        deopt_theorem="subtract_float_deopt_preservation",
+    ),
+}
+
+FLOAT_BINARY_BACKENDS_BY_OPERATION: dict[str, FloatBinaryBackendSpec] = {
+    spec.operation_name.removesuffix("_float"): spec
+    for spec in FLOAT_BINARY_BACKENDS.values()
+}
+
+
+@dataclass(frozen=True)
+class CallableAttrBackendSpec:
+    generated_module: str
+    operation_name: str
+    kind_constructor: str
+    frame_uop: str
+    cached_function_name: str
+
+
+CALLABLE_ATTR_BACKENDS: dict[str, CallableAttrBackendSpec] = {
+    "LOAD_ATTR_PROPERTY": CallableAttrBackendSpec(
+        generated_module="LoadAttrPropertyExtracted",
+        operation_name="property",
+        kind_constructor="KProperty",
+        frame_uop="_LOAD_ATTR_PROPERTY_FRAME",
+        cached_function_name="fget",
+    ),
+    "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN": CallableAttrBackendSpec(
+        generated_module="LoadAttrGetAttributeOverriddenExtracted",
+        operation_name="getattribute",
+        kind_constructor="KGetAttribute",
+        frame_uop="_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME",
+        cached_function_name="getattribute",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class CompareBackendSpec:
+    generated_module: str
+    kind_constructor: str
+    predicate: str
+    tos_guard: str
+    nos_guard: str
+    action_uop: str
+    pop_uop: str
+    body_fragments: tuple[str, ...]
+
+
+COMPARE_BACKENDS: dict[str, CompareBackendSpec] = {
+    "COMPARE_OP_INT": CompareBackendSpec(
+        generated_module="CompareOpIntExtracted",
+        kind_constructor="CInt",
+        predicate="_PyLong_CheckExactAndCompact",
+        tos_guard="_GUARD_TOS_INT",
+        nos_guard="_GUARD_NOS_INT",
+        action_uop="_COMPARE_OP_INT",
+        pop_uop="_POP_TOP_INT",
+        body_fragments=("_PyLong_CompactValue", "COMPARISON_BIT"),
+    ),
+    "COMPARE_OP_FLOAT": CompareBackendSpec(
+        generated_module="CompareOpFloatExtracted",
+        kind_constructor="CFloat",
+        predicate="PyFloat_CheckExact",
+        tos_guard="_GUARD_TOS_FLOAT",
+        nos_guard="_GUARD_NOS_FLOAT",
+        action_uop="_COMPARE_OP_FLOAT",
+        pop_uop="_POP_TOP_FLOAT",
+        body_fragments=("PyFloat_AS_DOUBLE", "COMPARISON_BIT"),
+    ),
+    "COMPARE_OP_STR": CompareBackendSpec(
+        generated_module="CompareOpStrExtracted",
+        kind_constructor="CString",
+        predicate="PyUnicode_CheckExact",
+        tos_guard="_GUARD_TOS_UNICODE",
+        nos_guard="_GUARD_NOS_UNICODE",
+        action_uop="_COMPARE_OP_STR",
+        pop_uop="_POP_TOP_UNICODE",
+        body_fragments=("_PyUnicode_Equal", "Py_EQ", "Py_NE"),
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ToBoolBackendSpec:
+    generated_module: str
+    kind_constructor: str
+    guard_uop: str
+    predicate: str
+    action_uop: str
+    expected_parts: tuple[str, ...]
+    helper: str | None
+    body_fragments: tuple[str, ...]
+
+
+TO_BOOL_BACKENDS: dict[str, ToBoolBackendSpec] = {
+    "TO_BOOL_BOOL": ToBoolBackendSpec(
+        generated_module="ToBoolBoolExtracted",
+        kind_constructor="KBool",
+        guard_uop="_TO_BOOL_BOOL",
+        predicate="PyStackRef_BoolCheck",
+        action_uop="_TO_BOOL_BOOL",
+        expected_parts=("unused/1", "unused/2", "_TO_BOOL_BOOL"),
+        helper=None,
+        body_fragments=("PyStackRef_BoolCheck", "STAT_INC"),
+    ),
+    "TO_BOOL_INT": ToBoolBackendSpec(
+        generated_module="ToBoolIntExtracted",
+        kind_constructor="KInt",
+        guard_uop="_GUARD_TOS_INT",
+        predicate="_PyLong_CheckExactAndCompact",
+        action_uop="_TO_BOOL_INT",
+        expected_parts=(
+            "_GUARD_TOS_INT",
+            "unused/1",
+            "unused/2",
+            "_TO_BOOL_INT",
+            "_POP_TOP_INT",
+        ),
+        helper=None,
+        body_fragments=("_PyLong_IsZero", "PyStackRef_False", "PyStackRef_True"),
+    ),
+    "TO_BOOL_LIST": ToBoolBackendSpec(
+        generated_module="ToBoolListExtracted",
+        kind_constructor="KList",
+        guard_uop="_GUARD_TOS_LIST",
+        predicate="PyList_CheckExact",
+        action_uop="_TO_BOOL_LIST",
+        expected_parts=(
+            "_GUARD_TOS_LIST",
+            "unused/1",
+            "unused/2",
+            "_TO_BOOL_LIST",
+            "_POP_TOP",
+        ),
+        helper="PyList_GET_SIZE",
+        body_fragments=("PyList_GET_SIZE", "PyStackRef_False", "PyStackRef_True"),
+    ),
+    "TO_BOOL_NONE": ToBoolBackendSpec(
+        generated_module="ToBoolNoneExtracted",
+        kind_constructor="KNone",
+        guard_uop="_TO_BOOL_NONE",
+        predicate="PyStackRef_IsNone",
+        action_uop="_TO_BOOL_NONE",
+        expected_parts=("unused/1", "unused/2", "_TO_BOOL_NONE"),
+        helper=None,
+        body_fragments=("PyStackRef_IsNone", "PyStackRef_False"),
+    ),
+    "TO_BOOL_STR": ToBoolBackendSpec(
+        generated_module="ToBoolStrExtracted",
+        kind_constructor="KString",
+        guard_uop="_GUARD_TOS_UNICODE",
+        predicate="PyUnicode_CheckExact",
+        action_uop="_TO_BOOL_STR",
+        expected_parts=(
+            "_GUARD_TOS_UNICODE",
+            "unused/1",
+            "unused/2",
+            "_TO_BOOL_STR",
+            "_POP_TOP_UNICODE",
+        ),
+        helper=None,
+        body_fragments=("_Py_STR ( empty )", "PyStackRef_False", "PyStackRef_True"),
+    ),
+}
+
+
+# CPython 3.14's integer truthiness action accepts every exact built-in int
+# and consumes its input.  It shares the mathematical backend with the other
+# exact-value cases, but must not be modeled with 3.15's compact-int guard.
+EXACT_INT_CONSUMING_TO_BOOL_BACKEND = ToBoolBackendSpec(
+    generated_module="ToBoolIntExtracted",
+    kind_constructor="KIntExact",
+    guard_uop="$action",
+    predicate="PyLong_CheckExact",
+    action_uop="$action",
+    expected_parts=(),
+    helper=None,
+    body_fragments=("_PyLong_IsZero", "PyStackRef_False", "PyStackRef_True"),
+)
+
+
+TO_BOOL_TEMPLATE_BACKENDS = (
+    *TO_BOOL_BACKENDS.values(),
+    EXACT_INT_CONSUMING_TO_BOOL_BACKEND,
+)
+
+
+@dataclass(frozen=True)
+class SubscriptBackendSpec:
+    generated_module: str
+    kind_constructor: str
+    expected_parts: tuple[str, ...]
+    expected_guards: tuple[
+        tuple[str, str | None, tuple[int, ...], str], ...
+    ]
+    action_inputs: tuple[str, ...]
+    action_outputs: tuple[str, ...]
+    body_fragments: tuple[str, ...]
+    models_python_exception: bool = False
+    exception_primitive: str | None = None
+
+
+SUBSCRIPT_BACKENDS: dict[str, SubscriptBackendSpec] = {
+    "BINARY_OP_SUBSCR_LIST_INT": SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrListIntExtracted",
+        kind_constructor="KListInt",
+        expected_parts=(
+            "_GUARD_TOS_INT",
+            "_GUARD_NOS_LIST",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_LIST_INT",
+            "_POP_TOP_INT",
+            "_POP_TOP",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_INT", "_PyLong_CheckExactAndCompact", (0,),
+             "! _PyLong_CheckExactAndCompact ( value_o )"),
+            ("_GUARD_NOS_LIST", "PyList_CheckExact", (1,),
+             "! PyList_CheckExact ( o )"),
+            ("_BINARY_OP_SUBSCR_LIST_INT", None, (1, 0),
+             "res_o == NULL"),
+            ("_BINARY_OP_SUBSCR_LIST_INT", None, (1, 0),
+             "index < 0 || index >= PyList_GET_SIZE ( list )"),
+        ),
+        action_inputs=("list_st", "sub_st"),
+        action_outputs=("res", "ls", "ss"),
+        body_fragments=(
+            "_PyLong_CompactValue",
+            "index += PyList_GET_SIZE",
+            "PyList_GET_ITEM",
+        ),
+    ),
+    "BINARY_OP_SUBSCR_TUPLE_INT": SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrTupleIntExtracted",
+        kind_constructor="KTupleInt",
+        expected_parts=(
+            "_GUARD_TOS_INT",
+            "_GUARD_NOS_TUPLE",
+            "_GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_TUPLE_INT",
+            "_POP_TOP_INT",
+            "_POP_TOP",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_INT", "_PyLong_CheckExactAndCompact", (0,),
+             "! _PyLong_CheckExactAndCompact ( value_o )"),
+            ("_GUARD_NOS_TUPLE", "PyTuple_CheckExact", (1,),
+             "! PyTuple_CheckExact ( o )"),
+            ("_GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS",
+             "_PyLong_IsNonNegativeCompact", (1, 0),
+             "! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub )"),
+            ("_GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS", None, (1, 0),
+             "index >= PyTuple_GET_SIZE ( tuple )"),
+        ),
+        action_inputs=("tuple_st", "sub_st"),
+        action_outputs=("res", "ts", "ss"),
+        body_fragments=("long_value . ob_digit [ 0 ]", "PyTuple_GET_ITEM"),
+    ),
+    "BINARY_OP_SUBSCR_STR_INT": SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrStrIntExtracted",
+        kind_constructor="KStrInt",
+        expected_parts=(
+            "_GUARD_TOS_INT",
+            "_GUARD_NOS_COMPACT_ASCII",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_STR_INT",
+            "_POP_TOP_INT",
+            "_POP_TOP_UNICODE",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_INT", "_PyLong_CheckExactAndCompact", (0,),
+             "! _PyLong_CheckExactAndCompact ( value_o )"),
+            ("_GUARD_NOS_COMPACT_ASCII", "PyUnicode_CheckExact", (1,),
+             "! PyUnicode_CheckExact ( o )"),
+            ("_GUARD_NOS_COMPACT_ASCII", "PyUnicode_IS_COMPACT_ASCII", (1,),
+             "! PyUnicode_IS_COMPACT_ASCII ( o )"),
+            ("_BINARY_OP_SUBSCR_STR_INT", "_PyLong_IsNonNegativeCompact",
+             (1, 0),
+             "! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub )"),
+            ("_BINARY_OP_SUBSCR_STR_INT", None, (1, 0),
+             "PyUnicode_GET_LENGTH ( str ) <= index"),
+        ),
+        action_inputs=("str_st", "sub_st"),
+        action_outputs=("res", "s", "i"),
+        body_fragments=(
+            "PyUnicode_1BYTE_DATA",
+            "_Py_SINGLETON ( strings ) . ascii",
+        ),
+    ),
+    "BINARY_OP_SUBSCR_USTR_INT": SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrUstrIntExtracted",
+        kind_constructor="KUstrInt",
+        expected_parts=(
+            "_GUARD_TOS_INT",
+            "_GUARD_NOS_UNICODE",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_USTR_INT",
+            "_POP_TOP_INT",
+            "_POP_TOP_UNICODE",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_INT", "_PyLong_CheckExactAndCompact", (0,),
+             "! _PyLong_CheckExactAndCompact ( value_o )"),
+            ("_GUARD_NOS_UNICODE", "PyUnicode_CheckExact", (1,),
+             "! PyUnicode_CheckExact ( o )"),
+            ("_BINARY_OP_SUBSCR_USTR_INT", "_PyLong_IsNonNegativeCompact",
+             (1, 0),
+             "! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub )"),
+            ("_BINARY_OP_SUBSCR_USTR_INT", None, (1, 0),
+             "PyUnicode_GET_LENGTH ( str ) <= index"),
+            ("_BINARY_OP_SUBSCR_USTR_INT", None, (1, 0),
+             "Py_ARRAY_LENGTH ( _Py_SINGLETON ( strings ) . ascii ) <= c"),
+        ),
+        action_inputs=("str_st", "sub_st"),
+        action_outputs=("res", "s", "i"),
+        body_fragments=(
+            "PyUnicode_READ_CHAR",
+            "Py_ARRAY_LENGTH ( _Py_SINGLETON ( strings ) . ascii )",
+        ),
+    ),
+    "BINARY_OP_SUBSCR_DICT": SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrDictExtracted",
+        kind_constructor="KDict",
+        expected_parts=(
+            "_RECORD_NOS_TYPE",
+            "_GUARD_NOS_DICT_SUBSCRIPT",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_DICT",
+            "_POP_TOP",
+            "_POP_TOP",
+        ),
+        expected_guards=(
+            ("_GUARD_NOS_DICT_SUBSCRIPT", "Py_TYPE", (1,),
+             "! Py_TYPE ( o ) -> tp_as_mapping"),
+            ("_GUARD_NOS_DICT_SUBSCRIPT", None, (1,),
+             "Py_TYPE ( o ) -> tp_as_mapping -> mp_subscript != _PyDict_Subscript"),
+        ),
+        action_inputs=("dict_st", "sub_st"),
+        action_outputs=("res", "ds", "ss"),
+        body_fragments=("mp_subscript == _PyDict_Subscript", "_PyDict_Subscript"),
+        models_python_exception=True,
+    ),
+    "BINARY_OP_SUBSCR_LIST_SLICE": SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrListSliceExtracted",
+        kind_constructor="KListSlice",
+        expected_parts=(
+            "_GUARD_TOS_SLICE",
+            "_GUARD_NOS_LIST",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_LIST_SLICE",
+            "_POP_TOP",
+            "_POP_TOP",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_SLICE", "PySlice_Check", (0,),
+             "! PySlice_Check ( o )"),
+            ("_GUARD_NOS_LIST", "PyList_CheckExact", (1,),
+             "! PyList_CheckExact ( o )"),
+        ),
+        action_inputs=("list_st", "sub_st"),
+        action_outputs=("res", "ls", "ss"),
+        body_fragments=("_PyList_SliceSubscript", "ERROR_NO_POP"),
+        models_python_exception=True,
+    ),
+}
+
+
+CONSUMING_SUBSCRIPT_BACKENDS = (
+    SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrListIntExtracted",
+        kind_constructor="KListNonnegativeInt",
+        expected_parts=(
+            "_GUARD_TOS_INT",
+            "_GUARD_NOS_LIST",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_LIST_INT",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_INT", "PyLong_CheckExact", (0,),
+             "! PyLong_CheckExact ( value_o )"),
+            ("_GUARD_NOS_LIST", "PyList_CheckExact", (1,),
+             "! PyList_CheckExact ( o )"),
+            ("_BINARY_OP_SUBSCR_LIST_INT", "_PyLong_IsNonNegativeCompact",
+             (1, 0), "! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub )"),
+            ("_BINARY_OP_SUBSCR_LIST_INT", None, (1, 0), "res_o == NULL"),
+            ("_BINARY_OP_SUBSCR_LIST_INT", None, (1, 0),
+             "index >= PyList_GET_SIZE ( list )"),
+        ),
+        action_inputs=("list_st", "sub_st"),
+        action_outputs=("res",),
+        body_fragments=(
+            "_PyLong_IsNonNegativeCompact",
+            "long_value . ob_digit [ 0 ]",
+            "PyList_GET_ITEM",
+            "DECREF_INPUTS",
+        ),
+    ),
+    SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrTupleIntExtracted",
+        kind_constructor="KTupleInt",
+        expected_parts=(
+            "_GUARD_TOS_INT",
+            "_GUARD_NOS_TUPLE",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_TUPLE_INT",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_INT", "PyLong_CheckExact", (0,),
+             "! PyLong_CheckExact ( value_o )"),
+            ("_GUARD_NOS_TUPLE", "PyTuple_CheckExact", (1,),
+             "! PyTuple_CheckExact ( o )"),
+            ("_BINARY_OP_SUBSCR_TUPLE_INT", "_PyLong_IsNonNegativeCompact",
+             (1, 0), "! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub )"),
+            ("_BINARY_OP_SUBSCR_TUPLE_INT", None, (1, 0),
+             "index >= PyTuple_GET_SIZE ( tuple )"),
+        ),
+        action_inputs=("tuple_st", "sub_st"),
+        action_outputs=("res",),
+        body_fragments=(
+            "_PyLong_IsNonNegativeCompact",
+            "long_value . ob_digit [ 0 ]",
+            "PyTuple_GET_ITEM",
+            "DECREF_INPUTS",
+        ),
+    ),
+    SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrStrIntExtracted",
+        kind_constructor="KUnicodeInt",
+        expected_parts=(
+            "_GUARD_TOS_INT",
+            "_GUARD_NOS_UNICODE",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_STR_INT",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_INT", "PyLong_CheckExact", (0,),
+             "! PyLong_CheckExact ( value_o )"),
+            ("_GUARD_NOS_UNICODE", "PyUnicode_CheckExact", (1,),
+             "! PyUnicode_CheckExact ( o )"),
+            ("_BINARY_OP_SUBSCR_STR_INT", "_PyLong_IsNonNegativeCompact",
+             (1, 0), "! _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub )"),
+            ("_BINARY_OP_SUBSCR_STR_INT", None, (1, 0),
+             "PyUnicode_GET_LENGTH ( str ) <= index"),
+            ("_BINARY_OP_SUBSCR_STR_INT", None, (1, 0),
+             "Py_ARRAY_LENGTH ( _Py_SINGLETON ( strings ) . ascii ) <= c"),
+        ),
+        action_inputs=("str_st", "sub_st"),
+        action_outputs=("res",),
+        body_fragments=(
+            "_PyLong_IsNonNegativeCompact",
+            "PyUnicode_READ_CHAR",
+            "Py_ARRAY_LENGTH ( _Py_SINGLETON ( strings ) . ascii )",
+            "PyStackRef_CLOSE",
+        ),
+    ),
+    SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrDictExtracted",
+        kind_constructor="KExactDict",
+        expected_parts=(
+            "_GUARD_NOS_DICT",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_DICT",
+        ),
+        expected_guards=((
+            "_GUARD_NOS_DICT", "PyDict_CheckExact", (1,),
+            "! PyDict_CheckExact ( o )",
+        ),),
+        action_inputs=("dict_st", "sub_st"),
+        action_outputs=("res",),
+        body_fragments=("PyDict_GetItemRef", "_PyErr_SetKeyError", "DECREF_INPUTS"),
+        models_python_exception=True,
+        exception_primitive="ERROR_IF",
+    ),
+    SubscriptBackendSpec(
+        generated_module="BinaryOpSubscrListSliceExtracted",
+        kind_constructor="KListSlice",
+        expected_parts=(
+            "_GUARD_TOS_SLICE",
+            "_GUARD_NOS_LIST",
+            "unused/5",
+            "_BINARY_OP_SUBSCR_LIST_SLICE",
+        ),
+        expected_guards=(
+            ("_GUARD_TOS_SLICE", "PySlice_Check", (0,),
+             "! PySlice_Check ( o )"),
+            ("_GUARD_NOS_LIST", "PyList_CheckExact", (1,),
+             "! PyList_CheckExact ( o )"),
+        ),
+        action_inputs=("list_st", "sub_st"),
+        action_outputs=("res",),
+        body_fragments=("_PyList_SliceSubscript", "DECREF_INPUTS", "ERROR_IF"),
+        models_python_exception=True,
+        exception_primitive="ERROR_IF",
+    ),
+)
+
+
+SUBSCRIPT_TEMPLATE_BACKENDS = (
+    *SUBSCRIPT_BACKENDS.values(),
+    *CONSUMING_SUBSCRIPT_BACKENDS,
+)
+
+
+@dataclass(frozen=True)
+class InstallationExpectation:
+    function: str
+    condition_fragments: tuple[str, ...] = ()
+    switch_cases: tuple[str, ...] = ()
+    resolution: str | None = None
+    target_branch_facts: tuple[tuple[str, bool], ...] = ()
+    target_switch_cases: tuple[str, ...] = ()
+
+
+INSTALLATION_EXPECTATIONS: dict[str, InstallationExpectation] = {
+    "BINARY_OP_EXTEND": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        resolution="direct",
+        target_branch_facts=((
+            "binary_op_extended_specialization ( lhs , rhs , oparg , & descr )",
+            True,
+        ),),
+    ),
+    "CALL_ALLOC_AND_ENTER_INIT": InstallationExpectation(
+        "specialize_class_call",
+        resolution="direct",
+        target_branch_facts=(
+            ("tp -> tp_new == PyBaseObject_Type . tp_new", True),
+            ("init != NULL && _PyType_CacheInitForSpecialization ( ( PyHeapTypeObject * ) tp , init , tp_version )", True),
+        ),
+    ),
+    "BINARY_OP_ADD_INT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        ("_PyLong_CheckExactAndCompact ( lhs )", "_PyLong_CheckExactAndCompact ( rhs )"),
+        ("NB_ADD", "NB_INPLACE_ADD"),
+    ),
+    "BINARY_OP_MULTIPLY_INT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        ("_PyLong_CheckExactAndCompact ( lhs )", "_PyLong_CheckExactAndCompact ( rhs )"),
+        ("NB_MULTIPLY", "NB_INPLACE_MULTIPLY"),
+    ),
+    "BINARY_OP_SUBTRACT_INT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        ("_PyLong_CheckExactAndCompact ( lhs )", "_PyLong_CheckExactAndCompact ( rhs )"),
+        ("NB_SUBTRACT", "NB_INPLACE_SUBTRACT"),
+    ),
+    "BINARY_OP_ADD_FLOAT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        ("PyFloat_CheckExact ( lhs )",),
+        ("NB_ADD", "NB_INPLACE_ADD"),
+    ),
+    "BINARY_OP_MULTIPLY_FLOAT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        ("PyFloat_CheckExact ( lhs )",),
+        ("NB_MULTIPLY", "NB_INPLACE_MULTIPLY"),
+    ),
+    "BINARY_OP_SUBTRACT_FLOAT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        ("PyFloat_CheckExact ( lhs )",),
+        ("NB_SUBTRACT", "NB_INPLACE_SUBTRACT"),
+    ),
+    "BINARY_OP_SUBSCR_LIST_INT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        condition_fragments=(
+            "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+            "PyList_CheckExact ( lhs )",
+        ),
+        switch_cases=("NB_SUBSCR",),
+        resolution="direct",
+    ),
+    "BINARY_OP_SUBSCR_TUPLE_INT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        condition_fragments=(
+            "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+            "PyTuple_CheckExact ( lhs )",
+        ),
+        switch_cases=("NB_SUBSCR",),
+        resolution="direct",
+    ),
+    "BINARY_OP_SUBSCR_STR_INT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        condition_fragments=(
+            "PyUnicode_CheckExact ( lhs )",
+            "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+            "PyUnicode_IS_COMPACT_ASCII ( lhs )",
+        ),
+        switch_cases=("NB_SUBSCR",),
+        resolution="direct",
+    ),
+    "BINARY_OP_SUBSCR_USTR_INT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        condition_fragments=(
+            "PyUnicode_CheckExact ( lhs )",
+            "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+        ),
+        switch_cases=("NB_SUBSCR",),
+        resolution="direct",
+        target_branch_facts=(("PyUnicode_IS_COMPACT_ASCII ( lhs )", False),),
+    ),
+    "BINARY_OP_SUBSCR_DICT": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        condition_fragments=("mp_subscript == _PyDict_Subscript",),
+        switch_cases=("NB_SUBSCR",),
+        resolution="direct",
+    ),
+    "BINARY_OP_SUBSCR_LIST_SLICE": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        condition_fragments=("PyList_CheckExact ( lhs ) && PySlice_Check ( rhs )",),
+        switch_cases=("NB_SUBSCR",),
+        resolution="direct",
+    ),
+    "BINARY_OP_SUBSCR_GETITEM": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        condition_fragments=(
+            "Py_TYPE ( descriptor ) == & PyFunction_Type",
+            "container_type -> tp_flags & Py_TPFLAGS_HEAPTYPE",
+            "kind == SIMPLE_FUNCTION",
+            "fcode -> co_argcount == 2",
+            "_PyType_CacheGetItemForSpecialization",
+        ),
+        switch_cases=("NB_SUBSCR",),
+        resolution="direct",
+    ),
+    "CALL_PY_EXACT_ARGS": InstallationExpectation(
+        "specialize_py_call",
+        resolution="dataflow",
+        target_branch_facts=(
+            ("argcount == nargs + bound_method", True),
+            ("bound_method", False),
+        ),
+    ),
+    "CALL_BOUND_METHOD_EXACT_ARGS": InstallationExpectation(
+        "specialize_py_call",
+        resolution="dataflow",
+        target_branch_facts=(
+            ("argcount == nargs + bound_method", True),
+            ("bound_method", True),
+        ),
+    ),
+    "CALL_PY_GENERAL": InstallationExpectation(
+        "specialize_py_call",
+        resolution="dataflow",
+        target_branch_facts=(
+            ("argcount == nargs + bound_method", False),
+            ("bound_method", False),
+        ),
+    ),
+    "CALL_BOUND_METHOD_GENERAL": InstallationExpectation(
+        "specialize_py_call",
+        resolution="dataflow",
+        target_branch_facts=(
+            ("argcount == nargs + bound_method", False),
+            ("bound_method", True),
+        ),
+    ),
+    "CALL_KW_PY": InstallationExpectation(
+        "specialize_py_call_kw",
+        resolution="direct",
+        target_branch_facts=(("bound_method", False),),
+    ),
+    "CALL_KW_BOUND_METHOD": InstallationExpectation(
+        "specialize_py_call_kw",
+        resolution="direct",
+        target_branch_facts=(("bound_method", True),),
+    ),
+    "CALL_KW_NON_PY": InstallationExpectation(
+        "_Py_Specialize_CallKw",
+        resolution="direct",
+        target_branch_facts=(
+            ("PyFunction_Check ( callable )", False),
+            ("PyMethod_Check ( callable )", False),
+        ),
+    ),
+    "CALL_EX_NON_PY_GENERAL": InstallationExpectation(
+        "_Py_Specialize_CallFunctionEx",
+        resolution="direct",
+        target_branch_facts=(),
+    ),
+    "CALL_BUILTIN_CLASS": InstallationExpectation(
+        "specialize_class_call",
+        resolution="direct",
+        target_branch_facts=(
+            ("tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE", True),
+            ("tp -> tp_vectorcall != NULL", True),
+        ),
+    ),
+    "CALL_ISINSTANCE": InstallationExpectation(
+        "specialize_c_call",
+        switch_cases=("METH_FASTCALL",),
+        resolution="direct",
+        target_branch_facts=(
+            ("nargs == 2", True),
+            (
+                "callable == interp -> callable_cache . isinstance && "
+                "instr -> op . arg == 2",
+                True,
+            ),
+        ),
+    ),
+    "CALL_LIST_APPEND": InstallationExpectation(
+        "specialize_method_descriptor",
+        switch_cases=("METH_O",),
+        resolution="direct",
+        target_branch_facts=(
+            ("( PyObject * ) descr == list_append && oparg == 1", True),
+            ("PyList_CheckExact ( self_or_null )", True),
+        ),
+    ),
+    "JUMP_BACKWARD_NO_JIT": InstallationExpectation(
+        "_SPECIALIZE_JUMP_BACKWARD",
+        resolution="dataflow",
+        target_branch_facts=(
+            ("this_instr -> op . code == JUMP_BACKWARD", True),
+            ("tstate -> interp -> jit", False),
+        ),
+    ),
+    "JUMP_BACKWARD_JIT": InstallationExpectation(
+        "_SPECIALIZE_JUMP_BACKWARD",
+        resolution="dataflow",
+        target_branch_facts=(
+            ("this_instr -> op . code == JUMP_BACKWARD", True),
+            ("tstate -> interp -> jit", True),
+        ),
+    ),
+    "RESUME_CHECK": InstallationExpectation(
+        "_Py_Specialize_Resume",
+        resolution="direct",
+        target_branch_facts=((
+            "tstate -> tracing == 0 && instr -> op . code == RESUME",
+            True,
+        ),),
+    ),
+    "RESUME_CHECK_JIT": InstallationExpectation(
+        "_Py_Specialize_Resume",
+        resolution="direct",
+        target_branch_facts=(
+            ("tstate -> tracing == 0 && instr -> op . code == RESUME", True),
+            ("tstate -> interp -> jit", True),
+            (
+                "co != NULL && PyCode_Check ( co ) && "
+                "( co -> co_flags & ( CO_GENERATOR | CO_COROUTINE | "
+                "CO_ASYNC_GENERATOR ) ) == 0",
+                True,
+            ),
+        ),
+    ),
+    "CALL_BUILTIN_FAST": InstallationExpectation(
+        "specialize_c_call",
+        switch_cases=("METH_FASTCALL",),
+        resolution="direct",
+    ),
+    "CALL_BUILTIN_FAST_WITH_KEYWORDS": InstallationExpectation(
+        "specialize_c_call",
+        switch_cases=("METH_FASTCALL | METH_KEYWORDS",),
+        resolution="direct",
+    ),
+    "CALL_BUILTIN_O": InstallationExpectation(
+        "specialize_c_call",
+        switch_cases=("METH_O",),
+        resolution="direct",
+    ),
+    "CALL_LEN": InstallationExpectation(
+        "specialize_c_call",
+        switch_cases=("METH_O",),
+        resolution="direct",
+        target_branch_facts=((
+            "callable == interp -> callable_cache . len && "
+            "instr -> op . arg == 1",
+            True,
+        ),),
+    ),
+    "CALL_METHOD_DESCRIPTOR_FAST": InstallationExpectation(
+        "specialize_method_descriptor",
+        switch_cases=("METH_FASTCALL",),
+        resolution="direct",
+    ),
+    "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS": InstallationExpectation(
+        "specialize_method_descriptor",
+        switch_cases=("METH_FASTCALL | METH_KEYWORDS",),
+        resolution="direct",
+    ),
+    "CALL_METHOD_DESCRIPTOR_NOARGS": InstallationExpectation(
+        "specialize_method_descriptor",
+        switch_cases=("METH_NOARGS",),
+        resolution="direct",
+    ),
+    "CALL_METHOD_DESCRIPTOR_O": InstallationExpectation(
+        "specialize_method_descriptor",
+        switch_cases=("METH_O",),
+        resolution="direct",
+    ),
+    "CALL_STR_1": InstallationExpectation(
+        "specialize_class_call",
+        resolution="direct",
+        target_branch_facts=(
+            ("tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE", True),
+            ("nargs == 1 && oparg == 1", True),
+            ("tp == & PyUnicode_Type", True),
+        ),
+    ),
+    "CALL_TYPE_1": InstallationExpectation(
+        "specialize_class_call",
+        resolution="direct",
+        target_branch_facts=(
+            ("tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE", True),
+            ("nargs == 1 && oparg == 1", True),
+            ("tp == & PyUnicode_Type", False),
+            ("tp == & PyType_Type", True),
+        ),
+    ),
+    "CALL_TUPLE_1": InstallationExpectation(
+        "specialize_class_call",
+        resolution="direct",
+        target_branch_facts=(
+            ("tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE", True),
+            ("nargs == 1 && oparg == 1", True),
+            ("tp == & PyUnicode_Type", False),
+            ("tp == & PyType_Type", False),
+            ("tp == & PyTuple_Type", True),
+        ),
+    ),
+    "CALL_NON_PY_GENERAL": InstallationExpectation(
+        "_Py_Specialize_Call",
+        resolution="direct",
+        target_branch_facts=(
+            ("PyCFunction_CheckExact ( callable )", False),
+            ("PyFunction_Check ( callable )", False),
+            ("PyType_Check ( callable )", False),
+            ("Py_IS_TYPE ( callable , & PyMethodDescr_Type )", False),
+            ("PyMethod_Check ( callable )", False),
+        ),
+    ),
+    "UNPACK_SEQUENCE_TUPLE": InstallationExpectation(
+        "_Py_Specialize_UnpackSequence",
+        ("PyTuple_CheckExact ( seq )",),
+    ),
+    "UNPACK_SEQUENCE_LIST": InstallationExpectation(
+        "_Py_Specialize_UnpackSequence",
+        ("PyList_CheckExact ( seq )",),
+    ),
+    "UNPACK_SEQUENCE_TWO_TUPLE": InstallationExpectation(
+        "_Py_Specialize_UnpackSequence",
+        ("PyTuple_CheckExact ( seq )",),
+        target_branch_facts=(("PyTuple_GET_SIZE ( seq ) == 2", True),),
+    ),
+    "LOAD_ATTR_INSTANCE_VALUE": InstallationExpectation(
+        "specialize_dict_access_inline",
+        resolution="dataflow",
+    ),
+    "LOAD_ATTR_SLOT": InstallationExpectation(
+        "do_specialize_instance_load_attr",
+        resolution="direct",
+    ),
+    "STORE_ATTR_SLOT": InstallationExpectation(
+        "_Py_Specialize_StoreAttr",
+        switch_cases=("OBJECT_SLOT",),
+        resolution="direct",
+    ),
+    "STORE_ATTR_INSTANCE_VALUE": InstallationExpectation(
+        "specialize_dict_access_inline",
+        resolution="dataflow",
+        target_switch_cases=("ABSENT",),
+    ),
+    "STORE_ATTR_WITH_HINT": InstallationExpectation(
+        "specialize_dict_access_hint",
+        resolution="dataflow",
+        target_switch_cases=("ABSENT",),
+    ),
+    "LOAD_ATTR_MODULE": InstallationExpectation(
+        "specialize_module_load_attr_lock_held",
+        resolution="direct",
+    ),
+    "LOAD_ATTR_CLASS": InstallationExpectation(
+        "specialize_class_load_attr",
+        resolution="direct",
+        target_branch_facts=(("metaclass_check", False),),
+    ),
+    "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK": InstallationExpectation(
+        "specialize_class_load_attr",
+        resolution="direct",
+        target_branch_facts=(("metaclass_check", True),),
+    ),
+    "LOAD_ATTR_METHOD_WITH_VALUES": InstallationExpectation(
+        "specialize_attr_loadclassattr",
+        resolution="direct",
+        target_branch_facts=(
+            ("Py_TPFLAGS_INLINE_VALUES", True),
+            ("is_method", True),
+        ),
+    ),
+    "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES": InstallationExpectation(
+        "specialize_attr_loadclassattr",
+        resolution="direct",
+        target_branch_facts=(
+            ("Py_TPFLAGS_INLINE_VALUES", True),
+            ("is_method", False),
+        ),
+    ),
+    "LOAD_ATTR_METHOD_NO_DICT": InstallationExpectation(
+        "specialize_attr_loadclassattr",
+        resolution="direct",
+        target_branch_facts=(
+            ("Py_TPFLAGS_INLINE_VALUES", False),
+            ("dictoffset == 0", True),
+            ("is_method", True),
+        ),
+    ),
+    "LOAD_ATTR_NONDESCRIPTOR_NO_DICT": InstallationExpectation(
+        "specialize_attr_loadclassattr",
+        resolution="direct",
+        target_branch_facts=(
+            ("Py_TPFLAGS_INLINE_VALUES", False),
+            ("dictoffset == 0", True),
+            ("is_method", False),
+        ),
+    ),
+    "LOAD_ATTR_METHOD_LAZY_DICT": InstallationExpectation(
+        "specialize_attr_loadclassattr",
+        resolution="direct",
+        target_branch_facts=(
+            ("Py_TPFLAGS_INLINE_VALUES", False),
+            ("dictoffset == 0", False),
+            ("is_method", True),
+        ),
+    ),
+    "LOAD_ATTR_WITH_HINT": InstallationExpectation(
+        "specialize_dict_access_hint",
+        resolution="dataflow",
+    ),
+    "LOAD_ATTR_PROPERTY": InstallationExpectation(
+        "do_specialize_instance_load_attr",
+        switch_cases=("PROPERTY",),
+        resolution="direct",
+    ),
+    "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN": InstallationExpectation(
+        "do_specialize_instance_load_attr",
+        switch_cases=("GETATTRIBUTE_IS_PYTHON_FUNCTION",),
+        resolution="direct",
+    ),
+    "COMPARE_OP_INT": InstallationExpectation(
+        "_Py_Specialize_CompareOp",
+        resolution="dataflow",
+        target_branch_facts=(
+            ("PyLong_CheckExact ( lhs )", True),
+            ("_PyLong_IsCompact", True),
+        ),
+    ),
+    "COMPARE_OP_FLOAT": InstallationExpectation(
+        "_Py_Specialize_CompareOp",
+        resolution="dataflow",
+        target_branch_facts=(("PyFloat_CheckExact ( lhs )", True),),
+    ),
+    "COMPARE_OP_STR": InstallationExpectation(
+        "_Py_Specialize_CompareOp",
+        resolution="dataflow",
+        target_branch_facts=(
+            ("PyUnicode_CheckExact ( lhs )", True),
+            ("cmp != Py_EQ && cmp != Py_NE", False),
+        ),
+    ),
+    "TO_BOOL_BOOL": InstallationExpectation(
+        "_Py_Specialize_ToBool",
+        resolution="dataflow",
+        target_branch_facts=(("PyBool_Check ( value )", True),),
+    ),
+    "TO_BOOL_INT": InstallationExpectation(
+        "_Py_Specialize_ToBool",
+        resolution="dataflow",
+        target_branch_facts=(("PyLong_CheckExact ( value )", True),),
+    ),
+    "TO_BOOL_LIST": InstallationExpectation(
+        "_Py_Specialize_ToBool",
+        resolution="dataflow",
+        target_branch_facts=(("PyList_CheckExact ( value )", True),),
+    ),
+    "TO_BOOL_NONE": InstallationExpectation(
+        "_Py_Specialize_ToBool",
+        resolution="dataflow",
+        target_branch_facts=(("Py_IsNone ( value )", True),),
+    ),
+    "TO_BOOL_STR": InstallationExpectation(
+        "_Py_Specialize_ToBool",
+        resolution="dataflow",
+        target_branch_facts=(("PyUnicode_CheckExact ( value )", True),),
+    ),
+    "TO_BOOL_ALWAYS_TRUE": InstallationExpectation(
+        "_Py_Specialize_ToBool",
+        resolution="dataflow",
+        target_branch_facts=(("PyType_HasFeature", True),),
+    ),
+    "GET_ITER_SELF": InstallationExpectation(
+        "_Py_Specialize_GetIter",
+        resolution="direct",
+        target_branch_facts=(
+            ("tp -> tp_iter == PyObject_SelfIter", True),
+        ),
+    ),
+    "GET_ITER_VIRTUAL": InstallationExpectation(
+        "_Py_Specialize_GetIter",
+        resolution="direct",
+        target_branch_facts=(("tp -> _tp_iteritem != NULL", True),),
+    ),
+    "FOR_ITER_RANGE": InstallationExpectation(
+        "_Py_Specialize_ForIter",
+        resolution="direct",
+        target_branch_facts=(
+            ("PyStackRef_IsNull ( null_or_index )", True),
+            ("tp == & PyRangeIter_Type", True),
+        ),
+    ),
+    "FOR_ITER_GEN": InstallationExpectation(
+        "_Py_Specialize_ForIter",
+        resolution="direct",
+        target_branch_facts=(
+            ("PyStackRef_IsNull ( null_or_index )", True),
+            ("tp == & PyRangeIter_Type", False),
+            ("tp == & PyGen_Type && oparg <= SHRT_MAX", True),
+        ),
+    ),
+    "FOR_ITER_LIST": InstallationExpectation(
+        "_Py_Specialize_ForIter",
+        resolution="direct",
+        target_branch_facts=(
+            ("PyStackRef_IsNull ( null_or_index )", False),
+            ("tp -> _tp_iteritem != NULL", True),
+            ("tp == & PyList_Type", True),
+        ),
+    ),
+    "FOR_ITER_TUPLE": InstallationExpectation(
+        "_Py_Specialize_ForIter",
+        resolution="direct",
+        target_branch_facts=(
+            ("PyStackRef_IsNull ( null_or_index )", False),
+            ("tp -> _tp_iteritem != NULL", True),
+            ("tp == & PyList_Type", False),
+            ("tp == & PyTuple_Type", True),
+        ),
+    ),
+    "FOR_ITER_VIRTUAL": InstallationExpectation(
+        "_Py_Specialize_ForIter",
+        resolution="direct",
+        target_branch_facts=(
+            ("PyStackRef_IsNull ( null_or_index )", False),
+        ),
+    ),
+    "SEND_GEN": InstallationExpectation(
+        "_Py_Specialize_Send",
+        resolution="direct",
+        target_branch_facts=(
+            ("tp == & PyGen_Type || tp == & PyCoro_Type", True),
+        ),
+    ),
+    "SEND_VIRTUAL": InstallationExpectation(
+        "_Py_Specialize_Send",
+        resolution="direct",
+        target_branch_facts=(("tp -> _tp_iteritem != NULL", True),),
+    ),
+    "SEND_ASYNC_GEN": InstallationExpectation(
+        "_Py_Specialize_Send",
+        resolution="direct",
+        target_branch_facts=(
+            ("tp == & _PyAsyncGenASend_Type", True),
+        ),
+    ),
+    "STORE_SUBSCR_LIST_INT": InstallationExpectation(
+        "_Py_Specialize_StoreSubscr",
+        resolution="direct",
+        target_branch_facts=(
+            ("container_type == & PyList_Type", True),
+            ("PyLong_CheckExact ( sub )", True),
+            (
+                "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) && "
+                "( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] < "
+                "( size_t ) PyList_GET_SIZE ( container )",
+                True,
+            ),
+        ),
+    ),
+    "STORE_SUBSCR_DICT": InstallationExpectation(
+        "_Py_Specialize_StoreSubscr",
+        resolution="direct",
+        target_branch_facts=((
+            "container_type -> tp_as_mapping != NULL && "
+            "container_type -> tp_as_mapping -> mp_ass_subscript == "
+            "_PyDict_StoreSubscript",
+            True,
+        ),),
+    ),
+    "LOAD_GLOBAL_MODULE": InstallationExpectation(
+        "specialize_load_global_lock_held",
+        resolution="direct",
+        target_branch_facts=(("index != DKIX_EMPTY", True),),
+    ),
+    "LOAD_GLOBAL_BUILTIN": InstallationExpectation(
+        "specialize_load_global_lock_held",
+        resolution="direct",
+    ),
+    "CONTAINS_OP_DICT": InstallationExpectation(
+        "_Py_Specialize_ContainsOp",
+        resolution="direct",
+        target_branch_facts=(("PyAnyDict_CheckExact ( value )", True),),
+    ),
+    "CONTAINS_OP_SET": InstallationExpectation(
+        "_Py_Specialize_ContainsOp",
+        resolution="direct",
+        target_branch_facts=((
+            "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )",
+            True,
+        ),),
+    ),
+    "BINARY_OP_ADD_UNICODE": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        resolution="direct",
+        switch_cases=("NB_ADD", "NB_INPLACE_ADD"),
+        target_branch_facts=(("PyUnicode_CheckExact ( lhs )", True),),
+        target_switch_cases=("NB_ADD", "NB_INPLACE_ADD"),
+    ),
+    "BINARY_OP_INPLACE_ADD_UNICODE": InstallationExpectation(
+        "_Py_Specialize_BinaryOp",
+        resolution="direct",
+        switch_cases=("NB_ADD", "NB_INPLACE_ADD"),
+        target_branch_facts=(
+            ("PyUnicode_CheckExact ( lhs )", True),
+            (
+                "to_store && PyStackRef_AsPyObjectBorrow "
+                "( locals [ next . op . arg ] ) == lhs",
+                True,
+            ),
+        ),
+        target_switch_cases=("NB_ADD", "NB_INPLACE_ADD"),
+    ),
+    "LOAD_SUPER_ATTR_ATTR": InstallationExpectation(
+        "_Py_Specialize_LoadSuperAttr",
+        resolution="dataflow",
+        target_branch_facts=(("load_method", False),),
+    ),
+    "LOAD_SUPER_ATTR_METHOD": InstallationExpectation(
+        "_Py_Specialize_LoadSuperAttr",
+        resolution="dataflow",
+        target_branch_facts=(("load_method", True),),
+    ),
+}
+
+
+def _validate_installation(
+    rule: SpecializationRule, report: InstallationReport
+) -> tuple[InstallationSite, ...]:
+    if report.cpython_version != rule.source.cpython_version:
+        raise CodegenError(f"{rule.name} installation report changed CPython version")
+    if report.commit != rule.source.commit:
+        raise CodegenError(f"{rule.name} installation report changed source commit")
+    try:
+        expectation = INSTALLATION_EXPECTATIONS[rule.name]
+    except KeyError as error:
+        raise CodegenError(f"missing installation schema for {rule.name}") from error
+    # CPython 3.14 installs the full-long consuming integer uops after an
+    # exact-type branch, whereas 3.15's compact-long uops are selected by two
+    # compactness checks.  Select the installation schema from the extracted
+    # helper boundary, not from a version string: an unknown helper still
+    # reaches the ordinary fail-closed path below.
+    exact_long_cases = {
+        "_PyLong_Add": ("NB_ADD", "NB_INPLACE_ADD"),
+        "_PyLong_Multiply": ("NB_MULTIPLY", "NB_INPLACE_MULTIPLY"),
+        "_PyLong_Subtract": ("NB_SUBTRACT", "NB_INPLACE_SUBTRACT"),
+    }
+    if rule.fast_action.helper in exact_long_cases:
+        cases = exact_long_cases[rule.fast_action.helper]
+        expectation = InstallationExpectation(
+            "_Py_Specialize_BinaryOp",
+            switch_cases=cases,
+            resolution="direct",
+            target_branch_facts=(("PyLong_CheckExact ( lhs )", True),),
+            target_switch_cases=cases,
+        )
+    candidates = tuple(
+        site for site in report.sites if rule.name in site.target_candidates
+    )
+    matching = tuple(
+        site
+        for site in candidates
+        if site.function == expectation.function
+        and (
+            expectation.resolution is None
+            or site.resolution == expectation.resolution
+        )
+        and all(
+            any(fragment in condition for condition in site.lexical_conditions)
+            for fragment in expectation.condition_fragments
+        )
+        and all(case in site.switch_cases for case in expectation.switch_cases)
+        and (
+            (
+                not expectation.target_branch_facts
+                and not expectation.target_switch_cases
+            )
+            or any(
+                provenance.target == rule.name
+                and all(
+                    case in provenance.switch_cases
+                    for case in expectation.target_switch_cases
+                )
+                and all(
+                    any(
+                        fragment in fact.condition
+                        and fact.branch_taken is branch_taken
+                        for fact in provenance.branch_facts
+                    )
+                    for fragment, branch_taken in expectation.target_branch_facts
+                )
+                for provenance in site.target_provenance
+            )
+        )
+    )
+    if not matching:
+        raise CodegenError(f"{rule.name} specialization installation path changed")
+    return matching
+
+
+def _installation_comment(sites: tuple[InstallationSite, ...]) -> str:
+    locations = ", ".join(
+        f"{site.source_file}:{site.source_line} ({site.function})" for site in sites
+    )
+    return _installation_locations_comment((locations,))
+
+
+def _installation_locations_comment(locations: tuple[str, ...]) -> str:
+    return (
+        "(** The specialization installation path was checked against "
+        f"{', '.join(locations)}. *)\n"
+    )
+
+
+def _rocq_string(value: str) -> str:
+    return '"' + value.replace('"', '""') + '"'
+
+
+def _string_list(values: list[str]) -> str:
+    return "[" + "; ".join(_rocq_string(value) for value in values) + "]"
+
+
+def _nat_list(values: tuple[int, ...]) -> str:
+    return "[" + "; ".join(str(value) for value in values) + "]"
+
+
+def _nat_lists(values: tuple[tuple[int, ...], ...]) -> str:
+    return "[" + "; ".join(_nat_list(value) for value in values) + "]"
+
+
+def _string_lists(values: tuple[tuple[str, ...], ...]) -> str:
+    return "[" + "; ".join(_string_list(list(value)) for value in values) + "]"
+
+
+def _proof_binding_metadata(
+    rule: SpecializationRule,
+    generated: str,
+    *,
+    fact_provenance_sha256: str | None = None,
+) -> str:
+    """Insert uniform, semantics-neutral source binding facts in a module.
+
+    Individual family generators historically exposed action metadata under
+    different names.  These definitions give the independent report validator
+    one stable surface without selecting a proof backend by opcode name.
+    """
+
+    marker = "\n  Definition source_version"
+    insertion = generated.find(marker)
+    if insertion < 0:
+        # Two legacy refutation-only adapters predate the common source
+        # identity surface.  They are outside the positive template pipeline;
+        # leave them unchanged until they receive their own typed binding.
+        return generated
+    source_rule = json.dumps(
+        asdict(rule),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    guard_facts = json.dumps(
+        [
+            (
+                guard.uop,
+                guard.exit_kind,
+                guard.predicate or "",
+                guard.condition,
+                json.dumps(
+                    guard.stack_offsets,
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                ),
+                json.dumps(
+                    guard.stack_offset_expressions,
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                ),
+            )
+            for guard in rule.guards
+        ],
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    macro_parts = json.dumps(
+        [getattr(part, "name", "flush") for part in rule.parts],
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    metadata = f'''
+
+  Definition proof_binding_source_rule_sha256 : string :=
+    {_rocq_string(hashlib.sha256(source_rule.encode("utf-8")).hexdigest())}.
+  Definition proof_binding_fast_action_kind : string :=
+    {_rocq_string(rule.fast_action.kind)}.
+  Definition proof_binding_fast_action_uop : string :=
+    {_rocq_string(rule.fast_action.uop)}.
+  Definition proof_binding_fast_action_helper : string :=
+    {_rocq_string(rule.fast_action.helper or "")}.
+  Definition proof_binding_fast_action_operation : string :=
+    {_rocq_string(rule.fast_action.semantic_operation or "")}.
+  Definition proof_binding_fast_action_body_sha256 : string :=
+    {_rocq_string(hashlib.sha256(rule.fast_action.body.encode("utf-8")).hexdigest())}.
+  Definition proof_binding_guard_facts_sha256 : string :=
+    {_rocq_string(hashlib.sha256(guard_facts.encode("utf-8")).hexdigest())}.
+  Definition proof_binding_macro_parts_sha256 : string :=
+    {_rocq_string(hashlib.sha256(macro_parts.encode("utf-8")).hexdigest())}.
+'''
+    if fact_provenance_sha256 is not None:
+        if not re.fullmatch(r"[0-9a-f]{64}", fact_provenance_sha256):
+            raise CodegenError("invalid fact provenance ledger hash")
+        metadata += f'''  Definition proof_binding_fact_provenance_sha256 : string :=
+    {_rocq_string(fact_provenance_sha256)}.
+'''
+    return generated[:insertion] + metadata + generated[insertion:]
+
+
+def _generate_int_binary(rule: SpecializationRule) -> str:
+    operation = rule.fast_action.semantic_operation
+    if operation not in INT_BINARY_BACKENDS_BY_OPERATION:
+        raise CodegenError(
+            f"unsupported exact-int binary operation: {rule.fast_action.semantic_operation}"
+        )
+    if rule.family != "BINARY_OP":
+        raise CodegenError(f"{rule.name} has the wrong family")
+    compact_helper = INT_BINARY_HELPERS_BY_OPERATION[operation]
+    exact_helper = EXACT_INT_BINARY_HELPERS_BY_OPERATION[operation]
+    if rule.fast_action.helper == compact_helper:
+        spec = INT_BINARY_BACKENDS_BY_OPERATION[operation]
+        expected_helper = compact_helper
+        expected_predicate = "_PyLong_CheckExactAndCompact"
+        exact_consuming = False
+    elif rule.fast_action.helper == exact_helper:
+        spec = EXACT_INT_BINARY_BACKENDS_BY_OPERATION[operation]
+        expected_helper = exact_helper
+        expected_predicate = "PyLong_CheckExact"
+        exact_consuming = True
+    else:
+        raise CodegenError(
+            f"helper {rule.fast_action.helper!r} disagrees with operation "
+            f"{operation!r}; expected {compact_helper!r} or {exact_helper!r}"
+        )
+    if rule.fast_action.helper != expected_helper:
+        raise CodegenError(
+            f"helper {rule.fast_action.helper!r} disagrees with operation "
+            f"{operation!r}; expected {expected_helper!r}"
+        )
+    if rule.fast_action.trusted_contract != f"trusted:{expected_helper}":
+        raise CodegenError(
+            f"unexpected helper contract: {rule.fast_action.trusted_contract}"
+        )
+    if sum(
+        isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        for part in rule.parts
+    ) != 1:
+        raise CodegenError("fast action uop is not a unique macro part")
+    if len(rule.guards) != 2:
+        raise CodegenError(f"{rule.name} must have exactly two integer guards")
+    for guard in rule.guards:
+        if guard.predicate != expected_predicate:
+            raise CodegenError(f"unsupported guard predicate: {guard.predicate}")
+        if len(guard.stack_offsets) != 1:
+            raise CodegenError(f"unsupported multi-operand guard: {guard.uop}")
+
+    if {guard.stack_offsets[0] for guard in rule.guards} != {0, 1}:
+        raise CodegenError("exact-int binary must guard exactly TOS and NOS")
+
+    action_part = next(
+        (
+            part
+            for part in rule.parts
+            if isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        ),
+        None,
+    )
+    if action_part is None:
+        raise CodegenError("exact-int binary action part is missing")
+    if exact_consuming:
+        if (
+            len(action_part.stack.inputs) != 2
+            or len(action_part.stack.outputs) != 1
+            or "PyStackRef_CLOSE_SPECIALIZED" not in rule.fast_action.body
+            or "INPUTS_DEAD" not in rule.fast_action.body
+        ):
+            raise CodegenError("exact-int consuming stack protocol changed")
+        effects = tuple(
+            effect
+            for effect in rule.runtime_effects
+            if effect.uop == rule.fast_action.uop
+        )
+        if (
+            len(effects) != 1
+            or effects[0].primitive != "ERROR_IF"
+            or effects[0].classification != "allocation_failure"
+        ):
+            raise CodegenError("exact-int consuming failure protocol changed")
+        guard_destruct = "as (lhs & rhs & rest & Hstack)."
+    else:
+        if len(action_part.stack.outputs) != 3:
+            raise CodegenError("compact-int action output protocol changed")
+        guard_destruct = (
+            "as (lhs & rhs & rest & Hstack & Hlhs & Hrhs)."
+        )
+
+    guards = sorted(rule.guards, key=lambda guard: guard.stack_offsets[0], reverse=True)
+    guard_terms = [
+        f"{PREDICATE_SEMANTICS[guard.predicate]} slot{guard.stack_offsets[0]}"
+        for guard in guards
+    ]
+    guard_expression = " && ".join(guard_terms)
+    helper = HELPER_SEMANTICS[rule.fast_action.helper]
+    extracted_specialized = f"extracted_specialized_{spec.operation_name}"
+    extracted_refinement = f"extracted_{spec.operation_name}_refinement"
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_add_int Require Import BinaryOpAddInt.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {spec.generated_module}.
+  Import CPythonAddInt.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_predicates : list string :=
+    {_string_list([guard.predicate for guard in rule.guards])}.
+  Definition guard_stack_offsets : list nat :=
+    [{'; '.join(str(guard.stack_offsets[0]) for guard in rule.guards)}].
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition fast_helper : string := {_rocq_string(rule.fast_action.helper)}.
+  Definition semantic_operation : string :=
+    {_rocq_string(rule.fast_action.semantic_operation)}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+
+  Definition extracted_guard (s : State) : bool :=
+    match stack s with
+    | slot0 :: slot1 :: _ => {guard_expression}
+    | _ => false
+    end.
+
+  Definition {extracted_specialized} (s : State) : Outcome :=
+    if extracted_guard s then
+      match stack s with
+      | VExactInt rhs :: VExactInt lhs :: rest =>
+          finish s rest ({helper} lhs rhs)
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  (** Interpreter dispatch after the generated specialized opcode.  A guard
+      miss transfers to the generic family member at the deoptimized state;
+      successful and exceptional fast-path outcomes are returned directly. *)
+  Definition extracted_dispatch (s : State) : Outcome :=
+    match {extracted_specialized} s with
+    | Deoptimized s' => {spec.generic_name} s'
+    | out => out
+    end.
+
+  Theorem extracted_guard_matches_hand_model :
+    forall s, extracted_guard s = {spec.guard_name} s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_specialized_matches_hand_model :
+    forall s, {extracted_specialized} s = {spec.model_specialized_name} s.
+  Proof. reflexivity. Qed.
+
+  Theorem {extracted_refinement} :
+    forall s,
+      extracted_guard s = true ->
+      contextual_refinement
+        ({extracted_specialized} s)
+        ({spec.generic_name} s).
+  Proof.
+    intros s Hguard.
+    rewrite extracted_guard_matches_hand_model in Hguard.
+    rewrite extracted_specialized_matches_hand_model.
+    apply {spec.refinement_theorem}. exact Hguard.
+  Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := CPythonAddInt.State;
+       CPythonSpecialization.Outcome := CPythonAddInt.Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         CPythonAddInt.{spec.precondition_name};
+       CPythonSpecialization.specialized := {extracted_specialized};
+       CPythonSpecialization.generic := {spec.generic_name};
+       CPythonSpecialization.deopt := CPythonAddInt.deopt;
+       CPythonSpecialization.contextual_refinement :=
+         CPythonAddInt.contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - intros s Hguard.
+      change (extracted_guard s = true) in Hguard.
+      change ({spec.precondition_name} s).
+      rewrite extracted_guard_matches_hand_model in Hguard.
+      apply {spec.guard_theorem}. exact Hguard.
+    - intros s Hguard.
+      change (extracted_guard s = true) in Hguard.
+      change (contextual_refinement
+        ({extracted_specialized} s) ({spec.generic_name} s)).
+      apply {extracted_refinement}. exact Hguard.
+    - intros s Hguard.
+      change (extracted_guard s = false) in Hguard.
+      change (contextual_refinement
+        ({spec.generic_name} (deopt s)) ({spec.generic_name} s)).
+      apply {spec.deopt_theorem}.
+      rewrite <- extracted_guard_matches_hand_model.
+      exact Hguard.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall s,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics s)
+        ({spec.generic_name} s).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  (** This unconditional rule is consumed by the CRIS module proof.  It
+      combines fast-path refinement on a guard hit with preservation by the
+      extracted deoptimization edge on a guard miss. *)
+  Theorem extracted_dispatch_matches_generic :
+    forall s, extracted_dispatch s = {spec.generic_name} s.
+  Proof.
+    intros s.
+    destruct (extracted_guard s) eqn:Hguard.
+    - pose proof Hguard as Hmanual.
+      rewrite extracted_guard_matches_hand_model in Hmanual.
+      destruct ({spec.guard_theorem} s Hmanual)
+        {guard_destruct}
+      unfold extracted_dispatch, {extracted_specialized}.
+      rewrite Hguard, Hstack.
+      unfold {spec.generic_name}.
+      rewrite Hstack.
+      reflexivity.
+    - unfold extracted_dispatch, {extracted_specialized}.
+      rewrite Hguard.
+      reflexivity.
+  Qed.
+End {spec.generated_module}.
+
+Print Assumptions {spec.generated_module}.{extracted_refinement}.
+Print Assumptions
+  {spec.generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_float_binary(rule: SpecializationRule) -> str:
+    try:
+        operation = rule.fast_action.semantic_operation
+        spec = FLOAT_BINARY_BACKENDS_BY_OPERATION[operation]
+    except KeyError as error:
+        raise CodegenError(
+            f"unsupported exact-float binary operation: {rule.fast_action.semantic_operation}"
+        ) from error
+    if rule.family != "BINARY_OP":
+        raise CodegenError(f"{rule.name} has the wrong family")
+    if rule.fast_action.kind != "uop":
+        raise CodegenError(f"{rule.name} must have a direct fast uop")
+    if sum(
+        isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        for part in rule.parts
+    ) != 1:
+        raise CodegenError("fast action uop is not a unique macro part")
+    consume_helper = "_PyFloat_FromDouble_ConsumeInputs"
+    if rule.fast_action.helper is None:
+        consuming = False
+        expected_contract = f"trusted:uop:{rule.fast_action.uop}"
+        expected_effect = ("ERROR_NO_POP", "allocation_failure")
+        fast_helper_term = "None"
+    elif rule.fast_action.helper == consume_helper:
+        consuming = True
+        expected_contract = f"trusted:{consume_helper}"
+        expected_effect = ("ERROR_IF", "allocation_failure")
+        fast_helper_term = f"Some {_rocq_string(consume_helper)}"
+    else:
+        raise CodegenError(f"unexpected float helper: {rule.fast_action.helper}")
+    if rule.fast_action.trusted_contract != expected_contract:
+        raise CodegenError(f"unexpected float contract: {rule.fast_action.trusted_contract}")
+    fast_runtime_effects = tuple(
+        effect
+        for effect in rule.runtime_effects
+        if effect.uop == rule.fast_action.uop
+    )
+    if len(fast_runtime_effects) != 1:
+        raise CodegenError(f"{rule.name} changed its direct-uop runtime effects")
+    runtime_effect = fast_runtime_effects[0]
+    if (
+        runtime_effect.primitive != expected_effect[0]
+        or runtime_effect.classification != expected_effect[1]
+    ):
+        raise CodegenError(f"{rule.name} changed its allocation-failure path")
+    if len(rule.guards) != 2:
+        raise CodegenError(f"{rule.name} must have exactly two float guards")
+    for guard in rule.guards:
+        if guard.predicate != "PyFloat_CheckExact":
+            raise CodegenError(f"unsupported float guard predicate: {guard.predicate}")
+        if len(guard.stack_offsets) != 1:
+            raise CodegenError(f"unsupported multi-operand guard: {guard.uop}")
+    if {guard.stack_offsets[0] for guard in rule.guards} != {0, 1}:
+        raise CodegenError(f"{rule.name} must guard exactly TOS and NOS")
+
+    action_part = next(
+        (
+            part
+            for part in rule.parts
+            if isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        ),
+        None,
+    )
+    if action_part is None or len(action_part.stack.inputs) != 2:
+        raise CodegenError("exact-float action input protocol changed")
+    if consuming:
+        if (
+            len(action_part.stack.outputs) != 1
+            or consume_helper not in rule.fast_action.body
+            or "INPUTS_DEAD" not in rule.fast_action.body
+        ):
+            raise CodegenError("exact-float consuming stack protocol changed")
+    elif len(action_part.stack.outputs) != 3:
+        raise CodegenError("exact-float direct stack protocol changed")
+
+    guards = sorted(rule.guards, key=lambda guard: guard.stack_offsets[0], reverse=True)
+    guard_terms = [
+        f"is_exact_float slot{guard.stack_offsets[0]}" for guard in guards
+    ]
+    guard_expression = " && ".join(guard_terms)
+    extracted_specialized = f"extracted_specialized_{spec.operation_name}"
+    extracted_refinement = f"extracted_{spec.operation_name}_refinement"
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_add_int Require Import BinaryOpAddInt.
+From CRIS.cpython_float_binary Require Import BinaryOpFloat.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {spec.generated_module}.
+  Import CPythonAddInt CPythonFloatBinary.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_predicates : list string :=
+    {_string_list([guard.predicate for guard in rule.guards])}.
+  Definition guard_stack_offsets : list nat :=
+    [{'; '.join(str(guard.stack_offsets[0]) for guard in rule.guards)}].
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition fast_helper : option string := {fast_helper_term}.
+  Definition semantic_operation : string :=
+    {_rocq_string(rule.fast_action.semantic_operation)}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition excluded_runtime_effects : list string :=
+    [{_rocq_string(f'{runtime_effect.classification}:{runtime_effect.primitive}')}].
+
+  Definition extracted_guard (s : State) : bool :=
+    match stack s with
+    | slot0 :: slot1 :: _ => {guard_expression}
+    | _ => false
+    end.
+
+  Definition {extracted_specialized} (s : State) : Outcome :=
+    if extracted_guard s then
+      match stack s with
+      | VFloat rhs :: VFloat lhs :: rest =>
+          finish s rest ({spec.trusted_action_name} lhs rhs)
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition extracted_dispatch (s : State) : Outcome :=
+    match {extracted_specialized} s with
+    | Deoptimized s' => {spec.generic_name} s'
+    | out => out
+    end.
+
+  Theorem extracted_guard_matches_model :
+    forall s, extracted_guard s = {spec.guard_name} s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_specialized_matches_model :
+    forall s, {extracted_specialized} s = {spec.model_specialized_name} s.
+  Proof. reflexivity. Qed.
+
+  Theorem {extracted_refinement} :
+    forall s,
+      extracted_guard s = true ->
+      contextual_refinement
+        ({extracted_specialized} s)
+        ({spec.generic_name} s).
+  Proof.
+    intros s Hguard.
+    rewrite extracted_guard_matches_model in Hguard.
+    rewrite extracted_specialized_matches_model.
+    apply {spec.refinement_theorem}. exact Hguard.
+  Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := CPythonAddInt.State;
+       CPythonSpecialization.Outcome := CPythonAddInt.Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         CPythonFloatBinary.{spec.precondition_name};
+       CPythonSpecialization.specialized := {extracted_specialized};
+       CPythonSpecialization.generic := {spec.generic_name};
+       CPythonSpecialization.deopt := CPythonAddInt.deopt;
+       CPythonSpecialization.contextual_refinement :=
+         CPythonAddInt.contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - intros s Hguard.
+      change (extracted_guard s = true) in Hguard.
+      change ({spec.precondition_name} s).
+      rewrite extracted_guard_matches_model in Hguard.
+      apply {spec.guard_theorem}. exact Hguard.
+    - intros s Hguard.
+      change (extracted_guard s = true) in Hguard.
+      change (contextual_refinement
+        ({extracted_specialized} s) ({spec.generic_name} s)).
+      apply {extracted_refinement}. exact Hguard.
+    - intros s Hguard.
+      change (extracted_guard s = false) in Hguard.
+      change (contextual_refinement
+        ({spec.generic_name} (deopt s)) ({spec.generic_name} s)).
+      apply {spec.deopt_theorem}.
+      rewrite <- extracted_guard_matches_model.
+      exact Hguard.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall s,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics s)
+        ({spec.generic_name} s).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall s, extracted_dispatch s = {spec.generic_name} s.
+  Proof.
+    intros s.
+    destruct (extracted_guard s) eqn:Hguard.
+    - pose proof Hguard as Hmodel.
+      rewrite extracted_guard_matches_model in Hmodel.
+      destruct ({spec.guard_theorem} s Hmodel)
+        as (lhs & rhs & rest & Hstack).
+      unfold extracted_dispatch, {extracted_specialized}.
+      rewrite Hguard, Hstack.
+      unfold {spec.generic_name}.
+      rewrite Hstack.
+      reflexivity.
+    - unfold extracted_dispatch, {extracted_specialized}.
+      rewrite Hguard.
+      reflexivity.
+  Qed.
+End {spec.generated_module}.
+
+Print Assumptions {spec.generated_module}.{extracted_refinement}.
+Print Assumptions
+  {spec.generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_unpack_tuple(rule: SpecializationRule) -> str:
+    if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
+        raise CodegenError("exact-tuple unpack changed family/deopt target")
+    if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
+        raise CodegenError("exact-tuple unpack must use a direct uop body")
+    if rule.fast_action.semantic_operation is not None:
+        raise CodegenError("exact-tuple unpack acquired an arithmetic operation")
+    if sum(
+        isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        for part in rule.parts
+    ) != 1:
+        raise CodegenError("exact-tuple unpack action is not a unique macro part")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("exact-tuple unpack direct-uop contract changed")
+    if len(rule.guards) != 2:
+        raise CodegenError("UNPACK_SEQUENCE_TUPLE must have type and arity guards")
+    type_guard = next(
+        (guard for guard in rule.guards if guard.predicate == "PyTuple_CheckExact"),
+        None,
+    )
+    arity_guard = next(
+        (guard for guard in rule.guards if "PyTuple_GET_SIZE" in guard.condition),
+        None,
+    )
+    if type_guard is None or arity_guard is None:
+        raise CodegenError("UNPACK_SEQUENCE_TUPLE guard shape changed")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_unpack_tuple Require Import UnpackSequenceTuple.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module UnpackSequenceTupleExtracted.
+  Import CPythonUnpackTuple.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition fast_helper : option string := None.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+
+  Definition extracted_guard (oparg : nat) (s : State) : bool :=
+    match stack s with
+    | VExactTuple items :: _ => Nat.eqb (List.length items) oparg
+    | _ => false
+    end.
+
+  Definition extracted_specialized_unpack
+      (oparg : nat) (s : State) : Outcome :=
+    if extracted_guard oparg s then
+      match stack s with
+      | VExactTuple items :: rest =>
+          finish s rest (trusted_unpack_exact_tuple items)
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition extracted_dispatch (oparg : nat) (s : State) : Outcome :=
+    match extracted_specialized_unpack oparg s with
+    | Deoptimized s' => generic_unpack oparg s'
+    | out => out
+    end.
+
+  Theorem extracted_guard_matches_hand_model :
+    forall oparg s,
+      extracted_guard oparg s = guard_unpack_tuple oparg s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_specialized_matches_hand_model :
+    forall oparg s,
+      extracted_specialized_unpack oparg s =
+      specialized_unpack_tuple oparg s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_unpack_tuple_refinement :
+    forall oparg s,
+      extracted_guard oparg s = true ->
+      contextual_refinement
+        (extracted_specialized_unpack oparg s)
+        (generic_unpack oparg s).
+  Proof.
+    intros oparg s Hguard.
+    rewrite extracted_guard_matches_hand_model in Hguard.
+    rewrite extracted_specialized_matches_hand_model.
+    apply unpack_tuple_refinement. exact Hguard.
+  Qed.
+
+  Definition extracted_semantics (oparg : nat)
+      : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := CPythonUnpackTuple.State;
+       CPythonSpecialization.Outcome := CPythonUnpackTuple.Outcome;
+       CPythonSpecialization.guard := extracted_guard oparg;
+       CPythonSpecialization.fast_path_precondition :=
+         CPythonUnpackTuple.fast_path_precondition oparg;
+       CPythonSpecialization.specialized := extracted_specialized_unpack oparg;
+       CPythonSpecialization.generic := generic_unpack oparg;
+       CPythonSpecialization.deopt := CPythonUnpackTuple.deopt;
+       CPythonSpecialization.contextual_refinement :=
+         CPythonUnpackTuple.contextual_refinement |}}.
+
+  Definition extracted_proof_obligations (oparg : nat) :
+      CPythonSpecialization.ProofObligations (extracted_semantics oparg).
+  Proof.
+    constructor.
+    - intros s Hguard.
+      change (extracted_guard oparg s = true) in Hguard.
+      change (fast_path_precondition oparg s).
+      rewrite extracted_guard_matches_hand_model in Hguard.
+      apply unpack_tuple_guard_sufficient. exact Hguard.
+    - intros s Hguard.
+      change (extracted_guard oparg s = true) in Hguard.
+      change (contextual_refinement
+        (extracted_specialized_unpack oparg s) (generic_unpack oparg s)).
+      apply extracted_unpack_tuple_refinement. exact Hguard.
+    - intros s Hguard.
+      change (extracted_guard oparg s = false) in Hguard.
+      change (contextual_refinement
+        (generic_unpack oparg (deopt s)) (generic_unpack oparg s)).
+      apply unpack_tuple_deopt_preservation.
+      rewrite <- extracted_guard_matches_hand_model.
+      exact Hguard.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall oparg s,
+      contextual_refinement
+        (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
+        (generic_unpack oparg s).
+  Proof.
+    intros oparg.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact (extracted_proof_obligations oparg).
+  Qed.
+
+  Theorem extracted_framework_dispatch_matches_generic :
+    forall oparg s,
+      CPythonSpecialization.dispatch (extracted_semantics oparg) s =
+      generic_unpack oparg s.
+  Proof.
+    intros oparg s.
+    change (CPythonUnpackTuple.contextual_refinement
+      (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
+      (generic_unpack oparg s)).
+    apply extracted_conditional_contextual_refinement.
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall oparg s,
+      extracted_dispatch oparg s = generic_unpack oparg s.
+  Proof.
+    intros oparg s.
+    destruct (extracted_guard oparg s) eqn:Hguard.
+    - pose proof Hguard as Hmanual.
+      rewrite extracted_guard_matches_hand_model in Hmanual.
+      destruct (unpack_tuple_guard_sufficient oparg s Hmanual)
+        as (items & rest & Hstack & Harity).
+      unfold extracted_dispatch, extracted_specialized_unpack.
+      rewrite Hguard.
+      rewrite Hstack.
+      unfold generic_unpack, finish_if_arity.
+      rewrite Hstack.
+      rewrite Harity.
+      reflexivity.
+    - unfold extracted_dispatch, extracted_specialized_unpack.
+      rewrite Hguard.
+      reflexivity.
+  Qed.
+End UnpackSequenceTupleExtracted.
+
+Print Assumptions
+  UnpackSequenceTupleExtracted.extracted_unpack_tuple_refinement.
+Print Assumptions
+  UnpackSequenceTupleExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions
+  UnpackSequenceTupleExtracted.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_unpack_list(rule: SpecializationRule) -> str:
+    if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
+        raise CodegenError("UNPACK_SEQUENCE_LIST changed family/deopt target")
+    if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
+        raise CodegenError("UNPACK_SEQUENCE_LIST changed direct fast action")
+    if rule.fast_action.semantic_operation is not None:
+        raise CodegenError("UNPACK_SEQUENCE_LIST acquired an arithmetic operation")
+    if sum(
+        isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        for part in rule.parts
+    ) != 1:
+        raise CodegenError("UNPACK_SEQUENCE_LIST action is not a unique macro part")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("UNPACK_SEQUENCE_LIST changed direct-uop contract")
+    if len(rule.fast_action.inputs) != 1 or len(rule.fast_action.outputs) != 1:
+        raise CodegenError("UNPACK_SEQUENCE_LIST changed stack effect")
+    if len(rule.guards) != 3:
+        raise CodegenError("UNPACK_SEQUENCE_LIST changed guard count")
+    if not any(guard.predicate == "PyList_CheckExact" for guard in rule.guards):
+        raise CodegenError("UNPACK_SEQUENCE_LIST lost exact-list guard")
+    if not any(guard.predicate == "LOCK_OBJECT" for guard in rule.guards):
+        raise CodegenError("UNPACK_SEQUENCE_LIST lost object-lock guard")
+    if not any("PyList_GET_SIZE" in guard.condition for guard in rule.guards):
+        raise CodegenError("UNPACK_SEQUENCE_LIST lost arity guard")
+    for fragment in ("PyList_ITEMS", "UNLOCK_OBJECT", "DECREF_INPUTS"):
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"UNPACK_SEQUENCE_LIST lost fast action {fragment}")
+    if tuple(item.classification for item in rule.exits) != (
+        "specialization_guard", "specialization_guard", "specialization_guard"
+    ):
+        raise CodegenError("UNPACK_SEQUENCE_LIST gained unmodeled exit")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_unpack_tuple Require Import UnpackSequenceTuple.
+From CRIS.cpython_unpack_tuple.generated Require Import UnpackInstallationExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module UnpackSequenceListExtracted.
+  Import CPythonUnpackTuple UnpackInstallationExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition expanded_parts : list string :=
+    {_string_list([part.name for part in rule.parts])}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+
+  Definition extracted_guard (oparg : nat) (s : State) : bool :=
+    match stack s with
+    | VExactList items lock_available :: _ =>
+        lock_available && Nat.eqb (List.length items) oparg
+    | _ => false
+    end.
+
+  Definition extracted_specialized_unpack
+      (oparg : nat) (s : State) : Outcome :=
+    if extracted_guard oparg s then
+      match stack s with
+      | VExactList items _ :: rest =>
+          finish s rest (trusted_unpack_exact_list items)
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem extracted_guard_matches_model :
+    forall oparg s, extracted_guard oparg s = guard_unpack_list oparg s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_specialized_matches_model :
+    forall oparg s,
+      extracted_specialized_unpack oparg s = specialized_unpack_list oparg s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_refinement :
+    forall oparg s,
+      extracted_guard oparg s = true ->
+      contextual_refinement
+        (extracted_specialized_unpack oparg s) (generic_unpack oparg s).
+  Proof.
+    intros oparg s Hguard. rewrite extracted_guard_matches_model in Hguard.
+    rewrite extracted_specialized_matches_model.
+    apply unpack_list_refinement. exact Hguard.
+  Qed.
+
+  Definition extracted_semantics (oparg : nat)
+      : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := State;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard oparg;
+       CPythonSpecialization.fast_path_precondition :=
+         list_fast_path_precondition oparg;
+       CPythonSpecialization.specialized := extracted_specialized_unpack oparg;
+       CPythonSpecialization.generic := generic_unpack oparg;
+       CPythonSpecialization.deopt := deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations (oparg : nat) :
+      CPythonSpecialization.ProofObligations (extracted_semantics oparg).
+  Proof.
+    constructor.
+    - intros s Hguard. change (extracted_guard oparg s = true) in Hguard.
+      change (list_fast_path_precondition oparg s).
+      rewrite extracted_guard_matches_model in Hguard.
+      apply unpack_list_guard_sufficient. exact Hguard.
+    - intros s Hguard. change (extracted_guard oparg s = true) in Hguard.
+      change (contextual_refinement
+        (extracted_specialized_unpack oparg s) (generic_unpack oparg s)).
+      apply extracted_refinement. exact Hguard.
+    - intros s Hguard. change (extracted_guard oparg s = false) in Hguard.
+      change (contextual_refinement
+        (generic_unpack oparg (deopt s)) (generic_unpack oparg s)).
+      apply unpack_list_deopt_preservation.
+      rewrite <- extracted_guard_matches_model. exact Hguard.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall oparg s,
+      contextual_refinement
+        (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
+        (generic_unpack oparg s).
+  Proof.
+    intros oparg. apply CPythonSpecialization.conditional_contextual_refinement.
+    exact (extracted_proof_obligations oparg).
+  Qed.
+
+  Theorem extracted_framework_dispatch_matches_generic :
+    forall oparg s,
+      CPythonSpecialization.dispatch (extracted_semantics oparg) s =
+      generic_unpack oparg s.
+  Proof.
+    intros oparg s. change (contextual_refinement
+      (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
+      (generic_unpack oparg s)).
+    apply extracted_conditional_contextual_refinement.
+  Qed.
+End UnpackSequenceListExtracted.
+
+Print Assumptions UnpackSequenceListExtracted.extracted_refinement.
+Print Assumptions
+  UnpackSequenceListExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions
+  UnpackSequenceListExtracted.extracted_framework_dispatch_matches_generic.
+'''
+
+
+def _generate_unpack_two_tuple(rule: SpecializationRule) -> str:
+    if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE changed family/deopt target")
+    if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE changed direct fast action")
+    if rule.fast_action.semantic_operation is not None:
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE acquired an arithmetic operation")
+    if sum(
+        isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        for part in rule.parts
+    ) != 1:
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE action is not a unique macro part")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE changed direct-uop contract")
+    if len(rule.guards) != 2:
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE changed guard count")
+    if not any(guard.predicate == "PyTuple_CheckExact" for guard in rule.guards):
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE lost exact-tuple guard")
+    if not any("PyTuple_GET_SIZE" in guard.condition and "!= 2" in guard.condition
+               for guard in rule.guards):
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE lost fixed arity guard")
+    if len(rule.fast_action.inputs) != 1 or len(rule.fast_action.outputs) != 2:
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE changed stack effect")
+    for fragment in ("oparg == 2", "PyTuple_GET_ITEM", "PyStackRef_CLOSE"):
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"UNPACK_SEQUENCE_TWO_TUPLE lost action {fragment}")
+    if any(item.classification != "specialization_guard" for item in rule.exits):
+        raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE gained unmodeled exit")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_unpack_tuple Require Import UnpackSequenceTuple.
+From CRIS.cpython_unpack_tuple.generated Require Import UnpackInstallationExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module UnpackSequenceTwoTupleExtracted.
+  Import CPythonUnpackTuple UnpackInstallationExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition expanded_parts : list string :=
+    {_string_list([part.name for part in rule.parts])}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+
+  Definition extracted_oparg : nat := two_tuple_installed_oparg.
+  Definition extracted_guard : State -> bool := guard_unpack_two_tuple.
+  Definition extracted_specialized_unpack : State -> Outcome :=
+    specialized_unpack_two_tuple.
+
+  Theorem extracted_oparg_is_two : extracted_oparg = 2.
+  Proof. exact two_tuple_installed_oparg_is_two. Qed.
+
+  Theorem extracted_refinement :
+    forall s,
+      extracted_guard s = true ->
+      contextual_refinement
+        (extracted_specialized_unpack s) (generic_unpack extracted_oparg s).
+  Proof.
+    intros s Hguard. rewrite extracted_oparg_is_two.
+    apply unpack_two_tuple_refinement. exact Hguard.
+  Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := State;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         two_tuple_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized_unpack;
+       CPythonSpecialization.generic := generic_unpack extracted_oparg;
+       CPythonSpecialization.deopt := deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact unpack_two_tuple_guard_sufficient.
+    - exact extracted_refinement.
+    - intros s Hguard.
+      change (contextual_refinement
+                (generic_unpack 2 (deopt s))
+                (generic_unpack 2 s)).
+      apply unpack_two_tuple_deopt_preservation. exact Hguard.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall s,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics s)
+        (generic_unpack extracted_oparg s).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Theorem extracted_framework_dispatch_matches_generic :
+    forall s,
+      CPythonSpecialization.dispatch extracted_semantics s =
+      generic_unpack extracted_oparg s.
+  Proof.
+    intros s. exact (extracted_conditional_contextual_refinement s).
+  Qed.
+End UnpackSequenceTwoTupleExtracted.
+
+Print Assumptions UnpackSequenceTwoTupleExtracted.extracted_oparg_is_two.
+Print Assumptions UnpackSequenceTwoTupleExtracted.extracted_refinement.
+Print Assumptions
+  UnpackSequenceTwoTupleExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions
+  UnpackSequenceTwoTupleExtracted.extracted_framework_dispatch_matches_generic.
+'''
+
+
+def _render_load_attr_callable(
+    rule: SpecializationRule,
+    spec: CallableAttrBackendSpec,
+    *,
+    name_independent: bool,
+) -> str:
+    if rule.family != "LOAD_ATTR":
+        raise CodegenError(f"{rule.name} has the wrong family")
+    if rule.fast_action.helper is not None:
+        raise CodegenError(f"{rule.name} unexpectedly acquired a helper")
+    if rule.fast_action.semantic_operation is not None:
+        raise CodegenError(f"{rule.name} unexpectedly acquired an arithmetic operation")
+    if rule.runtime_effects:
+        raise CodegenError(f"{rule.name} acquired an unmodeled runtime error effect")
+
+    guard_uops = [guard.uop for guard in rule.guards]
+    guard_conditions = [guard.condition for guard in rule.guards]
+    cache_entries = [
+        (part.name, cache.name, cache.size)
+        for part in rule.parts
+        if isinstance(part, UopPart)
+        for cache in part.caches
+    ]
+    is_property = spec.kind_constructor == "KProperty"
+    current_macro = (
+        rule.fast_action.kind == "macro"
+        and len(guard_uops) == 4
+        and tuple(size for _, _, size in cache_entries) == (2, 2, 4)
+        and any("IS_PEP523_HOOKED" in value for value in guard_conditions)
+        and any("func_version != func_version" in value for value in guard_conditions)
+    )
+    property_code_shape_tier1 = (
+        is_property
+        and rule.fast_action.kind == "macro"
+        and len(guard_uops) == 6
+        and tuple(size for _, _, size in cache_entries) == (2, 4)
+        and any("tstate -> interp -> eval_frame" in value for value in guard_conditions)
+        and not any("func_version != func_version" in value for value in guard_conditions)
+    )
+    getattribute_monolithic_tier1 = (
+        not is_property
+        and rule.fast_action.kind == "uop"
+        and len(guard_uops) == 4
+        and len(set(guard_uops)) == 1
+        and tuple(size for _, _, size in cache_entries) == (2, 2, 4)
+        and any("tstate -> interp -> eval_frame" in value for value in guard_conditions)
+        and any("func_version != func_version" in value for value in guard_conditions)
+    )
+    protocols = tuple(
+        name
+        for matched, name in (
+            (current_macro, "function-version-macro"),
+            (property_code_shape_tier1, "property-live-code-shape-tier1"),
+            (getattribute_monolithic_tier1, "getattribute-monolithic-tier1"),
+        )
+        if matched
+    )
+    if len(protocols) != 1:
+        raise CodegenError(f"{rule.name} callable execution protocol changed")
+    protocol = protocols[0]
+
+    expected_fragments = {
+        "function-version-macro": (
+            "tp_version_tag", "IS_PEP523_HOOKED",
+            "func_version != func_version", "_PyThreadState_HasStackSpace",
+        ),
+        "property-live-code-shape-tier1": (
+            "tstate -> interp -> eval_frame", "tp_version_tag", "co_flags",
+            "co_kwonlyargcount", "co_argcount != 1",
+            "_PyThreadState_HasStackSpace",
+        ),
+        "getattribute-monolithic-tier1": (
+            "tstate -> interp -> eval_frame", "tp_version_tag",
+            "func_version != func_version", "_PyThreadState_HasStackSpace",
+        ),
+    }[protocol]
+    for fragment in expected_fragments:
+        if not any(fragment in condition for condition in guard_conditions):
+            raise CodegenError(f"{rule.name} lost execution guard {fragment}")
+
+    if protocol == "function-version-macro":
+        if rule.fast_action.uop != f"macro:{rule.name}":
+            raise CodegenError(f"unexpected fast action: {rule.fast_action.uop}")
+        if rule.fast_action.trusted_contract != f"trusted:macro:{rule.name}":
+            raise CodegenError(f"{rule.name} changed its macro contract")
+    elif protocol == "property-live-code-shape-tier1":
+        if (
+            rule.fast_action.uop != f"macro:{rule.name}"
+            or rule.fast_action.trusted_contract != f"trusted:macro:{rule.name}"
+        ):
+            raise CodegenError(f"{rule.name} changed its property macro contract")
+    else:
+        if (
+            not rule.fast_action.uop.startswith("_")
+            or rule.fast_action.trusted_contract
+            != f"trusted:uop:{rule.fast_action.uop}"
+        ):
+            raise CodegenError(f"{rule.name} changed its monolithic uop contract")
+    if "_PyFrame_PushUnchecked" not in rule.fast_action.body:
+        raise CodegenError(f"{rule.name} lost its inlined frame push")
+    if "SYNC_SP" not in rule.fast_action.body:
+        raise CodegenError(f"{rule.name} lost its stack synchronization")
+
+    module = spec.generated_module
+    kind = spec.kind_constructor
+    operation = spec.operation_name
+    construction_module = {
+        "KProperty": "LoadAttrPropertyConstructionExtracted",
+        "KGetAttribute": "LoadAttrGetAttributeConstructionExtracted",
+    }.get(kind)
+    if construction_module is None:
+        raise CodegenError(f"{rule.name} has no callable construction module")
+    if protocol == "property-live-code-shape-tier1":
+        return _render_load_attr_property_code_shape_tier1(
+            rule,
+            spec,
+            construction_module,
+            guard_conditions,
+            cache_entries,
+        )
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
+From CRIS.cpython_load_attr_callable.generated Require Import
+  {construction_module}.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrCallable {construction_module}.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(guard_conditions)}.
+  Definition cache_names : list string :=
+    {_string_list([name for _, name, _ in cache_entries])}.
+  Definition cache_sizes : list nat :=
+    [{'; '.join(str(size) for _, _, size in cache_entries)}].
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition required_construction_contract : string :=
+    "descriptor-analysis+type-version+function-version-invalidation".
+  Definition extracted_kind : call_kind := {kind}.
+  Definition Input : Type := InstalledInput extracted_kind.
+
+  Definition extracted_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ =>
+        Nat.eqb (owner_type_version object) (cached_type_version cache) &&
+        (negb (pep523_hooked s) &&
+         (Nat.eqb
+            (function_version (cached_function cache))
+            (cached_func_version cache) &&
+          frame_stack_space s))
+    | _ => false
+    end.
+
+  Definition extracted_specialized_{operation}
+      (cache : Cache) (s : State) : Outcome :=
+    if extracted_guard cache s then
+      match stack s with
+      | VOwner object :: rest =>
+          trusted_callable_fast extracted_kind cache s rest object
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition extracted_dispatch (cache : Cache) (s : State) : Outcome :=
+    match extracted_specialized_{operation} cache s with
+    | Deoptimized s' => generic_load_attr s'
+    | out => out
+    end.
+
+  Theorem extracted_guard_matches_model :
+    forall cache s, extracted_guard cache s = guard_callable cache s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_specialized_matches_model :
+    forall cache s,
+      extracted_specialized_{operation} cache s =
+      specialized_callable extracted_kind cache s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_guard_sufficient :
+    forall cache s,
+      extracted_guard cache s = true ->
+      fast_path_precondition cache s.
+  Proof.
+    intros cache s Hguard.
+    rewrite extracted_guard_matches_model in Hguard.
+    apply callable_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_{operation}_refinement :
+    forall cache s,
+      callable_cache_sound extracted_kind cache s ->
+      extracted_guard cache s = true ->
+      contextual_refinement
+        (extracted_specialized_{operation} cache s)
+        (generic_load_attr s).
+  Proof.
+    intros cache s Hsound Hguard.
+    rewrite extracted_guard_matches_model in Hguard.
+    rewrite extracted_specialized_matches_model.
+    apply callable_refinement; assumption.
+  Qed.
+
+  Definition extracted_semantics (cache : Cache)
+      : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := State;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard cache;
+       CPythonSpecialization.fast_path_precondition :=
+         fast_path_precondition cache;
+       CPythonSpecialization.specialized :=
+         extracted_specialized_{operation} cache;
+       CPythonSpecialization.generic := generic_load_attr;
+       CPythonSpecialization.deopt := deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations
+      (construction : CallableConstruction extracted_kind)
+      (Hinvalidation : source_invalidation_contract
+        extracted_kind construction)
+      : CPythonSpecialization.ProofObligations
+          (extracted_semantics (install_callable_cache construction)).
+  Proof.
+    constructor.
+    - intros s Hguard.
+      apply extracted_guard_sufficient. exact Hguard.
+    - intros s Hguard.
+      apply extracted_{operation}_refinement.
+      + apply source_installed_cache_sound. exact Hinvalidation.
+      + exact Hguard.
+    - intros s Hguard.
+      change (contextual_refinement
+        (generic_load_attr (deopt s)) (generic_load_attr s)).
+      apply (callable_deopt_preservation
+        (install_callable_cache construction) s).
+      rewrite <- extracted_guard_matches_model.
+      exact Hguard.
+  Defined.
+
+  Lemma extracted_construction_conditional_contextual_refinement :
+    forall (construction : CallableConstruction extracted_kind),
+      source_invalidation_contract extracted_kind construction ->
+      forall s,
+        contextual_refinement
+          (CPythonSpecialization.dispatch
+            (extracted_semantics (install_callable_cache construction)) s)
+          (generic_load_attr s).
+  Proof.
+    intros construction Hinvalidation.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    apply extracted_proof_obligations. exact Hinvalidation.
+  Qed.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input : Input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch
+          (extracted_semantics (installed_cache input))
+          (installed_state input))
+        (generic_load_attr (installed_state input)).
+  Proof.
+    intros input.
+    unfold installed_cache.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      (extracted_semantics
+        (install_callable_cache (installed_construction input)))
+      (extracted_proof_obligations
+        (installed_construction input)
+        (installed_invalidation_contract input))
+      (installed_state input)).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall (construction : CallableConstruction extracted_kind),
+      source_invalidation_contract extracted_kind construction ->
+      forall s,
+        extracted_dispatch (install_callable_cache construction) s =
+        generic_load_attr s.
+  Proof.
+    intros construction Hinvalidation s.
+    change (dispatch extracted_kind (install_callable_cache construction) s =
+      generic_load_attr s).
+    apply dispatch_matches_generic.
+    apply source_installed_cache_sound. exact Hinvalidation.
+  Qed.
+
+  Definition extracted_input_dispatch (input : Input) : Outcome :=
+    extracted_dispatch (installed_cache input) (installed_state input).
+
+  Definition extracted_input_generic (input : Input) : Outcome :=
+    generic_load_attr (installed_state input).
+
+  Theorem extracted_input_dispatch_matches_generic :
+    forall input, extracted_input_dispatch input = extracted_input_generic input.
+  Proof.
+    intros input.
+    unfold extracted_input_dispatch, extracted_input_generic.
+    change (dispatch extracted_kind (installed_cache input)
+      (installed_state input) = generic_load_attr (installed_state input)).
+    apply dispatch_matches_generic.
+    apply input_installed_cache_sound.
+  Qed.
+End {module}.
+
+Print Assumptions {module}.extracted_{operation}_refinement.
+Print Assumptions {module}.extracted_conditional_contextual_refinement.
+Print Assumptions {module}.extracted_dispatch_matches_generic.
+Print Assumptions {module}.extracted_input_dispatch_matches_generic.
+'''
+
+
+def _render_load_attr_property_code_shape_tier1(
+    rule: SpecializationRule,
+    spec: CallableAttrBackendSpec,
+    construction_module: str,
+    guard_conditions: list[str],
+    cache_entries: list[tuple[str, str, int]],
+) -> str:
+    module = spec.generated_module
+    return f'''(** Generated from CPython's callable LOAD_ATTR tier-1 protocol.
+    The property route has no physical function-version cache entry; its live
+    code flags, keyword-only arity, positional arity, and stack-space checks
+    are represented by [property_frame_shape] plus [frame_stack_space].
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
+From CRIS.cpython_load_attr_callable.generated Require Import
+  {construction_module}.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrCallable {construction_module}.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition source_execution_protocol : string :=
+    "property-live-code-shape-tier1".
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(guard_conditions)}.
+  Definition cache_names : list string :=
+    {_string_list([name for _, name, _ in cache_entries])}.
+  Definition cache_sizes : list nat :=
+    [{'; '.join(str(size) for _, _, size in cache_entries)}].
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition required_construction_contract : string :=
+    "descriptor-analysis+type-version+live-property-code-shape".
+
+  Definition Input : Type := {construction_module}.Input.
+  Definition extracted_state (input : Input) : State :=
+    {construction_module}.installed_state input.
+  Definition extracted_cache (input : Input) : PropertyCodeShapeCache :=
+    {construction_module}.installed_cache input.
+  Definition extracted_guard (input : Input) : bool :=
+    guard_property_code_shape (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized (input : Input) : Outcome :=
+    specialized_property_code_shape
+      (extracted_cache input) (extracted_state input).
+  Definition extracted_generic (input : Input) : Outcome :=
+    generic_load_attr (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      property_code_shape_fast_path_precondition
+        (extracted_cache input) (extracted_state input).
+  Proof. intros input; apply property_code_shape_guard_sufficient. Qed.
+
+  Theorem extracted_property_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard. apply property_code_shape_refinement.
+    - apply {construction_module}.input_installed_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         property_code_shape_fast_path_precondition
+           (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_property_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_input_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+  Definition extracted_input_generic (input : Input) : Outcome :=
+    extracted_generic input.
+
+  Theorem extracted_input_dispatch_matches_generic :
+    forall input, extracted_input_dispatch input = extracted_input_generic input.
+  Proof.
+    apply extracted_conditional_contextual_refinement.
+  Qed.
+End {module}.
+
+Print Assumptions {module}.extracted_guard_sufficient.
+Print Assumptions {module}.extracted_property_refinement.
+Print Assumptions {module}.extracted_conditional_contextual_refinement.
+Print Assumptions {module}.extracted_input_dispatch_matches_generic.
+'''
+
+
+def _callable_attr_spec_from_structure(
+    rule: SpecializationRule,
+) -> CallableAttrBackendSpec:
+    body = rule.fast_action.body
+    property_shape = (
+        ", 1 , frame )" in body
+        and (
+            "pushed_frame -> localsplus [ 0 ] = owner" in body
+            or "new_frame -> localsplus [ 0 ] = owner" in body
+        )
+        and "localsplus [ 1 ]" not in body
+    )
+    getattribute_shape = (
+        ", 2 , frame )" in body
+        and "GETITEM ( FRAME_CO_NAMES , oparg >> 1 )" in body
+        and (
+            "pushed_frame -> localsplus [ 0 ] = owner" in body
+            or "new_frame -> localsplus [ 0 ] = owner" in body
+        )
+        and "localsplus [ 1 ]" in body
+    )
+    matches = tuple(
+        spec
+        for condition, spec in (
+            (property_shape, CALLABLE_ATTR_BACKENDS["LOAD_ATTR_PROPERTY"]),
+            (
+                getattribute_shape,
+                CALLABLE_ATTR_BACKENDS["LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN"],
+            ),
+        )
+        if condition
+    )
+    if len(matches) != 1:
+        raise CodegenError(
+            "callable LOAD_ATTR frame structure does not select one Rocq variant"
+        )
+    return matches[0]
+
+
+def _generate_load_attr_callable(rule: SpecializationRule) -> str:
+    try:
+        spec = CALLABLE_ATTR_BACKENDS[rule.name]
+    except KeyError as error:
+        raise CodegenError(f"unsupported callable LOAD_ATTR: {rule.name}") from error
+    return _render_load_attr_callable(rule, spec, name_independent=False)
+
+
+def _generate_load_attr_callable_template(rule: SpecializationRule) -> str:
+    return _render_load_attr_callable(
+        rule,
+        _callable_attr_spec_from_structure(rule),
+        name_independent=True,
+    )
+
+
+def _generate_compare(rule: SpecializationRule) -> str:
+    try:
+        spec = COMPARE_BACKENDS[rule.name]
+    except KeyError as error:
+        raise CodegenError(f"unsupported compare opcode: {rule.name}") from error
+    if rule.family != "COMPARE_OP" or rule.deopt.target != "COMPARE_OP":
+        raise CodegenError(f"{rule.name} changed compare family/deopt target")
+    if rule.fast_action.kind != "uop" or rule.fast_action.uop != spec.action_uop:
+        raise CodegenError(f"{rule.name} changed direct compare action")
+    if rule.fast_action.helper is not None:
+        raise CodegenError(f"{rule.name} unexpectedly gained a helper")
+    if tuple(
+        (guard.uop, guard.predicate, guard.stack_offsets, guard.exit_kind)
+        for guard in rule.guards
+    ) != (
+        (spec.tos_guard, spec.predicate, (0,), "EXIT_IF"),
+        (spec.nos_guard, spec.predicate, (1,), "EXIT_IF"),
+    ):
+        raise CodegenError(f"{rule.name} changed exact-type guards")
+    expected_parts = (
+        spec.tos_guard,
+        spec.nos_guard,
+        "unused/1",
+        spec.action_uop,
+        spec.pop_uop,
+        spec.pop_uop,
+    )
+    if tuple(part.name for part in rule.parts) != expected_parts:
+        raise CodegenError(f"{rule.name} changed expanded compare macro")
+    for fragment in spec.body_fragments:
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"{rule.name} lost compare action {fragment}")
+    if rule.runtime_effects:
+        raise CodegenError(f"{rule.name} gained an unmodeled runtime effect")
+
+    if spec.kind_constructor == "CInt":
+        installed_input_type = "State"
+        installed_state = "fun s => s"
+        certify = "CompareOpInstallationExtracted.certify_int_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_int_state_preserved"
+        )
+    elif spec.kind_constructor == "CFloat":
+        installed_input_type = "State"
+        installed_state = "fun s => s"
+        certify = "CompareOpInstallationExtracted.certify_float_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_float_state_preserved"
+        )
+    else:
+        installed_input_type = (
+            "CompareOpInstallationExtracted.InstalledStringInput"
+        )
+        installed_state = (
+            "CompareOpInstallationExtracted.installed_string_state"
+        )
+        certify = "CompareOpInstallationExtracted.certify_string_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_string_state_preserved"
+        )
+
+    return _render_compare(
+        rule,
+        spec,
+        installed_input_type,
+        installed_state,
+        certify,
+        state_preserved,
+    )
+
+
+def _render_compare(
+    rule: SpecializationRule,
+    spec: CompareBackendSpec,
+    installed_input_type: str,
+    installed_state: str,
+    certify: str,
+    state_preserved: str,
+) -> str:
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_compare_op Require Import CompareOp.
+From CRIS.cpython_compare_op.generated Require Import
+  CompareOpInstallationExtracted.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {spec.generated_module}.
+  Import CPythonCompareOp.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_predicates : list string :=
+    {_string_list([guard.predicate or '' for guard in rule.guards])}.
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition extracted_kind : compare_kind := {spec.kind_constructor}.
+
+  Definition extracted_guard (input : CertifiedInput extracted_kind) : bool :=
+    guard_compare extracted_kind input.
+
+  Definition extracted_specialized
+      (input : CertifiedInput extracted_kind) : Outcome :=
+    specialized_compare extracted_kind input.
+
+  Definition extracted_dispatch
+      (input : CertifiedInput extracted_kind) : Outcome :=
+    dispatch extracted_kind input.
+
+  Definition installed_input_type : Type := {installed_input_type}.
+  Definition extracted_installed_state
+      (input : installed_input_type) : State := ({installed_state}) input.
+  Definition extracted_installed_dispatch
+      (input : installed_input_type) : Outcome :=
+    extracted_dispatch ({certify} input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      fast_path_precondition extracted_kind input.
+  Proof. apply compare_guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (generic_compare (input_state extracted_kind input)).
+  Proof. apply compare_refinement. Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (generic_compare (input_state extracted_kind (deopt input)))
+        (generic_compare (input_state extracted_kind input)).
+  Proof. apply compare_deopt_preservation. Qed.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (generic_compare (input_state extracted_kind input)).
+  Proof.
+    intros input.
+    unfold contextual_refinement.
+    apply dispatch_matches_generic.
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_compare (input_state extracted_kind input).
+  Proof. apply dispatch_matches_generic. Qed.
+
+  Theorem extracted_installed_dispatch_matches_generic :
+    forall input,
+      extracted_installed_dispatch input =
+        generic_compare (extracted_installed_state input).
+  Proof.
+    intros input.
+    unfold extracted_installed_dispatch, extracted_installed_state.
+    rewrite extracted_dispatch_matches_generic.
+    rewrite {state_preserved}.
+    reflexivity.
+  Qed.
+End {spec.generated_module}.
+
+Print Assumptions {spec.generated_module}.extracted_refinement.
+Print Assumptions
+  {spec.generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
+Print Assumptions
+  {spec.generated_module}.extracted_installed_dispatch_matches_generic.
+'''
+
+
+def _generate_exact_comparison_template(rule: SpecializationRule) -> str:
+    """Generate an exact COMPARE_OP proof without opcode-name dispatch."""
+
+    if rule.family != "COMPARE_OP" or rule.deopt.target != "COMPARE_OP":
+        raise CodegenError("exact comparison changed family/deopt target")
+    if len(rule.guards) != 2:
+        raise CodegenError("exact comparison must have two guards")
+    predicates = {guard.predicate for guard in rule.guards}
+    candidates = tuple(
+        spec
+        for spec in COMPARE_BACKENDS.values()
+        if predicates == {spec.predicate}
+    )
+    if len(candidates) != 1:
+        raise CodegenError("comparison guards do not select one exact variant")
+    spec = candidates[0]
+    if (
+        rule.fast_action.kind != "uop"
+        or rule.fast_action.helper is not None
+        or rule.fast_action.semantic_operation is not None
+    ):
+        raise CodegenError("exact comparison action changed")
+    for index, guard in enumerate(rule.guards):
+        if (
+            guard.stack_offsets != (index,)
+            or guard.stack_offset_expressions != (str(index),)
+            or guard.exit_kind != "EXIT_IF"
+        ):
+            raise CodegenError(f"exact comparison guard {index} changed")
+    if sum(
+        isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        for part in rule.parts
+    ) != 1:
+        raise CodegenError("comparison fast action is not a unique macro part")
+    for fragment in spec.body_fragments:
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"exact comparison lost action feature {fragment}")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("exact comparison direct-uop contract changed")
+    if rule.runtime_effects:
+        raise CodegenError("exact comparison gained an unmodeled runtime effect")
+
+    if spec.kind_constructor == "CInt":
+        installed_input_type = "State"
+        installed_state = "fun s => s"
+        certify = "CompareOpInstallationExtracted.certify_int_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_int_state_preserved"
+        )
+    elif spec.kind_constructor == "CFloat":
+        installed_input_type = "State"
+        installed_state = "fun s => s"
+        certify = "CompareOpInstallationExtracted.certify_float_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_float_state_preserved"
+        )
+    else:
+        installed_input_type = (
+            "CompareOpInstallationExtracted.InstalledStringInput"
+        )
+        installed_state = "CompareOpInstallationExtracted.installed_string_state"
+        certify = "CompareOpInstallationExtracted.certify_string_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_string_state_preserved"
+        )
+    return _render_compare(
+        rule,
+        spec,
+        installed_input_type,
+        installed_state,
+        certify,
+        state_preserved,
+    )
+
+
+def _comparison_spec_from_action_structure(
+    rule: SpecializationRule,
+) -> CompareBackendSpec:
+    matches = tuple(
+        spec
+        for spec in COMPARE_BACKENDS.values()
+        if all(fragment in rule.fast_action.body for fragment in spec.body_fragments)
+    )
+    if len(matches) != 1:
+        raise CodegenError(
+            "comparison action structure does not select one exact-value variant"
+        )
+    return matches[0]
+
+
+def _generate_consuming_exact_comparison_template(
+    rule: SpecializationRule,
+) -> str:
+    """Generate an action-consuming COMPARE_OP proof without name dispatch."""
+
+    if rule.family != "COMPARE_OP" or rule.deopt.target != "COMPARE_OP":
+        raise CodegenError("consuming comparison changed family/deopt target")
+    if (
+        rule.fast_action.kind != "uop"
+        or rule.fast_action.helper is not None
+        or rule.fast_action.semantic_operation is not None
+        or len(rule.fast_action.inputs) != 2
+        or len(rule.fast_action.outputs) != 1
+    ):
+        raise CodegenError("consuming comparison action protocol changed")
+    spec = _comparison_spec_from_action_structure(rule)
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("consuming comparison direct-uop contract changed")
+
+    parts = rule.parts
+    if not (
+        len(parts) == 4
+        and isinstance(parts[0], UopPart)
+        and isinstance(parts[1], UopPart)
+        and isinstance(parts[2], SkipPart)
+        and parts[2].size == 1
+        and isinstance(parts[3], UopPart)
+        and parts[3].name == rule.fast_action.uop
+    ):
+        raise CodegenError("consuming comparison macro/stack protocol changed")
+
+    exact_predicate = {
+        "CInt": "PyLong_CheckExact",
+        "CFloat": "PyFloat_CheckExact",
+        "CString": "PyUnicode_CheckExact",
+    }[spec.kind_constructor]
+    expected_guards = [
+        (parts[0].name, exact_predicate, (0,), ("0",), "EXIT_IF"),
+        (parts[1].name, exact_predicate, (1,), ("1",), "EXIT_IF"),
+    ]
+    if spec.kind_constructor == "CInt":
+        expected_guards.extend(
+            (
+                (
+                    rule.fast_action.uop,
+                    "_PyLong_IsCompact",
+                    (1, 0),
+                    ("1", "0"),
+                    "DEOPT_IF",
+                ),
+                (
+                    rule.fast_action.uop,
+                    "_PyLong_IsCompact",
+                    (1, 0),
+                    ("1", "0"),
+                    "DEOPT_IF",
+                ),
+            )
+        )
+    actual_guards = [
+        (
+            guard.uop,
+            guard.predicate,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+            guard.exit_kind,
+        )
+        for guard in rule.guards
+    ]
+    if actual_guards != expected_guards:
+        raise CodegenError("consuming comparison guard placement changed")
+    if rule.runtime_effects:
+        raise CodegenError("consuming comparison gained an unmodeled runtime effect")
+
+    if spec.kind_constructor == "CInt":
+        installed_input_type = "State"
+        installed_state = "fun s => s"
+        certify = "CompareOpInstallationExtracted.certify_int_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_int_state_preserved"
+        )
+    elif spec.kind_constructor == "CFloat":
+        installed_input_type = "State"
+        installed_state = "fun s => s"
+        certify = "CompareOpInstallationExtracted.certify_float_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_float_state_preserved"
+        )
+    else:
+        installed_input_type = (
+            "CompareOpInstallationExtracted.InstalledStringInput"
+        )
+        installed_state = "CompareOpInstallationExtracted.installed_string_state"
+        certify = "CompareOpInstallationExtracted.certify_string_installation"
+        state_preserved = (
+            "CompareOpInstallationExtracted.certified_string_state_preserved"
+        )
+    return _render_compare(
+        rule,
+        spec,
+        installed_input_type,
+        installed_state,
+        certify,
+        state_preserved,
+    )
+
+
+def _generate_to_bool(rule: SpecializationRule) -> str:
+    try:
+        spec = TO_BOOL_BACKENDS[rule.name]
+    except KeyError as error:
+        raise CodegenError(f"unsupported TO_BOOL opcode: {rule.name}") from error
+    if rule.family != "TO_BOOL" or rule.deopt.target != "TO_BOOL":
+        raise CodegenError(f"{rule.name} changed TO_BOOL family/deopt target")
+    if rule.fast_action.kind != "uop" or rule.fast_action.uop != spec.action_uop:
+        raise CodegenError(f"{rule.name} changed direct truthiness action")
+    if rule.fast_action.helper != spec.helper:
+        raise CodegenError(f"{rule.name} changed truthiness helper")
+    if tuple(
+        (guard.uop, guard.predicate, guard.stack_offsets, guard.exit_kind)
+        for guard in rule.guards
+    ) != ((spec.guard_uop, spec.predicate, (0,), "EXIT_IF"),):
+        raise CodegenError(f"{rule.name} changed exact-value guard")
+    if tuple(part.name for part in rule.parts) != spec.expected_parts:
+        raise CodegenError(f"{rule.name} changed expanded truthiness macro")
+    for fragment in spec.body_fragments:
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"{rule.name} lost truthiness action {fragment}")
+    if rule.runtime_effects:
+        raise CodegenError(f"{rule.name} gained an unmodeled runtime effect")
+
+    return _render_to_bool(rule, spec)
+
+
+def _render_to_bool(
+    rule: SpecializationRule, spec: ToBoolBackendSpec
+) -> str:
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_to_bool Require Import ToBool.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {spec.generated_module}.
+  Import CPythonToBool.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_predicates : list string :=
+    {_string_list([guard.predicate or '' for guard in rule.guards])}.
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition extracted_kind : truth_kind := {spec.kind_constructor}.
+
+  Definition extracted_guard (s : State) : bool :=
+    guard_to_bool extracted_kind s.
+
+  Definition extracted_specialized (s : State) : Outcome :=
+    specialized_to_bool extracted_kind s.
+
+  Definition extracted_dispatch (s : State) : Outcome :=
+    dispatch extracted_kind s.
+
+  Theorem extracted_guard_sufficient :
+    forall s,
+      extracted_guard s = true ->
+      fast_path_precondition extracted_kind s.
+  Proof. apply to_bool_guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall s,
+      extracted_guard s = true ->
+      contextual_refinement
+        (extracted_specialized s)
+        (generic_to_bool s).
+  Proof. apply to_bool_refinement. Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall s,
+      extracted_guard s = false ->
+      contextual_refinement
+        (generic_to_bool (deopt s))
+        (generic_to_bool s).
+  Proof. apply to_bool_deopt_preservation. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := CPythonToBool.State;
+       CPythonSpecialization.Outcome := CPythonToBool.Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         fast_path_precondition extracted_kind;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := generic_to_bool;
+       CPythonSpecialization.deopt := deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - apply extracted_guard_sufficient.
+    - apply extracted_refinement.
+    - apply extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall s,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics s)
+        (generic_to_bool s).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall s, extracted_dispatch s = generic_to_bool s.
+  Proof. apply dispatch_matches_generic. Qed.
+End {spec.generated_module}.
+
+Print Assumptions {spec.generated_module}.extracted_refinement.
+Print Assumptions
+  {spec.generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_exact_truthiness_template(rule: SpecializationRule) -> str:
+    """Generate the shared exact-value TO_BOOL proof without name dispatch."""
+
+    if rule.family != "TO_BOOL" or rule.deopt.target != "TO_BOOL":
+        raise CodegenError("exact-value truthiness changed family/deopt target")
+    if len(rule.guards) != 1:
+        raise CodegenError("exact-value truthiness must have one guard")
+    guard = rule.guards[0]
+    candidates = tuple(
+        spec
+        for spec in TO_BOOL_TEMPLATE_BACKENDS
+        if spec.predicate == guard.predicate
+    )
+    if len(candidates) != 1:
+        raise CodegenError(
+            f"truthiness guard {guard.predicate!r} does not select one variant"
+        )
+    spec = candidates[0]
+    if rule.fast_action.kind != "uop":
+        raise CodegenError("exact-value truthiness action is not a uop")
+    if rule.fast_action.helper != spec.helper:
+        raise CodegenError("exact-value truthiness helper changed")
+    if (
+        guard.stack_offsets != (0,)
+        or guard.stack_offset_expressions != ("0",)
+        or guard.exit_kind != "EXIT_IF"
+    ):
+        raise CodegenError("exact-value truthiness guard no longer checks TOS")
+    if sum(
+        isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        for part in rule.parts
+    ) != 1:
+        raise CodegenError("truthiness fast action is not a unique macro part")
+    for fragment in spec.body_fragments:
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(
+                f"exact-value truthiness lost action feature {fragment}"
+            )
+    expected_contract = (
+        f"trusted:{spec.helper}"
+        if spec.helper is not None
+        else f"trusted:uop:{rule.fast_action.uop}"
+    )
+    if rule.fast_action.trusted_contract != expected_contract:
+        raise CodegenError("exact-value truthiness contract changed")
+    if rule.runtime_effects:
+        raise CodegenError("exact-value truthiness gained a runtime effect")
+    return _render_to_bool(rule, spec)
+
+
+def _generate_to_bool_always_true(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    if rule.family != "TO_BOOL" or rule.deopt.target != "TO_BOOL":
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE changed family/deopt target")
+    expected_parts = (
+        "unused/1",
+        "_RECORD_TOS_TYPE",
+        "_GUARD_TYPE_VERSION",
+        "_REPLACE_WITH_TRUE",
+        "_POP_TOP",
+    )
+    fast_part: UopPart
+    protocol_variant: str
+    if not structural and tuple(part.name for part in rule.parts) != expected_parts:
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE changed expanded macro")
+    if not structural:
+        candidate = rule.parts[3]
+        if not isinstance(candidate, UopPart):
+            raise CodegenError("TO_BOOL_ALWAYS_TRUE replacement uop changed")
+        fast_part = candidate
+        protocol_variant = "validated-heap-type-always-true"
+    if structural:
+        def peek_one(part: object) -> bool:
+            return (
+                isinstance(part, UopPart)
+                and len(part.stack.inputs) == 1
+                and len(part.stack.outputs) == 1
+                and part.stack.inputs[0].peek
+                and part.stack.outputs[0].peek
+            )
+
+        if len(rule.parts) == 5:
+            skip, record, guard_part, replace_true, cleanup = rule.parts
+            if (
+                not isinstance(skip, SkipPart)
+                or skip.size != 1
+                or not isinstance(record, UopPart)
+                or tuple(record.annotations) != ("tier2",)
+                or not peek_one(record)
+                or not peek_one(guard_part)
+                or not isinstance(guard_part, UopPart)
+                or [cache.size for cache in guard_part.caches] != [2]
+                or not isinstance(replace_true, UopPart)
+                or len(replace_true.stack.inputs) != 1
+                or len(replace_true.stack.outputs) != 2
+                or not isinstance(cleanup, UopPart)
+                or len(cleanup.stack.inputs) != 1
+                or cleanup.stack.outputs
+            ):
+                raise CodegenError("always-true cache/stack protocol changed")
+            fast_part = replace_true
+            protocol_variant = "validated-heap-type-always-true"
+        elif len(rule.parts) == 3:
+            skip, guard_part, replace_true = rule.parts
+            if (
+                not isinstance(skip, SkipPart)
+                or skip.size != 1
+                or not peek_one(guard_part)
+                or not isinstance(guard_part, UopPart)
+                or [cache.size for cache in guard_part.caches] != [2]
+                or not isinstance(replace_true, UopPart)
+                or len(replace_true.stack.inputs) != 1
+                or len(replace_true.stack.outputs) != 1
+                or replace_true.stack.inputs[0].peek
+                or replace_true.stack.outputs[0].peek
+            ):
+                raise CodegenError("always-true compact cache/stack protocol changed")
+            fast_part = replace_true
+            protocol_variant = (
+                "validated-heap-type-always-true-compact-consuming"
+            )
+        else:
+            raise CodegenError("always-true expanded macro shape changed")
+    if len(rule.guards) != 1:
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE changed guard count")
+    guard = rule.guards[0]
+    if (
+        (not structural and guard.uop != "_GUARD_TYPE_VERSION")
+        or guard.stack_offsets != (0,)
+        or guard.exit_kind != "EXIT_IF"
+        or guard.predicate is not None
+        or guard.condition
+        != "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
+    ):
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE changed version guard")
+    guard_parts = [part for part in rule.parts if part.name == guard.uop]
+    if (
+        len(guard_parts) != 1
+        or [cache.size for cache in guard_parts[0].caches] != [2]
+        or (
+            not structural
+            and [cache.name for cache in guard_parts[0].caches]
+            != ["type_version"]
+        )
+    ):
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE changed cached version operand")
+    if rule.fast_action.kind != "macro":
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE is no longer a macro action")
+    expected_action_arity = {
+        "validated-heap-type-always-true": (1, 0),
+        "validated-heap-type-always-true-compact-consuming": (1, 1),
+    }[protocol_variant]
+    if (
+        len(rule.fast_action.inputs),
+        len(rule.fast_action.outputs),
+    ) != expected_action_arity:
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE action protocol changed")
+    if (
+        protocol_variant
+        == "validated-heap-type-always-true-compact-consuming"
+        and "PyStackRef_CLOSE" not in rule.fast_action.body
+    ):
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE consuming close changed")
+    if "res = PyStackRef_True" not in rule.fast_action.body:
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE no longer returns true")
+    if rule.fast_action.trusted_contract != f"trusted:{rule.fast_action.uop}":
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE macro contract changed")
+    if rule.runtime_effects:
+        raise CodegenError("TO_BOOL_ALWAYS_TRUE gained an unmodeled runtime effect")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_to_bool Require Import ToBool.
+From CRIS.cpython_to_bool.generated Require Import
+  ToBoolAlwaysTrueConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module ToBoolAlwaysTrueExtracted.
+  Import CPythonToBool ToBoolAlwaysTrueConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list([part.name for part in rule.parts])}.
+  Definition guard_uop : string := {_rocq_string(guard.uop)}.
+  Definition guard_condition : string := {_rocq_string(guard.condition)}.
+  Definition guard_cache_name : string := "type_version".
+  Definition guard_cache_size : nat := 2.
+  Definition fast_uop : string := {_rocq_string(fast_part.name)}.
+  Definition required_contract : string :=
+    "type-version truthiness invalidation contract".
+
+  Definition extracted_certified_input
+      (input : InstalledInput) : AlwaysTrueCertifiedInput :=
+    certify_input input.
+
+  Definition extracted_state (input : InstalledInput) : State :=
+    always_true_input_state (extracted_certified_input input).
+
+  Definition extracted_cache (input : InstalledInput) : AlwaysTrueCache :=
+    always_true_input_cache (extracted_certified_input input).
+
+  Definition extracted_guard (input : InstalledInput) : bool :=
+    guard_always_true (extracted_cache input) (extracted_state input).
+
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput) : Prop :=
+    always_true_fast_path_precondition
+      (extracted_cache input) (extracted_state input).
+
+  Definition extracted_specialized (input : InstalledInput) : Outcome :=
+    specialized_always_true (extracted_cache input) (extracted_state input).
+
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_to_bool (extracted_state input).
+
+  Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
+
+  Theorem extracted_cache_sound :
+    forall input,
+      always_true_cache_sound (extracted_cache input) (extracted_state input).
+  Proof.
+    intros input.
+    unfold extracted_cache, extracted_state, extracted_certified_input.
+    apply always_true_input_cache_sound.
+  Qed.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    unfold extracted_guard, extracted_fast_path_precondition in *.
+    apply always_true_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply always_true_refinement.
+    - apply extracted_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - apply extracted_guard_sufficient.
+    - apply extracted_refinement.
+    - apply extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_to_bool (installed_input_state input).
+  Proof.
+    intros input.
+    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
+    unfold contextual_refinement in Hrefine.
+    unfold extracted_generic, extracted_state, extracted_certified_input in Hrefine.
+    rewrite certified_state_preserved in Hrefine.
+    exact Hrefine.
+  Qed.
+End ToBoolAlwaysTrueExtracted.
+
+Print Assumptions ToBoolAlwaysTrueExtracted.extracted_refinement.
+Print Assumptions
+  ToBoolAlwaysTrueExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions ToBoolAlwaysTrueExtracted.extracted_dispatch_matches_generic.
+'''
+
+
+def _render_load_attr_instance_value(
+    rule: SpecializationRule, *, name_independent: bool
+) -> str:
+    if rule.family != "LOAD_ATTR":
+        raise CodegenError("LOAD_ATTR_INSTANCE_VALUE has the wrong family")
+    if not name_independent and rule.fast_action.uop != "_LOAD_ATTR_INSTANCE_VALUE":
+        raise CodegenError(f"unexpected fast uop: {rule.fast_action.uop}")
+    expected_guard_uops = {
+        "_GUARD_TYPE_VERSION",
+        "_CHECK_MANAGED_OBJECT_HAS_VALUES",
+        "_LOAD_ATTR_INSTANCE_VALUE",
+    }
+    if (
+        not name_independent
+        and {guard.uop for guard in rule.guards} != expected_guard_uops
+    ):
+        raise CodegenError("LOAD_ATTR_INSTANCE_VALUE guard shape changed")
+    if not any("tp_version_tag" in guard.condition for guard in rule.guards):
+        raise CodegenError("LOAD_ATTR_INSTANCE_VALUE lost its type-version guard")
+    if not any("attr_o == NULL" in guard.condition for guard in rule.guards):
+        raise CodegenError("LOAD_ATTR_INSTANCE_VALUE lost its slot guard")
+    if rule.fast_action.helper is not None:
+        raise CodegenError("LOAD_ATTR_INSTANCE_VALUE must use a direct uop contract")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("LOAD_ATTR_INSTANCE_VALUE direct-uop contract changed")
+
+    excluded_exits = [
+        exit_condition
+        for exit_condition in rule.exits
+        if exit_condition.classification != "specialization_guard"
+    ]
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr Require Import
+  LoadAttrInstanceValue LoadAttrCacheInvariant.
+From CRIS.cpython_load_attr.generated Require Import
+  LoadAttrInstanceValueConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module LoadAttrInstanceValueExtracted.
+  Import CPythonLoadAttr CPythonLoadAttrCache
+    LoadAttrInstanceValueConstructionExtracted.
+
+  Definition Input : Type := InlineInstalledInput.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition excluded_exit_classes : list string :=
+    {_string_list([item.classification for item in excluded_exits])}.
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition fast_helper : option string := None.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition required_hybrid_invariant : string :=
+    "type_version_layout_contract:descriptor-analysis+inline-layout+type-invalidation".
+
+  Definition extracted_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ =>
+        Nat.eqb (owner_type_version object) (expected_type_version cache) &&
+        owner_inline_values_valid object &&
+        slot_present (owner_slot object (cached_offset cache))
+    | _ => false
+    end.
+
+  Definition extracted_specialized_load_attr
+      (cache : Cache) (s : State) : Outcome :=
+    if extracted_guard cache s then
+      match stack s with
+      | VOwner object :: rest =>
+          match trusted_load_instance_value cache object with
+          | Some result => finish s rest result
+          | None => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition extracted_dispatch (cache : Cache) (s : State) : Outcome :=
+    match extracted_specialized_load_attr cache s with
+    | Deoptimized s' => generic_load_attr s'
+    | out => out
+    end.
+
+  Theorem extracted_guard_matches_hand_model :
+    forall cache s,
+      extracted_guard cache s = guard_load_attr cache s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_specialized_matches_hand_model :
+    forall cache s,
+      extracted_specialized_load_attr cache s =
+      specialized_load_attr cache s.
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_load_attr_refinement :
+    forall cache s,
+      cache_sound cache s ->
+      extracted_guard cache s = true ->
+      contextual_refinement
+        (extracted_specialized_load_attr cache s)
+        (generic_load_attr s).
+  Proof.
+    intros cache s Hsound Hguard.
+    rewrite extracted_guard_matches_hand_model in Hguard.
+    rewrite extracted_specialized_matches_hand_model.
+    apply load_attr_refinement; assumption.
+  Qed.
+
+  Definition extracted_semantics (cache : Cache)
+      : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := CPythonLoadAttr.State;
+       CPythonSpecialization.Outcome := CPythonLoadAttr.Outcome;
+       CPythonSpecialization.guard := extracted_guard cache;
+       CPythonSpecialization.fast_path_precondition :=
+         CPythonLoadAttr.fast_path_precondition cache;
+       CPythonSpecialization.specialized :=
+         extracted_specialized_load_attr cache;
+       CPythonSpecialization.generic := generic_load_attr;
+       CPythonSpecialization.deopt := CPythonLoadAttr.deopt;
+       CPythonSpecialization.contextual_refinement :=
+         CPythonLoadAttr.contextual_refinement |}}.
+
+  Definition extracted_proof_obligations
+      (cache : Cache) (Hsound : forall s, cache_sound cache s) :
+      CPythonSpecialization.ProofObligations (extracted_semantics cache).
+  Proof.
+    constructor.
+    - intros s Hguard.
+      change (extracted_guard cache s = true) in Hguard.
+      change (fast_path_precondition cache s).
+      rewrite extracted_guard_matches_hand_model in Hguard.
+      apply load_attr_guard_sufficient. exact Hguard.
+    - intros s Hguard.
+      change (extracted_guard cache s = true) in Hguard.
+      change (contextual_refinement
+        (extracted_specialized_load_attr cache s) (generic_load_attr s)).
+      apply extracted_load_attr_refinement.
+      + apply Hsound.
+      + exact Hguard.
+    - intros s Hguard.
+      change (extracted_guard cache s = false) in Hguard.
+      change (contextual_refinement
+        (generic_load_attr (deopt s)) (generic_load_attr s)).
+      apply (load_attr_deopt_preservation cache s).
+      rewrite <- extracted_guard_matches_hand_model.
+      exact Hguard.
+  Defined.
+
+  Lemma extracted_installed_cache_conditional_refinement :
+    forall construction,
+      type_version_layout_contract construction ->
+      forall s,
+        contextual_refinement
+          (CPythonSpecialization.dispatch
+            (extracted_semantics (install_inline_cache construction)) s)
+          (generic_load_attr s).
+  Proof.
+    intros construction Hcontract.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    apply extracted_proof_obligations.
+    apply installed_cache_sound.
+    exact Hcontract.
+  Qed.
+
+  Theorem extracted_source_installed_conditional_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch
+          (extracted_semantics (inline_installed_cache input))
+          (inline_installed_state input))
+        (generic_load_attr (inline_installed_state input)).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      (extracted_semantics (inline_installed_cache input))
+      (extracted_proof_obligations
+        (inline_installed_cache input)
+        (inline_installed_cache_sound input))
+      (inline_installed_state input)).
+  Qed.
+
+  Definition extracted_input_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch
+      (extracted_semantics (inline_installed_cache input))
+      (inline_installed_state input).
+
+  Definition extracted_input_generic (input : Input) : Outcome :=
+    generic_load_attr (inline_installed_state input).
+
+  Theorem extracted_input_dispatch_matches_generic :
+    forall input, extracted_input_dispatch input = extracted_input_generic input.
+  Proof.
+    intros input.
+    change (contextual_refinement
+      (CPythonSpecialization.dispatch
+        (extracted_semantics (inline_installed_cache input))
+        (inline_installed_state input))
+      (generic_load_attr (inline_installed_state input))).
+    exact (extracted_source_installed_conditional_refinement input).
+  Qed.
+
+  Theorem extracted_installed_cache_dispatch_matches_generic :
+    forall construction,
+      type_version_layout_contract construction ->
+      forall s,
+        CPythonSpecialization.dispatch
+          (extracted_semantics (install_inline_cache construction)) s =
+        generic_load_attr s.
+  Proof.
+    intros construction Hcontract s.
+    change (CPythonLoadAttr.contextual_refinement
+      (CPythonSpecialization.dispatch
+        (extracted_semantics (install_inline_cache construction)) s)
+      (generic_load_attr s)).
+    apply extracted_installed_cache_conditional_refinement.
+    exact Hcontract.
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall cache s,
+      cache_sound cache s ->
+      extracted_dispatch cache s = generic_load_attr s.
+  Proof.
+    intros cache s Hsound.
+    change (dispatch cache s = generic_load_attr s).
+    apply dispatch_matches_generic. exact Hsound.
+  Qed.
+End LoadAttrInstanceValueExtracted.
+
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_load_attr_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_installed_cache_conditional_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_source_installed_conditional_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_input_dispatch_matches_generic.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_load_attr_instance_value(rule: SpecializationRule) -> str:
+    return _render_load_attr_instance_value(rule, name_independent=False)
+
+
+def _direct_load_attr_part_shape(rule: SpecializationRule) -> tuple[tuple, ...]:
+    """Erase uop spellings while retaining the expanded macro topology."""
+
+    return tuple(
+        ("skip", part.size)
+        if isinstance(part, SkipPart)
+        else (
+            "action" if part.name == rule.fast_action.uop else "uop",
+            len(part.stack.inputs),
+            len(part.stack.outputs),
+            tuple((cache.name, cache.size) for cache in part.caches),
+        )
+        for part in rule.parts
+    )
+
+
+def _render_load_attr_slot(
+    rule: SpecializationRule, *, name_independent: bool
+) -> str:
+    if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
+        raise CodegenError("LOAD_ATTR_SLOT changed family/deopt target")
+    if (
+        (not name_independent and rule.fast_action.uop != "_LOAD_ATTR_SLOT")
+        or rule.fast_action.helper is not None
+    ):
+        raise CodegenError("LOAD_ATTR_SLOT changed fast action")
+    expected_parts = {
+        (
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "_LOAD_ATTR_SLOT",
+            "_POP_TOP",
+            "unused/5",
+            "_PUSH_NULL_CONDITIONAL",
+        ),
+        (
+            "unused/1",
+            "_GUARD_TYPE_VERSION",
+            "_LOAD_ATTR_SLOT",
+            "unused/5",
+            "_PUSH_NULL_CONDITIONAL",
+        ),
+    }
+    if name_independent:
+        expected_shapes = {
+            (
+                ("skip", 1),
+                ("uop", 1, 1, ()),
+                ("uop", 1, 1, (("type_version", 2),)),
+                ("action", 1, 2, (("index", 1),)),
+                ("uop", 1, 0, ()),
+                ("skip", 5),
+                ("uop", 0, 1, ()),
+            ),
+            (
+                ("skip", 1),
+                ("uop", 1, 1, (("type_version", 2),)),
+                ("action", 1, 1, (("index", 1),)),
+                ("skip", 5),
+                ("uop", 0, 1, ()),
+            ),
+        }
+        if _direct_load_attr_part_shape(rule) not in expected_shapes:
+            raise CodegenError("LOAD_ATTR_SLOT changed expanded macro")
+    elif tuple(part.name for part in rule.parts) not in expected_parts:
+        raise CodegenError("LOAD_ATTR_SLOT changed expanded macro")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("LOAD_ATTR_SLOT direct-uop contract changed")
+    guards = tuple(guard.condition for guard in rule.guards)
+    for fragment in ("tp_version_tag", "attr_o == NULL"):
+        if not any(fragment in guard for guard in guards):
+            raise CodegenError(f"LOAD_ATTR_SLOT lost guard {fragment}")
+    excluded = tuple(
+        item
+        for item in rule.exits
+        if item.classification != "specialization_guard"
+    )
+    if len(excluded) != 1 or excluded[0].classification != "free_threaded_retry":
+        raise CodegenError("LOAD_ATTR_SLOT free-threaded exclusion changed")
+    if "! increfed" not in excluded[0].condition:
+        raise CodegenError("LOAD_ATTR_SLOT lost free-threaded retry condition")
+    if rule.runtime_effects:
+        raise CodegenError("LOAD_ATTR_SLOT gained an unmodeled runtime effect")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr Require Import LoadAttrSlot.
+From CRIS.cpython_load_attr.generated Require Import
+  LoadAttrSlotConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module LoadAttrSlotExtracted.
+  Import CPythonLoadAttrSlot
+    LoadAttrSlotConstructionExtracted.
+
+  Definition Input : Type := InstalledInput.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(list(guards))}.
+  Definition fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition initial_profile_exclusion : string :=
+    "Py_GIL_DISABLED incref/retry semantics".
+
+  Definition extracted_state (input : InstalledInput) : State :=
+    installed_state input.
+  Definition extracted_cache (input : InstalledInput) : Cache :=
+    installed_cache input.
+  Definition extracted_guard (input : InstalledInput) : bool :=
+    guard (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized (input : InstalledInput) : Outcome :=
+    specialized (extracted_cache input) (extracted_state input).
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_load_attr (extracted_state input).
+  Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      fast_path_precondition (extracted_cache input) (extracted_state input).
+  Proof. intros input; apply guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply guarded_refinement.
+    - apply installed_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         fast_path_precondition (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_dispatch input = extracted_generic input.
+  Proof.
+    intros input.
+    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
+    exact Hrefine.
+  Qed.
+End LoadAttrSlotExtracted.
+
+Print Assumptions LoadAttrSlotExtracted.extracted_guard_sufficient.
+Print Assumptions LoadAttrSlotExtracted.extracted_refinement.
+Print Assumptions LoadAttrSlotExtracted.extracted_deopt_preservation.
+Print Assumptions
+  LoadAttrSlotExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions LoadAttrSlotExtracted.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_load_attr_slot(rule: SpecializationRule) -> str:
+    return _render_load_attr_slot(rule, name_independent=False)
+
+
+def _render_store_attr_slot(
+    rule: SpecializationRule, *, name_independent: bool
+) -> str:
+    if rule.family != "STORE_ATTR" or rule.deopt.target != "STORE_ATTR":
+        raise CodegenError("STORE_ATTR_SLOT changed family/deopt target")
+    if (
+        rule.fast_action.kind != "uop"
+        or (not name_independent and rule.fast_action.uop != "_STORE_ATTR_SLOT")
+        or rule.fast_action.helper is not None
+        or rule.fast_action.trusted_contract
+        != f"trusted:uop:{rule.fast_action.uop}"
+    ):
+        raise CodegenError("STORE_ATTR_SLOT changed fast action")
+    expected_parts = (
+        "unused/1",
+        "_RECORD_TOS_TYPE",
+        "_GUARD_TYPE_VERSION",
+        "_STORE_ATTR_SLOT",
+        "_POP_TOP",
+    )
+    if (
+        not name_independent
+        and tuple(part.name for part in rule.parts) != expected_parts
+    ):
+        raise CodegenError("STORE_ATTR_SLOT changed expanded macro")
+    guards = tuple(guard.condition for guard in rule.guards)
+    if len(guards) != 2:
+        raise CodegenError("STORE_ATTR_SLOT guard count changed")
+    for fragment in ("tp_version_tag", "! LOCK_OBJECT ( owner_o )"):
+        if not any(fragment in guard for guard in guards):
+            raise CodegenError(f"STORE_ATTR_SLOT lost guard {fragment}")
+    if rule.fast_action.inputs != ("value", "owner") or rule.fast_action.outputs != (
+        "o",
+    ):
+        raise CodegenError("STORE_ATTR_SLOT stack action changed")
+    for fragment in (
+        "char * addr = ( char * ) owner_o + index",
+        "FT_ATOMIC_STORE_PTR_RELEASE",
+        "o = owner",
+    ):
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"STORE_ATTR_SLOT lost action {fragment}")
+    if rule.runtime_effects:
+        raise CodegenError("STORE_ATTR_SLOT gained an unmodeled runtime effect")
+
+    return f'''(** The specialization installation path was checked against
+    Python/specialize.c:_Py_Specialize_StoreAttr/OBJECT_SLOT. *)
+(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_store_attr Require Import StoreAttr.
+From CRIS.cpython_store_attr.generated Require Import
+  StoreAttrConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module StoreAttrSlotExtracted.
+  Import CPythonStoreAttr StoreAttrConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list([part.name for part in rule.parts])}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(list(guards))}.
+  Definition fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition initial_profile_exclusion : string :=
+    "reference counting and free-threaded locking effects".
+
+  Definition extracted_state (input : InstalledInput) : State :=
+    installed_state input.
+  Definition extracted_cache (input : InstalledInput) : Cache :=
+    installed_cache input.
+  Definition extracted_guard (input : InstalledInput) : bool :=
+    guard (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized (input : InstalledInput) : Outcome :=
+    specialized (extracted_cache input) (extracted_state input).
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_store_attr (extracted_state input).
+  Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      fast_path_precondition (extracted_cache input) (extracted_state input).
+  Proof. intros input; apply guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply guarded_refinement.
+    - apply installed_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         fast_path_precondition (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_dispatch input = extracted_generic input.
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
+End StoreAttrSlotExtracted.
+
+Print Assumptions StoreAttrSlotExtracted.extracted_guard_sufficient.
+Print Assumptions StoreAttrSlotExtracted.extracted_refinement.
+Print Assumptions StoreAttrSlotExtracted.extracted_deopt_preservation.
+Print Assumptions
+  StoreAttrSlotExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions StoreAttrSlotExtracted.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_store_attr_slot(rule: SpecializationRule) -> str:
+    return _render_store_attr_slot(rule, name_independent=False)
+
+
+def _generate_store_attr_managed(
+    rule: SpecializationRule,
+    *,
+    target: str,
+    generated_module: str,
+    input_type: str,
+    installed_state: str,
+    installed_cache: str,
+    installed_cache_sound: str,
+    guard_name: str,
+    precondition_name: str,
+    specialized_name: str,
+    guard_sufficient_name: str,
+    refinement_name: str,
+    deopt_preservation_name: str,
+    expected_parts: tuple[str, ...],
+    expected_guard_uops: tuple[str, ...],
+    guard_fragments: tuple[str, ...],
+    expected_stack_offsets: tuple[tuple[int, ...], ...],
+    action_fragments: tuple[str, ...],
+    modeled_effect: str,
+    name_independent: bool,
+) -> str:
+    if (
+        (not name_independent and rule.name != target)
+        or rule.family != "STORE_ATTR"
+    ):
+        raise CodegenError(f"{target} changed opcode/family")
+    if rule.deopt.target != "STORE_ATTR":
+        raise CodegenError(f"{target} changed deopt target")
+    if (
+        rule.fast_action.kind != "uop"
+        or (not name_independent and rule.fast_action.uop != f"_{target}")
+        or rule.fast_action.helper is not None
+        or rule.fast_action.trusted_contract
+        != f"trusted:uop:{rule.fast_action.uop}"
+    ):
+        raise CodegenError(f"{target} changed fast action")
+    if (
+        not name_independent
+        and tuple(part.name for part in rule.parts) != expected_parts
+    ):
+        raise CodegenError(f"{target} changed expanded macro")
+    guards = tuple(guard.condition for guard in rule.guards)
+    if (
+        not name_independent
+        and tuple(guard.uop for guard in rule.guards) != expected_guard_uops
+    ):
+        raise CodegenError(f"{target} changed guard uops")
+    if len(guards) != len(guard_fragments):
+        raise CodegenError(f"{target} guard count changed")
+    for fragment in guard_fragments:
+        if not any(fragment in guard for guard in guards):
+            raise CodegenError(f"{target} lost guard {fragment}")
+    stack_offsets = tuple(guard.stack_offsets for guard in rule.guards)
+    if stack_offsets != expected_stack_offsets:
+        raise CodegenError(
+            f"{target} guard stack dataflow changed: {stack_offsets}"
+        )
+    if rule.fast_action.inputs != ("value", "owner"):
+        raise CodegenError(f"{target} changed fast inputs")
+    if rule.fast_action.outputs != ("o",):
+        raise CodegenError(f"{target} changed fast outputs")
+    for fragment in action_fragments:
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"{target} lost action {fragment}")
+    if rule.runtime_effects:
+        raise CodegenError(f"{target} gained an unmodeled runtime effect")
+
+    return f'''(** The specialization installation path and its ABSENT descriptor
+    provenance were checked through Python/specialize.c. *)
+(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_store_attr Require Import StoreAttr.
+From CRIS.cpython_store_attr.generated Require Import
+  StoreAttrConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {generated_module}.
+  Import CPythonStoreAttr StoreAttrConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list([part.name for part in rule.parts])}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(list(guards))}.
+  Definition guard_stack_offsets : list (list nat) :=
+    {_nat_lists(stack_offsets)}.
+  Definition fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition modeled_observable_effect : string :=
+    {_rocq_string(modeled_effect)}.
+  Definition initial_profile_exclusion : string :=
+    "reference counting and free-threaded locking effects".
+
+  Definition extracted_state (input : {input_type}) : State :=
+    {installed_state} input.
+  Definition extracted_cache (input : {input_type}) : Cache :=
+    {installed_cache} input.
+  Definition extracted_guard (input : {input_type}) : bool :=
+    {guard_name} (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized (input : {input_type}) : Outcome :=
+    {specialized_name} (extracted_cache input) (extracted_state input).
+  Definition extracted_generic (input : {input_type}) : Outcome :=
+    generic_store_attr (extracted_state input).
+  Definition extracted_deopt (input : {input_type}) : {input_type} := input.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      {precondition_name} (extracted_cache input) (extracted_state input).
+  Proof. intros input; apply {guard_sufficient_name}. Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply {refinement_name}.
+    - apply {installed_cache_sound}.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. intros input; apply {deopt_preservation_name}. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := {input_type};
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         {precondition_name} (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_dispatch (input : {input_type}) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_dispatch input = extracted_generic input.
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
+End {generated_module}.
+
+Print Assumptions {generated_module}.extracted_guard_sufficient.
+Print Assumptions {generated_module}.extracted_refinement.
+Print Assumptions {generated_module}.extracted_deopt_preservation.
+Print Assumptions
+  {generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {generated_module}.extracted_dispatch_matches_generic.
+'''
+
+
+def _render_store_attr_instance_value(
+    rule: SpecializationRule, *, name_independent: bool
+) -> str:
+    return _generate_store_attr_managed(
+        rule,
+        target="STORE_ATTR_INSTANCE_VALUE",
+        generated_module="StoreAttrInstanceValueExtracted",
+        input_type="InstanceValueInstalledInput",
+        installed_state="instance_value_installed_state",
+        installed_cache="instance_value_installed_cache",
+        installed_cache_sound="instance_value_installed_cache_sound",
+        guard_name="guard_instance_value",
+        precondition_name="instance_value_fast_path_precondition",
+        specialized_name="specialized_instance_value",
+        guard_sufficient_name="instance_value_guard_sufficient",
+        refinement_name="instance_value_guarded_refinement",
+        deopt_preservation_name="instance_value_deopt_preservation",
+        expected_parts=(
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_LOCK_OBJECT",
+            "_GUARD_TYPE_VERSION_LOCKED",
+            "_GUARD_DORV_NO_DICT",
+            "_STORE_ATTR_INSTANCE_VALUE",
+            "_POP_TOP",
+        ),
+        expected_guard_uops=(
+            "_LOCK_OBJECT",
+            "_GUARD_TYPE_VERSION_LOCKED",
+            "_GUARD_DORV_NO_DICT",
+        ),
+        guard_fragments=(
+            "LOCK_OBJECT",
+            "tp_version_tag",
+            "_PyObject_GetManagedDict",
+        ),
+        # This certifies that the _LOCK_OBJECT formal named [value] aliases
+        # the owner at stack offset zero after macro composition.
+        expected_stack_offsets=((0,), (0,), (0,)),
+        action_fragments=(
+            "_PyObject_GetManagedDict ( owner_o ) == NULL",
+            "value_ptr =",
+            "FT_ATOMIC_STORE_PTR_RELEASE",
+            "old_value == NULL",
+            "_PyDictValues_AddToInsertionOrder",
+            "UNLOCK_OBJECT ( owner_o )",
+            "o = owner",
+        ),
+        modeled_effect="inline value write plus insertion-order update",
+        name_independent=name_independent,
+    )
+
+
+def _generate_store_attr_instance_value(rule: SpecializationRule) -> str:
+    return _render_store_attr_instance_value(rule, name_independent=False)
+
+
+def _render_store_attr_with_hint(
+    rule: SpecializationRule, *, name_independent: bool
+) -> str:
+    return _generate_store_attr_managed(
+        rule,
+        target="STORE_ATTR_WITH_HINT",
+        generated_module="StoreAttrWithHintExtracted",
+        input_type="WithHintInstalledInput",
+        installed_state="with_hint_installed_state",
+        installed_cache="with_hint_installed_cache",
+        installed_cache_sound="with_hint_installed_cache_sound",
+        guard_name="guard_with_hint",
+        precondition_name="with_hint_fast_path_precondition",
+        specialized_name="specialized_with_hint",
+        guard_sufficient_name="with_hint_guard_sufficient",
+        refinement_name="with_hint_guarded_refinement",
+        deopt_preservation_name="with_hint_deopt_preservation",
+        expected_parts=(
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "_STORE_ATTR_WITH_HINT",
+            "_POP_TOP",
+        ),
+        expected_guard_uops=(
+            "_GUARD_TYPE_VERSION",
+            "_STORE_ATTR_WITH_HINT",
+            "_STORE_ATTR_WITH_HINT",
+            "_STORE_ATTR_WITH_HINT",
+            "_STORE_ATTR_WITH_HINT",
+            "_STORE_ATTR_WITH_HINT",
+        ),
+        guard_fragments=(
+            "tp_version_tag",
+            "dict == NULL",
+            "LOCK_OBJECT",
+            "hint >=",
+            "me_key != name",
+            "old_value == NULL",
+        ),
+        expected_stack_offsets=(
+            (0,),
+            (1, 0),
+            (1, 0),
+            (1, 0),
+            (1, 0),
+            (1, 0),
+        ),
+        action_fragments=(
+            "Py_TPFLAGS_MANAGED_DICT",
+            "_PyObject_GetManagedDict",
+            "PyDict_CheckExact",
+            "GETITEM ( FRAME_CO_NAMES , oparg )",
+            "_PyDict_NotifyEvent",
+            "FT_ATOMIC_STORE_PTR_RELEASE",
+            "UNLOCK_OBJECT ( dict )",
+            "o = owner",
+        ),
+        modeled_effect="existing dict value write plus modified notification",
+        name_independent=name_independent,
+    )
+
+
+def _generate_store_attr_with_hint(rule: SpecializationRule) -> str:
+    return _render_store_attr_with_hint(rule, name_independent=False)
+
+
+def _generate_store_attr_template(rule: SpecializationRule) -> str:
+    """Select STORE_ATTR mutation semantics from extracted guard shape."""
+
+    renderers = {
+        2: _render_store_attr_slot,
+        3: _render_store_attr_instance_value,
+        6: _render_store_attr_with_hint,
+    }
+    try:
+        renderer = renderers[len(rule.guards)]
+    except KeyError as error:
+        raise CodegenError(
+            "STORE_ATTR structure does not select one Rocq variant"
+        ) from error
+    return renderer(rule, name_independent=True)
+
+
+def _render_load_attr_with_hint(
+    rule: SpecializationRule, *, name_independent: bool
+) -> str:
+    if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
+        raise CodegenError("LOAD_ATTR_WITH_HINT changed family/deopt target")
+    if (
+        (not name_independent and rule.fast_action.uop != "_LOAD_ATTR_WITH_HINT")
+        or rule.fast_action.helper is not None
+    ):
+        raise CodegenError("LOAD_ATTR_WITH_HINT changed fast action")
+    expected_tier2_parts = (
+        "unused/1",
+        "_RECORD_TOS_TYPE",
+        "_GUARD_TYPE_VERSION",
+        "_LOAD_ATTR_WITH_HINT",
+        "_POP_TOP",
+        "unused/5",
+        "_PUSH_NULL_CONDITIONAL",
+    )
+    expected_tier1_parts = (
+        "unused/1",
+        "_GUARD_TYPE_VERSION",
+        "_LOAD_ATTR_WITH_HINT",
+        "unused/5",
+        "_PUSH_NULL_CONDITIONAL",
+    )
+    part_names = tuple(part.name for part in rule.parts)
+    if (
+        (
+            not name_independent
+            and part_names not in {expected_tier2_parts, expected_tier1_parts}
+        )
+        or (
+            name_independent
+            and len(part_names)
+            not in {len(expected_tier2_parts), len(expected_tier1_parts)}
+        )
+    ):
+        raise CodegenError("LOAD_ATTR_WITH_HINT changed expanded macro")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("LOAD_ATTR_WITH_HINT direct-uop contract changed")
+    guards = tuple(guard.condition for guard in rule.guards)
+    expected_guard_fragments = (
+        "tp_version_tag",
+        "dict == NULL",
+        "hint >=",
+        "dk_kind != DICT_KEYS_UNICODE",
+        "me_key ) != name",
+        "attr_o == NULL",
+    )
+    if len(guards) != len(expected_guard_fragments):
+        raise CodegenError("LOAD_ATTR_WITH_HINT guard count changed")
+    for fragment in expected_guard_fragments:
+        if not any(fragment in guard for guard in guards):
+            raise CodegenError(f"LOAD_ATTR_WITH_HINT lost guard {fragment}")
+    excluded = tuple(
+        item
+        for item in rule.exits
+        if item.classification != "specialization_guard"
+    )
+    if tuple(item.classification for item in excluded) != (
+        "free_threaded_retry",
+        "free_threaded_retry",
+    ):
+        raise CodegenError("LOAD_ATTR_WITH_HINT free-threaded exclusions changed")
+    for fragment in ("_Py_IsOwnedByCurrentThread", "! increfed"):
+        if not any(fragment in item.condition for item in excluded):
+            raise CodegenError(
+                f"LOAD_ATTR_WITH_HINT lost free-threaded condition {fragment}"
+            )
+    if rule.runtime_effects:
+        raise CodegenError("LOAD_ATTR_WITH_HINT gained an unmodeled runtime effect")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr Require Import LoadAttrWithHint.
+From CRIS.cpython_load_attr.generated Require Import
+  LoadAttrWithHintConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module LoadAttrWithHintExtracted.
+  Import CPythonLoadAttrWithHint
+    LoadAttrWithHintConstructionExtracted.
+
+  Definition Input : Type := HintInstalledInput.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(list(guards))}.
+  Definition excluded_exit_conditions : list string :=
+    {_string_list([item.condition for item in excluded])}.
+  Definition fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition initial_profile_exclusion : string :=
+    "Py_GIL_DISABLED ownership/incref/retry semantics".
+
+  Definition extracted_state (input : HintInstalledInput) : State :=
+    hint_installed_state input.
+  Definition extracted_cache (input : HintInstalledInput) : Cache :=
+    hint_installed_cache input.
+  Definition extracted_guard (input : HintInstalledInput) : bool :=
+    guard (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized (input : HintInstalledInput) : Outcome :=
+    specialized (extracted_cache input) (extracted_state input).
+  Definition extracted_generic (input : HintInstalledInput) : Outcome :=
+    generic_load_attr (extracted_state input).
+  Definition extracted_deopt (input : HintInstalledInput) : HintInstalledInput := input.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      fast_path_precondition (extracted_cache input) (extracted_state input).
+  Proof. intros input; apply guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply guarded_refinement.
+    - apply hint_installed_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := HintInstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         fast_path_precondition (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_dispatch (input : HintInstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_dispatch input = extracted_generic input.
+  Proof.
+    intros input.
+    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
+    exact Hrefine.
+  Qed.
+End LoadAttrWithHintExtracted.
+
+Print Assumptions LoadAttrWithHintExtracted.extracted_guard_sufficient.
+Print Assumptions LoadAttrWithHintExtracted.extracted_refinement.
+Print Assumptions LoadAttrWithHintExtracted.extracted_deopt_preservation.
+Print Assumptions
+  LoadAttrWithHintExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions LoadAttrWithHintExtracted.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_load_attr_with_hint(rule: SpecializationRule) -> str:
+    return _render_load_attr_with_hint(rule, name_independent=False)
+
+
+def _render_load_attr_module(
+    rule: SpecializationRule, *, name_independent: bool
+) -> str:
+    if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
+        raise CodegenError("LOAD_ATTR_MODULE changed family/deopt target")
+    if (
+        (not name_independent and rule.fast_action.uop != "_LOAD_ATTR_MODULE")
+        or rule.fast_action.helper is not None
+    ):
+        raise CodegenError("LOAD_ATTR_MODULE changed fast action")
+    expected_parts = {
+        (
+            "unused/1",
+            "_LOAD_ATTR_MODULE",
+            "_POP_TOP",
+            "unused/5",
+            "_PUSH_NULL_CONDITIONAL",
+        ),
+        (
+            "unused/1",
+            "_LOAD_ATTR_MODULE",
+            "unused/5",
+            "_PUSH_NULL_CONDITIONAL",
+        ),
+    }
+    if name_independent:
+        expected_shapes = {
+            (
+                ("skip", 1),
+                ("action", 1, 2, (("dict_version", 2), ("index", 1))),
+                ("uop", 1, 0, ()),
+                ("skip", 5),
+                ("uop", 0, 1, ()),
+            ),
+            (
+                ("skip", 1),
+                ("action", 1, 1, (("dict_version", 2), ("index", 1))),
+                ("skip", 5),
+                ("uop", 0, 1, ()),
+            ),
+        }
+        if _direct_load_attr_part_shape(rule) not in expected_shapes:
+            raise CodegenError("LOAD_ATTR_MODULE changed expanded macro")
+    elif tuple(part.name for part in rule.parts) not in expected_parts:
+        raise CodegenError("LOAD_ATTR_MODULE changed expanded macro")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("LOAD_ATTR_MODULE direct-uop contract changed")
+    guards = tuple(guard.condition for guard in rule.guards)
+    expected_guard_fragments = ("tp_getattro", "dk_version", "attr_o == NULL")
+    if len(guards) != len(expected_guard_fragments):
+        raise CodegenError("LOAD_ATTR_MODULE guard count changed")
+    for fragment in expected_guard_fragments:
+        if not any(fragment in guard for guard in guards):
+            raise CodegenError(f"LOAD_ATTR_MODULE lost guard {fragment}")
+    excluded = tuple(
+        item
+        for item in rule.exits
+        if item.classification != "specialization_guard"
+    )
+    if len(excluded) != 1 or excluded[0].classification != "free_threaded_retry":
+        raise CodegenError("LOAD_ATTR_MODULE free-threaded exclusion changed")
+    if "! increfed" not in excluded[0].condition:
+        raise CodegenError("LOAD_ATTR_MODULE lost free-threaded retry condition")
+    if rule.runtime_effects:
+        raise CodegenError("LOAD_ATTR_MODULE gained an unmodeled runtime effect")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr Require Import LoadAttrModule.
+From CRIS.cpython_load_attr.generated Require Import
+  LoadAttrModuleConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module LoadAttrModuleExtracted.
+  Import CPythonLoadAttrModule
+    LoadAttrModuleConstructionExtracted.
+
+  Definition Input : Type := ModuleInstalledInput.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(list(guards))}.
+  Definition excluded_exit_conditions : list string :=
+    {_string_list([item.condition for item in excluded])}.
+  Definition fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition initial_profile_exclusion : string :=
+    "Py_GIL_DISABLED conditional-incref/retry semantics".
+
+  Definition extracted_state (input : ModuleInstalledInput) : State :=
+    module_installed_state input.
+  Definition extracted_cache (input : ModuleInstalledInput) : Cache :=
+    module_installed_cache input.
+  Definition extracted_guard (input : ModuleInstalledInput) : bool :=
+    guard (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized (input : ModuleInstalledInput) : Outcome :=
+    specialized (extracted_cache input) (extracted_state input).
+  Definition extracted_generic (input : ModuleInstalledInput) : Outcome :=
+    generic_load_attr (extracted_state input).
+  Definition extracted_deopt (input : ModuleInstalledInput) : ModuleInstalledInput :=
+    input.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      fast_path_precondition (extracted_cache input) (extracted_state input).
+  Proof. intros input; apply guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply guarded_refinement.
+    - apply module_installed_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := ModuleInstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         fast_path_precondition (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_dispatch (input : ModuleInstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_dispatch input = extracted_generic input.
+  Proof.
+    intros input.
+    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
+    exact Hrefine.
+  Qed.
+End LoadAttrModuleExtracted.
+
+Print Assumptions LoadAttrModuleExtracted.extracted_guard_sufficient.
+Print Assumptions LoadAttrModuleExtracted.extracted_refinement.
+Print Assumptions LoadAttrModuleExtracted.extracted_deopt_preservation.
+Print Assumptions
+  LoadAttrModuleExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions LoadAttrModuleExtracted.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_load_attr_module(rule: SpecializationRule) -> str:
+    return _render_load_attr_module(rule, name_independent=False)
+
+
+def _generate_load_attr_template(rule: SpecializationRule) -> str:
+    """Select a logical LOAD_ATTR proof solely from extracted structure."""
+
+    guard_count = len(rule.guards)
+    if guard_count == 2:
+        renderer = _render_load_attr_slot
+    elif guard_count == 6:
+        renderer = _render_load_attr_with_hint
+    elif guard_count == 3 and any(
+        guard.predicate == "FT_ATOMIC_LOAD_UINT8" for guard in rule.guards
+    ):
+        renderer = _render_load_attr_instance_value
+    elif guard_count == 3:
+        renderer = _render_load_attr_module
+    else:
+        raise CodegenError("LOAD_ATTR structure does not select one Rocq variant")
+    return renderer(rule, name_independent=True)
+
+
+@dataclass(frozen=True)
+class LoadAttrMethodBackendSpec:
+    generated_module: str
+    kind_constructor: str
+    expected_parts: tuple[str, ...]
+    guard_uops: tuple[str, ...]
+    guard_fragments: tuple[str, ...]
+    expected_outputs: tuple[str, ...]
+    method_descriptor: bool
+
+
+LOAD_ATTR_METHOD_BACKENDS = {
+    "LOAD_ATTR_METHOD_WITH_VALUES": LoadAttrMethodBackendSpec(
+        "LoadAttrMethodWithValuesExtracted",
+        "MethodWithValues",
+        (
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT",
+            "_GUARD_KEYS_VERSION",
+            "_LOAD_ATTR_METHOD_WITH_VALUES",
+        ),
+        (
+            "_GUARD_TYPE_VERSION",
+            "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT",
+            "_GUARD_KEYS_VERSION",
+        ),
+        ("tp_version_tag", "ivs -> valid", "dk_version"),
+        ("attr", "self"),
+        True,
+    ),
+    "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES": LoadAttrMethodBackendSpec(
+        "LoadAttrNondescriptorWithValuesExtracted",
+        "NondescriptorWithValues",
+        (
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT",
+            "_GUARD_KEYS_VERSION",
+            "_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+        ),
+        (
+            "_GUARD_TYPE_VERSION",
+            "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT",
+            "_GUARD_KEYS_VERSION",
+        ),
+        ("tp_version_tag", "ivs -> valid", "dk_version"),
+        ("attr",),
+        False,
+    ),
+    "LOAD_ATTR_METHOD_NO_DICT": LoadAttrMethodBackendSpec(
+        "LoadAttrMethodNoDictExtracted",
+        "MethodNoDict",
+        (
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "unused/2",
+            "_LOAD_ATTR_METHOD_NO_DICT",
+        ),
+        ("_GUARD_TYPE_VERSION",),
+        ("tp_version_tag",),
+        ("attr", "self"),
+        True,
+    ),
+    "LOAD_ATTR_NONDESCRIPTOR_NO_DICT": LoadAttrMethodBackendSpec(
+        "LoadAttrNondescriptorNoDictExtracted",
+        "NondescriptorNoDict",
+        (
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "unused/2",
+            "_LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+        ),
+        ("_GUARD_TYPE_VERSION",),
+        ("tp_version_tag",),
+        ("attr",),
+        False,
+    ),
+    "LOAD_ATTR_METHOD_LAZY_DICT": LoadAttrMethodBackendSpec(
+        "LoadAttrMethodLazyDictExtracted",
+        "MethodLazyDict",
+        (
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "_CHECK_ATTR_METHOD_LAZY_DICT",
+            "unused/1",
+            "_LOAD_ATTR_METHOD_LAZY_DICT",
+        ),
+        ("_GUARD_TYPE_VERSION", "_CHECK_ATTR_METHOD_LAZY_DICT"),
+        ("tp_version_tag", "dict != NULL"),
+        ("attr", "self"),
+        True,
+    ),
+}
+
+
+def _render_load_attr_method(
+    rule: SpecializationRule,
+    spec: LoadAttrMethodBackendSpec,
+    *,
+    name_independent: bool,
+) -> str:
+    if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
+        raise CodegenError(f"{rule.name} changed family/deopt target")
+    if (
+        (not name_independent and rule.fast_action.uop != f"_{rule.name}")
+        or rule.fast_action.helper is not None
+    ):
+        raise CodegenError(f"{rule.name} changed fast action")
+    if (
+        not name_independent
+        and tuple(part.name for part in rule.parts) != spec.expected_parts
+    ):
+        raise CodegenError(f"{rule.name} changed expanded macro")
+    if (
+        not name_independent
+        and tuple(guard.uop for guard in rule.guards) != spec.guard_uops
+    ):
+        raise CodegenError(f"{rule.name} changed guard uops")
+    guards = tuple(guard.condition for guard in rule.guards)
+    if len(guards) != len(spec.guard_fragments):
+        raise CodegenError(f"{rule.name} changed guard count")
+    for fragment, guard in zip(spec.guard_fragments, guards, strict=True):
+        if fragment not in guard:
+            raise CodegenError(f"{rule.name} lost guard {fragment}")
+    if rule.fast_action.inputs != ("owner",):
+        raise CodegenError(f"{rule.name} changed fast-path inputs")
+    if rule.fast_action.outputs != spec.expected_outputs:
+        raise CodegenError(f"{rule.name} changed fast-path outputs")
+    if "descr != NULL" not in rule.fast_action.body:
+        raise CodegenError(f"{rule.name} lost descriptor non-null assertion")
+    has_method_assertion = "Py_TPFLAGS_METHOD_DESCRIPTOR" in rule.fast_action.body
+    if has_method_assertion is not spec.method_descriptor:
+        raise CodegenError(f"{rule.name} changed descriptor classification assertion")
+    excluded = tuple(
+        item for item in rule.exits if item.classification != "specialization_guard"
+    )
+    if excluded:
+        raise CodegenError(f"{rule.name} gained an unmodeled runtime exit")
+    has_tier2_record = any(
+        isinstance(part, UopPart) and "tier2" in part.annotations
+        for part in rule.parts
+    )
+    guard_exits = tuple(guard.exit_kind for guard in rule.guards)
+    retained_protocol = (
+        has_tier2_record
+        and guard_exits == ("EXIT_IF",) * len(rule.guards)
+    )
+    tier1_deopt_protocol = (
+        not has_tier2_record
+        and guard_exits
+        == ("EXIT_IF",) + ("DEOPT_IF",) * (len(rule.guards) - 1)
+    )
+    if not (retained_protocol or tier1_deopt_protocol):
+        raise CodegenError(
+            f"{rule.name} changed tier/guard-exit protocol"
+        )
+    if rule.runtime_effects:
+        raise CodegenError(f"{rule.name} gained an unmodeled runtime effect")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr Require Import LoadAttrMethod.
+From CRIS.cpython_load_attr.generated Require Import
+  LoadAttrMethodConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {spec.generated_module}.
+  Import CPythonLoadAttrMethod LoadAttrMethodConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(list(guards))}.
+  Definition expanded_parts : list string :=
+    {_string_list([part.name for part in rule.parts])}.
+  Definition fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition initial_profile_exclusion : string :=
+    "Py_GIL_DISABLED deferred-refcount installation branch".
+
+  Definition Input : Type := InstalledInput {spec.kind_constructor}.
+  Definition extracted_state (input : Input) : State := installed_state input.
+  Definition extracted_cache (input : Input) : Cache := installed_cache input.
+  Definition extracted_guard (input : Input) : bool :=
+    guard (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized (input : Input) : Outcome :=
+    specialized (extracted_cache input) (extracted_state input).
+  Definition extracted_generic (input : Input) : Outcome :=
+    generic_load_attr {spec.kind_constructor} (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      fast_path_precondition (extracted_cache input) (extracted_state input).
+  Proof. intros input; apply guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply guarded_refinement.
+    - apply installed_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         fast_path_precondition (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_dispatch input = extracted_generic input.
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {spec.generated_module}.
+
+Print Assumptions {spec.generated_module}.extracted_guard_sufficient.
+Print Assumptions {spec.generated_module}.extracted_refinement.
+Print Assumptions {spec.generated_module}.extracted_deopt_preservation.
+Print Assumptions
+  {spec.generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_load_attr_method(rule: SpecializationRule) -> str:
+    try:
+        spec = LOAD_ATTR_METHOD_BACKENDS[rule.name]
+    except KeyError as error:  # pragma: no cover - registry controls callers.
+        raise CodegenError(f"unsupported LOAD_ATTR method rule: {rule.name}") from error
+    return _render_load_attr_method(rule, spec, name_independent=False)
+
+
+def _generate_load_attr_method_template(rule: SpecializationRule) -> str:
+    """Select method/nondescriptor LOAD_ATTR solely from frame shape."""
+
+    outputs = rule.fast_action.outputs
+    method_descriptor = "Py_TPFLAGS_METHOD_DESCRIPTOR" in rule.fast_action.body
+    guard_count = len(rule.guards)
+    candidates = tuple(
+        spec
+        for spec in LOAD_ATTR_METHOD_BACKENDS.values()
+        if len(spec.guard_fragments) == guard_count
+        and spec.expected_outputs == outputs
+        and spec.method_descriptor is method_descriptor
+    )
+    if len(candidates) != 1:
+        raise CodegenError(
+            "LOAD_ATTR method structure does not select one Rocq variant"
+        )
+    return _render_load_attr_method(
+        rule, candidates[0], name_independent=True
+    )
+
+
+@dataclass(frozen=True)
+class LoadAttrClassBackendSpec:
+    generated_module: str
+    kind_constructor: str
+    expected_parts: tuple[str, ...]
+    guard_uops: tuple[str, ...]
+    metaclass_check: bool
+
+
+LOAD_ATTR_CLASS_BACKENDS = {
+    "LOAD_ATTR_CLASS": LoadAttrClassBackendSpec(
+        "LoadAttrClassExtracted",
+        "ClassImmutableMetaclass",
+        (
+            "unused/1",
+            "_RECORD_TOS",
+            "_CHECK_ATTR_CLASS",
+            "unused/2",
+            "_LOAD_ATTR_CLASS",
+            "_PUSH_NULL_CONDITIONAL",
+        ),
+        ("_CHECK_ATTR_CLASS", "_CHECK_ATTR_CLASS"),
+        False,
+    ),
+    "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK": LoadAttrClassBackendSpec(
+        "LoadAttrClassWithMetaclassCheckExtracted",
+        "ClassWithMetaclassCheck",
+        (
+            "unused/1",
+            "_RECORD_TOS",
+            "_GUARD_TYPE_VERSION",
+            "_CHECK_ATTR_CLASS",
+            "_LOAD_ATTR_CLASS",
+            "_PUSH_NULL_CONDITIONAL",
+        ),
+        ("_GUARD_TYPE_VERSION", "_CHECK_ATTR_CLASS", "_CHECK_ATTR_CLASS"),
+        True,
+    ),
+}
+
+
+def _render_load_attr_class(
+    rule: SpecializationRule,
+    spec: LoadAttrClassBackendSpec,
+    *,
+    name_independent: bool,
+) -> str:
+    if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
+        raise CodegenError(f"{rule.name} changed family/deopt target")
+    if (
+        not name_independent
+        and tuple(part.name for part in rule.parts) != spec.expected_parts
+    ):
+        raise CodegenError(f"{rule.name} changed expanded macro")
+    if (
+        not name_independent
+        and tuple(guard.uop for guard in rule.guards) != spec.guard_uops
+    ):
+        raise CodegenError(f"{rule.name} changed guard uops")
+    guards = tuple(guard.condition for guard in rule.guards)
+    if not any("PyType_Check" in guard for guard in guards):
+        raise CodegenError(f"{rule.name} lost exact class-object check")
+    version_guards = [guard for guard in guards if "tp_version_tag" in guard]
+    expected_versions = 2 if spec.metaclass_check else 1
+    if len(version_guards) != expected_versions:
+        raise CodegenError(f"{rule.name} changed version guard count")
+    if "descr != NULL" not in rule.fast_action.body:
+        raise CodegenError(f"{rule.name} lost descriptor non-null assertion")
+    excluded = tuple(
+        item for item in rule.exits if item.classification != "specialization_guard"
+    )
+    if excluded or rule.runtime_effects:
+        raise CodegenError(f"{rule.name} gained an unmodeled runtime effect/exit")
+
+    construction_module = (
+        "LoadAttrClassMetaclassConstructionExtracted"
+        if spec.metaclass_check
+        else "LoadAttrClassImmutableConstructionExtracted"
+    )
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr Require Import LoadAttrClass.
+From CRIS.cpython_load_attr.generated Require Import
+  {construction_module}.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {spec.generated_module}.
+  Import CPythonLoadAttrClass {construction_module}.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list(list(guards))}.
+  Definition expanded_parts : list string :=
+    {_string_list([part.name for part in rule.parts])}.
+  Definition fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+
+  Definition Input : Type := InstalledInput {spec.kind_constructor}.
+  Definition extracted_state (input : Input) : State := installed_state input.
+  Definition extracted_cache (input : Input) : Cache := installed_cache input.
+  Definition extracted_guard (input : Input) : bool :=
+    guard (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized (input : Input) : Outcome :=
+    specialized (extracted_cache input) (extracted_state input).
+  Definition extracted_generic (input : Input) : Outcome :=
+    generic_load_attr (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      fast_path_precondition (extracted_cache input) (extracted_state input).
+  Proof. intros input; apply guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard. apply guarded_refinement.
+    - apply installed_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         fast_path_precondition (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_dispatch input = extracted_generic input.
+  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+End {spec.generated_module}.
+
+Print Assumptions {spec.generated_module}.extracted_guard_sufficient.
+Print Assumptions {spec.generated_module}.extracted_refinement.
+Print Assumptions {spec.generated_module}.extracted_deopt_preservation.
+Print Assumptions
+  {spec.generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_load_attr_class(rule: SpecializationRule) -> str:
+    try:
+        spec = LOAD_ATTR_CLASS_BACKENDS[rule.name]
+    except KeyError as error:  # pragma: no cover - registry controls callers.
+        raise CodegenError(f"unsupported LOAD_ATTR class rule: {rule.name}") from error
+    return _render_load_attr_class(rule, spec, name_independent=False)
+
+
+def _generate_load_attr_class_template(rule: SpecializationRule) -> str:
+    """Select the class/metaclass proof from extracted guard/action shape."""
+
+    candidates = tuple(
+        spec
+        for spec in LOAD_ATTR_CLASS_BACKENDS.values()
+        if len(spec.guard_uops) == len(rule.guards)
+        and spec.metaclass_check is (rule.fast_action.kind == "macro")
+    )
+    if len(candidates) != 1:
+        raise CodegenError(
+            "LOAD_ATTR class structure does not select one Rocq variant"
+        )
+    return _render_load_attr_class(
+        rule, candidates[0], name_independent=True
+    )
+
+
+def _generate_binary_subscript(rule: SpecializationRule) -> str:
+    try:
+        spec = SUBSCRIPT_BACKENDS[rule.name]
+    except KeyError as error:
+        raise CodegenError(f"unsupported direct subscript opcode: {rule.name}") from error
+    if rule.family != "BINARY_OP":
+        raise CodegenError(f"{rule.name} has the wrong family")
+    if rule.deopt.target != "BINARY_OP":
+        raise CodegenError(f"{rule.name} changed its deoptimization family")
+    expected_uop = f"_{rule.name}"
+    if rule.fast_action.kind != "uop" or rule.fast_action.uop != expected_uop:
+        raise CodegenError(f"{rule.name} must have its direct fast uop")
+    if rule.fast_action.helper is not None:
+        raise CodegenError(f"{rule.name} unexpectedly acquired a helper annotation")
+    if rule.fast_action.semantic_operation is not None:
+        raise CodegenError(f"{rule.name} unexpectedly acquired a scalar operation")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{expected_uop}":
+        raise CodegenError(f"{rule.name} changed its trusted direct-uop contract")
+
+    part_names = tuple(part.name for part in rule.parts)
+    if part_names != spec.expected_parts:
+        raise CodegenError(f"{rule.name} macro expansion changed")
+    if len(rule.guards) != len(spec.expected_guards):
+        raise CodegenError(f"{rule.name} guard count changed")
+    for guard, (uop, predicate, stack_offsets, condition) in zip(
+        rule.guards, spec.expected_guards, strict=True
+    ):
+        if (
+            guard.uop != uop
+            or guard.predicate != predicate
+            or guard.stack_offsets != stack_offsets
+            or guard.condition != condition
+        ):
+            raise CodegenError(f"{rule.name} guard semantics changed at {guard.uop}")
+    if rule.fast_action.inputs != spec.action_inputs:
+        raise CodegenError(f"{rule.name} fast-action inputs changed")
+    if rule.fast_action.outputs != spec.action_outputs:
+        raise CodegenError(f"{rule.name} fast-action outputs changed")
+    for fragment in spec.body_fragments:
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"{rule.name} lost fast-action evidence: {fragment}")
+
+    fast_effects = tuple(
+        effect for effect in rule.runtime_effects if effect.uop == expected_uop
+    )
+    if spec.models_python_exception:
+        if len(fast_effects) != 1:
+            raise CodegenError(f"{rule.name} changed its modeled exception edge")
+        effect = fast_effects[0]
+        if (
+            effect.primitive != (spec.exception_primitive or "ERROR_NO_POP")
+            or effect.classification != "python_exception"
+        ):
+            raise CodegenError(f"{rule.name} changed its Python exception primitive")
+    elif fast_effects or rule.runtime_effects:
+        raise CodegenError(f"{rule.name} acquired an unmodeled runtime effect")
+    if tuple(rule.runtime_effects) != fast_effects:
+        raise CodegenError(f"{rule.name} acquired a non-action runtime effect")
+
+    modeled_effects = [
+        f"{effect.classification}:{effect.primitive}" for effect in fast_effects
+    ]
+    return _render_binary_subscript(
+        rule, spec, part_names, modeled_effects
+    )
+
+
+def _render_binary_subscript(
+    rule: SpecializationRule,
+    spec: SubscriptBackendSpec,
+    part_names: tuple[str, ...],
+    modeled_effects: list[str],
+) -> str:
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_subscr Require Import Subscript.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {spec.generated_module}.
+  Import CPythonSubscript.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition part_names : list string := {_string_list(list(part_names))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_predicates : list (option string) :=
+    [{'; '.join('None' if guard.predicate is None else f'Some {_rocq_string(guard.predicate)}' for guard in rule.guards)}].
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_stack_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition fast_inputs : list string :=
+    {_string_list(list(rule.fast_action.inputs))}.
+  Definition fast_outputs : list string :=
+    {_string_list(list(rule.fast_action.outputs))}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition modeled_runtime_effects : list string :=
+    {_string_list(modeled_effects)}.
+
+  (** The Python backend accepts this model constructor only after validating
+      the complete extracted macro, guard, stack, action, effect, and
+      installation schemas above. *)
+  Definition extracted_kind : subscript_kind := {spec.kind_constructor}.
+  Definition extracted_guard : State -> bool :=
+    guard_subscript extracted_kind.
+  Definition extracted_specialized : State -> Outcome :=
+    specialized_subscript extracted_kind.
+  Definition extracted_generic : State -> Outcome := generic_binary_subscr.
+  Definition extracted_deopt : State -> State := deopt.
+
+  Theorem extracted_guard_sufficient :
+    forall s,
+      extracted_guard s = true ->
+      fast_path_precondition extracted_kind s.
+  Proof. apply subscript_guard_sufficient. Qed.
+
+  Theorem extracted_refinement :
+    forall s,
+      extracted_guard s = true ->
+      contextual_refinement (extracted_specialized s) (extracted_generic s).
+  Proof. apply subscript_refinement. Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall s,
+      extracted_guard s = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt s)) (extracted_generic s).
+  Proof. apply subscript_deopt_preservation. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := State;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         fast_path_precondition extracted_kind;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall s,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics s)
+        (extracted_generic s).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_dispatch (s : State) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics s.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall s, extracted_dispatch s = extracted_generic s.
+  Proof.
+    intros s.
+    exact (extracted_conditional_contextual_refinement s).
+  Qed.
+End {spec.generated_module}.
+
+Print Assumptions {spec.generated_module}.extracted_guard_sufficient.
+Print Assumptions {spec.generated_module}.extracted_refinement.
+Print Assumptions {spec.generated_module}.extracted_deopt_preservation.
+Print Assumptions
+  {spec.generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_direct_subscript_template(rule: SpecializationRule) -> str:
+    """Generate a direct NB_SUBSCR proof without opcode-name dispatch."""
+
+    if rule.family != "BINARY_OP" or rule.deopt.target != "BINARY_OP":
+        raise CodegenError("direct subscript changed family/deopt target")
+    predicate_signature = tuple(guard.predicate for guard in rule.guards)
+    candidates = tuple(
+        spec
+        for spec in SUBSCRIPT_TEMPLATE_BACKENDS
+        if predicate_signature
+        == tuple(expected[1] for expected in spec.expected_guards)
+        and len(rule.fast_action.inputs) == len(spec.action_inputs)
+        and len(rule.fast_action.outputs) == len(spec.action_outputs)
+    )
+    if len(candidates) != 1:
+        raise CodegenError("subscript guards do not select one direct variant")
+    spec = candidates[0]
+    if (
+        rule.fast_action.kind != "uop"
+        or rule.fast_action.helper is not None
+        or rule.fast_action.semantic_operation is not None
+    ):
+        raise CodegenError("direct subscript action changed")
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("direct subscript contract changed")
+    if len(rule.guards) != len(spec.expected_guards):
+        raise CodegenError("direct subscript guard count changed")
+    for guard, expected in zip(rule.guards, spec.expected_guards, strict=True):
+        if guard.predicate != expected[1] or guard.stack_offsets != expected[2]:
+            raise CodegenError("direct subscript guard shape changed")
+    if (
+        len(rule.fast_action.inputs) != len(spec.action_inputs)
+        or len(rule.fast_action.outputs) != len(spec.action_outputs)
+    ):
+        raise CodegenError("direct subscript action arity changed")
+    if sum(
+        isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        for part in rule.parts
+    ) != 1:
+        raise CodegenError("subscript fast action is not a unique macro part")
+    for fragment in spec.body_fragments:
+        if fragment not in rule.fast_action.body:
+            raise CodegenError(f"direct subscript lost action feature {fragment}")
+    fast_effects = tuple(
+        effect
+        for effect in rule.runtime_effects
+        if effect.uop == rule.fast_action.uop
+    )
+    if spec.models_python_exception:
+        if tuple(
+            (effect.primitive, effect.classification) for effect in fast_effects
+        ) != (((spec.exception_primitive or "ERROR_NO_POP"), "python_exception"),):
+            raise CodegenError("direct subscript Python exception edge changed")
+    elif fast_effects or rule.runtime_effects:
+        raise CodegenError("direct subscript gained a runtime effect")
+    if tuple(rule.runtime_effects) != fast_effects:
+        raise CodegenError("direct subscript gained a non-action runtime effect")
+    part_names = tuple(part.name for part in rule.parts)
+    modeled_effects = [
+        f"{effect.classification}:{effect.primitive}" for effect in fast_effects
+    ]
+    return _render_binary_subscript(
+        rule, spec, part_names, modeled_effects
+    )
+
+
+def _render_binary_subscr_getitem(rule: SpecializationRule) -> str:
+    if rule.family != "BINARY_OP" or rule.deopt.target != "BINARY_OP":
+        raise CodegenError("BINARY_OP_SUBSCR_GETITEM changed family/deopt target")
+    retained_parts = (
+        "_RECORD_NOS",
+        "unused/5",
+        "_CHECK_PEP_523",
+        "_BINARY_OP_SUBSCR_CHECK_FUNC",
+        "_BINARY_OP_SUBSCR_INIT_CALL",
+        "_PUSH_FRAME",
+    )
+    part_names = tuple(part.name for part in rule.parts)
+    if part_names == retained_parts:
+        first_guard_condition = "IS_PEP523_HOOKED ( tstate )"
+        guard_exit_kinds = ("DEOPT_IF", "EXIT_IF", "EXIT_IF", "EXIT_IF", "EXIT_IF")
+        action_inputs = ("nos", "tos")
+    elif part_names == retained_parts[1:]:
+        first_guard_condition = "tstate -> interp -> eval_frame"
+        guard_exit_kinds = ("DEOPT_IF",) * 5
+        action_inputs = ()
+    else:
+        raise CodegenError("BINARY_OP_SUBSCR_GETITEM macro expansion changed")
+    expected_guards = (
+        (
+            "_CHECK_PEP_523",
+            None,
+            (),
+            first_guard_condition,
+            guard_exit_kinds[0],
+        ),
+        (
+            "_BINARY_OP_SUBSCR_CHECK_FUNC",
+            "PyType_HasFeature",
+            (1,),
+            "! PyType_HasFeature ( tp , Py_TPFLAGS_HEAPTYPE )",
+            guard_exit_kinds[1],
+        ),
+        (
+            "_BINARY_OP_SUBSCR_CHECK_FUNC",
+            None,
+            (1,),
+            "getitem_o == NULL",
+            guard_exit_kinds[2],
+        ),
+        (
+            "_BINARY_OP_SUBSCR_CHECK_FUNC",
+            None,
+            (1,),
+            "( ( PyFunctionObject * ) getitem_o ) -> func_version != cached_version",
+            guard_exit_kinds[3],
+        ),
+        (
+            "_BINARY_OP_SUBSCR_CHECK_FUNC",
+            "_PyThreadState_HasStackSpace",
+            (1,),
+            "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
+            guard_exit_kinds[4],
+        ),
+    )
+    actual_guards = tuple(
+        (
+            guard.uop,
+            guard.predicate,
+            guard.stack_offsets,
+            guard.condition,
+            guard.exit_kind,
+        )
+        for guard in rule.guards
+    )
+    if actual_guards != expected_guards:
+        raise CodegenError("BINARY_OP_SUBSCR_GETITEM execution guards changed")
+    action = rule.fast_action
+    if (
+        action.kind != "macro"
+        or action.uop != f"macro:{rule.name}"
+        or action.helper is not None
+        or action.semantic_operation is not None
+        or action.inputs != action_inputs
+        or action.outputs != ()
+        or action.trusted_contract
+        != f"trusted:macro:{rule.name}"
+    ):
+        raise CodegenError("BINARY_OP_SUBSCR_GETITEM control-transfer action changed")
+    for fragment in (
+        "FT_ATOMIC_LOAD_PTR_ACQUIRE ( ht -> _spec_cache . getitem )",
+        "FT_ATOMIC_LOAD_UINT32_RELAXED ( ht -> _spec_cache . getitem_version )",
+        "assert ( PyFunction_Check ( getitem_o ) )",
+        "assert ( code -> co_argcount == 2 )",
+        "_PyFrame_PushUnchecked ( tstate , getitem , 2 , frame )",
+        "localsplus [ 0 ] = container",
+        "localsplus [ 1 ] = sub",
+        "frame -> return_offset = INSTRUCTION_SIZE",
+        "SYNC_SP ( )",
+        "frame = tstate -> current_frame = temp",
+    ):
+        if fragment not in action.body:
+            raise CodegenError(
+                f"BINARY_OP_SUBSCR_GETITEM lost action evidence: {fragment}"
+            )
+    if rule.runtime_effects:
+        raise CodegenError("BINARY_OP_SUBSCR_GETITEM gained a runtime effect")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_subscr Require Import SubscriptGetitem.
+From CRIS.cpython_subscr.generated Require Import
+  SubscriptGetitemConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module BinaryOpSubscrGetitemExtracted.
+  Import CPythonSubscriptGetitem SubscriptGetitemConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition part_names : list string := {_string_list(list(part_names))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_predicates : list (option string) :=
+    [{'; '.join('None' if guard.predicate is None else f'Some {_rocq_string(guard.predicate)}' for guard in rule.guards)}].
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_stack_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition fast_inputs : list string :=
+    {_string_list(list(action.inputs))}.
+  Definition fast_outputs : list string :=
+    {_string_list(list(action.outputs))}.
+  Definition required_frame_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    "per-type-getitem-cache-provenance+type/function-invalidation".
+
+  Definition extracted_state (input : InstalledInput) : State :=
+    installed_state input.
+  Definition extracted_guard (input : InstalledInput) : bool :=
+    guard_getitem (extracted_state input).
+  Definition extracted_specialized (input : InstalledInput) : Outcome :=
+    specialized_getitem (extracted_state input).
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_binary_subscr_getitem (extracted_state input).
+  Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
+  Definition extracted_fast_path_precondition (input : InstalledInput) : Prop :=
+    fast_path_precondition (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply getitem_guard_sufficient.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply getitem_refinement.
+    - apply source_runtime_cache_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+      generic_binary_subscr_getitem (installed_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End BinaryOpSubscrGetitemExtracted.
+
+Print Assumptions BinaryOpSubscrGetitemExtracted.extracted_guard_sufficient.
+Print Assumptions BinaryOpSubscrGetitemExtracted.extracted_refinement.
+Print Assumptions BinaryOpSubscrGetitemExtracted.extracted_deopt_preservation.
+Print Assumptions
+  BinaryOpSubscrGetitemExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions
+  BinaryOpSubscrGetitemExtracted.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_binary_subscr_getitem(rule: SpecializationRule) -> str:
+    if rule.name != "BINARY_OP_SUBSCR_GETITEM":
+        raise CodegenError("wrong opcode for GETITEM backend")
+    return _render_binary_subscr_getitem(rule)
+
+
+def _generate_hybrid_getitem_template(rule: SpecializationRule) -> str:
+    return _render_binary_subscr_getitem(rule)
+
+
+@dataclass(frozen=True)
+class ExactCallBackendSpec:
+    module_name: str
+    guard_name: str
+    specialized_name: str
+    precondition_name: str
+    guard_theorem: str
+    refinement_theorem: str
+    deopt_theorem: str
+    cache_uop: str
+    action_inputs: tuple[str, ...]
+    parts: tuple[str, ...]
+    guards: tuple[
+        tuple[str, str, tuple[int, ...], tuple[str, ...]], ...
+    ]
+    runtime_effects: tuple[tuple[str, str, str | None, str], ...]
+    frame_body_fragments: tuple[str, ...]
+    extra_body_fragments: tuple[str, ...]
+
+
+_EXACT_CALL_SHARED_GUARDS = (
+    (
+        "_CHECK_FUNCTION_VERSION",
+        "! PyFunction_Check ( callable_o )",
+        (2,),
+        ("oparg + 1",),
+    ),
+    (
+        "_CHECK_FUNCTION_VERSION",
+        "func -> func_version != func_version",
+        (2,),
+        ("oparg + 1",),
+    ),
+    (
+        "_CHECK_FUNCTION_EXACT_ARGS",
+        "code -> co_argcount != oparg + "
+        "( ! PyStackRef_IsNull ( self_or_null ) )",
+        (2, 1),
+        ("oparg + 1", "oparg"),
+    ),
+    (
+        "_CHECK_STACK_SPACE",
+        "! _PyThreadState_HasStackSpace "
+        "( tstate , code -> co_framesize )",
+        (2,),
+        ("oparg + 1",),
+    ),
+    (
+        "_CHECK_RECURSION_REMAINING",
+        "tstate -> py_recursion_remaining <= 1",
+        (),
+        (),
+    ),
+)
+
+
+_EXACT_CALL_FRAME_FRAGMENTS = (
+    "_PyFrame_PushUnchecked "
+    "( tstate , callable , oparg + has_self , frame )",
+    "pushed_frame -> localsplus [ 0 ] = self_or_null",
+    "first_non_self_local [ i ] = args [ i ]",
+)
+
+_GENERAL_CALL_FRAME_FRAGMENTS = (
+    "_PyEvalFramePushAndInit ( tstate , callable , locals , args , "
+    "total_args , NULL , frame )",
+    "if ( temp == NULL ) { ERROR_NO_POP ( ) ; }",
+    "code_flags & CO_OPTIMIZED ? NULL",
+)
+
+_CALL_SHARED_FRAME_FRAGMENTS = (
+    "frame -> return_offset = ( uint16_t ) "
+    "( next_instr - this_instr )",
+    "frame = tstate -> current_frame = temp",
+    "tstate -> py_recursion_remaining --",
+    "LOAD_IP ( 0 )",
+)
+
+
+EXACT_CALL_BACKENDS: dict[str, ExactCallBackendSpec] = {
+    "CALL_PY_EXACT_ARGS": ExactCallBackendSpec(
+        module_name="CallPyExactArgsExtracted",
+        guard_name="guard_call_py_exact_args",
+        specialized_name="specialized_call_py_exact_args",
+        precondition_name="fast_path_precondition",
+        guard_theorem="call_py_exact_args_guard_sufficient",
+        refinement_theorem="call_py_exact_args_refinement",
+        deopt_theorem="call_py_exact_args_deopt_preservation",
+        cache_uop="_CHECK_FUNCTION_VERSION",
+        action_inputs=("func", "self", "args"),
+        parts=(
+            "_RECORD_CALLABLE", "unused/1", "_CHECK_PEP_523",
+            "_CHECK_FUNCTION_VERSION", "_CHECK_FUNCTION_EXACT_ARGS",
+            "_CHECK_STACK_SPACE", "_CHECK_RECURSION_REMAINING",
+            "_INIT_CALL_PY_EXACT_ARGS", "_SAVE_RETURN_OFFSET", "_PUSH_FRAME",
+        ),
+        guards=(("_CHECK_PEP_523", "IS_PEP523_HOOKED ( tstate )", (), ()),)
+        + _EXACT_CALL_SHARED_GUARDS,
+        runtime_effects=(),
+        frame_body_fragments=_EXACT_CALL_FRAME_FRAGMENTS,
+        extra_body_fragments=(),
+    ),
+    "CALL_BOUND_METHOD_EXACT_ARGS": ExactCallBackendSpec(
+        module_name="CallBoundMethodExactArgsExtracted",
+        guard_name="guard_call_bound_method_exact_args",
+        specialized_name="specialized_call_bound_method_exact_args",
+        precondition_name="bound_method_fast_path_precondition",
+        guard_theorem="call_bound_method_exact_args_guard_sufficient",
+        refinement_theorem="call_bound_method_exact_args_refinement",
+        deopt_theorem="call_bound_method_exact_args_deopt_preservation",
+        cache_uop="_CHECK_FUNCTION_VERSION",
+        action_inputs=("callable", "self", "args"),
+        parts=(
+            "_RECORD_BOUND_METHOD", "unused/1", "_CHECK_PEP_523",
+            "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS",
+            "_INIT_CALL_BOUND_METHOD_EXACT_ARGS", "flush",
+            "_CHECK_FUNCTION_VERSION", "_CHECK_FUNCTION_EXACT_ARGS",
+            "_CHECK_STACK_SPACE", "_CHECK_RECURSION_REMAINING",
+            "_INIT_CALL_PY_EXACT_ARGS", "_SAVE_RETURN_OFFSET", "_PUSH_FRAME",
+        ),
+        guards=(
+            ("_CHECK_PEP_523", "IS_PEP523_HOOKED ( tstate )", (), ()),
+            (
+                "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS",
+                "! PyStackRef_IsNull ( null )",
+                (2, 1),
+                ("oparg + 1", "oparg"),
+            ),
+            (
+                "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS",
+                "Py_TYPE ( PyStackRef_AsPyObjectBorrow ( callable ) ) "
+                "!= & PyMethod_Type",
+                (2, 1),
+                ("oparg + 1", "oparg"),
+            ),
+        ) + _EXACT_CALL_SHARED_GUARDS,
+        runtime_effects=(),
+        frame_body_fragments=_EXACT_CALL_FRAME_FRAGMENTS,
+        extra_body_fragments=(
+            "( ( PyMethodObject * ) callable_o ) -> im_self",
+            "( ( PyMethodObject * ) callable_o ) -> im_func",
+            "PyStackRef_CLOSE ( temp )",
+        ),
+    ),
+    "CALL_PY_GENERAL": ExactCallBackendSpec(
+        module_name="CallPyGeneralExtracted",
+        guard_name="guard_call_py_general",
+        specialized_name="specialized_call_py_general",
+        precondition_name="py_general_fast_path_precondition",
+        guard_theorem="call_py_general_guard_sufficient",
+        refinement_theorem="call_py_general_refinement",
+        deopt_theorem="call_py_general_deopt_preservation",
+        cache_uop="_CHECK_FUNCTION_VERSION",
+        action_inputs=("func", "self", "args"),
+        parts=(
+            "_RECORD_CALLABLE", "unused/1", "_CHECK_PEP_523",
+            "_CHECK_FUNCTION_VERSION", "_CHECK_RECURSION_REMAINING",
+            "_PY_FRAME_GENERAL", "_SAVE_RETURN_OFFSET", "_PUSH_FRAME",
+        ),
+        guards=(
+            ("_CHECK_PEP_523", "IS_PEP523_HOOKED ( tstate )", (), ()),
+            (
+                "_CHECK_FUNCTION_VERSION",
+                "! PyFunction_Check ( callable_o )",
+                (2,),
+                ("oparg + 1",),
+            ),
+            (
+                "_CHECK_FUNCTION_VERSION",
+                "func -> func_version != func_version",
+                (2,),
+                ("oparg + 1",),
+            ),
+            (
+                "_CHECK_RECURSION_REMAINING",
+                "tstate -> py_recursion_remaining <= 1",
+                (),
+                (),
+            ),
+        ),
+        runtime_effects=(
+            ("_PY_FRAME_GENERAL", "ERROR_NO_POP", None, "python_exception"),
+        ),
+        frame_body_fragments=_GENERAL_CALL_FRAME_FRAGMENTS,
+        extra_body_fragments=(),
+    ),
+    "CALL_BOUND_METHOD_GENERAL": ExactCallBackendSpec(
+        module_name="CallBoundMethodGeneralExtracted",
+        guard_name="guard_call_bound_method_general",
+        specialized_name="specialized_call_bound_method_general",
+        precondition_name="bound_method_general_fast_path_precondition",
+        guard_theorem="call_bound_method_general_guard_sufficient",
+        refinement_theorem="call_bound_method_general_refinement",
+        deopt_theorem="call_bound_method_general_deopt_preservation",
+        cache_uop="_CHECK_METHOD_VERSION",
+        action_inputs=("callable", "self", "args"),
+        parts=(
+            "_RECORD_BOUND_METHOD", "unused/1", "_CHECK_PEP_523",
+            "_CHECK_METHOD_VERSION", "_EXPAND_METHOD", "flush",
+            "_CHECK_RECURSION_REMAINING", "_PY_FRAME_GENERAL",
+            "_SAVE_RETURN_OFFSET", "_PUSH_FRAME",
+        ),
+        guards=(
+            ("_CHECK_PEP_523", "IS_PEP523_HOOKED ( tstate )", (), ()),
+            (
+                "_CHECK_METHOD_VERSION",
+                "Py_TYPE ( callable_o ) != & PyMethod_Type",
+                (2, 1),
+                ("oparg + 1", "oparg"),
+            ),
+            (
+                "_CHECK_METHOD_VERSION",
+                "! PyFunction_Check ( func )",
+                (2, 1),
+                ("oparg + 1", "oparg"),
+            ),
+            (
+                "_CHECK_METHOD_VERSION",
+                "( ( PyFunctionObject * ) func ) -> func_version "
+                "!= func_version",
+                (2, 1),
+                ("oparg + 1", "oparg"),
+            ),
+            (
+                "_CHECK_METHOD_VERSION",
+                "! PyStackRef_IsNull ( null )",
+                (2, 1),
+                ("oparg + 1", "oparg"),
+            ),
+            (
+                "_CHECK_RECURSION_REMAINING",
+                "tstate -> py_recursion_remaining <= 1",
+                (),
+                (),
+            ),
+        ),
+        runtime_effects=(
+            ("_PY_FRAME_GENERAL", "ERROR_NO_POP", None, "python_exception"),
+        ),
+        frame_body_fragments=_GENERAL_CALL_FRAME_FRAGMENTS,
+        extra_body_fragments=(
+            "( ( PyMethodObject * ) callable_o ) -> im_self",
+            "( ( PyMethodObject * ) callable_o ) -> im_func",
+            "PyStackRef_CLOSE ( temp )",
+        ),
+    ),
+}
+
+
+def _implicit_stack_call_backend(
+    spec: ExactCallBackendSpec,
+) -> ExactCallBackendSpec:
+    """Describe the pre-record-uop CALL macro boundary used by CPython 3.14."""
+
+    return replace(
+        spec,
+        action_inputs=(),
+        parts=spec.parts[1:],
+        guards=(
+            (
+                spec.guards[0][0],
+                "tstate -> interp -> eval_frame",
+                spec.guards[0][2],
+                spec.guards[0][3],
+            ),
+            *spec.guards[1:],
+        ),
+        frame_body_fragments=tuple(
+            fragment.replace("pushed_frame", "new_frame")
+            for fragment in spec.frame_body_fragments
+        ),
+    )
+
+
+IMPLICIT_STACK_EXACT_CALL_BACKENDS = tuple(
+    _implicit_stack_call_backend(spec)
+    for spec in EXACT_CALL_BACKENDS.values()
+)
+ALL_EXACT_CALL_BACKENDS = (
+    *EXACT_CALL_BACKENDS.values(),
+    *IMPLICIT_STACK_EXACT_CALL_BACKENDS,
+)
+
+
+def _render_call_rule_cris_bridge(adapter_module: str) -> str:
+    """Generate a rule-local CRIS context instead of a family-wide bundle."""
+
+    proof_module = f"{adapter_module}CRISProof"
+    return f'''
+From CRIS.common Require Import CRIS.
+
+Module {proof_module}.
+  Definition Input : Type :=
+    CPythonSpecialization.State {adapter_module}.extracted_semantics.
+  Definition Output : Type :=
+    CPythonSpecialization.Outcome {adapter_module}.extracted_semantics.
+  Definition dispatch_sig :=
+    fnsig "CPython.specialization.rule-local.dispatch" (fntyp Input Output).
+
+  Module Generic. Section Generic.
+    Context `{{!crisG Γ Σ α β τ _S _I}}.
+    Definition scopes : list string := [].
+    Definition run (input : Input) : itree crisE Output :=
+      Ret ({adapter_module}.extracted_generic input).
+    Definition fnsems : fnsemmap :=
+      {{[fid dispatch_sig #
+        (msk_scp scopes msk_true, (None, cfunU dispatch_sig run))]}}.
+    Program Definition smod : SMod.t := {{|
+      SMod.scopes := scopes;
+      SMod.fnsems := fnsems;
+      SMod.initial_st := ∅;
+    |}}.
+    Solve All Obligations with mod_tac.
+    Definition t : Mod.t := SMod.to_mod ∅ smod.
+  End Generic. End Generic.
+
+  Module Specialized. Section Specialized.
+    Context `{{!crisG Γ Σ α β τ _S _I}}.
+    Definition scopes : list string := [].
+    Definition run (input : Input) : itree crisE Output :=
+      Ret ({adapter_module}.extracted_dispatch input).
+    Definition fnsems : fnsemmap :=
+      {{[fid dispatch_sig #
+        (msk_scp scopes msk_true, (None, cfunU dispatch_sig run))]}}.
+    Program Definition smod : SMod.t := {{|
+      SMod.scopes := scopes;
+      SMod.fnsems := fnsems;
+      SMod.initial_st := ∅;
+    |}}.
+    Solve All Obligations with mod_tac.
+    Definition t : Mod.t := SMod.to_mod ∅ smod.
+  End Specialized. End Specialized.
+
+  Section Proof.
+  Context `{{!crisG Γ Σ α β τ _S _I}}.
+  Local Notation GMod := Generic.t.
+  Local Notation SMod := Specialized.t.
+  Local Definition IstFull :=
+    IstProd (IstSB GMod.(Mod.scopes) IstTrue) IstEq.
+
+  Lemma simF :
+    ⊢ ISim.sim_fun open GMod SMod IstFull (fid dispatch_sig).
+  Proof.
+    cStartFunSim.
+    unfold Generic.run, Specialized.run.
+    destruct Any.downcast; cStepsS; des_ifs.
+    cStepsS. cStepsT.
+    rewrite {adapter_module}.extracted_dispatch_matches_generic.
+    cStep. iSplit; et.
+  Qed.
+
+  Lemma sim : ⊢ ISim.t open GMod SMod IstFull.
+  Proof.
+    cStartModSim.
+    try (unfold GMod, Generic.t, SMod.to_mod, Generic.smod,
+        Generic.fnsems; mod_tac).
+    - iIntros "_". unfold IstFull, IstProd. repeat (iExists ∅). ss.
+    - iApply simF.
+  Qed.
+
+  Theorem rule_local_ctx_refines : ⊢ ctx_refines SMod GMod.
+  Proof. iApply main_adequacy; iApply sim. Qed.
+  End Proof.
+End {proof_module}.
+
+Print Assumptions {proof_module}.rule_local_ctx_refines.
+'''
+
+
+def _render_python_call(
+    rule: SpecializationRule,
+    spec: ExactCallBackendSpec,
+    *,
+    name_independent: bool,
+) -> str:
+    target = rule.name
+    if rule.family != "CALL" or rule.deopt.target != "CALL":
+        raise CodegenError(f"{target} family/deopt changed")
+    actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if (
+        (not name_independent and actual_parts != spec.parts)
+        or (name_independent and len(actual_parts) != len(spec.parts))
+    ):
+        raise CodegenError(f"{target} expanded macro changed")
+    actual_guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    if (
+        (not name_independent and actual_guards != spec.guards)
+        or (
+            name_independent
+            and tuple(item[1:] for item in actual_guards)
+            != tuple(item[1:] for item in spec.guards)
+        )
+    ):
+        raise CodegenError(f"{target} execution guards changed")
+    if any(
+        exit_condition.classification != "specialization_guard"
+        for exit_condition in rule.exits
+    ):
+        raise CodegenError(f"{target} exit classification changed")
+    actual_runtime_effects = tuple(
+        (
+            effect.uop,
+            effect.primitive,
+            effect.condition,
+            effect.classification,
+        )
+        for effect in rule.runtime_effects
+    )
+    if (
+        (not name_independent and actual_runtime_effects != spec.runtime_effects)
+        or (
+            name_independent
+            and tuple(item[1:] for item in actual_runtime_effects)
+            != tuple(item[1:] for item in spec.runtime_effects)
+        )
+    ):
+        raise CodegenError(f"{target} runtime effects changed")
+
+    cache_parts = [
+        part
+        for part in rule.parts
+        if isinstance(part, UopPart)
+        and (
+            (not name_independent and part.name == spec.cache_uop)
+            or (
+                name_independent
+                and tuple((entry.name, entry.size) for entry in part.caches)
+                == (("func_version", 2),)
+            )
+        )
+    ]
+    if len(cache_parts) != 1 or tuple(
+        (entry.name, entry.size) for entry in cache_parts[0].caches
+    ) != (("func_version", 2),):
+        raise CodegenError(f"{target} function-version cache changed")
+
+    action = rule.fast_action
+    if (
+        action.kind != "macro"
+        or (
+            not name_independent
+            and action.uop != f"macro:{target}"
+        )
+        or (
+            name_independent
+            and not action.uop.startswith("macro:")
+        )
+        or (
+            not name_independent
+            and action.inputs != spec.action_inputs
+        )
+        or (name_independent and len(action.inputs) != len(spec.action_inputs))
+        or action.outputs != ()
+        or action.trusted_contract
+        != f"trusted:macro:{action.uop.removeprefix('macro:')}"
+    ):
+        raise CodegenError(f"{target} frame action changed")
+    for fragment in (
+        spec.frame_body_fragments
+        + _CALL_SHARED_FRAME_FRAGMENTS
+        + spec.extra_body_fragments
+    ):
+        if fragment not in action.body:
+            raise CodegenError(f"{target} lost frame evidence: {fragment}")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import CallPyExactArgs.
+From CRIS.cpython_call.generated Require Import
+  CallPythonFrameConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {spec.module_name}.
+  Import CPythonCallPyExactArgs CallPythonFrameConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(actual_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition cache_name : string := "func_version".
+  Definition cache_size : nat := 2.
+  Definition required_frame_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_hybrid_contract : string :=
+    "function-version-invalidation+default-vectorcall+frame-equivalence".
+
+  Definition extracted_state (input : InstalledInput) : State :=
+    installed_state input.
+  Definition extracted_guard (input : InstalledInput) : bool :=
+    {spec.guard_name} (extracted_state input).
+  Definition extracted_specialized (input : InstalledInput) : Outcome :=
+    {spec.specialized_name} (extracted_state input).
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_call (extracted_state input).
+  Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput) : Prop :=
+    {spec.precondition_name} (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply {spec.guard_theorem}.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply {spec.refinement_theorem}.
+    - apply source_runtime_call_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_call (installed_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {spec.module_name}.
+
+Print Assumptions {spec.module_name}.extracted_guard_sufficient.
+Print Assumptions {spec.module_name}.extracted_refinement.
+Print Assumptions {spec.module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {spec.module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {spec.module_name}.extracted_dispatch_matches_generic.
+''' + _render_call_rule_cris_bridge(spec.module_name)
+
+
+def _generate_python_call(rule: SpecializationRule) -> str:
+    try:
+        spec = EXACT_CALL_BACKENDS[rule.name]
+    except KeyError as error:
+        raise CodegenError(
+            f"unexpected Python-call target: {rule.name}"
+        ) from error
+    return _render_python_call(rule, spec, name_independent=False)
+
+
+def _generate_python_call_template(rule: SpecializationRule) -> str:
+    """Select Python function frame semantics from extracted structure."""
+
+    candidates = tuple(
+        spec
+        for spec in ALL_EXACT_CALL_BACKENDS
+        if len(spec.guards) == len(rule.guards)
+        and len(spec.parts) == len(rule.parts)
+        and (
+            bool(spec.extra_body_fragments)
+            is ("-> im_self" in rule.fast_action.body)
+        )
+        and (
+            bool(spec.runtime_effects)
+            is bool(rule.runtime_effects)
+        )
+    )
+    if len(candidates) != 1:
+        raise CodegenError(
+            "Python-call structure does not select one Rocq variant"
+        )
+    return _render_python_call(
+        rule, candidates[0], name_independent=True
+    )
+
+
+def _generate_call_builtin_fast(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "CALL_BUILTIN_FAST": (
+            "CallBuiltinFastExtracted",
+            "BuiltinFast",
+            "_GUARD_CALLABLE_BUILTIN_FAST",
+            "_CALL_BUILTIN_FAST",
+            "METH_FASTCALL",
+            "_Py_BuiltinCallFast_StackRef",
+        ),
+        "CALL_BUILTIN_FAST_WITH_KEYWORDS": (
+            "CallBuiltinFastWithKeywordsExtracted",
+            "BuiltinFastWithKeywords",
+            "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS",
+            "_CALL_BUILTIN_FAST_WITH_KEYWORDS",
+            "( METH_FASTCALL | METH_KEYWORDS )",
+            "_Py_BuiltinCallFastWithKeywords_StackRef",
+        ),
+    }
+    if structural:
+        body = rule.fast_action.body
+        if "_Py_BuiltinCallFastWithKeywords_StackRef" in body:
+            module_name = "CallBuiltinFastWithKeywordsExtracted"
+            kind = "BuiltinFastWithKeywords"
+            flags = "( METH_FASTCALL | METH_KEYWORDS )"
+            helper = "_Py_BuiltinCallFastWithKeywords_StackRef"
+            protocol = "retained-stackref-helper"
+        elif "_Py_BuiltinCallFast_StackRef" in body:
+            module_name = "CallBuiltinFastExtracted"
+            kind = "BuiltinFast"
+            flags = "METH_FASTCALL"
+            helper = "_Py_BuiltinCallFast_StackRef"
+            protocol = "retained-stackref-helper"
+        elif "_PyCFunctionFastWithKeywords_CAST" in body:
+            module_name = "CallBuiltinFastWithKeywordsExtracted"
+            kind = "BuiltinFastWithKeywords"
+            flags = "( METH_FASTCALL | METH_KEYWORDS )"
+            helper = "_PyCFunctionFastWithKeywords_CAST"
+            protocol = "consuming-pyobject-array"
+        elif "_PyCFunctionFast_CAST ( cfunc )" in body:
+            module_name = "CallBuiltinFastExtracted"
+            kind = "BuiltinFast"
+            flags = "METH_FASTCALL"
+            helper = "_PyCFunctionFast_CAST ( cfunc )"
+            protocol = "consuming-pyobject-array"
+        else:
+            raise CodegenError(
+                "builtin-fast CALL structure does not select one helper variant"
+            )
+        if len(rule.guards) != 2:
+            raise CodegenError("builtin-fast CALL guard arity changed")
+        guard_uop = rule.guards[0].uop
+        action_uop = rule.fast_action.uop
+    else:
+        try:
+            (
+                module_name,
+                kind,
+                guard_uop,
+                action_uop,
+                flags,
+                helper,
+            ) = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(
+                "wrong opcode for builtin-fast CALL backend"
+            ) from error
+        protocol = "retained-stackref-helper"
+    target = rule.name
+    expected_parts = (
+        (
+            "_RECORD_CALLABLE",
+            "unused/1",
+            "unused/2",
+            guard_uop,
+            action_uop,
+            "_POP_TOP_OPARG",
+            "_POP_TOP",
+            "_CHECK_PERIODIC_AT_END",
+        )
+        if protocol == "retained-stackref-helper"
+        else (
+            "unused/1",
+            "unused/2",
+            action_uop,
+            "_CHECK_PERIODIC",
+        )
+    )
+    if (
+        rule.family != "CALL"
+        or rule.deopt.target != "CALL"
+        or (not structural and rule.name not in specs)
+    ):
+        raise CodegenError(f"{target} identity/family/deopt changed")
+    actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and actual_parts != expected_parts:
+        raise CodegenError(f"{target} expanded macro changed")
+    retained_structure_changed = (
+        len(actual_parts) != 8
+        or actual_parts[3] != guard_uop
+        or actual_parts[4] != action_uop
+        or any(guard.uop != guard_uop for guard in rule.guards)
+        or len(rule.runtime_effects) != 2
+        or rule.runtime_effects[0].uop != action_uop
+        or rule.runtime_effects[1].uop != actual_parts[7]
+    )
+    consuming_structure_changed = (
+        len(actual_parts) != 4
+        or actual_parts[2] != action_uop
+        or any(guard.uop != action_uop for guard in rule.guards)
+        or len(rule.runtime_effects) != 3
+        or any(effect.uop != action_uop for effect in rule.runtime_effects[:2])
+        or rule.runtime_effects[2].uop != actual_parts[3]
+    )
+    if structural and (
+        retained_structure_changed
+        if protocol == "retained-stackref-helper"
+        else consuming_structure_changed
+    ):
+        raise CodegenError(f"{target} structural macro binding changed")
+    guard_offsets = (
+        (2,) if protocol == "retained-stackref-helper" else (2, 1, 0)
+    )
+    guard_physical_offsets = (
+        ("oparg + 1",)
+        if protocol == "retained-stackref-helper"
+        else ("oparg + 1", "oparg", "0")
+    )
+    expected_guards = (
+        (
+            guard_uop if protocol == "retained-stackref-helper" else action_uop,
+            "! PyCFunction_CheckExact ( callable_o )",
+            guard_offsets,
+            guard_physical_offsets,
+        ),
+        (
+            guard_uop if protocol == "retained-stackref-helper" else action_uop,
+            f"PyCFunction_GET_FLAGS ( callable_o ) != {flags}",
+            guard_offsets,
+            guard_physical_offsets,
+        ),
+    )
+    actual_guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in actual_guards
+    )
+    expected_structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in expected_guards
+    )
+    if (
+        actual_guards != expected_guards
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{target} execution guards changed")
+    if any(
+        exit_condition.classification != "specialization_guard"
+        for exit_condition in rule.exits
+    ):
+        raise CodegenError(f"{target} exit classification changed")
+    expected_effects = (
+        (
+            (action_uop, "ERROR_NO_POP", None, "python_exception"),
+            (
+                "_CHECK_PERIODIC_AT_END",
+                "ERROR_IF",
+                "err != 0",
+                "python_exception",
+            ),
+        )
+        if protocol == "retained-stackref-helper"
+        else (
+            (action_uop, "ERROR_IF", "true", "python_exception"),
+            (action_uop, "ERROR_IF", "res_o == NULL", "python_exception"),
+            (
+                "_CHECK_PERIODIC",
+                "ERROR_IF",
+                "err != 0",
+                "python_exception",
+            ),
+        )
+    )
+    actual_effects = tuple(
+        (
+            effect.uop,
+            effect.primitive,
+            effect.condition,
+            effect.classification,
+        )
+        for effect in rule.runtime_effects
+    )
+    structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in actual_effects
+    )
+    expected_structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in expected_effects
+    )
+    if (
+        actual_effects != expected_effects
+        if not structural
+        else structural_effects != expected_structural_effects
+    ):
+        raise CodegenError(f"{target} runtime effects changed")
+    action = rule.fast_action
+    expected_outputs = (
+        ("callable", "self_or_null", "args")
+        if protocol == "retained-stackref-helper"
+        else ("res",)
+    )
+    if (
+        action.kind != "uop"
+        or (not structural and action.uop != action_uop)
+        or action.inputs != ("callable", "self_or_null", "args")
+        or action.outputs != expected_outputs
+        or action.trusted_contract != f"trusted:uop:{action_uop}"
+    ):
+        raise CodegenError(f"{target} direct-call action changed")
+    required_fragments = (
+        (
+            "if ( ! PyStackRef_IsNull ( self_or_null ) )",
+            "arguments --",
+            "total_args ++",
+            helper,
+            "if ( res_o == NULL ) { ERROR_NO_POP ( ) ; }",
+            "callable = PyStackRef_FromPyObjectSteal ( res_o )",
+            "PyStackRef_CLOSE ( temp )",
+        )
+        if protocol == "retained-stackref-helper"
+        else (
+            "if ( ! PyStackRef_IsNull ( self_or_null ) )",
+            "arguments --",
+            "total_args ++",
+            helper,
+            "STACKREFS_TO_PYOBJECTS ( arguments , total_args , args_o )",
+            "STACKREFS_TO_PYOBJECTS_CLEANUP ( args_o )",
+            "DECREF_INPUTS ( )",
+            "ERROR_IF ( res_o == NULL )",
+            "res = PyStackRef_FromPyObjectSteal ( res_o )",
+        )
+    )
+    for fragment in required_fragments:
+        if fragment not in action.body:
+            raise CodegenError(f"{target} lost action evidence: {fragment}")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallBuiltinFast.
+From CRIS.cpython_call.generated Require Import
+  CallBuiltinFastConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral
+    CPythonCallBuiltinFast CallBuiltinFastConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(actual_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_direct_call_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    "exact-cfunction-direct-call-equivalence+shared-periodic-outcome".
+
+  Definition extracted_kind : BuiltinKind := {kind}.
+  Definition extracted_state (input : BuiltinInstalledInput) : BuiltinState :=
+    installed_builtin_state input.
+  Definition extracted_guard (input : BuiltinInstalledInput) : bool :=
+    guard_builtin extracted_kind (extracted_state input).
+  Definition extracted_specialized (input : BuiltinInstalledInput) : Outcome :=
+    specialized_builtin extracted_kind (extracted_state input).
+  Definition extracted_generic (input : BuiltinInstalledInput) : Outcome :=
+    generic_builtin_call (extracted_state input).
+  Definition extracted_deopt (input : BuiltinInstalledInput) :
+      BuiltinInstalledInput := input.
+  Definition extracted_fast_path_precondition
+      (input : BuiltinInstalledInput) : Prop :=
+    builtin_fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply builtin_guard_sufficient.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply builtin_refinement.
+    - apply source_builtin_runtime_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := BuiltinInstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : BuiltinInstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_builtin_call (installed_builtin_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+''' + _render_call_rule_cris_bridge(module_name)
+
+
+def _generate_call_builtin_fast_template(rule: SpecializationRule) -> str:
+    return _generate_call_builtin_fast(rule, structural=True)
+
+
+def _generate_call_fixed_purpose(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "CALL_BUILTIN_O": (
+            "CallBuiltinOExtracted",
+            "CallBuiltinO",
+            (
+                "_RECORD_CALLABLE", "unused/1", "unused/2",
+                "_GUARD_CALLABLE_BUILTIN_O", "_CHECK_RECURSION_LIMIT",
+                "_CALL_BUILTIN_O", "_POP_TOP", "_POP_TOP",
+                "_CHECK_PERIODIC_AT_END",
+            ),
+            (
+                (
+                    "_GUARD_CALLABLE_BUILTIN_O",
+                    "! PyCFunction_CheckExact ( callable_o )",
+                    (2, 1), ("oparg + 1", "oparg"),
+                ),
+                (
+                    "_GUARD_CALLABLE_BUILTIN_O",
+                    "PyCFunction_GET_FLAGS ( callable_o ) != METH_O",
+                    (2, 1), ("oparg + 1", "oparg"),
+                ),
+                (
+                    "_GUARD_CALLABLE_BUILTIN_O", "total_args != 1",
+                    (2, 1), ("oparg + 1", "oparg"),
+                ),
+                (
+                    "_CHECK_RECURSION_LIMIT",
+                    "_Py_ReachedRecursionLimit ( tstate )", (), (),
+                ),
+            ),
+            (
+                (
+                    "_CALL_BUILTIN_O", "ERROR_NO_POP", None,
+                    "python_exception",
+                ),
+                (
+                    "_CHECK_PERIODIC_AT_END", "ERROR_IF", "err != 0",
+                    "python_exception",
+                ),
+            ),
+            "_CALL_BUILTIN_O",
+            ("callable", "self_or_null", "args"),
+            ("res", "c", "s"),
+            (
+                "PyCFunction_GET_FUNCTION ( callable_o )",
+                "_PyCFunction_TrampolineCall",
+                "_Py_LeaveRecursiveCallTstate",
+            ),
+            "source-nonnull-cfunction+METH_O-direct-call-equivalence",
+        ),
+        "CALL_LEN": (
+            "CallLenExtracted",
+            "CallLen",
+            (
+                "unused/1", "unused/2", "_GUARD_NOS_NULL",
+                "_GUARD_CALLABLE_LEN", "_CALL_LEN", "_POP_TOP",
+                "_POP_TOP",
+            ),
+            (
+                (
+                    "_GUARD_NOS_NULL", "! PyStackRef_IsNull ( null )",
+                    (1,), ("1",),
+                ),
+                (
+                    "_GUARD_CALLABLE_LEN",
+                    "callable_o != interp -> callable_cache . len",
+                    (2,), ("2",),
+                ),
+            ),
+            (
+                ("_CALL_LEN", "ERROR_NO_POP", None, "python_exception"),
+                ("_CALL_LEN", "ERROR_NO_POP", None, "python_exception"),
+            ),
+            "_CALL_LEN",
+            ("callable", "null", "arg"),
+            ("res", "a", "c"),
+            ("PyObject_Length ( arg_o )", "PyLong_FromSsize_t ( len_i )"),
+            "source-installed-arity+len-direct-call-equivalence",
+        ),
+    }
+    if structural:
+        candidates = tuple(
+            spec
+            for spec in specs.values()
+            if all(fragment in rule.fast_action.body for fragment in spec[8])
+        )
+        if len(candidates) != 1:
+            raise CodegenError(
+                "fixed-purpose CALL structure does not select one action variant"
+            )
+        (
+            module_name, kind, expected_parts, expected_guards,
+            expected_effects, _, action_inputs, action_outputs,
+            action_fragments, hybrid_contract,
+        ) = candidates[0]
+        action_uop = rule.fast_action.uop
+    else:
+        try:
+            (
+                module_name, kind, expected_parts, expected_guards,
+                expected_effects, action_uop, action_inputs, action_outputs,
+                action_fragments, hybrid_contract,
+            ) = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(
+                "wrong opcode for fixed-purpose CALL backend"
+            ) from error
+    target = rule.name
+    if (
+        rule.family != "CALL"
+        or rule.deopt.target != "CALL"
+        or (not structural and rule.name not in specs)
+    ):
+        raise CodegenError(f"{target} identity/family/deopt changed")
+    actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and actual_parts != expected_parts:
+        raise CodegenError(f"{target} expanded macro changed")
+    if structural:
+        if kind == "CallBuiltinO":
+            structural_parts_ok = (
+                len(actual_parts) == 9
+                and all(guard.uop == actual_parts[3] for guard in rule.guards[:3])
+                and rule.guards[3].uop == actual_parts[4]
+                and action_uop == actual_parts[5]
+                and len(rule.runtime_effects) == 2
+                and rule.runtime_effects[0].uop == action_uop
+                and rule.runtime_effects[1].uop == actual_parts[8]
+            )
+        else:
+            structural_parts_ok = (
+                len(actual_parts) == 7
+                and rule.guards[0].uop == actual_parts[2]
+                and rule.guards[1].uop == actual_parts[3]
+                and action_uop == actual_parts[4]
+                and len(rule.runtime_effects) == 2
+                and all(effect.uop == action_uop for effect in rule.runtime_effects)
+            )
+        if not structural_parts_ok:
+            raise CodegenError(f"{target} structural macro binding changed")
+    actual_guards = tuple(
+        (
+            guard.uop, guard.condition, guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in actual_guards
+    )
+    expected_structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in expected_guards
+    )
+    if (
+        actual_guards != expected_guards
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{target} execution guards changed")
+    if any(
+        exit_condition.classification != "specialization_guard"
+        for exit_condition in rule.exits
+    ):
+        raise CodegenError(f"{target} exit classification changed")
+    actual_effects = tuple(
+        (
+            effect.uop, effect.primitive, effect.condition,
+            effect.classification,
+        )
+        for effect in rule.runtime_effects
+    )
+    structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in actual_effects
+    )
+    expected_structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in expected_effects
+    )
+    if (
+        actual_effects != expected_effects
+        if not structural
+        else structural_effects != expected_structural_effects
+    ):
+        raise CodegenError(f"{target} runtime effects changed")
+    action = rule.fast_action
+    if (
+        action.kind != "uop"
+        or (not structural and action.uop != action_uop)
+        or action.inputs != action_inputs
+        or action.outputs != action_outputs
+        or action.trusted_contract != f"trusted:uop:{action_uop}"
+    ):
+        raise CodegenError(f"{target} direct action changed")
+    for fragment in action_fragments:
+        if fragment not in action.body:
+            raise CodegenError(f"{target} lost action evidence: {fragment}")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallFixedPurpose.
+From CRIS.cpython_call.generated Require Import
+  CallFixedPurposeOneArgConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral
+    CPythonCallFixedPurpose CallFixedPurposeOneArgConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(actual_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_direct_call_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    {_rocq_string(hybrid_contract)}.
+
+  Definition extracted_kind : FixedPurposeKind := {kind}.
+  Definition ExtractedInput : Type :=
+    FixedPurposeInstalledInput extracted_kind.
+  Definition extracted_state (input : ExtractedInput) : FixedPurposeState :=
+    installed_fixed_state input.
+  Definition extracted_guard (input : ExtractedInput) : bool :=
+    guard_fixed_purpose extracted_kind (extracted_state input).
+  Definition extracted_specialized (input : ExtractedInput) : Outcome :=
+    specialized_fixed_call extracted_kind (extracted_state input).
+  Definition extracted_generic (input : ExtractedInput) : Outcome :=
+    generic_fixed_call (extracted_state input).
+  Definition extracted_deopt (input : ExtractedInput) : ExtractedInput := input.
+  Definition extracted_fast_path_precondition
+      (input : ExtractedInput) : Prop :=
+    fixed_fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply fixed_guard_sufficient.
+    - apply source_fixed_precondition_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply fixed_refinement.
+    - apply source_fixed_precondition_sound.
+    - apply source_fixed_runtime_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := ExtractedInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : ExtractedInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_fixed_call (installed_fixed_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+''' + _render_call_rule_cris_bridge(module_name)
+
+
+def _generate_call_one_arg(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "CALL_TYPE_1": (
+            "CallTypeOneExtracted",
+            "CallTypeOne",
+            "_GUARD_CALLABLE_TYPE_1",
+            "_CALL_TYPE_1",
+            "callable_o != ( PyObject * ) & PyType_Type",
+            (
+                "unused/1", "unused/2", "_GUARD_NOS_NULL",
+                "_GUARD_CALLABLE_TYPE_1", "_CALL_TYPE_1", "_POP_TOP",
+            ),
+            (),
+            ("Py_TYPE ( arg_o )",),
+        ),
+        "CALL_STR_1": (
+            "CallStrOneExtracted",
+            "CallStrOne",
+            "_GUARD_CALLABLE_STR_1",
+            "_CALL_STR_1",
+            "callable_o != ( PyObject * ) & PyUnicode_Type",
+            (
+                "unused/1", "unused/2", "_GUARD_NOS_NULL",
+                "_GUARD_CALLABLE_STR_1", "_CALL_STR_1", "_POP_TOP",
+                "_CHECK_PERIODIC_AT_END",
+            ),
+            (
+                ("_CALL_STR_1", "ERROR_NO_POP", None, "python_exception"),
+                (
+                    "_CHECK_PERIODIC_AT_END", "ERROR_IF", "err != 0",
+                    "python_exception",
+                ),
+            ),
+            ("PyObject_Str ( arg_o )", "PyStackRef_FromPyObjectSteal"),
+        ),
+        "CALL_TUPLE_1": (
+            "CallTupleOneExtracted",
+            "CallTupleOne",
+            "_GUARD_CALLABLE_TUPLE_1",
+            "_CALL_TUPLE_1",
+            "callable_o != ( PyObject * ) & PyTuple_Type",
+            (
+                "unused/1", "unused/2", "_GUARD_NOS_NULL",
+                "_GUARD_CALLABLE_TUPLE_1", "_CALL_TUPLE_1", "_POP_TOP",
+                "_CHECK_PERIODIC_AT_END",
+            ),
+            (
+                (
+                    "_CALL_TUPLE_1", "ERROR_NO_POP", None,
+                    "python_exception",
+                ),
+                (
+                    "_CHECK_PERIODIC_AT_END", "ERROR_IF", "err != 0",
+                    "python_exception",
+                ),
+            ),
+            ("PySequence_Tuple ( arg_o )", "PyStackRef_FromPyObjectSteal"),
+        ),
+    }
+    if structural:
+        candidates = tuple(
+            spec
+            for spec in specs.values()
+            if all(fragment in rule.fast_action.body for fragment in spec[7])
+        )
+        if len(candidates) != 1:
+            raise CodegenError(
+                "one-argument CALL structure does not select one action variant"
+            )
+        (
+            module_name,
+            kind,
+            _,
+            _,
+            callable_condition,
+            expected_parts,
+            expected_effects,
+            action_fragments,
+        ) = candidates[0]
+        if len(rule.guards) != 2:
+            raise CodegenError("one-argument CALL guard arity changed")
+        callable_guard_uop = rule.guards[1].uop
+        action_uop = rule.fast_action.uop
+    else:
+        try:
+            (
+                module_name,
+                kind,
+                callable_guard_uop,
+                action_uop,
+                callable_condition,
+                expected_parts,
+                expected_effects,
+                action_fragments,
+            ) = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(
+                "wrong opcode for one-argument CALL backend"
+            ) from error
+    target = rule.name
+    if (
+        rule.family != "CALL"
+        or rule.deopt.target != "CALL"
+        or (not structural and rule.name not in specs)
+    ):
+        raise CodegenError(f"{target} identity/family/deopt changed")
+    actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and actual_parts != expected_parts:
+        raise CodegenError(f"{target} expanded macro changed")
+    if structural and (
+        len(actual_parts) != len(expected_parts)
+        or rule.guards[0].uop != actual_parts[2]
+        or callable_guard_uop != actual_parts[3]
+        or action_uop != actual_parts[4]
+        or (
+            bool(expected_effects)
+            and (
+                len(rule.runtime_effects) != 2
+                or rule.runtime_effects[0].uop != action_uop
+                or rule.runtime_effects[1].uop != actual_parts[-1]
+            )
+        )
+        or (not expected_effects and rule.runtime_effects)
+    ):
+        raise CodegenError(f"{target} structural macro binding changed")
+    expected_guards = (
+        (
+            "_GUARD_NOS_NULL",
+            "! PyStackRef_IsNull ( null )",
+            (1,),
+            ("1",),
+        ),
+        (callable_guard_uop, callable_condition, (2,), ("2",)),
+    )
+    actual_guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in actual_guards
+    )
+    expected_structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in expected_guards
+    )
+    if (
+        actual_guards != expected_guards
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{target} execution guards changed")
+    if any(
+        exit_condition.classification != "specialization_guard"
+        for exit_condition in rule.exits
+    ):
+        raise CodegenError(f"{target} exit classification changed")
+    actual_effects = tuple(
+        (
+            effect.uop,
+            effect.primitive,
+            effect.condition,
+            effect.classification,
+        )
+        for effect in rule.runtime_effects
+    )
+    structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in actual_effects
+    )
+    expected_structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in expected_effects
+    )
+    if (
+        actual_effects != expected_effects
+        if not structural
+        else structural_effects != expected_structural_effects
+    ):
+        raise CodegenError(f"{target} runtime effects changed")
+    action = rule.fast_action
+    if (
+        action.kind != "uop"
+        or (not structural and action.uop != action_uop)
+        or action.inputs != ("callable", "null", "arg")
+        or action.outputs != ("res", "a")
+        or action.trusted_contract != f"trusted:uop:{action_uop}"
+    ):
+        raise CodegenError(f"{target} direct action changed")
+    for fragment in ("assert ( oparg == 1 )",) + action_fragments:
+        if fragment not in action.body:
+            raise CodegenError(f"{target} lost action evidence: {fragment}")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallOneArg.
+From CRIS.cpython_call.generated Require Import
+  CallOneArgBuiltinClassConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral CPythonCallOneArg
+    CallOneArgBuiltinClassConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(actual_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_direct_call_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    "source-installed-arity+one-arg-direct-call-equivalence".
+
+  Definition extracted_kind : OneArgKind := {kind}.
+  Definition ExtractedInput : Type := OneArgInstalledInput extracted_kind.
+  Definition extracted_state (input : ExtractedInput) : OneArgState :=
+    installed_one_arg_state input.
+  Definition extracted_guard (input : ExtractedInput) : bool :=
+    guard_one_arg extracted_kind (extracted_state input).
+  Definition extracted_specialized (input : ExtractedInput) : Outcome :=
+    specialized_one_arg extracted_kind (extracted_state input).
+  Definition extracted_generic (input : ExtractedInput) : Outcome :=
+    generic_one_arg_call (extracted_state input).
+  Definition extracted_deopt (input : ExtractedInput) : ExtractedInput := input.
+  Definition extracted_fast_path_precondition
+      (input : ExtractedInput) : Prop :=
+    one_arg_fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply one_arg_guard_sufficient.
+    - apply source_one_arg_arity_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply one_arg_refinement.
+    - apply source_one_arg_runtime_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := ExtractedInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : ExtractedInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_one_arg_call (installed_one_arg_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+''' + _render_call_rule_cris_bridge(module_name)
+
+
+def _generate_call_one_arg_template(rule: SpecializationRule) -> str:
+    return _generate_call_one_arg(rule, structural=True)
+
+
+def _generate_call_fixed_purpose_template(rule: SpecializationRule) -> str:
+    return _generate_call_fixed_purpose(rule, structural=True)
+
+
+def _generate_call_method_descriptor(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "CALL_METHOD_DESCRIPTOR_FAST": (
+            "CallMethodDescriptorFastExtracted",
+            "MethodDescriptorFast",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST",
+            "_CALL_METHOD_DESCRIPTOR_FAST",
+            "METH_FASTCALL",
+            "total_args == 0",
+            False,
+            (
+                "unused/1", "unused/2",
+                "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST",
+                "_CALL_METHOD_DESCRIPTOR_FAST", "_POP_TOP_OPARG",
+                "_POP_TOP", "_CHECK_PERIODIC_AT_END",
+            ),
+            ("callable", "self_or_null", "args"),
+            ("_PyCallMethodDescriptorFast_StackRef",),
+        ),
+        "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS": (
+            "CallMethodDescriptorFastWithKeywordsExtracted",
+            "MethodDescriptorFastWithKeywords",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+            "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+            "( METH_FASTCALL | METH_KEYWORDS )",
+            "total_args == 0",
+            False,
+            (
+                "_RECORD_CALLABLE", "unused/1", "unused/2",
+                "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+                "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+                "_POP_TOP_OPARG", "_POP_TOP", "_CHECK_PERIODIC_AT_END",
+            ),
+            ("callable", "self_or_null", "args"),
+            ("_PyCallMethodDescriptorFastWithKeywords_StackRef",),
+        ),
+        "CALL_METHOD_DESCRIPTOR_NOARGS": (
+            "CallMethodDescriptorNoArgsExtracted",
+            "MethodDescriptorNoArgs",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS",
+            "_CALL_METHOD_DESCRIPTOR_NOARGS",
+            "METH_NOARGS",
+            "total_args != 1",
+            True,
+            (
+                "_RECORD_CALLABLE", "unused/1", "unused/2",
+                "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS",
+                "_CHECK_RECURSION_LIMIT", "_CALL_METHOD_DESCRIPTOR_NOARGS",
+                "_POP_TOP", "_POP_TOP", "_CHECK_PERIODIC_AT_END",
+            ),
+            ("res", "c", "s"),
+            (
+                "_PyCFunction_TrampolineCall ( cfunc , self , NULL )",
+                "_Py_LeaveRecursiveCallTstate",
+            ),
+        ),
+        "CALL_METHOD_DESCRIPTOR_O": (
+            "CallMethodDescriptorOExtracted",
+            "MethodDescriptorO",
+            "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O",
+            "_CALL_METHOD_DESCRIPTOR_O",
+            "METH_O",
+            "total_args != 2",
+            True,
+            (
+                "_RECORD_CALLABLE", "unused/1", "unused/2",
+                "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O",
+                "_CHECK_RECURSION_LIMIT", "_CALL_METHOD_DESCRIPTOR_O",
+                "_POP_TOP", "_POP_TOP", "_POP_TOP",
+                "_CHECK_PERIODIC_AT_END",
+            ),
+            ("res", "c", "s", "a"),
+            (
+                "_PyCFunction_TrampolineCall ( cfunc , self , arg )",
+                "_Py_LeaveRecursiveCallTstate",
+            ),
+        ),
+    }
+    consuming_specs = {
+        "CALL_METHOD_DESCRIPTOR_FAST": (
+            "CallMethodDescriptorFastExtracted",
+            "MethodDescriptorFast",
+            "_CALL_METHOD_DESCRIPTOR_FAST",
+            "_CALL_METHOD_DESCRIPTOR_FAST",
+            "METH_FASTCALL",
+            "total_args == 0",
+            False,
+            (
+                "unused/1", "unused/2", "_CALL_METHOD_DESCRIPTOR_FAST",
+                "_CHECK_PERIODIC",
+            ),
+            ("res",),
+            (
+                "_PyCFunctionFast_CAST ( meth -> ml_meth )",
+                "STACKREFS_TO_PYOBJECTS (",
+                "STACKREFS_TO_PYOBJECTS_CLEANUP (",
+                "DECREF_INPUTS ( )",
+            ),
+        ),
+        "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS": (
+            "CallMethodDescriptorFastWithKeywordsExtracted",
+            "MethodDescriptorFastWithKeywords",
+            "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+            "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+            "( METH_FASTCALL | METH_KEYWORDS )",
+            "total_args == 0",
+            False,
+            (
+                "unused/1", "unused/2",
+                "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+                "_CHECK_PERIODIC",
+            ),
+            ("res",),
+            (
+                "_PyCFunctionFastWithKeywords_CAST ( meth -> ml_meth )",
+                "STACKREFS_TO_PYOBJECTS (",
+                "STACKREFS_TO_PYOBJECTS_CLEANUP (",
+                "DECREF_INPUTS ( )",
+            ),
+        ),
+        "CALL_METHOD_DESCRIPTOR_NOARGS": (
+            "CallMethodDescriptorNoArgsExtracted",
+            "MethodDescriptorNoArgs",
+            "_CALL_METHOD_DESCRIPTOR_NOARGS",
+            "_CALL_METHOD_DESCRIPTOR_NOARGS",
+            "METH_NOARGS",
+            "total_args != 1",
+            True,
+            (
+                "unused/1", "unused/2", "_CALL_METHOD_DESCRIPTOR_NOARGS",
+                "_CHECK_PERIODIC",
+            ),
+            ("res",),
+            (
+                "assert ( oparg == 0 || oparg == 1 )",
+                "_PyCFunction_TrampolineCall ( cfunc , self , NULL )",
+                "_Py_LeaveRecursiveCallTstate ( tstate )",
+                "PyStackRef_CLOSE ( self_stackref )",
+            ),
+        ),
+        "CALL_METHOD_DESCRIPTOR_O": (
+            "CallMethodDescriptorOExtracted",
+            "MethodDescriptorO",
+            "_CALL_METHOD_DESCRIPTOR_O",
+            "_CALL_METHOD_DESCRIPTOR_O",
+            "METH_O",
+            "total_args != 2",
+            True,
+            (
+                "unused/1", "unused/2", "_CALL_METHOD_DESCRIPTOR_O",
+                "_CHECK_PERIODIC",
+            ),
+            ("res",),
+            (
+                "_PyCFunction_TrampolineCall ( cfunc , "
+                "PyStackRef_AsPyObjectBorrow ( self_stackref )",
+                "_Py_LeaveRecursiveCallTstate ( tstate )",
+                "DECREF_INPUTS ( )",
+            ),
+        ),
+    }
+    if structural:
+        body = rule.fast_action.body
+        candidates = tuple(
+            spec
+            for spec in (*specs.values(), *consuming_specs.values())
+            if rule.fast_action.outputs == spec[8]
+            and all(fragment in body for fragment in spec[9])
+        )
+        if len(candidates) != 1:
+            raise CodegenError(
+                "method-descriptor CALL structure does not select one helper variant"
+            )
+        (
+            module_name,
+            kind,
+            _,
+            _,
+            flags,
+            arity_condition,
+            recursion_guard,
+            expected_parts,
+            expected_outputs,
+            specific_fragments,
+        ) = candidates[0]
+        if len(rule.guards) != (5 if recursion_guard else 4):
+            raise CodegenError("method-descriptor CALL guard arity changed")
+        guard_uop = rule.guards[0].uop
+        action_uop = rule.fast_action.uop
+    else:
+        try:
+            (
+                module_name,
+                kind,
+                guard_uop,
+                action_uop,
+                flags,
+                arity_condition,
+                recursion_guard,
+                expected_parts,
+                expected_outputs,
+                specific_fragments,
+            ) = (
+                consuming_specs
+                if rule.fast_action.outputs == ("res",)
+                else specs
+            )[rule.name]
+        except KeyError as error:
+            raise CodegenError(
+                "wrong opcode for method-descriptor CALL backend"
+            ) from error
+    target = rule.name
+    if (
+        rule.family != "CALL"
+        or rule.deopt.target != "CALL"
+        or (
+            not structural
+            and rule.name not in {*specs, *consuming_specs}
+        )
+    ):
+        raise CodegenError(f"{target} identity/family/deopt changed")
+    actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and actual_parts != expected_parts:
+        raise CodegenError(f"{target} expanded macro changed")
+    consuming = expected_outputs == ("res",) and len(expected_parts) == 4
+    if consuming:
+        structural_binding_changed = (
+            len(actual_parts) != 4
+            or actual_parts[:2] != ("unused/1", "unused/2")
+            or actual_parts[2] != action_uop
+            or any(guard.uop != action_uop for guard in rule.guards)
+            or len(rule.runtime_effects) not in {2, 3}
+            or any(
+                effect.uop != action_uop
+                for effect in rule.runtime_effects[:-1]
+            )
+            or rule.runtime_effects[-1].uop != actual_parts[-1]
+        )
+    else:
+        guard_index = 2 if kind == "MethodDescriptorFast" else 3
+        action_index = guard_index + (2 if recursion_guard else 1)
+        structural_binding_changed = (
+            len(actual_parts) != len(expected_parts)
+            or actual_parts[guard_index] != guard_uop
+            or actual_parts[action_index] != action_uop
+            or any(guard.uop != guard_uop for guard in rule.guards[:4])
+            or (
+                recursion_guard
+                and rule.guards[4].uop != actual_parts[guard_index + 1]
+            )
+            or len(rule.runtime_effects) != 2
+            or rule.runtime_effects[0].uop != action_uop
+            or rule.runtime_effects[1].uop != actual_parts[-1]
+        )
+    if structural and structural_binding_changed:
+        raise CodegenError(f"{target} structural macro binding changed")
+    descriptor_offsets = ("oparg + 1", "oparg", "0")
+    if consuming:
+        consuming_conditions = {
+            "MethodDescriptorFast": (
+                "total_args == 0",
+                "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+                "meth -> ml_flags != METH_FASTCALL",
+                "! Py_IS_TYPE ( self , method -> d_common . d_type )",
+            ),
+            "MethodDescriptorFastWithKeywords": (
+                "total_args == 0",
+                "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+                "meth -> ml_flags != ( METH_FASTCALL | METH_KEYWORDS )",
+                "! Py_IS_TYPE ( self , d_type )",
+            ),
+            "MethodDescriptorNoArgs": (
+                "total_args != 1",
+                "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+                "! Py_IS_TYPE ( self , method -> d_common . d_type )",
+                "meth -> ml_flags != METH_NOARGS",
+                "_Py_ReachedRecursionLimit ( tstate )",
+            ),
+            "MethodDescriptorO": (
+                "total_args != 2",
+                "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+                "meth -> ml_flags != METH_O",
+                "_Py_ReachedRecursionLimit ( tstate )",
+                "! Py_IS_TYPE ( PyStackRef_AsPyObjectBorrow "
+                "( self_stackref ) , method -> d_common . d_type )",
+            ),
+        }
+        expected_guards = tuple(
+            (guard_uop, condition, (2, 1, 0), descriptor_offsets)
+            for condition in consuming_conditions[kind]
+        )
+    else:
+        expected_guards = (
+            (
+                guard_uop,
+                "! Py_IS_TYPE ( method , & PyMethodDescr_Type )",
+                (2, 1, 0),
+                descriptor_offsets,
+            ),
+            (
+                guard_uop,
+                f"method -> d_method -> ml_flags != {flags}",
+                (2, 1, 0),
+                descriptor_offsets,
+            ),
+            (guard_uop, arity_condition, (2, 1, 0), descriptor_offsets),
+            (
+                guard_uop,
+                "! Py_IS_TYPE ( self , method -> d_common . d_type )",
+                (2, 1, 0),
+                descriptor_offsets,
+            ),
+        ) + (
+            ((
+                "_CHECK_RECURSION_LIMIT",
+                "_Py_ReachedRecursionLimit ( tstate )",
+                (),
+                (),
+            ),)
+            if recursion_guard else ()
+        )
+    actual_guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in actual_guards
+    )
+    expected_structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in expected_guards
+    )
+    if (
+        actual_guards != expected_guards
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{target} execution guards changed")
+    if any(
+        exit_condition.classification != "specialization_guard"
+        for exit_condition in rule.exits
+    ):
+        raise CodegenError(f"{target} exit classification changed")
+    if consuming:
+        action_effects = (
+            (
+                (action_uop, "ERROR_IF", "true", "python_exception"),
+                (
+                    action_uop,
+                    "ERROR_IF",
+                    "res_o == NULL",
+                    "python_exception",
+                ),
+            )
+            if kind in {
+                "MethodDescriptorFast",
+                "MethodDescriptorFastWithKeywords",
+            }
+            else (
+                (
+                    action_uop,
+                    "ERROR_IF",
+                    "res_o == NULL",
+                    "python_exception",
+                ),
+            )
+        )
+        expected_effects = action_effects + ((
+            "_CHECK_PERIODIC",
+            "ERROR_IF",
+            "err != 0",
+            "python_exception",
+        ),)
+    else:
+        expected_effects = (
+            (action_uop, "ERROR_NO_POP", None, "python_exception"),
+            (
+                "_CHECK_PERIODIC_AT_END", "ERROR_IF", "err != 0",
+                "python_exception",
+            ),
+        )
+    actual_effects = tuple(
+        (
+            effect.uop,
+            effect.primitive,
+            effect.condition,
+            effect.classification,
+        )
+        for effect in rule.runtime_effects
+    )
+    structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in actual_effects
+    )
+    expected_structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in expected_effects
+    )
+    if (
+        actual_effects != expected_effects
+        if not structural
+        else structural_effects != expected_structural_effects
+    ):
+        raise CodegenError(f"{target} runtime effects changed")
+    action = rule.fast_action
+    if (
+        action.kind != "uop"
+        or (not structural and action.uop != action_uop)
+        or action.inputs != ("callable", "self_or_null", "args")
+        or action.outputs != expected_outputs
+        or action.trusted_contract != f"trusted:uop:{action_uop}"
+    ):
+        raise CodegenError(f"{target} direct-call action changed")
+    common_fragments = (
+        (
+            "PyMethodDescrObject * method",
+            "ERROR_IF ( res_o == NULL )",
+        )
+        if consuming
+        else (
+            "PyMethodDescrObject * method",
+            "PyObject * self",
+            "if ( res_o == NULL ) { ERROR_NO_POP ( ) ; }",
+        )
+    )
+    for fragment in common_fragments + specific_fragments:
+        if fragment not in action.body:
+            raise CodegenError(f"{target} lost action evidence: {fragment}")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallMethodDescriptor.
+From CRIS.cpython_call.generated Require Import
+  CallMethodDescriptorConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral
+    CPythonCallMethodDescriptor CallMethodDescriptorConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(actual_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_direct_call_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    "exact-method-descriptor-direct-call-equivalence+shared-periodic-outcome".
+
+  Definition extracted_kind : MethodDescriptorKind := {kind}.
+  Definition extracted_state
+      (input : MethodDescriptorInstalledInput) : MethodDescriptorState :=
+    installed_method_descriptor_state input.
+  Definition extracted_guard
+      (input : MethodDescriptorInstalledInput) : bool :=
+    descriptor_guard extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : MethodDescriptorInstalledInput) : Outcome :=
+    specialized_method_descriptor extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : MethodDescriptorInstalledInput) : Outcome :=
+    generic_method_descriptor_call (extracted_state input).
+  Definition extracted_deopt (input : MethodDescriptorInstalledInput) :
+      MethodDescriptorInstalledInput := input.
+  Definition extracted_fast_path_precondition
+      (input : MethodDescriptorInstalledInput) : Prop :=
+    descriptor_fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply method_descriptor_guard_sufficient.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply method_descriptor_refinement.
+    - apply source_method_descriptor_runtime_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := MethodDescriptorInstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : MethodDescriptorInstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_method_descriptor_call
+          (installed_method_descriptor_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+''' + _render_call_rule_cris_bridge(module_name)
+
+
+def _generate_call_method_descriptor_template(rule: SpecializationRule) -> str:
+    return _generate_call_method_descriptor(rule, structural=True)
+
+
+def _generate_call_non_py_general(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    target = "CALL_NON_PY_GENERAL"
+    if (
+        (not structural and rule.name != target)
+        or rule.family != "CALL"
+        or rule.deopt.target != "CALL"
+    ):
+        raise CodegenError(f"{target} identity/family/deopt changed")
+    action = rule.fast_action
+    retained = "_Py_VectorCall_StackRefSteal" in action.body
+    consuming = (
+        "PyObject_Vectorcall (" in action.body
+        and "STACKREFS_TO_PYOBJECTS (" in action.body
+        and "STACKREFS_TO_PYOBJECTS_CLEANUP (" in action.body
+        and "DECREF_INPUTS ( )" in action.body
+    )
+    if retained == consuming:
+        raise CodegenError(f"{target} vectorcall ownership protocol changed")
+    expected_parts = (
+        (
+            "unused/1",
+            "unused/2",
+            "_CHECK_IS_NOT_PY_CALLABLE",
+            "_CALL_NON_PY_GENERAL",
+            "_CHECK_PERIODIC",
+        )
+        if consuming
+        else (
+            "_RECORD_CALLABLE",
+            "unused/1",
+            "unused/2",
+            "_CHECK_IS_NOT_PY_CALLABLE",
+            "_CALL_NON_PY_GENERAL",
+            "_CHECK_PERIODIC_AT_END",
+        )
+    )
+    actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if structural:
+        from .templates.families.call_non_python import (
+            CONSUMING_EXPECTED_PARTS,
+            EXPECTED_PARTS,
+        )
+        from .templates.normalize import normalize_rule
+
+        expected_normalized_parts = (
+            CONSUMING_EXPECTED_PARTS if consuming else EXPECTED_PARTS
+        )
+        if normalize_rule(rule).parts != expected_normalized_parts:
+            raise CodegenError(f"{target} structural macro protocol changed")
+    elif actual_parts != expected_parts:
+        raise CodegenError(f"{target} expanded macro changed")
+    expected_guards = (
+        (
+            "_CHECK_IS_NOT_PY_CALLABLE",
+            "PyFunction_Check ( callable_o )",
+            (2,),
+            ("oparg + 1",),
+        ),
+        (
+            "_CHECK_IS_NOT_PY_CALLABLE",
+            "Py_TYPE ( callable_o ) == & PyMethod_Type",
+            (2,),
+            ("oparg + 1",),
+        ),
+    )
+    actual_guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in actual_guards
+    )
+    expected_structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in expected_guards
+    )
+    if (
+        actual_guards != expected_guards
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{target} execution guards changed")
+    if any(
+        exit_condition.classification != "specialization_guard"
+        for exit_condition in rule.exits
+    ):
+        raise CodegenError(f"{target} exit classification changed")
+    expected_effects = (
+        (
+            (
+                "_CALL_NON_PY_GENERAL",
+                "ERROR_IF",
+                "true",
+                "python_exception",
+            ),
+            (
+                "_CALL_NON_PY_GENERAL",
+                "ERROR_IF",
+                "res_o == NULL",
+                "python_exception",
+            ),
+            (
+                "_CHECK_PERIODIC",
+                "ERROR_IF",
+                "err != 0",
+                "python_exception",
+            ),
+        )
+        if consuming
+        else (
+            (
+                "_CALL_NON_PY_GENERAL",
+                "ERROR_IF",
+                "res_o == NULL",
+                "python_exception",
+            ),
+            (
+                "_CHECK_PERIODIC_AT_END",
+                "ERROR_IF",
+                "err != 0",
+                "python_exception",
+            ),
+        )
+    )
+    actual_effects = tuple(
+        (
+            effect.uop,
+            effect.primitive,
+            effect.condition,
+            effect.classification,
+        )
+        for effect in rule.runtime_effects
+    )
+    structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in actual_effects
+    )
+    expected_structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in expected_effects
+    )
+    if (
+        actual_effects != expected_effects
+        if not structural
+        else structural_effects != expected_structural_effects
+    ):
+        raise CodegenError(f"{target} runtime effects changed")
+    if (
+        action.kind != "uop"
+        or (not structural and action.uop != "_CALL_NON_PY_GENERAL")
+        or action.inputs != ("callable", "self_or_null", "args")
+        or action.outputs != ("res",)
+        or action.trusted_contract != f"trusted:uop:{action.uop}"
+    ):
+        raise CodegenError(f"{target} vectorcall action changed")
+    action_fragments = (
+        (
+            "assert ( opcode != INSTRUMENTED_CALL )",
+            "PyStackRef_AsPyObjectBorrow ( callable )",
+            "if ( ! PyStackRef_IsNull ( self_or_null ) )",
+            "arguments --",
+            "total_args ++",
+            "STACKREFS_TO_PYOBJECTS ( arguments , total_args , args_o )",
+            "CONVERSION_FAILED ( args_o )",
+            "PyObject_Vectorcall",
+            "PY_VECTORCALL_ARGUMENTS_OFFSET",
+            "STACKREFS_TO_PYOBJECTS_CLEANUP ( args_o )",
+            "DECREF_INPUTS ( )",
+            "ERROR_IF ( res_o == NULL )",
+            "PyStackRef_FromPyObjectSteal ( res_o )",
+        )
+        if consuming
+        else (
+            "assert ( opcode != INSTRUMENTED_CALL )",
+            "if ( ! PyStackRef_IsNull ( self_or_null ) )",
+            "arguments --",
+            "total_args ++",
+            "_Py_VectorCall_StackRefSteal",
+            "PyStackRef_NULL",
+            "ERROR_IF ( res_o == NULL )",
+            "PyStackRef_FromPyObjectSteal ( res_o )",
+        )
+    )
+    for fragment in action_fragments:
+        if fragment not in action.body:
+            raise CodegenError(f"{target} lost action evidence: {fragment}")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import CallPyExactArgs CallNonPyGeneral.
+From CRIS.cpython_call.generated Require Import
+  CallNonPythonGeneralConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module CallNonPyGeneralExtracted.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral
+    CallNonPythonGeneralConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(actual_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_vectorcall_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    "non-instrumented-vectorcall-equivalence+shared-periodic-outcome".
+
+  Definition extracted_state (input : NonPyInstalledInput) : NonPyState :=
+    installed_non_py_state input.
+  Definition extracted_guard (input : NonPyInstalledInput) : bool :=
+    guard_call_non_py_general (extracted_state input).
+  Definition extracted_specialized (input : NonPyInstalledInput) : Outcome :=
+    specialized_call_non_py_general (extracted_state input).
+  Definition extracted_generic (input : NonPyInstalledInput) : Outcome :=
+    generic_non_py_call (extracted_state input).
+  Definition extracted_deopt (input : NonPyInstalledInput) :
+      NonPyInstalledInput := input.
+  Definition extracted_fast_path_precondition
+      (input : NonPyInstalledInput) : Prop :=
+    non_py_fast_path_precondition (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply call_non_py_general_guard_sufficient.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply call_non_py_general_refinement.
+    - apply source_non_py_runtime_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := NonPyInstalledInput;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : NonPyInstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_non_py_call (installed_non_py_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End CallNonPyGeneralExtracted.
+
+Print Assumptions CallNonPyGeneralExtracted.extracted_guard_sufficient.
+Print Assumptions CallNonPyGeneralExtracted.extracted_refinement.
+Print Assumptions CallNonPyGeneralExtracted.extracted_deopt_preservation.
+Print Assumptions
+  CallNonPyGeneralExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions CallNonPyGeneralExtracted.extracted_dispatch_matches_generic.
+''' + _render_call_rule_cris_bridge("CallNonPyGeneralExtracted")
+
+
+def _generate_call_non_py_general_template(rule: SpecializationRule) -> str:
+    return _generate_call_non_py_general(rule, structural=True)
+
+
+def _generate_get_iter(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "GET_ITER_SELF": (
+            "GetIterSelfExtracted",
+            "IterSelf",
+            (
+                "_RECORD_TOS_TYPE",
+                "unused/1",
+                "_GUARD_ITERATOR",
+                "_PUSH_NULL",
+            ),
+            "_GUARD_ITERATOR",
+            "tp -> tp_iter != PyObject_SelfIter",
+            "res",
+            "PyStackRef_NULL",
+        ),
+        "GET_ITER_VIRTUAL": (
+            "GetIterVirtualExtracted",
+            "IterVirtual",
+            (
+                "_RECORD_TOS_TYPE",
+                "unused/1",
+                "_GUARD_ITER_VIRTUAL",
+                "_PUSH_TAGGED_ZERO",
+            ),
+            "_GUARD_ITER_VIRTUAL",
+            "tp -> _tp_iteritem == NULL",
+            "zero",
+            "PyStackRef_TagInt ( 0 )",
+        ),
+    }
+    if structural:
+        candidates = tuple(
+            spec for spec in specs.values()
+            if spec[6] in rule.fast_action.body
+        )
+        if len(candidates) != 1:
+            raise CodegenError(
+                "GET_ITER structure does not select one marker variant"
+            )
+        (
+            module_name, kind, expected_parts, guard_uop, guard_condition,
+            output, action_fragment,
+        ) = candidates[0]
+    else:
+        try:
+            (
+                module_name,
+                kind,
+                expected_parts,
+                guard_uop,
+                guard_condition,
+                output,
+                action_fragment,
+            ) = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(f"unsupported GET_ITER backend: {rule.name}") from error
+
+    if rule.family != "GET_ITER" or rule.deopt.target != "GET_ITER":
+        raise CodegenError(f"{rule.name} family/deopt changed")
+    actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and actual_parts != expected_parts:
+        raise CodegenError(f"{rule.name} expanded macro changed")
+    if structural and (
+        len(actual_parts) != 4
+        or len(rule.guards) != 1
+        or rule.guards[0].uop != actual_parts[2]
+    ):
+        raise CodegenError(f"{rule.name} structural macro binding changed")
+    actual_guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    expected_guard = ((guard_uop, guard_condition, (0,), ("0",)),)
+    structural_guards = tuple(item[1:] for item in actual_guards)
+    expected_structural_guards = tuple(item[1:] for item in expected_guard)
+    if (
+        actual_guards != expected_guard
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{rule.name} execution guards changed")
+    if tuple(
+        (exit_condition.exit_kind, exit_condition.classification)
+        for exit_condition in rule.exits
+    ) != (("EXIT_IF", "specialization_guard"),):
+        raise CodegenError(f"{rule.name} exit classification changed")
+    if rule.runtime_effects:
+        raise CodegenError(f"{rule.name} unexpectedly gained runtime effects")
+    action = rule.fast_action
+    expected_contract = (
+        f"trusted:macro:{action.uop.removeprefix('macro:')}"
+    )
+    if (
+        action.kind != "macro"
+        or (not structural and action.uop != f"macro:{rule.name}")
+        or (
+            action.inputs != ("tos",)
+            if not structural else len(action.inputs) != 1
+        )
+        or (
+            action.outputs != (output,)
+            if not structural else len(action.outputs) != 1
+        )
+        or action.trusted_contract != expected_contract
+        or action_fragment not in action.body
+    ):
+        raise CodegenError(f"{rule.name} fast action changed")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_get_iter Require Import GetIter.
+From CRIS.cpython_get_iter.generated Require Import
+  GetIterConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonGetIter GetIterConstructionExtracted.
+
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(actual_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition required_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+
+  Definition extracted_kind : GetIterKind := {kind}.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_get_iter extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_get_iter extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_get_iter (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply get_iter_guard_sufficient.
+    - apply source_installation_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply source_generic_branch_order_sound.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_get_iter (extracted_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_for_iter(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "FOR_ITER_LIST": {
+            "module": "ForIterListExtracted",
+            "kind": "IterList",
+            "parts": (
+                "unused/1", "_ITER_CHECK_LIST", "_ITER_JUMP_LIST",
+                "_ITER_NEXT_LIST",
+            ),
+            "guards": (
+                (
+                    "_ITER_CHECK_LIST",
+                    "Py_TYPE ( iter_o ) != & PyList_Type",
+                    (1, 0), ("1", "0"),
+                ),
+                ("_ITER_NEXT_LIST", "result < 0", (1, 0), ("1", "0")),
+            ),
+            "exits": (
+                (
+                    "_ITER_CHECK_LIST", "EXIT_IF",
+                    "Py_TYPE ( iter_o ) != & PyList_Type",
+                    "specialization_guard",
+                ),
+                (
+                    "_ITER_CHECK_LIST", "EXIT_IF",
+                    "! _Py_IsOwnedByCurrentThread ( iter_o ) && ! _PyObject_GC_IS_SHARED ( iter_o )",
+                    "free_threaded_retry",
+                ),
+                (
+                    "_ITER_NEXT_LIST", "DEOPT_IF", "result < 0",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (),
+            "action": ("macro", "macro:FOR_ITER_LIST"),
+            "inputs": ("iter", "null_or_index"),
+            "outputs": ("iter", "null_or_index", "next"),
+            "fragment": "PyList_GET_ITEM",
+        },
+        "FOR_ITER_TUPLE": {
+            "module": "ForIterTupleExtracted",
+            "kind": "IterTuple",
+            "parts": (
+                "unused/1", "_ITER_CHECK_TUPLE", "_ITER_JUMP_TUPLE",
+                "_ITER_NEXT_TUPLE",
+            ),
+            "guards": (
+                (
+                    "_ITER_CHECK_TUPLE",
+                    "Py_TYPE ( iter_o ) != & PyTuple_Type",
+                    (1, 0), ("1", "0"),
+                ),
+            ),
+            "exits": (
+                (
+                    "_ITER_CHECK_TUPLE", "EXIT_IF",
+                    "Py_TYPE ( iter_o ) != & PyTuple_Type",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (),
+            "action": ("macro", "macro:FOR_ITER_TUPLE"),
+            "inputs": ("iter", "null_or_index"),
+            "outputs": ("iter", "null_or_index", "next"),
+            "fragment": "PyTuple_GET_ITEM",
+        },
+        "FOR_ITER_RANGE": {
+            "module": "ForIterRangeExtracted",
+            "kind": "IterRange",
+            "parts": (
+                "unused/1", "_ITER_CHECK_RANGE", "_ITER_JUMP_RANGE",
+                "_ITER_NEXT_RANGE",
+            ),
+            "guards": (
+                (
+                    "_ITER_CHECK_RANGE",
+                    "Py_TYPE ( r ) != & PyRangeIter_Type",
+                    (1,), ("1",),
+                ),
+                (
+                    "_ITER_CHECK_RANGE",
+                    "! _PyObject_IsUniquelyReferenced ( ( PyObject * ) r )",
+                    (1,), ("1",),
+                ),
+            ),
+            "exits": (
+                (
+                    "_ITER_CHECK_RANGE", "EXIT_IF",
+                    "Py_TYPE ( r ) != & PyRangeIter_Type",
+                    "specialization_guard",
+                ),
+                (
+                    "_ITER_CHECK_RANGE", "EXIT_IF",
+                    "! _PyObject_IsUniquelyReferenced ( ( PyObject * ) r )",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (
+                (
+                    "_ITER_NEXT_RANGE", "ERROR_IF", "res == NULL",
+                    "python_exception",
+                ),
+            ),
+            "action": ("macro", "macro:FOR_ITER_RANGE"),
+            "inputs": ("iter", "null_or_index"),
+            "outputs": ("iter", "null_or_index", "next"),
+            "fragment": "PyLong_FromLong",
+        },
+        "FOR_ITER_GEN": {
+            "module": "ForIterGenExtracted",
+            "kind": "IterGen",
+            "parts": (
+                "_RECORD_NOS_GEN_FUNC", "unused/1", "_CHECK_PEP_523",
+                "_FOR_ITER_GEN_FRAME", "_PUSH_FRAME",
+            ),
+            "guards": (
+                ("_CHECK_PEP_523", "IS_PEP523_HOOKED ( tstate )", (), ()),
+                (
+                    "_FOR_ITER_GEN_FRAME",
+                    "Py_TYPE ( gen ) != & PyGen_Type",
+                    (1,), ("1",),
+                ),
+                (
+                    "_FOR_ITER_GEN_FRAME",
+                    "! gen_try_set_executing ( ( PyGenObject * ) gen )",
+                    (1,), ("1",),
+                ),
+            ),
+            "exits": (
+                (
+                    "_CHECK_PEP_523", "DEOPT_IF",
+                    "IS_PEP523_HOOKED ( tstate )", "specialization_guard",
+                ),
+                (
+                    "_FOR_ITER_GEN_FRAME", "EXIT_IF",
+                    "Py_TYPE ( gen ) != & PyGen_Type",
+                    "specialization_guard",
+                ),
+                (
+                    "_FOR_ITER_GEN_FRAME", "EXIT_IF",
+                    "! gen_try_set_executing ( ( PyGenObject * ) gen )",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (),
+            "action": ("macro", "macro:FOR_ITER_GEN"),
+            "inputs": ("nos", "tos"),
+            "outputs": (),
+            "fragment": "gen -> gi_iframe",
+        },
+        "FOR_ITER_VIRTUAL": {
+            "module": "ForIterVirtualExtracted",
+            "kind": "IterVirtual",
+            "parts": ("unused/1", "_GUARD_TOS_NOT_NULL", "_FOR_ITER_VIRTUAL"),
+            "guards": (
+                (
+                    "_GUARD_TOS_NOT_NULL",
+                    "PyStackRef_IsNull ( null_or_index )",
+                    (0,), ("0",),
+                ),
+            ),
+            "exits": (
+                (
+                    "_GUARD_TOS_NOT_NULL", "EXIT_IF",
+                    "PyStackRef_IsNull ( null_or_index )",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (
+                (
+                    "_FOR_ITER_VIRTUAL", "ERROR_NO_POP", None,
+                    "python_exception",
+                ),
+            ),
+            "action": ("uop", "_FOR_ITER_VIRTUAL"),
+            "inputs": ("iter", "null_or_index"),
+            "outputs": ("iter", "null_or_index", "next"),
+            "fragment": "_tp_iteritem ( iter_o , index )",
+        },
+    }
+    if structural:
+        candidates = tuple(
+            spec for spec in specs.values()
+            if spec["fragment"] in rule.fast_action.body
+        )
+        if len(candidates) != 1:
+            raise CodegenError(
+                "FOR_ITER structure does not select one execution variant"
+            )
+        spec = candidates[0]
+    else:
+        try:
+            spec = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(f"unsupported FOR_ITER backend: {rule.name}") from error
+
+    if rule.family != "FOR_ITER" or rule.deopt.target != "FOR_ITER":
+        raise CodegenError(f"{rule.name} family/deopt changed")
+    parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and parts != spec["parts"]:
+        raise CodegenError(f"{rule.name} expanded macro changed")
+    if structural:
+        kind = spec["kind"]
+        if kind == "IterList":
+            parts_ok = (
+                len(parts) == 4
+                and len(rule.guards) == 2
+                and rule.guards[0].uop == parts[1]
+                and rule.guards[1].uop == parts[3]
+            )
+        elif kind in {"IterTuple", "IterRange"}:
+            parts_ok = (
+                len(parts) == 4
+                and all(guard.uop == parts[1] for guard in rule.guards)
+            )
+        elif kind == "IterGen":
+            parts_ok = (
+                len(parts) == 5
+                and len(rule.guards) == 3
+                and rule.guards[0].uop == parts[2]
+                and all(guard.uop == parts[3] for guard in rule.guards[1:])
+            )
+        else:
+            parts_ok = (
+                len(parts) == 3
+                and len(rule.guards) == 1
+                and rule.guards[0].uop == parts[1]
+                and rule.fast_action.uop == parts[2]
+            )
+        if not parts_ok:
+            raise CodegenError(f"{rule.name} structural macro binding changed")
+    guards = tuple(
+        (
+            guard.uop, guard.condition, guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    structural_guards = tuple(item[1:] for item in guards)
+    expected_structural_guards = tuple(item[1:] for item in spec["guards"])
+    if (
+        guards != spec["guards"]
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{rule.name} execution guards changed")
+    exits = tuple(
+        (
+            exit_condition.uop, exit_condition.exit_kind,
+            exit_condition.condition, exit_condition.classification,
+        )
+        for exit_condition in rule.exits
+    )
+    structural_exits = tuple(item[1:] for item in exits)
+    expected_structural_exits = tuple(item[1:] for item in spec["exits"])
+    if (
+        exits != spec["exits"]
+        if not structural
+        else structural_exits != expected_structural_exits
+    ):
+        raise CodegenError(f"{rule.name} exits changed")
+    effects = tuple(
+        (effect.uop, effect.primitive, effect.condition, effect.classification)
+        for effect in rule.runtime_effects
+    )
+    structural_effects = tuple(item[1:] for item in effects)
+    expected_structural_effects = tuple(item[1:] for item in spec["effects"])
+    if (
+        effects != spec["effects"]
+        if not structural
+        else structural_effects != expected_structural_effects
+    ):
+        raise CodegenError(f"{rule.name} runtime effects changed")
+    action = rule.fast_action
+    expected_contract = (
+        f"trusted:macro:{action.uop.removeprefix('macro:')}"
+        if action.kind == "macro"
+        else f"trusted:uop:{action.uop}"
+    )
+    if (
+        (
+            (action.kind, action.uop) != spec["action"]
+            if not structural else action.kind != spec["action"][0]
+        )
+        or (
+            action.inputs != spec["inputs"]
+            if not structural else len(action.inputs) != len(spec["inputs"])
+        )
+        or (
+            action.outputs != spec["outputs"]
+            if not structural else len(action.outputs) != len(spec["outputs"])
+        )
+        or action.trusted_contract != expected_contract
+        or spec["fragment"] not in action.body
+    ):
+        raise CodegenError(f"{rule.name} fast action changed")
+
+    module_name = spec["module"]
+    kind = spec["kind"]
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_for_iter Require Import ForIter.
+From CRIS.cpython_for_iter.generated Require Import
+  ForIterConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonForIter ForIterConstructionExtracted.
+
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([f"{effect.uop}:{effect.primitive}:{effect.classification}" for effect in rule.runtime_effects])}.
+  Definition required_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+
+  Definition extracted_kind : ForIterKind := {kind}.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_for_iter extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_for_iter extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_for_iter (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply for_iter_guard_sufficient.
+    - apply source_installation_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply source_generic_step_sound.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_for_iter (extracted_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_send(rule: SpecializationRule, *, structural: bool = False) -> str:
+    specs = {
+        "SEND_GEN": {
+            "module": "SendGenExtracted",
+            "kind": "SendGen",
+            "parts": (
+                "unused/1", "_RECORD_3OS_GEN_FUNC", "_CHECK_PEP_523",
+                "_SEND_GEN_FRAME", "_PUSH_FRAME",
+            ),
+            "guards": (
+                ("_CHECK_PEP_523", "IS_PEP523_HOOKED ( tstate )", (), ()),
+                (
+                    "_SEND_GEN_FRAME",
+                    "Py_TYPE ( gen ) != & PyGen_Type && Py_TYPE ( gen ) != & PyCoro_Type",
+                    (2, 0), ("2", "0"),
+                ),
+                (
+                    "_SEND_GEN_FRAME",
+                    "! gen_try_set_executing ( ( PyGenObject * ) gen )",
+                    (2, 0), ("2", "0"),
+                ),
+            ),
+            "exits": (
+                (
+                    "_CHECK_PEP_523", "DEOPT_IF",
+                    "IS_PEP523_HOOKED ( tstate )", "specialization_guard",
+                ),
+                (
+                    "_SEND_GEN_FRAME", "EXIT_IF",
+                    "Py_TYPE ( gen ) != & PyGen_Type && Py_TYPE ( gen ) != & PyCoro_Type",
+                    "specialization_guard",
+                ),
+                (
+                    "_SEND_GEN_FRAME", "EXIT_IF",
+                    "! gen_try_set_executing ( ( PyGenObject * ) gen )",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (),
+            "action": ("macro", "macro:SEND_GEN"),
+            "inputs": ("gen", "nos", "tos"),
+            "outputs": (),
+            "fragment": "gen -> gi_iframe",
+        },
+        "SEND_VIRTUAL": {
+            "module": "SendVirtualExtracted",
+            "kind": "SendVirtual",
+            "parts": (
+                "unused/1", "_GUARD_TOS_IS_NONE", "_GUARD_NOS_NOT_NULL",
+                "_SEND_VIRTUAL",
+            ),
+            "guards": (
+                (
+                    "_GUARD_TOS_IS_NONE", "! PyStackRef_IsNone ( val )",
+                    (0,), ("0",),
+                ),
+                (
+                    "_GUARD_NOS_NOT_NULL", "PyStackRef_IsNull ( nos )",
+                    (1,), ("1",),
+                ),
+            ),
+            "exits": (
+                (
+                    "_GUARD_TOS_IS_NONE", "EXIT_IF",
+                    "! PyStackRef_IsNone ( val )", "specialization_guard",
+                ),
+                (
+                    "_GUARD_NOS_NOT_NULL", "EXIT_IF",
+                    "PyStackRef_IsNull ( nos )", "specialization_guard",
+                ),
+            ),
+            "effects": (
+                ("_SEND_VIRTUAL", "ERROR_NO_POP", None, "python_exception"),
+            ),
+            "action": ("uop", "_SEND_VIRTUAL"),
+            "inputs": ("iter", "null_or_index", "none"),
+            "outputs": ("iter", "null_or_index", "next"),
+            "fragment": "_tp_iteritem ( iter_o , index )",
+        },
+        "SEND_ASYNC_GEN": {
+            "module": "SendAsyncGenExtracted",
+            "kind": "SendAsyncGen",
+            "parts": (
+                "unused/1", "_GUARD_3OS_ASYNC_GEN_ASEND",
+                "_SEND_ASYNC_GEN",
+            ),
+            "guards": (
+                (
+                    "_GUARD_3OS_ASYNC_GEN_ASEND",
+                    "! PyAsyncGenASend_CheckExact ( iter_o )",
+                    (2,), ("2",),
+                ),
+            ),
+            "exits": (
+                (
+                    "_GUARD_3OS_ASYNC_GEN_ASEND", "EXIT_IF",
+                    "! PyAsyncGenASend_CheckExact ( iter_o )",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (
+                ("_SEND_ASYNC_GEN", "ERROR_NO_POP", None, "python_exception"),
+            ),
+            "action": ("uop", "_SEND_ASYNC_GEN"),
+            "inputs": ("iter", "null_in", "v"),
+            "outputs": ("asend", "null_out", "retval"),
+            "fragment": "_PyAsyncGenASend_Send ( iter_o , val , & retval_o )",
+        },
+    }
+    parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    action = rule.fast_action
+    if structural:
+        from .templates.families.send import (
+            SEND_ASYNC,
+            SEND_GEN,
+            SEND_VIRTUAL,
+            _PARTS as SEND_PARTS,
+        )
+        from .templates.normalize import normalize_rule
+
+        normalized = normalize_rule(rule)
+        variants = (SEND_GEN, SEND_VIRTUAL, SEND_ASYNC)
+        matches = tuple(
+            variant
+            for variant in variants
+            if normalized.action.semantic_features == variant.action_features
+            and normalized.action.kind == variant.action_kind
+        )
+        if len(matches) != 1:
+            raise CodegenError("SEND structure does not select one proof variant")
+        variant = matches[0]
+        canonical = {
+            SEND_GEN.variant_id: "SEND_GEN",
+            SEND_VIRTUAL.variant_id: "SEND_VIRTUAL",
+            SEND_ASYNC.variant_id: "SEND_ASYNC_GEN",
+        }[variant.variant_id]
+        spec = specs[canonical]
+        expected_contract = (
+            f"trusted:macro:{action.uop.removeprefix('macro:')}"
+            if action.kind == "macro"
+            else f"trusted:uop:{action.uop}"
+        )
+        if rule.family != "SEND" or rule.deopt.target != "SEND":
+            raise CodegenError("SEND family/deopt changed")
+        if (
+            normalized.parts != SEND_PARTS[variant.variant_id]
+            or tuple(g.predicate for g in normalized.guards)
+            != variant.guard_predicates
+            or tuple(g.condition for g in normalized.guards)
+            != variant.guard_conditions
+            or tuple(g.semantic_kind for g in normalized.guards)
+            != variant.guard_semantic_kinds
+            or tuple(g.exit_kind for g in normalized.guards)
+            != variant.guard_exit_kinds
+            or tuple(g.stack_offsets for g in normalized.guards)
+            != variant.guard_offsets
+            or tuple(g.physical_offsets for g in normalized.guards)
+            != variant.guard_physical_offsets
+            or tuple(
+                (item.role, item.exit_kind, item.classification)
+                for item in normalized.exits
+            ) != variant.exit_protocol
+            or tuple(
+                (item.role, item.primitive, item.classification)
+                for item in normalized.runtime_effects
+            ) != variant.runtime_effects
+            or normalized.action.input_arity != variant.action_input_arity
+            or normalized.action.output_arity != variant.action_output_arity
+            or action.trusted_contract != expected_contract
+        ):
+            raise CodegenError("SEND structural proof binding changed")
+    else:
+        try:
+            spec = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(f"unsupported SEND backend: {rule.name}") from error
+        if rule.family != "SEND" or rule.deopt.target != "SEND":
+            raise CodegenError(f"{rule.name} family/deopt changed")
+        if parts != spec["parts"]:
+            raise CodegenError(f"{rule.name} expanded macro changed")
+        guards = tuple(
+            (
+                guard.uop, guard.condition, guard.stack_offsets,
+                guard.stack_offset_expressions,
+            )
+            for guard in rule.guards
+        )
+        if guards != spec["guards"]:
+            raise CodegenError(f"{rule.name} execution guards changed")
+        exits = tuple(
+            (
+                exit_condition.uop, exit_condition.exit_kind,
+                exit_condition.condition, exit_condition.classification,
+            )
+            for exit_condition in rule.exits
+        )
+        if exits != spec["exits"]:
+            raise CodegenError(f"{rule.name} exits changed")
+        effects = tuple(
+            (effect.uop, effect.primitive, effect.condition, effect.classification)
+            for effect in rule.runtime_effects
+        )
+        if effects != spec["effects"]:
+            raise CodegenError(f"{rule.name} runtime effects changed")
+        expected_contract = (
+            f"trusted:macro:{rule.name}"
+            if action.kind == "macro"
+            else f"trusted:uop:{action.uop}"
+        )
+        if (
+            (action.kind, action.uop) != spec["action"]
+            or action.inputs != spec["inputs"]
+            or action.outputs != spec["outputs"]
+            or action.trusted_contract != expected_contract
+            or spec["fragment"] not in action.body
+        ):
+            raise CodegenError(f"{rule.name} fast action changed")
+
+    module_name = spec["module"]
+    kind = spec["kind"]
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_send Require Import Send.
+From CRIS.cpython_send.generated Require Import SendConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonSend SendConstructionExtracted.
+
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([f"{effect.uop}:{effect.primitive}:{effect.classification}" for effect in rule.runtime_effects])}.
+  Definition required_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+
+  Definition extracted_kind : SendKind := {kind}.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_send extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_send extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_send (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply send_guard_sufficient.
+    - apply source_installation_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply source_generic_step_sound.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_send (extracted_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_load_super_attr(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "LOAD_SUPER_ATTR_ATTR": {
+            "module": "LoadSuperAttrAttrExtracted",
+            "kind": "SuperAttrPlain",
+            "parts": ("unused/1", "_LOAD_SUPER_ATTR_ATTR"),
+            "guard_uop": "_LOAD_SUPER_ATTR_ATTR",
+            "action_uop": "_LOAD_SUPER_ATTR_ATTR",
+            "effect": (
+                "_LOAD_SUPER_ATTR_ATTR",
+                "ERROR_IF",
+                "attr == NULL",
+                "python_exception",
+            ),
+            "outputs": ("attr_st",),
+            "body_fragments": (
+                "_PySuper_Lookup",
+                "name , NULL",
+                "DECREF_INPUTS",
+                "ERROR_IF",
+            ),
+        },
+        "LOAD_SUPER_ATTR_METHOD": {
+            "module": "LoadSuperAttrMethodExtracted",
+            "kind": "SuperAttrMethod",
+            "parts": (
+                "_RECORD_NOS",
+                "unused/1",
+                "_GUARD_LOAD_SUPER_ATTR_METHOD",
+                "_LOAD_SUPER_ATTR_METHOD",
+            ),
+            "guard_uop": "_GUARD_LOAD_SUPER_ATTR_METHOD",
+            "action_uop": "_LOAD_SUPER_ATTR_METHOD",
+            "effect": (
+                "_LOAD_SUPER_ATTR_METHOD",
+                "ERROR_NO_POP",
+                None,
+                "python_exception",
+            ),
+            "outputs": ("attr", "self_or_null"),
+            "body_fragments": (
+                "_PySuper_Lookup",
+                "method_found_ptr",
+                "PyObject_GenericGetAttr",
+                "self_or_null = self_st",
+                "self_or_null = PyStackRef_NULL",
+                "ERROR_NO_POP",
+            ),
+        },
+    }
+    if structural:
+        body = rule.fast_action.body
+        if (
+            len(rule.fast_action.outputs) == 1
+            and "name , NULL" in body
+            and "method_found_ptr" not in body
+        ):
+            spec = specs["LOAD_SUPER_ATTR_ATTR"]
+        elif (
+            len(rule.fast_action.outputs) == 2
+            and "method_found_ptr" in body
+            and "self_or_null = self_st" in body
+        ):
+            spec = specs["LOAD_SUPER_ATTR_METHOD"]
+        else:
+            raise CodegenError("unsupported structural LOAD_SUPER_ATTR shape")
+    else:
+        try:
+            spec = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(
+                f"unsupported LOAD_SUPER_ATTR backend: {rule.name}"
+            ) from error
+    if rule.family != "LOAD_SUPER_ATTR" or rule.deopt.target != "LOAD_SUPER_ATTR":
+        raise CodegenError(f"{rule.name} family/deopt changed")
+    parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and parts != spec["parts"]:
+        raise CodegenError(f"{rule.name} expanded macro changed: {parts}")
+    if structural:
+        if spec["kind"] == "SuperAttrPlain":
+            valid_parts = (
+                len(rule.parts) == 2
+                and isinstance(rule.parts[0], SkipPart)
+                and rule.parts[0].size == 1
+                and isinstance(rule.parts[1], UopPart)
+                and rule.parts[1].name == rule.fast_action.uop
+            )
+        else:
+            valid_parts = (
+                len(rule.parts) == 4
+                and isinstance(rule.parts[0], UopPart)
+                and tuple(rule.parts[0].annotations) == ("tier2",)
+                and isinstance(rule.parts[1], SkipPart)
+                and rule.parts[1].size == 1
+                and isinstance(rule.parts[2], UopPart)
+                and isinstance(rule.parts[3], UopPart)
+                and rule.parts[3].name == rule.fast_action.uop
+            )
+        if not valid_parts:
+            raise CodegenError("LOAD_SUPER_ATTR structural part protocol changed")
+
+    expected_guards = (
+        (
+            spec["guard_uop"],
+            "global_super != ( PyObject * ) & PySuper_Type",
+            (2, 1, 0) if spec["kind"] == "SuperAttrPlain" else (2, 1),
+            ("2", "1", "0") if spec["kind"] == "SuperAttrPlain" else ("2", "1"),
+        ),
+        (
+            spec["guard_uop"],
+            "! PyType_Check ( class )",
+            (2, 1, 0) if spec["kind"] == "SuperAttrPlain" else (2, 1),
+            ("2", "1", "0") if spec["kind"] == "SuperAttrPlain" else ("2", "1"),
+        ),
+    )
+    guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    if structural:
+        structural_guards = tuple(
+            (
+                guard.condition,
+                guard.stack_offsets,
+                guard.stack_offset_expressions,
+            )
+            for guard in rule.guards
+        )
+        expected_structural_guards = tuple(
+            (condition, offsets, expressions)
+            for _uop, condition, offsets, expressions in expected_guards
+        )
+        guards_match = (
+            structural_guards == expected_structural_guards
+            and len({guard.uop for guard in rule.guards}) == 1
+            and (
+                spec["kind"] != "SuperAttrPlain"
+                or rule.guards[0].uop == rule.fast_action.uop
+            )
+        )
+    else:
+        guards_match = guards == expected_guards
+    if not guards_match:
+        raise CodegenError(f"{rule.name} execution guards changed: {guards}")
+    exits = tuple(
+        (
+            exit_condition.uop,
+            exit_condition.exit_kind,
+            exit_condition.condition,
+            exit_condition.classification,
+        )
+        for exit_condition in rule.exits
+    )
+    expected_exits = tuple(
+        (
+            rule.guards[index].uop if structural else uop,
+            "EXIT_IF",
+            condition,
+            "specialization_guard",
+        )
+        for index, (uop, condition, _offsets, _expressions)
+        in enumerate(expected_guards)
+    )
+    if exits != expected_exits:
+        raise CodegenError(f"{rule.name} exits changed")
+    effects = tuple(
+        (effect.uop, effect.primitive, effect.condition, effect.classification)
+        for effect in rule.runtime_effects
+    )
+    expected_effect = (
+        rule.fast_action.uop if structural else spec["effect"][0],
+        *spec["effect"][1:],
+    )
+    if effects != (expected_effect,):
+        raise CodegenError(f"{rule.name} runtime effects changed: {effects}")
+
+    action = rule.fast_action
+    if (
+        action.kind != "uop"
+        or (not structural and action.uop != spec["action_uop"])
+        or len(action.inputs) != 3
+        or len(action.outputs) != len(spec["outputs"])
+        or action.trusted_contract != f"trusted:uop:{action.uop}"
+    ):
+        raise CodegenError(f"{rule.name} fast action changed")
+    for fragment in spec["body_fragments"]:
+        if fragment not in action.body:
+            raise CodegenError(f"{rule.name} fast body changed: {fragment}")
+
+    module_name = spec["module"]
+    kind = spec["kind"]
+    if kind == "SuperAttrPlain":
+        observation_statement = """extracted_dispatch input =
+      extracted_generic input"""
+    else:
+        observation_statement = """observe_method (extracted_dispatch input) =
+      observe_method (extracted_generic input)"""
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String Bool.
+From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_load_super_attr Require Import LoadSuperAttr.
+From CRIS.cpython_load_super_attr.generated Require Import
+  LoadSuperAttrConstructionExtracted.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted.
+
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(spec["parts"]))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition runtime_effects : list string :=
+    {_string_list([f"{effect.uop}:{effect.primitive}:{effect.classification}" for effect in rule.runtime_effects])}.
+  Definition required_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+
+  Definition extracted_kind : SuperAttrKind := {kind}.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_super_attr extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_super_attr extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_load_super_attr extracted_kind (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+  Definition extracted_contextual_refinement : Outcome -> Outcome -> Prop :=
+    contextual_refinement extracted_kind.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply super_attr_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      extracted_contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply source_generic_context_sound. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      extracted_contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement :=
+         extracted_contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      extracted_contextual_refinement
+        (extracted_dispatch input) (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_observation_matches_generic :
+    forall input,
+      {observation_statement}.
+  Proof.
+    intros input.
+    pose proof
+      (extracted_conditional_contextual_refinement input) as Hrefinement.
+    exact Hrefinement.
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions
+  {module_name}.extracted_dispatch_observation_matches_generic.
+'''
+
+
+def _generate_unicode_add(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "BINARY_OP_ADD_UNICODE": {
+            "module": "BinaryOpAddUnicodeExtracted",
+            "kind": "UnicodeAddPlain",
+            "fast_uop": "_BINARY_OP_ADD_UNICODE",
+            "helper": "PyUnicode_Concat",
+            "parts": (
+                "_GUARD_TOS_UNICODE",
+                "_GUARD_NOS_UNICODE",
+                "unused/5",
+                "_BINARY_OP_ADD_UNICODE",
+                "_POP_TOP_UNICODE",
+                "_POP_TOP_UNICODE",
+            ),
+            "third_guard": None,
+            "effect": (
+                "_BINARY_OP_ADD_UNICODE",
+                "ERROR_NO_POP",
+                None,
+                "python_exception",
+            ),
+            "outputs": ("res", "l", "r"),
+            "body_fragments": (
+                "PyUnicode_Concat",
+                "ERROR_NO_POP",
+                "INPUTS_DEAD",
+            ),
+        },
+        "BINARY_OP_INPLACE_ADD_UNICODE": {
+            "module": "BinaryOpInplaceAddUnicodeExtracted",
+            "kind": "UnicodeAddInplace",
+            "fast_uop": "_BINARY_OP_INPLACE_ADD_UNICODE",
+            "helper": "PyUnicode_Append",
+            "parts": (
+                "_GUARD_TOS_UNICODE",
+                "_GUARD_NOS_UNICODE",
+                "unused/5",
+                "_BINARY_OP_INPLACE_ADD_UNICODE",
+            ),
+            "third_guard": (
+                "_BINARY_OP_INPLACE_ADD_UNICODE",
+                "PyStackRef_AsPyObjectBorrow ( * target_local ) != left_o",
+                (1, 0),
+                ("1", "0"),
+            ),
+            "effect": (
+                "_BINARY_OP_INPLACE_ADD_UNICODE",
+                "ERROR_IF",
+                "temp == NULL",
+                "python_exception",
+            ),
+            "outputs": ("res",),
+            "body_fragments": (
+                "next_instr -> op . code == STORE_FAST",
+                "PyStackRef_CLOSE_SPECIALIZED",
+                "PyUnicode_Append",
+                "* target_local = PyStackRef_NULL",
+                "ERROR_IF",
+            ),
+        },
+    }
+    action = rule.fast_action
+    if structural:
+        from .templates.families.unicode_add import (
+            UNICODE_ADD_INPLACE,
+            UNICODE_ADD_INPLACE_CONSUMING,
+            UNICODE_ADD_PLAIN,
+            UNICODE_ADD_PLAIN_CONSUMING,
+            _INPLACE_PARTS,
+            _INPLACE_CONSUMING_PARTS,
+            _PLAIN_PARTS,
+            _PLAIN_CONSUMING_PARTS,
+        )
+        from .templates.normalize import normalize_rule
+
+        normalized = normalize_rule(rule)
+        variants = (
+            UNICODE_ADD_PLAIN,
+            UNICODE_ADD_INPLACE,
+            UNICODE_ADD_PLAIN_CONSUMING,
+            UNICODE_ADD_INPLACE_CONSUMING,
+        )
+        matches = tuple(
+            variant
+            for variant in variants
+            if normalized.action.semantic_features == variant.action_features
+            and normalized.action.output_arity == variant.action_output_arity
+        )
+        if len(matches) != 1:
+            raise CodegenError(
+                "unicode-add structure does not select one proof variant"
+            )
+        variant = matches[0]
+        canonical = {
+            UNICODE_ADD_PLAIN.variant_id: "BINARY_OP_ADD_UNICODE",
+            UNICODE_ADD_INPLACE.variant_id: "BINARY_OP_INPLACE_ADD_UNICODE",
+            UNICODE_ADD_PLAIN_CONSUMING.variant_id: "BINARY_OP_ADD_UNICODE",
+            UNICODE_ADD_INPLACE_CONSUMING.variant_id:
+                "BINARY_OP_INPLACE_ADD_UNICODE",
+        }[variant.variant_id]
+        spec = dict(specs[canonical])
+        expected_parts = {
+            UNICODE_ADD_PLAIN.variant_id: _PLAIN_PARTS,
+            UNICODE_ADD_INPLACE.variant_id: _INPLACE_PARTS,
+            UNICODE_ADD_PLAIN_CONSUMING.variant_id: _PLAIN_CONSUMING_PARTS,
+            UNICODE_ADD_INPLACE_CONSUMING.variant_id: _INPLACE_CONSUMING_PARTS,
+        }[variant.variant_id]
+        if (
+            rule.family != "BINARY_OP"
+            or rule.deopt.target != "BINARY_OP"
+            or normalized.parts != expected_parts
+            or tuple(g.predicate for g in normalized.guards)
+            != variant.guard_predicates
+            or tuple(g.condition for g in normalized.guards)
+            != variant.guard_conditions
+            or tuple(g.semantic_kind for g in normalized.guards)
+            != variant.guard_semantic_kinds
+            or tuple(g.exit_kind for g in normalized.guards)
+            != variant.guard_exit_kinds
+            or tuple(g.stack_offsets for g in normalized.guards)
+            != variant.guard_offsets
+            or tuple(g.physical_offsets for g in normalized.guards)
+            != variant.guard_physical_offsets
+            or tuple(
+                (item.role, item.exit_kind, item.classification)
+                for item in normalized.exits
+            ) != variant.exit_protocol
+            or tuple(
+                (item.role, item.primitive, item.classification)
+                for item in normalized.runtime_effects
+            ) != variant.runtime_effects
+            or normalized.action.kind != "uop"
+            or normalized.action.semantic_boundary != "direct-uop"
+            or normalized.action.input_arity != variant.action_input_arity
+            or action.trusted_contract != f"trusted:uop:{action.uop}"
+        ):
+            raise CodegenError("unicode-add structural proof binding changed")
+        spec["parts"] = tuple(
+            getattr(part, "name", "flush") for part in rule.parts
+        )
+    else:
+        try:
+            spec = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(
+                f"unsupported unicode-add backend: {rule.name}"
+            ) from error
+        if rule.family != "BINARY_OP" or rule.deopt.target != "BINARY_OP":
+            raise CodegenError(f"{rule.name} family/deopt changed")
+        parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+        if parts != spec["parts"]:
+            raise CodegenError(f"{rule.name} expanded macro changed")
+
+        expected_guards = [
+            (
+                "_GUARD_TOS_UNICODE",
+                "! PyUnicode_CheckExact ( value_o )",
+                (0,),
+                ("0",),
+            ),
+            (
+                "_GUARD_NOS_UNICODE",
+                "! PyUnicode_CheckExact ( o )",
+                (1,),
+                ("1",),
+            ),
+        ]
+        if spec["third_guard"] is not None:
+            expected_guards.append(spec["third_guard"])
+        guards = [
+            (
+                guard.uop,
+                guard.condition,
+                guard.stack_offsets,
+                guard.stack_offset_expressions,
+            )
+            for guard in rule.guards
+        ]
+        if guards != expected_guards:
+            raise CodegenError(f"{rule.name} execution guards changed")
+
+        exits = tuple(
+            (
+                exit_condition.uop,
+                exit_condition.exit_kind,
+                exit_condition.condition,
+                exit_condition.classification,
+            )
+            for exit_condition in rule.exits
+        )
+        expected_exits = tuple(
+            (uop, "EXIT_IF", condition, "specialization_guard")
+            for uop, condition, _offsets, _expressions in expected_guards
+        )
+        if exits != expected_exits:
+            raise CodegenError(f"{rule.name} exits changed")
+        effects = tuple(
+            (effect.uop, effect.primitive, effect.condition, effect.classification)
+            for effect in rule.runtime_effects
+        )
+        if effects != (spec["effect"],):
+            raise CodegenError(f"{rule.name} runtime effects changed")
+
+        if (
+            (action.kind, action.uop) != ("uop", spec["fast_uop"])
+            or action.inputs != ("left", "right")
+            or action.outputs != spec["outputs"]
+            or action.trusted_contract != f"trusted:uop:{spec['fast_uop']}"
+        ):
+            raise CodegenError(f"{rule.name} fast action changed")
+        for fragment in spec["body_fragments"]:
+            if fragment not in action.body:
+                raise CodegenError(f"{rule.name} fast body changed: {fragment}")
+
+    module_name = spec["module"]
+    kind = spec["kind"]
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String Bool.
+From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_unicode_add Require Import UnicodeAdd.
+From CRIS.cpython_unicode_add.generated Require Import
+  UnicodeAddConstructionExtracted.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonUnicodeAdd UnicodeAddConstructionExtracted.
+
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(spec["parts"]))}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition runtime_effects : list string :=
+    {_string_list([f"{effect.uop}:{effect.primitive}:{effect.classification}" for effect in rule.runtime_effects])}.
+  Definition required_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+
+  Definition extracted_kind : UnicodeAddKind := {kind}.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    runtime_guard extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_unicode_add extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_binary_add extracted_kind (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard. apply unicode_add_guard_sufficient.
+    - exact (installed_precondition extracted_kind input).
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard. apply source_generic_step_sound. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_binary_add extracted_kind (extracted_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_contains_op(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "CONTAINS_OP_DICT": {
+            "module": "ContainsOpDictExtracted",
+            "kind": "ContainsDict",
+            "guard_uop": "_GUARD_TOS_ANY_DICT",
+            "guard": "! PyAnyDict_CheckExact ( o )",
+            "fast_uop": "_CONTAINS_OP_DICT",
+            "helper": "PyDict_Contains",
+            "parts": (
+                "_GUARD_TOS_ANY_DICT",
+                "unused/1",
+                "_CONTAINS_OP_DICT",
+                "_POP_TOP",
+                "_POP_TOP",
+            ),
+        },
+        "CONTAINS_OP_SET": {
+            "module": "ContainsOpSetExtracted",
+            "kind": "ContainsSet",
+            "guard_uop": "_GUARD_TOS_ANY_SET",
+            "guard": "! PyAnySet_CheckExact ( o )",
+            "fast_uop": "_CONTAINS_OP_SET",
+            "helper": "_PySet_Contains",
+            "parts": (
+                "_GUARD_TOS_ANY_SET",
+                "unused/1",
+                "_CONTAINS_OP_SET",
+                "_POP_TOP",
+                "_POP_TOP",
+            ),
+        },
+    }
+    if structural:
+        candidates = tuple(
+            spec
+            for spec in specs.values()
+            if spec["helper"] in rule.fast_action.body
+        )
+        if len(candidates) != 1:
+            raise CodegenError(
+                "CONTAINS_OP structure does not select one Rocq variant"
+            )
+        spec = candidates[0]
+    else:
+        try:
+            spec = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(
+                f"unsupported CONTAINS_OP backend: {rule.name}"
+            ) from error
+    if rule.family != "CONTAINS_OP" or rule.deopt.target != "CONTAINS_OP":
+        raise CodegenError(f"{rule.name} family/deopt changed")
+    parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and parts != spec["parts"]:
+        raise CodegenError(f"{rule.name} expanded macro changed")
+    if structural and (
+        len(parts) != 5
+        or parts[1] != "unused/1"
+        or len(rule.guards) != 1
+        or rule.guards[0].uop != parts[0]
+        or rule.fast_action.uop != parts[2]
+        or len(rule.runtime_effects) != 1
+        or rule.runtime_effects[0].uop != parts[2]
+    ):
+        raise CodegenError(f"{rule.name} structural macro binding changed")
+    guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    expected_guards = ((spec["guard_uop"], spec["guard"], (0,), ("0",)),)
+    structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in guards
+    )
+    expected_structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in expected_guards
+    )
+    if (
+        guards != expected_guards
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{rule.name} execution guards changed")
+    exits = tuple(
+        (
+            exit_condition.uop,
+            exit_condition.exit_kind,
+            exit_condition.condition,
+            exit_condition.classification,
+        )
+        for exit_condition in rule.exits
+    )
+    expected_exits = ((
+        spec["guard_uop"],
+        "EXIT_IF",
+        spec["guard"],
+        "specialization_guard",
+    ),)
+    structural_exits = tuple(
+        (exit_kind, condition, classification)
+        for _, exit_kind, condition, classification in exits
+    )
+    expected_structural_exits = tuple(
+        (exit_kind, condition, classification)
+        for _, exit_kind, condition, classification in expected_exits
+    )
+    if (
+        exits != expected_exits
+        if not structural
+        else structural_exits != expected_structural_exits
+    ):
+        raise CodegenError(f"{rule.name} exits changed")
+    effects = tuple(
+        (effect.uop, effect.primitive, effect.condition, effect.classification)
+        for effect in rule.runtime_effects
+    )
+    expected_effects = ((
+        spec["fast_uop"], "ERROR_NO_POP", None, "python_exception"
+    ),)
+    structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in effects
+    )
+    expected_structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in expected_effects
+    )
+    if (
+        effects != expected_effects
+        if not structural
+        else structural_effects != expected_structural_effects
+    ):
+        raise CodegenError(f"{rule.name} runtime effects changed")
+    action = rule.fast_action
+    if (
+        action.kind != "uop"
+        or (not structural and action.uop != spec["fast_uop"])
+        or action.inputs != ("left", "right")
+        or action.outputs != ("b", "l", "r")
+        or action.trusted_contract != f"trusted:uop:{action.uop}"
+    ):
+        raise CodegenError(f"{rule.name} fast action changed")
+    for fragment in (
+        spec["helper"],
+        "ERROR_NO_POP",
+        "res ^ oparg",
+        "INPUTS_DEAD",
+    ):
+        if fragment not in action.body:
+            raise CodegenError(f"{rule.name} fast body changed: {fragment}")
+
+    module_name = spec["module"]
+    kind = spec["kind"]
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String Bool.
+From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_contains_op Require Import ContainsOp.
+From CRIS.cpython_contains_op.generated Require Import
+  ContainsOpConstructionExtracted.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonContainsOp ContainsOpConstructionExtracted.
+
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(parts))}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition runtime_effects : list string :=
+    {_string_list([f"{effect.uop}:{effect.primitive}:{effect.classification}" for effect in rule.runtime_effects])}.
+  Definition required_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+
+  Definition extracted_kind : ContainsKind := {kind}.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_contains extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_contains extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_contains (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard. apply contains_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard. apply source_generic_step_sound. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_contains (extracted_state input).
+  Proof.
+    intros input. exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _load_global_specs() -> dict[str, dict[str, object]]:
+    specs = {
+        "LOAD_GLOBAL_MODULE": {
+            "module": "LoadGlobalModuleExtracted",
+            "kind": "LoadModule",
+            "parts": (
+                "unused/1",
+                "_NOP",
+                "_LOAD_GLOBAL_MODULE",
+                "_PUSH_NULL_CONDITIONAL",
+            ),
+            "guards": (
+                (
+                    "_LOAD_GLOBAL_MODULE",
+                    "! PyDict_CheckExact ( dict )",
+                    (),
+                    (),
+                ),
+                (
+                    "_LOAD_GLOBAL_MODULE",
+                    "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+                    (),
+                    (),
+                ),
+                ("_LOAD_GLOBAL_MODULE", "res_o == NULL", (), ()),
+            ),
+            "exits": (
+                (
+                    "_LOAD_GLOBAL_MODULE",
+                    "DEOPT_IF",
+                    "! PyDict_CheckExact ( dict )",
+                    "specialization_guard",
+                ),
+                (
+                    "_LOAD_GLOBAL_MODULE",
+                    "DEOPT_IF",
+                    "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+                    "specialization_guard",
+                ),
+                (
+                    "_LOAD_GLOBAL_MODULE",
+                    "DEOPT_IF",
+                    "res_o == NULL",
+                    "specialization_guard",
+                ),
+                (
+                    "_LOAD_GLOBAL_MODULE",
+                    "DEOPT_IF",
+                    "! increfed",
+                    "free_threaded_retry",
+                ),
+            ),
+            "action": ("uop", "_LOAD_GLOBAL_MODULE"),
+            "inputs": (),
+            "outputs": ("res",),
+            "fragments": (
+                "GLOBALS ( )",
+                "DK_UNICODE_ENTRIES",
+                "entries [ index ] . me_value",
+                "PyStackRef_FromPyObjectNew",
+            ),
+        },
+        "LOAD_GLOBAL_BUILTIN": {
+            "module": "LoadGlobalBuiltinExtracted",
+            "kind": "LoadBuiltin",
+            "parts": (
+                "unused/1",
+                "_GUARD_GLOBALS_VERSION",
+                "_LOAD_GLOBAL_BUILTINS",
+                "_PUSH_NULL_CONDITIONAL",
+            ),
+            "guards": (
+                (
+                    "_GUARD_GLOBALS_VERSION",
+                    "! PyDict_CheckExact ( dict )",
+                    (),
+                    (),
+                ),
+                (
+                    "_GUARD_GLOBALS_VERSION",
+                    "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+                    (),
+                    (),
+                ),
+                (
+                    "_LOAD_GLOBAL_BUILTINS",
+                    "! PyDict_CheckExact ( dict )",
+                    (),
+                    (),
+                ),
+                (
+                    "_LOAD_GLOBAL_BUILTINS",
+                    "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+                    (),
+                    (),
+                ),
+                ("_LOAD_GLOBAL_BUILTINS", "res_o == NULL", (), ()),
+            ),
+            "exits": (
+                (
+                    "_GUARD_GLOBALS_VERSION",
+                    "DEOPT_IF",
+                    "! PyDict_CheckExact ( dict )",
+                    "specialization_guard",
+                ),
+                (
+                    "_GUARD_GLOBALS_VERSION",
+                    "DEOPT_IF",
+                    "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+                    "specialization_guard",
+                ),
+                (
+                    "_LOAD_GLOBAL_BUILTINS",
+                    "DEOPT_IF",
+                    "! PyDict_CheckExact ( dict )",
+                    "specialization_guard",
+                ),
+                (
+                    "_LOAD_GLOBAL_BUILTINS",
+                    "DEOPT_IF",
+                    "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+                    "specialization_guard",
+                ),
+                (
+                    "_LOAD_GLOBAL_BUILTINS",
+                    "DEOPT_IF",
+                    "res_o == NULL",
+                    "specialization_guard",
+                ),
+                (
+                    "_LOAD_GLOBAL_BUILTINS",
+                    "DEOPT_IF",
+                    "! increfed",
+                    "free_threaded_retry",
+                ),
+            ),
+            "action": ("macro", "macro:LOAD_GLOBAL_BUILTIN"),
+            "inputs": (),
+            "outputs": ("null",),
+            "fragments": (
+                "GLOBALS ( )",
+                "BUILTINS ( )",
+                "DK_UNICODE_ENTRIES",
+                "entries [ index ] . me_value",
+                "oparg & 1",
+            ),
+        },
+    }
+    return specs
+
+
+def _render_load_global(
+    rule: SpecializationRule,
+    spec: dict[str, object],
+    *,
+    name_independent: bool,
+) -> str:
+    if rule.family != "LOAD_GLOBAL" or rule.deopt.target != "LOAD_GLOBAL":
+        raise CodegenError(f"{rule.name} family/deopt changed")
+    parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if (
+        (not name_independent and parts != spec["parts"])
+        or (name_independent and len(parts) != len(spec["parts"]))
+    ):
+        raise CodegenError(f"{rule.name} expanded macro changed")
+    guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    guards_match = (
+        tuple((item[1], item[2], item[3]) for item in guards)
+        == tuple((item[1], item[2], item[3]) for item in spec["guards"])
+        if name_independent
+        else guards == spec["guards"]
+    )
+    if not guards_match:
+        raise CodegenError(f"{rule.name} execution guards changed")
+    exits = tuple(
+        (
+            exit_condition.uop,
+            exit_condition.exit_kind,
+            exit_condition.condition,
+            exit_condition.classification,
+        )
+        for exit_condition in rule.exits
+    )
+    exits_match = (
+        tuple((item[1], item[2], item[3]) for item in exits)
+        == tuple((item[1], item[2], item[3]) for item in spec["exits"])
+        if name_independent
+        else exits == spec["exits"]
+    )
+    if not exits_match:
+        raise CodegenError(f"{rule.name} exits changed")
+    if rule.runtime_effects:
+        raise CodegenError(f"{rule.name} runtime effects changed")
+    action = rule.fast_action
+    if (
+        action.kind != spec["action"][0]
+        or (not name_independent and action.uop != spec["action"][1])
+        or action.inputs != spec["inputs"]
+        or action.outputs != spec["outputs"]
+        or action.trusted_contract != f"trusted:{action.kind}:{action.uop.removeprefix('macro:') if action.kind == 'macro' else action.uop}"
+    ):
+        raise CodegenError(f"{rule.name} fast action changed")
+    for fragment in spec["fragments"]:
+        if fragment not in action.body:
+            raise CodegenError(f"{rule.name} fast body changed: {fragment}")
+
+    module_name = spec["module"]
+    kind = spec["kind"]
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String Bool.
+From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_load_global Require Import LoadGlobal.
+From CRIS.cpython_load_global.generated Require Import
+  LoadGlobalConstructionExtracted.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonLoadGlobal LoadGlobalConstructionExtracted.
+
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition runtime_exit_classes : list string :=
+    {_string_list([exit_condition.classification for exit_condition in rule.exits])}.
+  Definition required_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+
+  Definition extracted_kind : LoadGlobalKind := {kind}.
+  Definition extracted_cache
+      (input : InstalledInput extracted_kind) : Cache :=
+    installed_cache extracted_kind input.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_load_global extracted_kind
+      (extracted_cache input) (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_load_global extracted_kind
+      (extracted_cache input) (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_load_global (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind
+      (extracted_cache input) (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard. apply load_global_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard. apply source_generic_step_sound. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_load_global (extracted_state input).
+  Proof.
+    intros input. exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_load_global(rule: SpecializationRule) -> str:
+    try:
+        spec = _load_global_specs()[rule.name]
+    except KeyError as error:
+        raise CodegenError(
+            f"unsupported LOAD_GLOBAL backend: {rule.name}"
+        ) from error
+    return _render_load_global(rule, spec, name_independent=False)
+
+
+def _generate_load_global_template(rule: SpecializationRule) -> str:
+    candidates = tuple(
+        spec
+        for spec in _load_global_specs().values()
+        if rule.fast_action.kind == spec["action"][0]
+        and len(rule.guards) == len(spec["guards"])
+        and len(rule.exits) == len(spec["exits"])
+    )
+    if len(candidates) != 1:
+        raise CodegenError("LOAD_GLOBAL structure does not select one Rocq variant")
+    return _render_load_global(
+        rule, candidates[0], name_independent=True
+    )
+
+
+def _generate_store_subscr(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        "STORE_SUBSCR_LIST_INT": {
+            "module": "StoreSubscrListIntExtracted",
+            "kind": "StoreListInt",
+            "parts": (
+                "_GUARD_TOS_INT",
+                "_GUARD_NOS_LIST",
+                "unused/1",
+                "_STORE_SUBSCR_LIST_INT",
+                "_POP_TOP_INT",
+                "_POP_TOP",
+            ),
+            "guards": (
+                (
+                    "_GUARD_TOS_INT",
+                    "! _PyLong_CheckExactAndCompact ( value_o )",
+                    (0,),
+                    ("0",),
+                ),
+                (
+                    "_GUARD_NOS_LIST",
+                    "! PyList_CheckExact ( o )",
+                    (1,),
+                    ("1",),
+                ),
+                (
+                    "_STORE_SUBSCR_LIST_INT",
+                    "! LOCK_OBJECT ( list )",
+                    (2, 1, 0),
+                    ("2", "1", "0"),
+                ),
+                (
+                    "_STORE_SUBSCR_LIST_INT",
+                    "index < 0 || index >= len",
+                    (2, 1, 0),
+                    ("2", "1", "0"),
+                ),
+            ),
+            "exits": (
+                (
+                    "_GUARD_TOS_INT",
+                    "EXIT_IF",
+                    "! _PyLong_CheckExactAndCompact ( value_o )",
+                    "specialization_guard",
+                ),
+                (
+                    "_GUARD_NOS_LIST",
+                    "EXIT_IF",
+                    "! PyList_CheckExact ( o )",
+                    "specialization_guard",
+                ),
+                (
+                    "_STORE_SUBSCR_LIST_INT",
+                    "DEOPT_IF",
+                    "! LOCK_OBJECT ( list )",
+                    "specialization_guard",
+                ),
+                (
+                    "_STORE_SUBSCR_LIST_INT",
+                    "DEOPT_IF",
+                    "index < 0 || index >= len",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (),
+            "action": ("uop", "_STORE_SUBSCR_LIST_INT"),
+            "inputs": ("value", "list_st", "sub_st"),
+            "outputs": ("ls", "ss"),
+            "fragments": (
+                "_PyLong_CompactValue",
+                "LOCK_OBJECT",
+                "FT_ATOMIC_STORE_PTR_RELEASE",
+                "Py_DECREF ( old_value )",
+            ),
+        },
+        "STORE_SUBSCR_DICT": {
+            "module": "StoreSubscrDictExtracted",
+            "kind": "StoreDict",
+            "parts": (
+                "_RECORD_NOS_TYPE",
+                "_GUARD_NOS_DICT_STORE_SUBSCRIPT",
+                "unused/1",
+                "_STORE_SUBSCR_DICT",
+                "_POP_TOP",
+            ),
+            "guards": (
+                (
+                    "_GUARD_NOS_DICT_STORE_SUBSCRIPT",
+                    "! Py_TYPE ( o ) -> tp_as_mapping",
+                    (1,),
+                    ("1",),
+                ),
+                (
+                    "_GUARD_NOS_DICT_STORE_SUBSCRIPT",
+                    "Py_TYPE ( o ) -> tp_as_mapping -> mp_ass_subscript != _PyDict_StoreSubscript",
+                    (1,),
+                    ("1",),
+                ),
+            ),
+            "exits": (
+                (
+                    "_GUARD_NOS_DICT_STORE_SUBSCRIPT",
+                    "DEOPT_IF",
+                    "! Py_TYPE ( o ) -> tp_as_mapping",
+                    "specialization_guard",
+                ),
+                (
+                    "_GUARD_NOS_DICT_STORE_SUBSCRIPT",
+                    "DEOPT_IF",
+                    "Py_TYPE ( o ) -> tp_as_mapping -> mp_ass_subscript != _PyDict_StoreSubscript",
+                    "specialization_guard",
+                ),
+            ),
+            "effects": (
+                ("_STORE_SUBSCR_DICT", "ERROR_IF", "1", "python_exception"),
+            ),
+            "action": ("uop", "_STORE_SUBSCR_DICT"),
+            "inputs": ("value", "dict_st", "sub"),
+            "outputs": ("st",),
+            "fragments": (
+                "_PyDict_StoreSubscript",
+                "_PyDict_SetItem_Take2",
+                "ERROR_IF ( 1 )",
+            ),
+        },
+    }
+    if structural:
+        candidates = tuple(
+            spec
+            for spec in specs.values()
+            if (
+                spec["kind"] == "StoreListInt"
+                and "FT_ATOMIC_STORE_PTR_RELEASE" in rule.fast_action.body
+            )
+            or (
+                spec["kind"] == "StoreDict"
+                and "_PyDict_SetItem_Take2" in rule.fast_action.body
+            )
+        )
+        if len(candidates) != 1:
+            raise CodegenError(
+                "STORE_SUBSCR structure does not select one Rocq variant"
+            )
+        spec = candidates[0]
+    else:
+        try:
+            spec = specs[rule.name]
+        except KeyError as error:
+            raise CodegenError(
+                f"unsupported STORE_SUBSCR backend: {rule.name}"
+            ) from error
+    if rule.family != "STORE_SUBSCR" or rule.deopt.target != "STORE_SUBSCR":
+        raise CodegenError(f"{rule.name} family/deopt changed")
+    parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
+    if not structural and parts != spec["parts"]:
+        raise CodegenError(f"{rule.name} expanded macro changed")
+    if structural:
+        if spec["kind"] == "StoreListInt":
+            structural_parts_ok = (
+                len(parts) == 6
+                and parts[2] == "unused/1"
+                and tuple(guard.uop for guard in rule.guards)
+                == (parts[0], parts[1], parts[3], parts[3])
+                and rule.fast_action.uop == parts[3]
+            )
+        else:
+            structural_parts_ok = (
+                len(parts) == 5
+                and parts[2] == "unused/1"
+                and tuple(guard.uop for guard in rule.guards)
+                == (parts[1], parts[1])
+                and rule.fast_action.uop == parts[3]
+                and tuple(effect.uop for effect in rule.runtime_effects)
+                == (parts[3],)
+            )
+        if not structural_parts_ok:
+            raise CodegenError(f"{rule.name} structural macro binding changed")
+    guards = tuple(
+        (
+            guard.uop,
+            guard.condition,
+            guard.stack_offsets,
+            guard.stack_offset_expressions,
+        )
+        for guard in rule.guards
+    )
+    structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in guards
+    )
+    expected_structural_guards = tuple(
+        (condition, offsets, physical)
+        for _, condition, offsets, physical in spec["guards"]
+    )
+    if (
+        guards != spec["guards"]
+        if not structural
+        else structural_guards != expected_structural_guards
+    ):
+        raise CodegenError(f"{rule.name} execution guards changed")
+    exits = tuple(
+        (
+            exit_condition.uop,
+            exit_condition.exit_kind,
+            exit_condition.condition,
+            exit_condition.classification,
+        )
+        for exit_condition in rule.exits
+    )
+    structural_exits = tuple(
+        (exit_kind, condition, classification)
+        for _, exit_kind, condition, classification in exits
+    )
+    expected_structural_exits = tuple(
+        (exit_kind, condition, classification)
+        for _, exit_kind, condition, classification in spec["exits"]
+    )
+    if (
+        exits != spec["exits"]
+        if not structural
+        else structural_exits != expected_structural_exits
+    ):
+        raise CodegenError(f"{rule.name} exits changed")
+    effects = tuple(
+        (effect.uop, effect.primitive, effect.condition, effect.classification)
+        for effect in rule.runtime_effects
+    )
+    structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in effects
+    )
+    expected_structural_effects = tuple(
+        (primitive, condition, classification)
+        for _, primitive, condition, classification in spec["effects"]
+    )
+    if (
+        effects != spec["effects"]
+        if not structural
+        else structural_effects != expected_structural_effects
+    ):
+        raise CodegenError(f"{rule.name} runtime effects changed")
+    action = rule.fast_action
+    if (
+        action.kind != spec["action"][0]
+        or (not structural and action.uop != spec["action"][1])
+        or action.inputs != spec["inputs"]
+        or action.outputs != spec["outputs"]
+        or action.trusted_contract != f"trusted:uop:{action.uop}"
+        or any(fragment not in action.body for fragment in spec["fragments"])
+    ):
+        raise CodegenError(f"{rule.name} fast action changed")
+
+    module_name = spec["module"]
+    kind = spec["kind"]
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_store_subscr Require Import StoreSubscr.
+From CRIS.cpython_store_subscr.generated Require Import
+  StoreSubscrConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonStoreSubscr StoreSubscrConstructionExtracted.
+
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([f"{effect.uop}:{effect.primitive}:{effect.classification}" for effect in rule.runtime_effects])}.
+  Definition required_contract : string :=
+    {_rocq_string(action.trusted_contract)}.
+
+  Definition extracted_kind : StoreSubscrKind := {kind}.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_store_subscr extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_store_subscr extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_store_subscr (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply store_subscr_guard_sufficient.
+    - apply source_installation_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply source_generic_step_sound.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_store_subscr (extracted_state input).
+  Proof.
+    intros input.
+    exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_call_ex_non_py(rule: SpecializationRule) -> str:
+    if rule.name != CALL_EX_NON_PY_TARGET:
+        raise CodegenError(f"CALL_EX refinement backend unavailable: {rule.name}")
+    try:
+        evidence = validate_call_ex_rule(rule)
+    except CacheConstructionError as error:
+        raise CodegenError(str(error)) from error
+
+    return _render_call_ex_non_py(rule)
+
+
+def _render_call_ex_non_py(rule: SpecializationRule) -> str:
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import CallEx.
+From CRIS.cpython_call.generated Require Import CallExConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module CallExNonPyGeneralExtracted.
+  Import CPythonCallEx CallExConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list([getattr(part, "name", "flush") for part in rule.parts])}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    "tuple-conversion-argument-preservation+direct-PyObject_Call-equivalence+shared-periodic-outcome".
+
+  Definition Input : Type := NonPyInstalledInput.
+  Definition extracted_state (input : Input) : ExState :=
+    non_py_installed_state input.
+  Definition extracted_guard (input : Input) : bool :=
+    guard_call_ex_non_py (extracted_state input).
+  Definition extracted_specialized (input : Input) : ExOutcome :=
+    specialized_call_ex_non_py (extracted_state input).
+  Definition extracted_generic (input : Input) : ExOutcome :=
+    generic_call_ex (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+  Definition extracted_fast_path_precondition (input : Input) : Prop :=
+    ex_non_py_fast_path_precondition (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard. apply call_ex_non_py_guard_sufficient.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard. apply source_call_ex_non_py_refinement.
+    exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply source_call_ex_non_py_deopt_preservation. exact Hguard.
+  Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := ExOutcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : Input) : ExOutcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input) (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_call_ex (extracted_state input).
+  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+End CallExNonPyGeneralExtracted.
+
+Print Assumptions CallExNonPyGeneralExtracted.extracted_guard_sufficient.
+Print Assumptions CallExNonPyGeneralExtracted.extracted_refinement.
+Print Assumptions CallExNonPyGeneralExtracted.extracted_deopt_preservation.
+Print Assumptions
+  CallExNonPyGeneralExtracted.extracted_conditional_contextual_refinement.
+'''
+
+
+def _generate_final_rule(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    if structural:
+        from .final_rules_construction import RuleEvidence
+        from .templates.normalize import normalize_rule
+
+        normalized = normalize_rule(rule)
+        if rule.family == "BINARY_OP":
+            from .templates.families.binary_extend import (
+                DESCRIPTOR_DISPATCH,
+                GUARD_ONLY_CONSUMING_DESCRIPTOR_DISPATCH,
+                _CONSUMING_PARTS as BINARY_EXTEND_CONSUMING_PARTS,
+                _PARTS as BINARY_EXTEND_PARTS,
+            )
+
+            variants = (
+                DESCRIPTOR_DISPATCH,
+                GUARD_ONLY_CONSUMING_DESCRIPTOR_DISPATCH,
+            )
+            matches = tuple(
+                candidate
+                for candidate in variants
+                if normalized.action.input_arity
+                == candidate.action_input_arity
+                and normalized.action.output_arity
+                == candidate.action_output_arity
+                and normalized.action.semantic_features
+                == candidate.action_features
+            )
+            if len(matches) != 1:
+                raise CodegenError(
+                    "binary descriptor structure does not select one variant"
+                )
+            variant = matches[0]
+            expected_parts = (
+                BINARY_EXTEND_PARTS
+                if variant.variant_id == DESCRIPTOR_DISPATCH.variant_id
+                else BINARY_EXTEND_CONSUMING_PARTS
+            )
+            if (
+                rule.deopt.target != "BINARY_OP"
+                or normalized.parts != expected_parts
+                or tuple(g.condition for g in normalized.guards)
+                != variant.guard_conditions
+                or tuple(g.semantic_kind for g in normalized.guards)
+                != variant.guard_semantic_kinds
+                or tuple(g.exit_kind for g in normalized.guards)
+                != variant.guard_exit_kinds
+                or tuple(g.stack_offsets for g in normalized.guards)
+                != variant.guard_offsets
+                or tuple(g.physical_offsets for g in normalized.guards)
+                != variant.guard_physical_offsets
+                or tuple(
+                    (item.role, item.exit_kind, item.classification)
+                    for item in normalized.exits
+                ) != variant.exit_protocol
+                or tuple(
+                    (item.role, item.primitive, item.classification)
+                    for item in normalized.runtime_effects
+                ) != variant.runtime_effects
+                or normalized.action.kind != "uop"
+                or normalized.action.semantic_boundary != "direct-uop"
+                or normalized.action.input_arity != variant.action_input_arity
+                or normalized.action.output_arity != variant.action_output_arity
+                or normalized.action.semantic_features != variant.action_features
+                or rule.fast_action.trusted_contract
+                != f"trusted:uop:{rule.fast_action.uop}"
+            ):
+                raise CodegenError(
+                    "binary descriptor structural proof binding changed"
+                )
+            module = "BinaryOpExtendExtracted"
+            model_import = (
+                "From CRIS.cpython_binary_extend Require Import BinaryOpExtend."
+            )
+            construction_import = (
+                "From CRIS.cpython_binary_extend.generated Require Import "
+                "BinaryOpExtendConstructionExtracted."
+            )
+            imports = "CPythonBinaryOpExtend BinaryOpExtendConstructionExtracted"
+            outcome = "Outcome"
+            input_type = "InstalledInput"
+            state_proj = "installed_state"
+            guard = "guard_extend"
+            specialized = "specialized_extend"
+            generic = "generic_binary_op"
+            precondition = "fast_path_precondition"
+            refinement = "contextual_refinement"
+            source_guard = "source_guard_sufficient"
+            source_refine = "source_refinement"
+            source_deopt = "source_deopt_preservation"
+        elif rule.family == "CALL":
+            from .templates.families.call_alloc_init import (
+                CACHED_INIT_FRAME,
+                CACHED_INIT_FRAME_CONSUMING,
+                _CONSUMING_PARTS as CALL_ALLOC_INIT_CONSUMING_PARTS,
+                _PARTS as CALL_ALLOC_INIT_PARTS,
+            )
+
+            variants = (CACHED_INIT_FRAME, CACHED_INIT_FRAME_CONSUMING)
+            matches = tuple(
+                candidate
+                for candidate in variants
+                if normalized.action.input_arity
+                == candidate.action_input_arity
+                and normalized.action.output_arity
+                == candidate.action_output_arity
+            )
+            if len(matches) != 1:
+                raise CodegenError(
+                    "alloc-init structure does not select one variant"
+                )
+            variant = matches[0]
+            expected_parts = (
+                CALL_ALLOC_INIT_CONSUMING_PARTS
+                if variant.variant_id
+                == CACHED_INIT_FRAME_CONSUMING.variant_id
+                else CALL_ALLOC_INIT_PARTS
+            )
+            expected_contract = (
+                "trusted:macro:"
+                + rule.fast_action.uop.removeprefix("macro:")
+            )
+            if (
+                rule.deopt.target != "CALL"
+                or normalized.parts != expected_parts
+                or tuple(g.predicate for g in normalized.guards)
+                != variant.guard_predicates
+                or tuple(g.condition for g in normalized.guards)
+                != variant.guard_conditions
+                or tuple(g.semantic_kind for g in normalized.guards)
+                != variant.guard_semantic_kinds
+                or tuple(g.exit_kind for g in normalized.guards)
+                != variant.guard_exit_kinds
+                or tuple(g.stack_offsets for g in normalized.guards)
+                != variant.guard_offsets
+                or tuple(g.physical_offsets for g in normalized.guards)
+                != variant.guard_physical_offsets
+                or tuple(
+                    (item.role, item.exit_kind, item.classification)
+                    for item in normalized.exits
+                ) != variant.exit_protocol
+                or tuple(
+                    (item.role, item.primitive, item.classification)
+                    for item in normalized.runtime_effects
+                ) != variant.runtime_effects
+                or normalized.action.kind != "macro"
+                or normalized.action.semantic_boundary != "expanded-macro"
+                or normalized.action.input_arity != variant.action_input_arity
+                or normalized.action.output_arity != variant.action_output_arity
+                or normalized.action.semantic_features != variant.action_features
+                or rule.fast_action.trusted_contract != expected_contract
+            ):
+                raise CodegenError(
+                    "alloc-init structural proof binding changed"
+                )
+            module = "CallAllocAndEnterInitExtracted"
+            model_import = "From CRIS.cpython_call Require Import CallAllocInit."
+            construction_import = (
+                "From CRIS.cpython_call.generated Require Import "
+                "CallAllocInitConstructionExtracted."
+            )
+            imports = "CPythonCallAllocInit CallAllocInitConstructionExtracted"
+            outcome = "Outcome"
+            input_type = "InstalledInput"
+            state_proj = "installed_state"
+            guard = "guard_alloc_init"
+            specialized = "specialized_call"
+            generic = "generic_call"
+            precondition = "fast_path_precondition"
+            refinement = "contextual_refinement"
+            source_guard = "source_guard_sufficient"
+            source_refine = "source_refinement"
+            source_deopt = "source_deopt_preservation"
+            if variant.variant_id == CACHED_INIT_FRAME_CONSUMING.variant_id:
+                guard = "guard_alloc_init_consuming"
+                specialized = "specialized_call_consuming"
+                precondition = "fast_path_precondition_consuming"
+        else:
+            raise CodegenError("unsupported structural final-rule family")
+        evidence = RuleEvidence(
+            target=rule.name,
+            source_file=rule.source.file,
+            source_line=rule.source.line,
+            opcode=rule.opcode,
+            family=rule.family,
+            deopt_target=rule.deopt.target,
+            macro_parts=tuple(
+                getattr(part, "name", "flush") for part in rule.parts
+            ),
+            guards=tuple(guard.condition for guard in rule.guards),
+            effects=tuple(
+                f"{effect.uop}:{effect.primitive}:{effect.classification}"
+                for effect in rule.runtime_effects
+            ),
+            trusted_contract=rule.fast_action.trusted_contract,
+        )
+    elif rule.name == "BINARY_OP_EXTEND":
+        try:
+            evidence = _validate_final_rule(
+                rule,
+                ("unused/1", "_GUARD_BINARY_OP_EXTEND", "unused/-4",
+                 "_BINARY_OP_EXTEND", "_POP_TOP", "_POP_TOP"),
+                ("! match",),
+                ("_BINARY_OP_EXTEND:ERROR_NO_POP:python_exception",),
+            )
+        except CacheConstructionError as error:
+            raise CodegenError(str(error)) from error
+        module = "BinaryOpExtendExtracted"
+        model_import = "From CRIS.cpython_binary_extend Require Import BinaryOpExtend."
+        construction_import = ("From CRIS.cpython_binary_extend.generated Require Import "
+                               "BinaryOpExtendConstructionExtracted.")
+        imports = "CPythonBinaryOpExtend BinaryOpExtendConstructionExtracted"
+        outcome = "Outcome"
+        input_type = "InstalledInput"
+        state_proj = "installed_state"
+        guard = "guard_extend"
+        specialized = "specialized_extend"
+        generic = "generic_binary_op"
+        precondition = "fast_path_precondition"
+        refinement = "contextual_refinement"
+        source_guard = "source_guard_sufficient"
+        source_refine = "source_refinement"
+        source_deopt = "source_deopt_preservation"
+    elif rule.name == "CALL_ALLOC_AND_ENTER_INIT":
+        try:
+            evidence = _validate_final_rule(
+                rule,
+                ("_RECORD_CALLABLE", "unused/1", "_CHECK_PEP_523", "_CHECK_OBJECT",
+                 "_CHECK_RECURSION_REMAINING", "_ALLOCATE_OBJECT",
+                 "_CREATE_INIT_FRAME", "_PUSH_FRAME"),
+                ("IS_PEP523_HOOKED ( tstate )", "! PyStackRef_IsNull ( self_or_null )",
+                 "! PyType_Check ( callable_o )",
+                 "FT_ATOMIC_LOAD_UINT32_RELAXED ( tp -> tp_version_tag ) != type_version",
+                 "tstate -> py_recursion_remaining <= 1",
+                 "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize + _Py_InitCleanup . co_framesize )"),
+                ("_ALLOCATE_OBJECT:ERROR_NO_POP:python_exception",
+                 "_CREATE_INIT_FRAME:ERROR_NO_POP:python_exception"),
+            )
+        except CacheConstructionError as error:
+            raise CodegenError(str(error)) from error
+        module = "CallAllocAndEnterInitExtracted"
+        model_import = "From CRIS.cpython_call Require Import CallAllocInit."
+        construction_import = ("From CRIS.cpython_call.generated Require Import "
+                               "CallAllocInitConstructionExtracted.")
+        imports = "CPythonCallAllocInit CallAllocInitConstructionExtracted"
+        outcome = "Outcome"
+        input_type = "InstalledInput"
+        state_proj = "installed_state"
+        guard = "guard_alloc_init"
+        specialized = "specialized_call"
+        generic = "generic_call"
+        precondition = "fast_path_precondition"
+        refinement = "contextual_refinement"
+        source_guard = "source_guard_sufficient"
+        source_refine = "source_refinement"
+        source_deopt = "source_deopt_preservation"
+    else:
+        raise CodegenError(f"final-rule backend unavailable: {rule.name}")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
+From Stdlib Require Import List String.
+{model_import}
+{construction_import}
+From CRIS.cpython_common Require Import Specialization.
+Import ListNotations. Open Scope string_scope.
+Module {module}.
+  Import {imports}.
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(evidence.macro_parts))}.
+  Definition guard_conditions : list string :=
+    {_string_list(list(evidence.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list(list(evidence.effects))}.
+  Definition required_fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+
+  Definition Input := {input_type}.
+  Definition extracted_state (input : Input) := {state_proj} input.
+  Definition extracted_guard (input : Input) := {guard} (extracted_state input).
+  Definition extracted_specialized (input : Input) :=
+    {specialized} (extracted_state input).
+  Definition extracted_generic (input : Input) := {generic} (extracted_state input).
+  Definition extracted_deopt (input : Input) := input.
+  Definition extracted_fast_path_precondition (input : Input) :=
+    {precondition} (extracted_state input).
+
+  Theorem extracted_guard_sufficient : forall input,
+    extracted_guard input = true -> extracted_fast_path_precondition input.
+  Proof. apply {source_guard}. Qed.
+  Theorem extracted_refinement : forall input, extracted_guard input = true ->
+    {refinement} (extracted_specialized input) (extracted_generic input).
+  Proof. apply {source_refine}. Qed.
+  Theorem extracted_deopt_preservation : forall input,
+    extracted_guard input = false ->
+    {refinement} (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. apply {source_deopt}. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := {outcome};
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := {refinement} |}}.
+  Definition extracted_proof_obligations :
+    CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof. constructor; [exact extracted_guard_sufficient|exact extracted_refinement|exact extracted_deopt_preservation]. Defined.
+  Definition extracted_dispatch (input : Input) : {outcome} :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+  Theorem extracted_conditional_contextual_refinement : forall input,
+    {refinement} (extracted_dispatch input) (extracted_generic input).
+  Proof.
+    intros input. exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+  Theorem extracted_dispatch_matches_generic : forall input,
+    extracted_dispatch input = extracted_generic input.
+  Proof.
+    intros input. exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End {module}.
+Print Assumptions {module}.extracted_conditional_contextual_refinement.
+Print Assumptions {module}.extracted_dispatch_matches_generic.
+'''
+
+
+def _render_call_kw(
+    rule: SpecializationRule, *, is_python: bool, is_bound: bool = False
+) -> str:
+    module_name = (
+        "CallKwBoundMethodExtracted"
+        if is_bound
+        else ("CallKwPyExtracted" if is_python else "CallKwNonPyExtracted")
+    )
+    construction_module = (
+        "CallKwBoundMethodConstructionExtracted"
+        if is_bound
+        else (
+            "CallKwPythonFrameConstructionExtracted"
+            if is_python
+            else "CallKwNonPythonConstructionExtracted"
+        )
+    )
+    input_type = (
+        "BoundPyInstalledInput"
+        if is_bound
+        else ("PyInstalledInput" if is_python else "NonPyInstalledInput")
+    )
+    state_projection = (
+        "bound_py_installed_state"
+        if is_bound
+        else ("py_installed_state" if is_python else "non_py_installed_state")
+    )
+    guard = (
+        "guard_call_kw_bound_method_guarded"
+        if is_bound
+        else ("guard_call_kw_py" if is_python else "guard_call_kw_non_py")
+    )
+    specialized = (
+        "specialized_call_kw_bound_method"
+        if is_bound
+        else (
+            "specialized_call_kw_py"
+            if is_python
+            else "specialized_call_kw_non_py"
+        )
+    )
+    precondition = (
+        "kw_bound_method_guarded_fast_path_precondition"
+        if is_bound
+        else (
+            "kw_py_fast_path_precondition"
+            if is_python
+            else "kw_non_py_fast_path_precondition"
+        )
+    )
+    guard_theorem = (
+        "call_kw_bound_method_guarded_guard_sufficient"
+        if is_bound
+        else (
+            "call_kw_py_guard_sufficient"
+            if is_python
+            else "call_kw_non_py_guard_sufficient"
+        )
+    )
+    source_refinement = (
+        "source_call_kw_bound_method_refinement"
+        if is_bound
+        else (
+            "source_call_kw_py_refinement"
+            if is_python
+            else "source_call_kw_non_py_refinement"
+        )
+    )
+    deopt_theorem = (
+        "call_kw_bound_method_guarded_deopt_preservation"
+        if is_bound
+        else (
+            "call_kw_py_deopt_preservation"
+            if is_python
+            else "call_kw_non_py_deopt_preservation"
+        )
+    )
+    hybrid_contract = (
+        "function-version-invalidation+default-vectorcall+keyword-frame-equivalence"
+        if is_python
+        else "non-instrumented-keyword-vectorcall-equivalence+shared-periodic-outcome"
+    )
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import CallKw.
+From CRIS.cpython_call.generated Require Import {construction_module}.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonCallKw {construction_module}.
+
+  Definition Input := {input_type}.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list([getattr(part, "name", "flush") for part in rule.parts])}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    {_rocq_string(hybrid_contract)}.
+
+  Definition extracted_state (input : {input_type}) : KwState :=
+    {state_projection} input.
+  Definition extracted_guard (input : {input_type}) : bool :=
+    {guard} (extracted_state input).
+  Definition extracted_specialized (input : {input_type}) : KwOutcome :=
+    {specialized} (extracted_state input).
+  Definition extracted_generic (input : {input_type}) : KwOutcome :=
+    generic_call_kw (extracted_state input).
+  Definition extracted_deopt (input : {input_type}) : {input_type} := input.
+  Definition extracted_fast_path_precondition
+      (input : {input_type}) : Prop :=
+    {precondition} (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard. apply {guard_theorem}. exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard. apply {source_refinement}. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof.
+    intros input Hguard. apply {deopt_theorem}. exact Hguard.
+  Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := {input_type};
+       CPythonSpecialization.Outcome := KwOutcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : {input_type}) : KwOutcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input) (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_call_kw ({state_projection} input).
+  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_call_kw(rule: SpecializationRule) -> str:
+    if rule.name not in {CALL_KW_PY_TARGET, CALL_KW_NON_PY_TARGET}:
+        raise CodegenError(f"CALL_KW refinement backend unavailable: {rule.name}")
+    try:
+        validate_call_kw_rule(rule)
+    except CacheConstructionError as error:
+        raise CodegenError(str(error)) from error
+    return _render_call_kw(rule, is_python=rule.name == CALL_KW_PY_TARGET)
+
+
+def _generate_call_kw_template(rule: SpecializationRule) -> str:
+    """Render the guarded Python-keyword frame variant from structure."""
+
+    if rule.family != "CALL_KW" or rule.deopt.target != "CALL_KW":
+        raise CodegenError("keyword-call template family/deopt changed")
+    bound = "-> im_self" in rule.fast_action.body
+    recorded_inputs = ("func", "self", "args", "kwnames")
+    if not rule.guards:
+        raise CodegenError("keyword-call macro stack boundary changed")
+    if (
+        rule.fast_action.inputs == recorded_inputs
+        and rule.guards[0].condition == "IS_PEP523_HOOKED ( tstate )"
+    ):
+        implicit_stack = False
+    elif (
+        rule.fast_action.inputs == ()
+        and rule.guards[0].condition == "tstate -> interp -> eval_frame"
+    ):
+        implicit_stack = True
+    else:
+        raise CodegenError("keyword-call macro stack boundary changed")
+    expected_shape = (
+        (
+            9 if implicit_stack else 10,
+            6,
+            (None, None, "PyFunction_Check", None, "PyStackRef_IsNull", None),
+        )
+        if bound
+        else (
+            7 if implicit_stack else 8,
+            4,
+            (None, "PyFunction_Check", None, None),
+        )
+    )
+    if (
+        len(rule.parts) != expected_shape[0]
+        or len(rule.guards) != expected_shape[1]
+        or tuple(guard.predicate for guard in rule.guards)
+        != expected_shape[2]
+        or not any(
+            "py_recursion_remaining <= 1" in guard.condition
+            for guard in rule.guards
+        )
+        or "_PyEvalFramePushAndInit" not in rule.fast_action.body
+        or "PyTuple_GET_SIZE ( kwnames_o )" not in rule.fast_action.body
+        or len(rule.runtime_effects) != 1
+        or rule.runtime_effects[0].primitive != "ERROR_IF"
+        or rule.runtime_effects[0].classification != "python_exception"
+    ):
+        raise CodegenError("keyword-call template structure changed")
+    return _render_call_kw(rule, is_python=True, is_bound=bound)
+
+
+def _generate_call_kw_non_py_template(rule: SpecializationRule) -> str:
+    """Render raw keyword vectorcall from its extracted structure."""
+
+    body = rule.fast_action.body
+    retained = "_Py_VectorCall_StackRefSteal" in body
+    consuming = (
+        "PyObject_Vectorcall (" in body
+        and "STACKREFS_TO_PYOBJECTS (" in body
+        and "STACKREFS_TO_PYOBJECTS_CLEANUP (" in body
+        and "DECREF_INPUTS ( )" in body
+        and "PyStackRef_CLOSE ( kwnames )" in body
+    )
+    expected_effects = (
+        (
+            ("ERROR_IF", "true", "python_exception"),
+            ("ERROR_IF", "res_o == NULL", "python_exception"),
+            ("ERROR_IF", "err != 0", "python_exception"),
+        )
+        if consuming
+        else (
+            ("ERROR_IF", "res_o == NULL", "python_exception"),
+            ("ERROR_IF", "err != 0", "python_exception"),
+        )
+    )
+    if (
+        rule.family != "CALL_KW"
+        or rule.deopt.target != "CALL_KW"
+        or rule.fast_action.kind != "uop"
+        or retained == consuming
+        or len(rule.parts) != 5
+        or len(rule.guards) != 2
+        or "PyFunction_Check" not in rule.guards[0].condition
+        or "& PyMethod_Type" not in rule.guards[1].condition
+        or len(rule.fast_action.outputs) != 1
+        or tuple(
+            (effect.primitive, effect.condition, effect.classification)
+            for effect in rule.runtime_effects
+        ) != expected_effects
+    ):
+        raise CodegenError("non-Python keyword vectorcall structure changed")
+    required_fragments = (
+        (
+            "STACKREFS_TO_PYOBJECTS (",
+            "CONVERSION_FAILED ( args_o )",
+            "PyObject_Vectorcall",
+            "PyTuple_GET_SIZE ( kwnames_o )",
+            "PY_VECTORCALL_ARGUMENTS_OFFSET",
+            "PyStackRef_CLOSE ( kwnames )",
+            "STACKREFS_TO_PYOBJECTS_CLEANUP ( args_o )",
+            "DECREF_INPUTS ( )",
+        )
+        if consuming
+        else ("_Py_VectorCall_StackRefSteal",)
+    )
+    if any(fragment not in body for fragment in required_fragments):
+        raise CodegenError("non-Python keyword vectorcall evidence changed")
+    return _render_call_kw(rule, is_python=False)
+
+
+def _generate_call_ex_non_py_template(rule: SpecializationRule) -> str:
+    """Render direct non-Python CALL_FUNCTION_EX from structure."""
+
+    if (
+        rule.family != "CALL_FUNCTION_EX"
+        or rule.deopt.target != "CALL_FUNCTION_EX"
+        or rule.fast_action.kind != "macro"
+        or len(rule.parts) != 5
+        or len(rule.guards) != 1
+        or "& PyFunction_Type" not in rule.guards[0].condition
+        or "_PyFunction_Vectorcall" not in rule.guards[0].condition
+        or "PySequence_Tuple" not in rule.fast_action.body
+        or "PyObject_Call" not in rule.fast_action.body
+        or "check_periodics" not in rule.fast_action.body
+        or tuple(
+            (effect.primitive, effect.classification)
+            for effect in rule.runtime_effects
+        )
+        != (
+            ("ERROR_NO_POP", "python_exception"),
+            ("ERROR_NO_POP", "python_exception"),
+            ("ERROR_IF", "python_exception"),
+            ("ERROR_IF", "python_exception"),
+        )
+    ):
+        raise CodegenError("non-Python extended-call structure changed")
+    return _render_call_ex_non_py(rule)
+
+
+def _generate_missing_recursion_witness_template(
+    rule: SpecializationRule,
+) -> str:
+    """Generate a source-linked refutation adapter without opcode dispatch."""
+
+    has_recursion_guard = any(
+        "py_recursion_remaining <= 1" in guard.condition
+        for guard in rule.guards
+    )
+    if has_recursion_guard or "py_recursion_remaining --" not in rule.fast_action.body:
+        raise CodegenError(
+            "missing-recursion witness requires unchecked frame accounting"
+        )
+    if rule.family == "CALL_KW":
+        recorded_inputs = ("func", "self", "args", "kwnames")
+        recorded_stack_boundary = (
+            rule.fast_action.inputs == recorded_inputs
+            and len(rule.parts) == 9
+            and bool(rule.guards)
+            and rule.guards[0].condition == "IS_PEP523_HOOKED ( tstate )"
+        )
+        implicit_stack_boundary = (
+            rule.fast_action.inputs == ()
+            and len(rule.parts) == 8
+            and bool(rule.guards)
+            and rule.guards[0].condition == "tstate -> interp -> eval_frame"
+        )
+        if (
+            rule.deopt.target != "CALL_KW"
+            or recorded_stack_boundary == implicit_stack_boundary
+            or len(rule.guards) != 5
+            or not any("& PyMethod_Type" in guard.condition for guard in rule.guards)
+            or not any(guard.predicate == "PyFunction_Check" for guard in rule.guards)
+            or "-> im_self" not in rule.fast_action.body
+            or "PyTuple_GET_SIZE ( kwnames_o )" not in rule.fast_action.body
+        ):
+            raise CodegenError("bound keyword-call witness structure changed")
+        module_name = "CallKwBoundMethodFailureExtracted"
+        construction_module = "CallKwBoundMethodConstructionExtracted"
+        call_module = "CallKw"
+        import_module = "CPythonCallKw"
+        source_theorem = "source_call_kw_bound_method_refinement_refuted"
+        state_predicate = (
+            "exact bound method with a Python function, PEP 523 disabled, "
+            "well-formed keyword-call stack, and py_recursion_remaining = 0"
+        )
+        generic_observation = "RecursionError at generic inline-frame entry"
+        specialized_observation = "frame entry through unchecked _PUSH_FRAME"
+        theorem_statement = '''
+    guard_call_kw_bound_method bound_method_recursion_counterexample = true /\\
+    ~ contextual_refinement
+        (specialized_call_kw_bound_method bound_method_recursion_counterexample)
+        (generic_call_kw bound_method_recursion_counterexample)'''
+    elif rule.family == "CALL_FUNCTION_EX":
+        if (
+            rule.deopt.target != "CALL_FUNCTION_EX"
+            or len(rule.guards) != 3
+            or sum("& PyFunction_Type" in guard.condition for guard in rule.guards) != 1
+            or sum("_PyFunction_Vectorcall" in guard.condition for guard in rule.guards) != 1
+            or "PySequence_Tuple" not in rule.fast_action.body
+            or "_PyEvalFramePushAndInit_Ex" not in rule.fast_action.body
+        ):
+            raise CodegenError("CALL_FUNCTION_EX witness structure changed")
+        module_name = "CallExPyFailureExtracted"
+        construction_module = "CallExConstructionExtracted"
+        call_module = "CallEx"
+        import_module = "CPythonCallEx"
+        source_theorem = "source_call_ex_py_refinement_failure_region"
+        state_predicate = (
+            "exact built-in Python function with default vectorcall, PEP 523 "
+            "disabled, well-formed CALL_FUNCTION_EX stack, and "
+            "py_recursion_remaining = 0"
+        )
+        generic_observation = "RecursionError at start_frame"
+        specialized_observation = "frame result through unchecked _PUSH_FRAME"
+        theorem_statement = '''
+    ex_source_precondition ex_recursion_counterexample /\\
+    ex_frame_contract ex_recursion_counterexample /\\
+    guard_call_ex_py ex_recursion_counterexample = true /\\
+    ~ contextual_refinement
+        (specialized_call_ex_py ex_recursion_counterexample)
+        (generic_call_ex ex_recursion_counterexample)'''
+    else:
+        raise CodegenError("missing-recursion witness bound to another family")
+
+    return f'''(** Generated source-linked failure-region adapter from
+    {rule.source.cpython_version} ({rule.source.commit}).  This theorem does
+    not classify the CPython implementation as a bug.  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import {call_module}.
+From CRIS.cpython_call.generated Require Import {construction_module}.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import {import_module} {construction_module}.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list([getattr(part, "name", "flush") for part in rule.parts])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition witness_state_predicate : string :=
+    {_rocq_string(state_predicate)}.
+  Definition generic_observation : string :=
+    {_rocq_string(generic_observation)}.
+  Definition specialized_observation : string :=
+    {_rocq_string(specialized_observation)}.
+  Definition bug_classification : bool := false.
+
+  Theorem extracted_failure_region :{theorem_statement}.
+  Proof. exact {source_theorem}. Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_failure_region.
+'''
+
+
+def _generate_control_flow(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        CONTROL_FLOW_JUMP_NO_JIT: (
+            "JumpBackwardNoJitExtracted",
+            "JumpBackwardNoJit",
+        ),
+        CONTROL_FLOW_JUMP_JIT: (
+            "JumpBackwardJitExtracted",
+            "JumpBackwardJit",
+        ),
+        CONTROL_FLOW_RESUME_CHECK: (
+            "ResumeCheckExtracted",
+            "ResumeCheck",
+        ),
+        CONTROL_FLOW_RESUME_CHECK_JIT: (
+            "ResumeCheckJitExtracted",
+            "ResumeCheckJit",
+        ),
+    }
+    if structural:
+        from .templates.families.control_transfer import (
+            JUMP_JIT,
+            JUMP_NO_JIT,
+            RESUME_JIT,
+            RESUME_TIER1,
+            _PARTS as CONTROL_PARTS,
+        )
+        from .templates.normalize import normalize_rule
+
+        normalized = normalize_rule(rule)
+        variants = (JUMP_NO_JIT, JUMP_JIT, RESUME_TIER1, RESUME_JIT)
+        matches = tuple(
+            variant
+            for variant in variants
+            if rule.family
+            == (
+                "JUMP_BACKWARD"
+                if variant.variant_id.startswith("backward-")
+                else "RESUME"
+            )
+            and normalized.action.kind == variant.action_kind
+            and normalized.action.semantic_features == variant.action_features
+        )
+        if len(matches) != 1:
+            raise CodegenError(
+                "control-transfer structure does not select one proof variant"
+            )
+        variant = matches[0]
+        canonical = {
+            JUMP_NO_JIT.variant_id: CONTROL_FLOW_JUMP_NO_JIT,
+            JUMP_JIT.variant_id: CONTROL_FLOW_JUMP_JIT,
+            RESUME_TIER1.variant_id: CONTROL_FLOW_RESUME_CHECK,
+            RESUME_JIT.variant_id: CONTROL_FLOW_RESUME_CHECK_JIT,
+        }[variant.variant_id]
+        module_name, kind = specs[canonical]
+        expected_contract = (
+            f"trusted:macro:{rule.fast_action.uop.removeprefix('macro:')}"
+            if rule.fast_action.kind == "macro"
+            else f"trusted:uop:{rule.fast_action.uop}"
+        )
+        if rule.deopt.target != rule.family:
+            raise CodegenError("control-transfer family/deopt changed")
+        if (
+            normalized.parts != CONTROL_PARTS[variant.variant_id]
+            or tuple(g.predicate for g in normalized.guards)
+            != variant.guard_predicates
+            or tuple(g.condition for g in normalized.guards)
+            != variant.guard_conditions
+            or tuple(g.semantic_kind for g in normalized.guards)
+            != variant.guard_semantic_kinds
+            or tuple(g.exit_kind for g in normalized.guards)
+            != variant.guard_exit_kinds
+            or tuple(g.stack_offsets for g in normalized.guards)
+            != variant.guard_offsets
+            or tuple(
+                (item.role, item.exit_kind, item.classification)
+                for item in normalized.exits
+            ) != variant.exit_protocol
+            or tuple(
+                (item.role, item.primitive, item.classification)
+                for item in normalized.runtime_effects
+            ) != variant.runtime_effects
+            or normalized.action.input_arity != variant.action_input_arity
+            or normalized.action.output_arity != variant.action_output_arity
+            or rule.fast_action.trusted_contract != expected_contract
+        ):
+            raise CodegenError("control-transfer structural proof binding changed")
+        macro_parts = tuple(
+            getattr(part, "name", "flush") for part in rule.parts
+        )
+    else:
+        try:
+            module_name, kind = specs[rule.name]
+            evidence = validate_control_flow_rule(rule)
+        except KeyError as error:
+            raise CodegenError(
+                f"control-flow refinement backend unavailable: {rule.name}"
+            ) from error
+        except CacheConstructionError as error:
+            raise CodegenError(str(error)) from error
+        macro_parts = evidence.macro_parts
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_control_flow Require Import ControlFlow.
+From CRIS.cpython_control_flow.generated Require Import ControlFlowConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonControlFlow ControlFlowConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(macro_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    "tier-2/JIT transitions observationally equal generic control flow".
+
+  Definition Input : Type := InstalledInput {kind}.
+  Definition extracted_state (input : Input) : State :=
+    installed_state {kind} input.
+  Definition extracted_jit (input : Input) : JitOracle :=
+    installed_jit_contract {kind} input.
+  Definition extracted_guard (input : Input) : bool :=
+    guard_control {kind} (extracted_state input).
+  Definition extracted_specialized (input : Input) : Outcome :=
+    specialized_control {kind} (extracted_jit input) (extracted_state input).
+  Definition extracted_generic (input : Input) : Outcome :=
+    generic_control {kind} (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+  Definition extracted_fast_path_precondition (input : Input) : Prop :=
+    fast_path_precondition {kind} (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply control_guard_sufficient.
+    - apply source_installation_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard. apply source_control_refinement. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input) (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_control {kind} (extracted_state input).
+  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+def _generate_call_purpose(
+    rule: SpecializationRule, *, structural: bool = False
+) -> str:
+    specs = {
+        CALL_PURPOSE_BUILTIN_CLASS: (
+            "CallBuiltinClassExtracted",
+            "CallBuiltinClass",
+            "direct-builtin-class/vectorcall completion and periodic equivalence",
+        ),
+        CALL_PURPOSE_ISINSTANCE: (
+            "CallIsInstanceExtracted",
+            "CallIsInstance",
+            "PyObject_IsInstance/vectorcall completion equivalence plus periodic quiescence",
+        ),
+        CALL_PURPOSE_LIST_APPEND: (
+            "CallListAppendExtracted",
+            "CallListAppend",
+            "list-append heap/exception equivalence plus periodic quiescence",
+        ),
+    }
+    if structural:
+        from .templates.families.call_fixed_purpose import (
+            PURPOSE_BUILTIN_CLASS,
+            PURPOSE_BUILTIN_CLASS_CONSUMING,
+            PURPOSE_ISINSTANCE,
+            PURPOSE_ISINSTANCE_CONSUMING,
+            PURPOSE_LIST_APPEND,
+            PURPOSE_LIST_APPEND_CONSUMING,
+            _PARTS as CALL_PURPOSE_PARTS,
+        )
+        from .templates.normalize import normalize_rule
+
+        normalized = normalize_rule(rule)
+        variants = (
+            PURPOSE_BUILTIN_CLASS,
+            PURPOSE_ISINSTANCE,
+            PURPOSE_LIST_APPEND,
+            PURPOSE_BUILTIN_CLASS_CONSUMING,
+            PURPOSE_ISINSTANCE_CONSUMING,
+            PURPOSE_LIST_APPEND_CONSUMING,
+        )
+        matches = tuple(
+            variant
+            for variant in variants
+            if normalized.action.input_arity == variant.action_input_arity
+            and normalized.action.output_arity == variant.action_output_arity
+            and normalized.action.semantic_features == variant.action_features
+        )
+        if len(matches) != 1:
+            raise CodegenError(
+                "fixed-purpose observable structure does not select one variant"
+            )
+        variant = matches[0]
+        variant_specs = {
+            PURPOSE_BUILTIN_CLASS.variant_id: specs[CALL_PURPOSE_BUILTIN_CLASS],
+            PURPOSE_ISINSTANCE.variant_id: specs[CALL_PURPOSE_ISINSTANCE],
+            PURPOSE_LIST_APPEND.variant_id: specs[CALL_PURPOSE_LIST_APPEND],
+            PURPOSE_BUILTIN_CLASS_CONSUMING.variant_id:
+                specs[CALL_PURPOSE_BUILTIN_CLASS],
+            PURPOSE_ISINSTANCE_CONSUMING.variant_id:
+                specs[CALL_PURPOSE_ISINSTANCE],
+            PURPOSE_LIST_APPEND_CONSUMING.variant_id:
+                specs[CALL_PURPOSE_LIST_APPEND],
+        }
+        module_name, kind, hybrid_contract = variant_specs[variant.variant_id]
+        expected_contract = f"trusted:uop:{rule.fast_action.uop}"
+        if (
+            rule.family != "CALL"
+            or rule.deopt.target != "CALL"
+            or normalized.parts != CALL_PURPOSE_PARTS[variant.variant_id]
+            or tuple(g.predicate for g in normalized.guards)
+            != variant.guard_predicates
+            or tuple(g.condition for g in normalized.guards)
+            != variant.guard_conditions
+            or tuple(g.semantic_kind for g in normalized.guards)
+            != variant.guard_semantic_kinds
+            or tuple(g.exit_kind for g in normalized.guards)
+            != variant.guard_exit_kinds
+            or tuple(g.stack_offsets for g in normalized.guards)
+            != variant.guard_offsets
+            or tuple(g.physical_offsets for g in normalized.guards)
+            != variant.guard_physical_offsets
+            or tuple(
+                (item.role, item.exit_kind, item.classification)
+                for item in normalized.exits
+            ) != variant.exit_protocol
+            or tuple(
+                (item.role, item.primitive, item.classification)
+                for item in normalized.runtime_effects
+            ) != variant.runtime_effects
+            or normalized.action.kind != "uop"
+            or normalized.action.semantic_boundary != "direct-uop"
+            or rule.fast_action.trusted_contract != expected_contract
+        ):
+            raise CodegenError(
+                "fixed-purpose observable structural proof binding changed"
+            )
+        macro_parts = tuple(
+            getattr(part, "name", "flush") for part in rule.parts
+        )
+    else:
+        try:
+            module_name, kind, hybrid_contract = specs[rule.name]
+            evidence = validate_call_purpose_rule(rule)
+        except KeyError as error:
+            raise CodegenError(
+                f"call-purpose refinement backend unavailable: {rule.name}"
+            ) from error
+        except CacheConstructionError as error:
+            raise CodegenError(str(error)) from error
+        macro_parts = evidence.macro_parts
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import CallPurpose.
+From CRIS.cpython_call.generated Require Import CallPurposeConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Import CPythonCallPurpose CallPurposeConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list(list(macro_parts))}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition required_hybrid_contract : string :=
+    {_rocq_string(hybrid_contract)}.
+
+  Definition Input : Type := InstalledInput {kind}.
+  Definition extracted_state (input : Input) : PurposeState :=
+    installed_state {kind} input.
+  Definition extracted_guard (input : Input) : bool :=
+    guard_purpose {kind} (extracted_state input).
+  Definition extracted_specialized (input : Input) : PurposeOutcome :=
+    specialized_purpose_call {kind} (extracted_state input).
+  Definition extracted_generic (input : Input) : PurposeOutcome :=
+    generic_purpose_call {kind} (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+  Definition extracted_fast_path_precondition (input : Input) : Prop :=
+    purpose_fast_path_precondition {kind} (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard. apply purpose_guard_sufficient.
+    - apply source_precondition_sound.
+    - exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard. apply source_purpose_refinement. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := PurposeOutcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : Input) : PurposeOutcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input) (extracted_generic input).
+  Proof.
+    intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input =
+        generic_purpose_call {kind} (extracted_state input).
+  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+End {module_name}.
+
+Print Assumptions {module_name}.extracted_guard_sufficient.
+Print Assumptions {module_name}.extracted_refinement.
+Print Assumptions {module_name}.extracted_deopt_preservation.
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+Print Assumptions {module_name}.extracted_dispatch_matches_generic.
+'''
+
+
+RocqBackend = Callable[[SpecializationRule], str]
+
+def _generate_control_flow_template(rule: SpecializationRule) -> str:
+    return _generate_control_flow(rule, structural=True)
+
+
+def _generate_send_template(rule: SpecializationRule) -> str:
+    return _generate_send(rule, structural=True)
+
+
+def _generate_get_iter_template(rule: SpecializationRule) -> str:
+    return _generate_get_iter(rule, structural=True)
+
+
+def _generate_for_iter_template(rule: SpecializationRule) -> str:
+    return _generate_for_iter(rule, structural=True)
+
+
+def _generate_store_subscr_template(rule: SpecializationRule) -> str:
+    return _generate_store_subscr(rule, structural=True)
+
+
+def _generate_contains_op_template(rule: SpecializationRule) -> str:
+    return _generate_contains_op(rule, structural=True)
+
+
+def _generate_unicode_add_template(rule: SpecializationRule) -> str:
+    return _generate_unicode_add(rule, structural=True)
+
+
+def _generate_binary_extend_template(rule: SpecializationRule) -> str:
+    return _generate_final_rule(rule, structural=True)
+
+
+def _generate_call_alloc_init_template(rule: SpecializationRule) -> str:
+    return _generate_final_rule(rule, structural=True)
+
+
+def _generate_call_purpose_template(rule: SpecializationRule) -> str:
+    return _generate_call_purpose(rule, structural=True)
+
+
+def _generate_to_bool_always_true_template(rule: SpecializationRule) -> str:
+    return _generate_to_bool_always_true(rule, structural=True)
+
+
+def _generate_load_super_attr_template(rule: SpecializationRule) -> str:
+    return _generate_load_super_attr(rule, structural=True)
+
+
+def _generate_load_const_template(rule: SpecializationRule) -> str:
+    if rule.family != "LOAD_CONST" or rule.deopt.target != "LOAD_CONST":
+        raise CodegenError("LOAD_CONST backend received another family")
+    if rule.guards or rule.exits or rule.runtime_effects:
+        raise CodegenError("LOAD_CONST direct action acquired a guard/exit/effect")
+    if len(rule.parts) != 1 or not isinstance(rule.parts[0], UopPart):
+        raise CodegenError("LOAD_CONST is no longer one direct uop")
+    part = rule.parts[0]
+    if (
+        part.name != rule.fast_action.uop
+        or part.annotations
+        or part.caches
+        or part.stack.inputs
+        or len(part.stack.outputs) != 1
+    ):
+        raise CodegenError("LOAD_CONST direct-uop stack/cache protocol changed")
+    if (
+        rule.fast_action.kind != "uop"
+        or rule.fast_action.helper is not None
+        or rule.fast_action.semantic_operation is not None
+        or rule.fast_action.inputs
+        or len(rule.fast_action.outputs) != 1
+        or rule.fast_action.trusted_contract
+        != f"trusted:uop:{rule.fast_action.uop}"
+    ):
+        raise CodegenError("LOAD_CONST action/contract boundary changed")
+
+    body = rule.fast_action.body
+    common = "GETITEM ( FRAME_CO_CONSTS , oparg )" in body
+    mortal = (
+        common
+        and "PyStackRef_FromPyObjectNewMortal ( obj )" in body
+        and "PyStackRef_FromPyObjectImmortal ( obj )" not in body
+        and "assert ( _Py_IsImmortal ( obj ) )" not in body
+    )
+    immortal = (
+        common
+        and "PyStackRef_FromPyObjectImmortal ( obj )" in body
+        and "assert ( _Py_IsImmortal ( obj ) )" in body
+        and "PyStackRef_FromPyObjectNewMortal ( obj )" not in body
+    )
+    if mortal == immortal:
+        raise CodegenError("LOAD_CONST constructor variant is unknown/ambiguous")
+    if immortal:
+        module = "LoadConstImmortalExtracted"
+        guard = "guard_immortal"
+        precondition = "immortal_precondition"
+        specialized = "specialized_immortal"
+        guard_theorem = "immortal_guard_sufficient"
+        refinement_theorem = "immortal_refinement"
+        dispatch_theorem = "dispatch_immortal_matches_generic"
+        variant = "immortal-stackref"
+    else:
+        module = "LoadConstMortalExtracted"
+        guard = "guard_mortal"
+        precondition = "mortal_precondition"
+        specialized = "specialized_mortal"
+        guard_theorem = "mortal_guard_sufficient"
+        refinement_theorem = "mortal_refinement"
+        dispatch_theorem = "dispatch_mortal_matches_generic"
+        variant = "mortal-stackref"
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_const Require Import LoadConst.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadConst.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_conditions : list string := [].
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition installation_variant : string := {_rocq_string(variant)}.
+  Definition installation_guard_kind : string :=
+    "producer-side-immortality-selection".
+
+  Definition extracted_guard : State -> bool := {guard}.
+  Definition extracted_specialized : State -> Outcome := {specialized}.
+
+  Definition extracted_dispatch (s : State) : Outcome :=
+    match extracted_specialized s with
+    | Deoptimized s' => generic_load_const s'
+    | out => out
+    end.
+
+  Theorem extracted_guard_sufficient :
+    forall s,
+      extracted_guard s = true -> {precondition} s.
+  Proof. exact {guard_theorem}. Qed.
+
+  Theorem extracted_guarded_refinement :
+    forall s,
+      extracted_guard s = true ->
+      contextual_refinement
+        (extracted_specialized s) (generic_load_const s).
+  Proof. exact {refinement_theorem}. Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall s,
+      extracted_guard s = false ->
+      contextual_refinement
+        (generic_load_const (deopt s)) (generic_load_const s).
+  Proof. intros s _. apply deopt_preservation. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := State;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := {precondition};
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := generic_load_const;
+       CPythonSpecialization.deopt := deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_guarded_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall s,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics s)
+        (generic_load_const s).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall s, extracted_dispatch s = generic_load_const s.
+  Proof.
+    intros s.
+    unfold extracted_dispatch, extracted_specialized.
+    apply {dispatch_theorem}.
+  Qed.
+End {module}.
+
+Print Assumptions {module}.extracted_guarded_refinement.
+Print Assumptions {module}.extracted_conditional_contextual_refinement.
+Print Assumptions {module}.extracted_dispatch_matches_generic.
+'''
+
+
+TEMPLATE_ROCQ_BACKENDS: dict[str, RocqBackend] = {
+    "pure-binary-int": _generate_int_binary,
+    "pure-binary-float": _generate_float_binary,
+    "pure-binary-exact-int-consuming": _generate_int_binary,
+    "pure-binary-float-consuming": _generate_float_binary,
+    "unpack-exact-tuple": _generate_unpack_tuple,
+    "unpack-exact-list": _generate_unpack_list,
+    "unpack-exact-two-tuple": _generate_unpack_two_tuple,
+    "truthiness-exact-value": _generate_exact_truthiness_template,
+    "truthiness-type-version-always-true": _generate_to_bool_always_true_template,
+    "load-super-attr-compiler-context": _generate_load_super_attr_template,
+    "comparison-exact-value": _generate_exact_comparison_template,
+    "comparison-exact-value-consuming": (
+        _generate_consuming_exact_comparison_template
+    ),
+    "subscript-direct": _generate_direct_subscript_template,
+    "subscript-hybrid-getitem": _generate_hybrid_getitem_template,
+    "load-global-ordered-cache": _generate_load_global_template,
+    "load-attr-versioned-cache": _generate_load_attr_template,
+    "load-attr-callable-frame": _generate_load_attr_callable_template,
+    "load-attr-method-descriptor-cache": _generate_load_attr_method_template,
+    "load-attr-class-descriptor-cache": _generate_load_attr_class_template,
+    "store-attr-versioned-mutation": _generate_store_attr_template,
+    "call-python-function-frame": _generate_python_call_template,
+    "call-keyword-python-frame": _generate_call_kw_template,
+    "call-missing-recursion-witness": _generate_missing_recursion_witness_template,
+    "call-keyword-non-python-vectorcall": _generate_call_kw_non_py_template,
+    "call-extended-non-python-direct": _generate_call_ex_non_py_template,
+    "call-non-python-general-vectorcall": _generate_call_non_py_general_template,
+    "call-exact-cfunction-fastcall": _generate_call_builtin_fast_template,
+    "call-exact-method-descriptor": _generate_call_method_descriptor_template,
+    "call-exact-builtin-class-one-arg": _generate_call_one_arg_template,
+    "call-fixed-purpose-native-one-arg": _generate_call_fixed_purpose_template,
+    "call-fixed-purpose-observable": _generate_call_purpose_template,
+    "call-alloc-init-frame-entry": _generate_call_alloc_init_template,
+    "control-backward-transfer": _generate_control_flow_template,
+    "control-resume-check": _generate_control_flow_template,
+    "send-ordered-dispatch": _generate_send_template,
+    "iterator-get-iter-ordered-marker": _generate_get_iter_template,
+    "iterator-for-iter-tagged-dispatch": _generate_for_iter_template,
+    "store-subscr-direct-mutation": _generate_store_subscr_template,
+    "contains-op-exact-container": _generate_contains_op_template,
+    "unicode-add-exact": _generate_unicode_add_template,
+    "binary-extend-descriptor-dispatch": _generate_binary_extend_template,
+    "load-const-producer-selected-stackref": _generate_load_const_template,
+}
+
+
+def generate_template_rocq(
+    rule: SpecializationRule,
+    proof_backend: str,
+    installation_report: InstallationReport | None = None,
+    installation_provenance: tuple[str, ...] | None = None,
+    fact_provenance_sha256: str | None = None,
+) -> str:
+    """Instantiate a backend selected by a structural proof template.
+
+    This entry point never dispatches on ``rule.name``. The caller must first
+    obtain a unique template match; each backend still validates the
+    source-derived operation, guard, helper, stack, exit, and contract side
+    conditions fail-closed. Historical name dispatch lives only in
+    :mod:`legacy_rocq_codegen` as a migration oracle.
+    """
+
+    try:
+        backend = TEMPLATE_ROCQ_BACKENDS[proof_backend]
+    except KeyError as error:
+        raise CodegenError(f"unsupported template Rocq backend: {proof_backend}") from error
+    generated = _proof_binding_metadata(
+        rule,
+        backend(rule),
+        fact_provenance_sha256=fact_provenance_sha256,
+    )
+    if installation_provenance is not None:
+        if not installation_provenance:
+            raise CodegenError("empty structural installation provenance")
+        return _installation_locations_comment(installation_provenance) + generated
+    if installation_report is None:
+        return generated
+    sites = _validate_installation(rule, installation_report)
+    return _installation_comment(sites) + generated

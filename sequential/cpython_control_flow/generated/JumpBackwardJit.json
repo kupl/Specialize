@@ -1,0 +1,82 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "JUMP_BACKWARD"
+  },
+  "exits": [],
+  "family": "JUMP_BACKWARD",
+  "fast_action": {
+    "body": "/* _CHECK_PERIODIC */ { int err = check_periodics ( tstate ) ; ERROR_IF ( err != 0 ) ; } /* _JUMP_BACKWARD_NO_INTERRUPT */ { assert ( oparg <= INSTR_OFFSET ( ) ) ; JUMPBY ( - oparg ) ; } /* _JIT */ { #ifdef _Py_TIER2\n bool is_resume = this_instr -> op . code == RESUME_CHECK_JIT ; _Py_BackoffCounter counter = this_instr [ 1 ] . counter ; if ( ( backoff_counter_triggers ( counter ) && ! IS_JIT_TRACING ( ) && ( this_instr -> op . code == JUMP_BACKWARD_JIT || is_resume ) ) && next_instr -> op . code != ENTER_EXECUTOR ) { _Py_CODEUNIT * insert_exec_at = this_instr ; while ( oparg > 255 ) { oparg >>= 8 ; insert_exec_at -- ; } int succ = _PyJit_TryInitializeTracing ( tstate , frame , this_instr , insert_exec_at , is_resume ? insert_exec_at : next_instr , stack_pointer , 0 , NULL , oparg , NULL ) ; if ( succ ) { ENTER_TRACING ( ) ; } else { this_instr [ 1 ] . counter = restart_backoff_counter ( counter ) ; } } else { ADVANCE_ADAPTIVE_COUNTER ( this_instr [ 1 ] . counter ) ; } }",
+    "helper": null,
+    "inputs": [],
+    "kind": "macro",
+    "outputs": [],
+    "semantic_operation": null,
+    "source_line": 3588,
+    "trusted_contract": "trusted:macro:JUMP_BACKWARD_JIT",
+    "uop": "macro:JUMP_BACKWARD_JIT"
+  },
+  "guards": [],
+  "name": "JUMP_BACKWARD_JIT",
+  "opcode": 181,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_PERIODIC",
+      "source_line": 158,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "replaced"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_JUMP_BACKWARD_NO_INTERRUPT",
+      "source_line": 3689,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [
+        "tier1"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_JIT",
+      "source_line": 3548,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": "err != 0",
+      "primitive": "ERROR_IF",
+      "source_line": 158,
+      "uop": "_CHECK_PERIODIC"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 3588
+  }
+}

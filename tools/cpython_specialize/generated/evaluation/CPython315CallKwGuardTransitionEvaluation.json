@@ -1,0 +1,41 @@
+{
+  "after": {
+    "artifact_identity": "artifact-v1-1bcdea9c9248f41f3414",
+    "claim_kind": "refinement",
+    "construction_variant": "keyword-bound-python",
+    "generated_rocq": "sequential/cpython_call/generated/CallKwBoundMethodExtracted__artifact_1bcdea9c9248f41f3414.v",
+    "kernel_artifact": "sequential/cpython_call/CallKwRuleCRISProof__artifact_1bcdea9c9248f41f3414.vo",
+    "template_id": "call.keyword-python-frame-entry.v1"
+  },
+  "before": {
+    "claim_kind": "refinement-refutation",
+    "construction_variant": "keyword-bound-missing-recursion",
+    "template_id": "call.frame-entry-missing-recursion-guard.v1"
+  },
+  "compiled_modules": [
+    {
+      "kernel_artifact": "sequential/cpython_call/generated/CallKwBoundMethodConstructionExtracted__artifact_1bcdea9c9248f41f3414.vo",
+      "source": "sequential/cpython_call/generated/CallKwBoundMethodConstructionExtracted__artifact_1bcdea9c9248f41f3414.v",
+      "source_sha256": "0d4d454761875da893d93ea34efe18d02530559c30753f0511f22b81dfdd27e2"
+    },
+    {
+      "kernel_artifact": "sequential/cpython_call/generated/CallKwBoundMethodExtracted__artifact_1bcdea9c9248f41f3414.vo",
+      "source": "sequential/cpython_call/generated/CallKwBoundMethodExtracted__artifact_1bcdea9c9248f41f3414.v",
+      "source_sha256": "81c806984240801abc73f04192cc8f49d8221b9dea3fb69cd538fd674160648a"
+    },
+    {
+      "kernel_artifact": "sequential/cpython_call/CallKwRuleCRISProof__artifact_1bcdea9c9248f41f3414.vo",
+      "source": "sequential/cpython_call/CallKwRuleCRISProof__artifact_1bcdea9c9248f41f3414.v",
+      "source_sha256": "1b16ddc65009b0039be1f5060192150d057a66e5fc1a39eeba19dbdbf82f41f8"
+    }
+  ],
+  "evaluation_id": "eeeb7083079eee88048fb86d4c7d4002e3b9e4b55ab81650eebcf8d3dfa20f74",
+  "kernel_check_status": "passed",
+  "kernel_checker": "The Rocq Prover, version 9.0.0",
+  "mutated_source_sha256": "a7de9a6bff4e79b6a45680728b34c7a7431b032f601bbf1fe1c21622c17d0e8c",
+  "mutation_id": "call-kw-add-bound-recursion-guard",
+  "replacement_count": 1,
+  "schema_version": 1,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_version": "3.15.0b4"
+}

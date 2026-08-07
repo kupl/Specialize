@@ -1,0 +1,18 @@
+{
+  "authoritative_denominator": true,
+  "baseline_run_id": null,
+  "baseline_sha256": null,
+  "exit_code": 0,
+  "non_success": 2,
+  "policy": "triage-complete",
+  "proved": 89,
+  "report_run_id": "534dd8fd0ae9bca3d43194da6870e3dbc72fe210ec2a93d398cf331afeb1aecf",
+  "report_sha256": "bcecfa969e98d9c6de14c28705392a0cf792bad7ccf6b8a079a85b0df34c238f",
+  "result_id": "4114db32da22ac737e45144490448b3b7c103bd7ff51ff44488b2a94ecddbbdf",
+  "rule_identity_algorithm": "opcode-then-unique-nsir-fingerprint.v1",
+  "schema_version": 1,
+  "status": "passed",
+  "total": 91,
+  "violation_count": 0,
+  "violations": []
+}

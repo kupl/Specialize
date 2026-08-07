@@ -1,0 +1,351 @@
+{
+  "cache_layout": [
+    {
+      "alternative_group": null,
+      "c_type": "_Py_BackoffCounter",
+      "name": "counter",
+      "offset": 0,
+      "size": 1,
+      "source_line": 125
+    },
+    {
+      "alternative_group": null,
+      "c_type": "uint16_t",
+      "name": "func_version",
+      "offset": 1,
+      "size": 2,
+      "source_line": 126
+    }
+  ],
+  "cache_layout_source": "Include/internal/pycore_code.h",
+  "cache_size": 3,
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
+  "execution": [
+    {
+      "deopt_target": "CALL_KW",
+      "family": "CALL_KW",
+      "fast_action_kind": "macro",
+      "fast_action_uop": "macro:CALL_KW_PY",
+      "fast_inputs": [
+        "func",
+        "self",
+        "args",
+        "kwnames"
+      ],
+      "fast_outputs": [],
+      "guards": [
+        [
+          "_CHECK_PEP_523",
+          "IS_PEP523_HOOKED ( tstate )",
+          []
+        ],
+        [
+          "_CHECK_FUNCTION_VERSION_KW",
+          "! PyFunction_Check ( callable_o )",
+          [
+            "oparg + 2"
+          ]
+        ],
+        [
+          "_CHECK_FUNCTION_VERSION_KW",
+          "func -> func_version != func_version",
+          [
+            "oparg + 2"
+          ]
+        ],
+        [
+          "_CHECK_RECURSION_REMAINING",
+          "tstate -> py_recursion_remaining <= 1",
+          []
+        ]
+      ],
+      "has_recursion_guard": true,
+      "macro_parts": [
+        "_RECORD_CALLABLE_KW",
+        "unused/1",
+        "_CHECK_PEP_523",
+        "_CHECK_FUNCTION_VERSION_KW",
+        "_CHECK_RECURSION_REMAINING",
+        "_PY_FRAME_KW",
+        "_SAVE_RETURN_OFFSET",
+        "_PUSH_FRAME"
+      ],
+      "opcode": 156,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": "temp == NULL",
+          "primitive": "ERROR_IF",
+          "source_line": 5504,
+          "uop": "_PY_FRAME_KW"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5541,
+      "target": "CALL_KW_PY",
+      "trusted_contract": "trusted:macro:CALL_KW_PY",
+      "variant_id": "keyword-python"
+    },
+    {
+      "deopt_target": "CALL_KW",
+      "family": "CALL_KW",
+      "fast_action_kind": "macro",
+      "fast_action_uop": "macro:CALL_KW_BOUND_METHOD",
+      "fast_inputs": [
+        "func",
+        "self",
+        "args",
+        "kwnames"
+      ],
+      "fast_outputs": [],
+      "guards": [
+        [
+          "_CHECK_PEP_523",
+          "IS_PEP523_HOOKED ( tstate )",
+          []
+        ],
+        [
+          "_CHECK_METHOD_VERSION_KW",
+          "Py_TYPE ( callable_o ) != & PyMethod_Type",
+          [
+            "oparg + 2",
+            "oparg + 1"
+          ]
+        ],
+        [
+          "_CHECK_METHOD_VERSION_KW",
+          "! PyFunction_Check ( func )",
+          [
+            "oparg + 2",
+            "oparg + 1"
+          ]
+        ],
+        [
+          "_CHECK_METHOD_VERSION_KW",
+          "( ( PyFunctionObject * ) func ) -> func_version != func_version",
+          [
+            "oparg + 2",
+            "oparg + 1"
+          ]
+        ],
+        [
+          "_CHECK_METHOD_VERSION_KW",
+          "! PyStackRef_IsNull ( null )",
+          [
+            "oparg + 2",
+            "oparg + 1"
+          ]
+        ]
+      ],
+      "has_recursion_guard": false,
+      "macro_parts": [
+        "_RECORD_CALLABLE_KW",
+        "unused/1",
+        "_CHECK_PEP_523",
+        "_CHECK_METHOD_VERSION_KW",
+        "_EXPAND_METHOD_KW",
+        "flush",
+        "_PY_FRAME_KW",
+        "_SAVE_RETURN_OFFSET",
+        "_PUSH_FRAME"
+      ],
+      "opcode": 154,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": "temp == NULL",
+          "primitive": "ERROR_IF",
+          "source_line": 5504,
+          "uop": "_PY_FRAME_KW"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5572,
+      "target": "CALL_KW_BOUND_METHOD",
+      "trusted_contract": "trusted:macro:CALL_KW_BOUND_METHOD",
+      "variant_id": "keyword-bound-method"
+    },
+    {
+      "deopt_target": "CALL_KW",
+      "family": "CALL_KW",
+      "fast_action_kind": "uop",
+      "fast_action_uop": "_CALL_KW_NON_PY",
+      "fast_inputs": [
+        "callable",
+        "self_or_null",
+        "args",
+        "kwnames"
+      ],
+      "fast_outputs": [
+        "res"
+      ],
+      "guards": [
+        [
+          "_CHECK_IS_NOT_PY_CALLABLE_KW",
+          "PyFunction_Check ( callable_o )",
+          [
+            "oparg + 2"
+          ]
+        ],
+        [
+          "_CHECK_IS_NOT_PY_CALLABLE_KW",
+          "Py_TYPE ( callable_o ) == & PyMethod_Type",
+          [
+            "oparg + 2"
+          ]
+        ]
+      ],
+      "has_recursion_guard": false,
+      "macro_parts": [
+        "unused/1",
+        "unused/2",
+        "_CHECK_IS_NOT_PY_CALLABLE_KW",
+        "_CALL_KW_NON_PY",
+        "_CHECK_PERIODIC_AT_END"
+      ],
+      "opcode": 155,
+      "runtime_effects": [
+        {
+          "classification": "python_exception",
+          "condition": "res_o == NULL",
+          "primitive": "ERROR_IF",
+          "source_line": 5615,
+          "uop": "_CALL_KW_NON_PY"
+        },
+        {
+          "classification": "python_exception",
+          "condition": "err != 0",
+          "primitive": "ERROR_IF",
+          "source_line": 163,
+          "uop": "_CHECK_PERIODIC_AT_END"
+        }
+      ],
+      "source_file": "Python/bytecodes.c",
+      "source_line": 5638,
+      "target": "CALL_KW_NON_PY",
+      "trusted_contract": "trusted:uop:_CALL_KW_NON_PY",
+      "variant_id": "keyword-non-python"
+    }
+  ],
+  "generic_recursion": {
+    "bytecode_source_file": "Python/bytecodes.c",
+    "ceval_macro_source_file": "Python/ceval_macros.h",
+    "enter_recursive_line": 406,
+    "frame_op_line": 5504,
+    "generic_entry_checks_recursion": true,
+    "generic_op_line": 5449,
+    "generic_uses_inline_frame_entry": true,
+    "push_frame_line": 4661,
+    "recursion_guard_line": 4644,
+    "specialized_push_decrements_without_check": true
+  },
+  "installer": {
+    "dispatcher": "_Py_Specialize_CallKw",
+    "dispatcher_line": 1907,
+    "distinguishes_bound_method": true,
+    "non_python_fallback": true,
+    "paths": [
+      {
+        "branch_facts": [
+          {
+            "branch_taken": false,
+            "condition": "bound_method"
+          }
+        ],
+        "function": "specialize_py_call_kw",
+        "origin_line": 1814,
+        "source_line": 1814,
+        "target": "CALL_KW_PY"
+      },
+      {
+        "branch_facts": [
+          {
+            "branch_taken": true,
+            "condition": "bound_method"
+          }
+        ],
+        "function": "specialize_py_call_kw",
+        "origin_line": 1814,
+        "source_line": 1814,
+        "target": "CALL_KW_BOUND_METHOD"
+      },
+      {
+        "branch_facts": [
+          {
+            "branch_taken": false,
+            "condition": "PyFunction_Check ( callable )"
+          },
+          {
+            "branch_taken": false,
+            "condition": "PyMethod_Check ( callable )"
+          }
+        ],
+        "function": "_Py_Specialize_CallKw",
+        "origin_line": 1929,
+        "source_line": 1929,
+        "target": "CALL_KW_NON_PY"
+      }
+    ],
+    "python_installer": "specialize_py_call_kw",
+    "python_installer_line": 1789,
+    "requires_default_vectorcall": true,
+    "requires_optimized_code": true,
+    "requires_specialization_enabled": true,
+    "source_file": "Python/specialize.c",
+    "validates_function_version": true,
+    "writes_function_version_cache": true
+  },
+  "invalidation": {
+    "clear_function": "func_clear_version",
+    "clear_line": 349,
+    "mutators": [
+      "PyFunction_SetDefaults",
+      "PyFunction_SetVectorcall",
+      "PyFunction_SetKwDefaults",
+      "PyFunction_SetClosure",
+      "func_set_code",
+      "func_set_defaults",
+      "func_set_kwdefaults"
+    ],
+    "source_file": "Objects/funcobject.c"
+  },
+  "remaining_trusted_contracts": [
+    "matching function versions preserve default Python vectorcall and the eventual _PyEvalFramePushAndInit outcome",
+    "with monitoring inactive, raw keyword vectorcall and the generic instrumentation-aware keyword vectorcall have the same result or Python exception",
+    "the bytecode verifier supplies an exact tuple kwnames operand whose size does not exceed the supplied argument count",
+    "reference ownership, allocation failure, free-threaded mode, tracing/profiling, Tier 2/JIT, signals, and C stack exhaustion remain outside the current profile"
+  ],
+  "schema_version": 2,
+  "targets": {
+    "bound_method": "CALL_KW_BOUND_METHOD",
+    "non_python": "CALL_KW_NON_PY",
+    "python": "CALL_KW_PY"
+  },
+  "verification_results": [
+    {
+      "counterexample_theorem": null,
+      "missing_source_guard": null,
+      "reason": null,
+      "status": "proved",
+      "target": "CALL_KW_PY",
+      "theorem": "CPythonCallKw.call_kw_py_refinement"
+    },
+    {
+      "counterexample_theorem": "CPythonCallKw.call_kw_bound_method_extracted_guard_not_sufficient_for_refinement",
+      "missing_source_guard": "_CHECK_RECURSION_REMAINING",
+      "reason": "the extracted guard admits recursion_remaining = 0, while generic inline entry raises RecursionError and specialized _PUSH_FRAME does not check before entering",
+      "status": "refuted",
+      "target": "CALL_KW_BOUND_METHOD",
+      "theorem": "CPythonCallKw.call_kw_bound_method_refinement_in_safe_region"
+    },
+    {
+      "counterexample_theorem": null,
+      "missing_source_guard": null,
+      "reason": null,
+      "status": "proved",
+      "target": "CALL_KW_NON_PY",
+      "theorem": "CPythonCallKw.call_kw_non_py_refinement"
+    }
+  ]
+}

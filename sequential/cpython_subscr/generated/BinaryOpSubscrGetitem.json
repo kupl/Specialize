@@ -1,0 +1,299 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "BINARY_OP"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "IS_PEP523_HOOKED ( tstate )",
+      "exit_kind": "DEOPT_IF",
+      "source_line": 4625,
+      "uop": "_CHECK_PEP_523"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyType_HasFeature ( tp , Py_TPFLAGS_HEAPTYPE )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1341,
+      "uop": "_BINARY_OP_SUBSCR_CHECK_FUNC"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "getitem_o == NULL",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1341,
+      "uop": "_BINARY_OP_SUBSCR_CHECK_FUNC"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "( ( PyFunctionObject * ) getitem_o ) -> func_version != cached_version",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1341,
+      "uop": "_BINARY_OP_SUBSCR_CHECK_FUNC"
+    },
+    {
+      "classification": "specialization_guard",
+      "condition": "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1341,
+      "uop": "_BINARY_OP_SUBSCR_CHECK_FUNC"
+    }
+  ],
+  "family": "BINARY_OP",
+  "fast_action": {
+    "body": "/* _RECORD_NOS */ { RECORD_VALUE ( PyStackRef_AsPyObjectBorrow ( nos ) ) ; } /* _CHECK_PEP_523 */ { DEOPT_IF ( IS_PEP523_HOOKED ( tstate ) ) ; } /* _BINARY_OP_SUBSCR_CHECK_FUNC */ { PyTypeObject * tp = Py_TYPE ( PyStackRef_AsPyObjectBorrow ( container ) ) ; EXIT_IF ( ! PyType_HasFeature ( tp , Py_TPFLAGS_HEAPTYPE ) ) ; PyHeapTypeObject * ht = ( PyHeapTypeObject * ) tp ; PyObject * getitem_o = FT_ATOMIC_LOAD_PTR_ACQUIRE ( ht -> _spec_cache . getitem ) ; EXIT_IF ( getitem_o == NULL ) ; assert ( PyFunction_Check ( getitem_o ) ) ; uint32_t cached_version = FT_ATOMIC_LOAD_UINT32_RELAXED ( ht -> _spec_cache . getitem_version ) ; EXIT_IF ( ( ( PyFunctionObject * ) getitem_o ) -> func_version != cached_version ) ; PyCodeObject * code = ( PyCodeObject * ) PyFunction_GET_CODE ( getitem_o ) ; assert ( code -> co_argcount == 2 ) ; EXIT_IF ( ! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize ) ) ; getitem = PyStackRef_FromPyObjectNew ( getitem_o ) ; } /* _BINARY_OP_SUBSCR_INIT_CALL */ { STAT_INC ( BINARY_OP , hit ) ; _PyInterpreterFrame * pushed_frame = _PyFrame_PushUnchecked ( tstate , getitem , 2 , frame ) ; pushed_frame -> localsplus [ 0 ] = container ; pushed_frame -> localsplus [ 1 ] = sub ; INPUTS_DEAD ( ) ; frame -> return_offset = INSTRUCTION_SIZE ; new_frame = PyStackRef_Wrap ( pushed_frame ) ; } /* _PUSH_FRAME */ { assert ( ! IS_PEP523_HOOKED ( tstate ) ) ; _PyInterpreterFrame * temp = PyStackRef_Unwrap ( new_frame ) ; DEAD ( new_frame ) ; SYNC_SP ( ) ; _PyFrame_SetStackPointer ( frame , stack_pointer ) ; assert ( temp -> previous == frame || temp -> previous -> previous == frame ) ; CALL_STAT_INC ( inlined_py_calls ) ; frame = tstate -> current_frame = temp ; tstate -> py_recursion_remaining -- ; LOAD_SP ( ) ; LOAD_IP ( 0 ) ; DTRACE_FUNCTION_ENTRY ( ) ; LLTRACE_RESUME_FRAME ( ) ; }",
+    "helper": null,
+    "inputs": [
+      "nos",
+      "tos"
+    ],
+    "kind": "macro",
+    "outputs": [],
+    "semantic_operation": null,
+    "source_line": 1366,
+    "trusted_contract": "trusted:macro:BINARY_OP_SUBSCR_GETITEM",
+    "uop": "macro:BINARY_OP_SUBSCR_GETITEM"
+  },
+  "guards": [
+    {
+      "condition": "IS_PEP523_HOOKED ( tstate )",
+      "exit_kind": "DEOPT_IF",
+      "operands": [],
+      "predicate": null,
+      "source_line": 4625,
+      "stack_offset_expressions": [],
+      "stack_offsets": [],
+      "uop": "_CHECK_PEP_523"
+    },
+    {
+      "condition": "! PyType_HasFeature ( tp , Py_TPFLAGS_HEAPTYPE )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "container"
+      ],
+      "predicate": "PyType_HasFeature",
+      "source_line": 1341,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_BINARY_OP_SUBSCR_CHECK_FUNC"
+    },
+    {
+      "condition": "getitem_o == NULL",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "container"
+      ],
+      "predicate": null,
+      "source_line": 1341,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_BINARY_OP_SUBSCR_CHECK_FUNC"
+    },
+    {
+      "condition": "( ( PyFunctionObject * ) getitem_o ) -> func_version != cached_version",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "container"
+      ],
+      "predicate": null,
+      "source_line": 1341,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_BINARY_OP_SUBSCR_CHECK_FUNC"
+    },
+    {
+      "condition": "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "container"
+      ],
+      "predicate": "_PyThreadState_HasStackSpace",
+      "source_line": 1341,
+      "stack_offset_expressions": [
+        "1"
+      ],
+      "stack_offsets": [
+        1
+      ],
+      "uop": "_BINARY_OP_SUBSCR_CHECK_FUNC"
+    }
+  ],
+  "name": "BINARY_OP_SUBSCR_GETITEM",
+  "opcode": 136,
+  "parts": [
+    {
+      "annotations": [
+        "tier2"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_RECORD_NOS",
+      "source_line": 6419,
+      "stack": {
+        "inputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "nos",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "tos",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "kind": "skip",
+      "name": "unused/5",
+      "size": 5
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_CHECK_PEP_523",
+      "source_line": 4625,
+      "stack": {
+        "inputs": [],
+        "outputs": []
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_BINARY_OP_SUBSCR_CHECK_FUNC",
+      "source_line": 1341,
+      "stack": {
+        "inputs": [
+          {
+            "name": "container",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "container",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "unused",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "getitem",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_BINARY_OP_SUBSCR_INIT_CALL",
+      "source_line": 1356,
+      "stack": {
+        "inputs": [
+          {
+            "name": "container",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "sub",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "getitem",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "new_frame",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_PUSH_FRAME",
+      "source_line": 4661,
+      "stack": {
+        "inputs": [
+          {
+            "name": "new_frame",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": []
+      }
+    }
+  ],
+  "runtime_effects": [],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 1366
+  }
+}

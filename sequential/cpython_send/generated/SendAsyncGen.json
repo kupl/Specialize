@@ -1,0 +1,178 @@
+{
+  "deopt": {
+    "reason": "specialization family guard exit",
+    "target": "SEND"
+  },
+  "exits": [
+    {
+      "classification": "specialization_guard",
+      "condition": "! PyAsyncGenASend_CheckExact ( iter_o )",
+      "exit_kind": "EXIT_IF",
+      "source_line": 1795,
+      "uop": "_GUARD_3OS_ASYNC_GEN_ASEND"
+    }
+  ],
+  "family": "SEND",
+  "fast_action": {
+    "body": "{ PyObject * iter_o = PyStackRef_AsPyObjectBorrow ( iter ) ; assert ( PyAsyncGenASend_CheckExact ( iter_o ) ) ; PyObject * val = PyStackRef_AsPyObjectBorrow ( v ) ; PyObject * retval_o ; PySendResult what = _PyAsyncGenASend_Send ( iter_o , val , & retval_o ) ; if ( what == PYGEN_ERROR ) { ERROR_NO_POP ( ) ; } PyStackRef_CLOSE ( v ) ; asend = iter ; DEAD ( iter ) ; null_out = null_in ; DEAD ( null_in ) ; retval = PyStackRef_FromPyObjectSteal ( retval_o ) ; if ( what == PYGEN_RETURN ) { JUMPBY ( oparg ) ; } }",
+    "helper": null,
+    "inputs": [
+      "iter",
+      "null_in",
+      "v"
+    ],
+    "kind": "uop",
+    "outputs": [
+      "asend",
+      "null_out",
+      "retval"
+    ],
+    "semantic_operation": null,
+    "source_line": 1800,
+    "trusted_contract": "trusted:uop:_SEND_ASYNC_GEN",
+    "uop": "_SEND_ASYNC_GEN"
+  },
+  "guards": [
+    {
+      "condition": "! PyAsyncGenASend_CheckExact ( iter_o )",
+      "exit_kind": "EXIT_IF",
+      "operands": [
+        "iter"
+      ],
+      "predicate": "PyAsyncGenASend_CheckExact",
+      "source_line": 1795,
+      "stack_offset_expressions": [
+        "2"
+      ],
+      "stack_offsets": [
+        2
+      ],
+      "uop": "_GUARD_3OS_ASYNC_GEN_ASEND"
+    }
+  ],
+  "name": "SEND_ASYNC_GEN",
+  "opcode": 202,
+  "parts": [
+    {
+      "kind": "skip",
+      "name": "unused/1",
+      "size": 1
+    },
+    {
+      "annotations": [],
+      "caches": [],
+      "kind": "uop",
+      "name": "_GUARD_3OS_ASYNC_GEN_ASEND",
+      "source_line": 1795,
+      "stack": {
+        "inputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "iter",
+            "peek": true,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_or_index",
+            "peek": true,
+            "size": "",
+            "used": false
+          },
+          {
+            "name": "value",
+            "peek": true,
+            "size": "",
+            "used": false
+          }
+        ]
+      }
+    },
+    {
+      "annotations": [
+        "replaced"
+      ],
+      "caches": [],
+      "kind": "uop",
+      "name": "_SEND_ASYNC_GEN",
+      "source_line": 1800,
+      "stack": {
+        "inputs": [
+          {
+            "name": "iter",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_in",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "v",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ],
+        "outputs": [
+          {
+            "name": "asend",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "null_out",
+            "peek": false,
+            "size": "",
+            "used": true
+          },
+          {
+            "name": "retval",
+            "peek": false,
+            "size": "",
+            "used": true
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_effects": [
+    {
+      "classification": "python_exception",
+      "condition": null,
+      "primitive": "ERROR_NO_POP",
+      "source_line": 1800,
+      "uop": "_SEND_ASYNC_GEN"
+    }
+  ],
+  "schema_version": 7,
+  "source": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "cpython_version": "3.15.0b4",
+    "file": "Python/bytecodes.c",
+    "line": 1821
+  }
+}

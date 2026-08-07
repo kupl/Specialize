@@ -1,0 +1,31 @@
+{
+  "adaptation_kind": "zero-touch",
+  "auditable_report_produced": false,
+  "command": [
+    "python",
+    "-m",
+    "tools.cpython_specialize.templates.cli",
+    "--all-discovered",
+    "--kernel-check"
+  ],
+  "diagnostic": "unmatched closing brace at line 53",
+  "diagnostic_source": "tools/cpython_specialize/installations.py:_brace_pairs",
+  "evaluation_id": "ca95c8a3c0a91a4fb2b553acece52e11e8b577537a4e10068f9875fe8906cd5d",
+  "evaluation_wrapper_exit_code": 2,
+  "exception_type": "CacheConstructionError",
+  "first_run": true,
+  "freeze_id": "f9106e0c4bf1970237a80642efb193cbbe3b035e8b9cfc3498b34a09409fe799",
+  "held_out_source_commit": "c63aec69bd59c55314c06c23f4c22c03de76fe45",
+  "held_out_source_version": "3.14.6",
+  "parent_evaluation_id": null,
+  "pipeline_exit_code": 1,
+  "registry_modified_since_freeze": false,
+  "schema_version": 1,
+  "stage": "installation-analysis",
+  "status": "pipeline-crash",
+  "triage_accuracy": null,
+  "triage_oracle_status": "unavailable-pipeline-crash",
+  "zero_touch_denominator": null,
+  "zero_touch_proof_rate": null,
+  "zero_touch_proved_count": 0
+}
