@@ -294,6 +294,51 @@ Module CPythonCallEx.
     rewrite Hcompletion. reflexivity.
   Qed.
 
+  (** Candidate source repair: add the same recursion-budget check used by
+      ordinary Python frame entry before the unchecked [_PUSH_FRAME].  The
+      source predicate deoptimizes at budgets 0 and 1, so it is deliberately
+      stronger than the [> 0] premise needed by the semantic lemma above. *)
+  Definition guard_call_ex_py_guarded (s : ExState) : bool :=
+    guard_call_ex_py s && Nat.ltb 1 (ex_recursion_remaining s).
+
+  Definition ex_py_guarded_fast_path_precondition (s : ExState) : Prop :=
+    ex_py_fast_path_precondition s /\
+    Nat.ltb 1 (ex_recursion_remaining s) = true.
+
+  Theorem call_ex_py_guarded_guard_sufficient :
+    forall s,
+      guard_call_ex_py_guarded s = true ->
+      ex_py_guarded_fast_path_precondition s.
+  Proof.
+    intros s Hguard.
+    unfold guard_call_ex_py_guarded in Hguard.
+    apply andb_true_iff in Hguard as [Hcall Hrecursion].
+    split.
+    - apply call_ex_py_guard_sufficient. exact Hcall.
+    - exact Hrecursion.
+  Qed.
+
+  Theorem call_ex_py_guarded_refinement :
+    forall s,
+      ex_frame_contract s ->
+      guard_call_ex_py_guarded s = true ->
+      contextual_refinement
+        (specialized_call_ex_py s) (generic_call_ex s).
+  Proof.
+    intros s Hcontract Hguard.
+    unfold guard_call_ex_py_guarded in Hguard.
+    apply andb_true_iff in Hguard as [Hcall Hrecursion].
+    apply call_ex_py_refinement_in_safe_region; try assumption.
+    apply Nat.ltb_lt. apply Nat.ltb_lt in Hrecursion. lia.
+  Qed.
+
+  Theorem call_ex_py_guarded_deopt_preservation :
+    forall s,
+      guard_call_ex_py_guarded s = false ->
+      contextual_refinement
+        (generic_call_ex s) (generic_call_ex s).
+  Proof. reflexivity. Qed.
+
   Definition guard_call_ex_non_py (s : ExState) : bool :=
     match decode_ex_call s with
     | Some view =>
@@ -309,16 +354,39 @@ Module CPythonCallEx.
   Definition ex_external_call_contract (s : ExState) : Prop :=
     ex_direct_external_completion s = ex_generic_external_completion s.
 
+  (** [PyObject_Call] used by the non-Python specialization still follows an
+      exact default Python function's vectorcall slot.  We expose that route
+      rather than treating every call as an opaque external completion. *)
+  Definition direct_ex_call
+      (s : ExState) (view : ex_call_view) : ExOutcome :=
+    match ex_view_callable view with
+    | VExactFunction function =>
+        if negb (ex_pep523_hooked s) &&
+           function_default_vectorcall function
+        then
+          match ex_recursion_remaining s with
+          | O => raise_ex_recursion s view function
+          | S _ =>
+              complete_ex_python s view function
+                (function_generic_completion function)
+          end
+        else
+          apply_ex_periodic (ex_periodic_exception s)
+            (complete_ex_external s view
+              (ex_direct_external_completion s))
+    | _ =>
+        apply_ex_periodic (ex_periodic_exception s)
+          (complete_ex_external s view
+            (ex_direct_external_completion s))
+    end.
+
   Definition specialized_call_ex_non_py (s : ExState) : ExOutcome :=
     if guard_call_ex_non_py s then
       match decode_ex_call s with
       | Some view =>
           match callargs_conversion_error s with
           | Some error => raise_ex_without_pop s error
-          | None =>
-              apply_ex_periodic (ex_periodic_exception s)
-                (complete_ex_external s view
-                  (ex_direct_external_completion s))
+          | None => direct_ex_call s view
           end
       | None => raise_ex_without_pop s EInternalInvariant
       end
@@ -335,6 +403,44 @@ Module CPythonCallEx.
     exists view. split; assumption.
   Qed.
 
+  Definition guard_call_ex_non_py_without_python_exclusion
+      (s : ExState) : bool :=
+    match decode_ex_call s with Some _ => true | None => false end.
+
+  Definition specialized_call_ex_non_py_without_python_exclusion
+      (s : ExState) : ExOutcome :=
+    if guard_call_ex_non_py_without_python_exclusion s then
+      match decode_ex_call s with
+      | Some view =>
+          match callargs_conversion_error s with
+          | Some error => raise_ex_without_pop s error
+          | None => direct_ex_call s view
+          end
+      | None => raise_ex_without_pop s EInternalInvariant
+      end
+    else ExDeoptimized s.
+
+  Theorem call_ex_non_py_without_python_exclusion_refinement :
+    forall s,
+      ex_external_call_contract s ->
+      guard_call_ex_non_py_without_python_exclusion s = true ->
+      contextual_refinement
+        (specialized_call_ex_non_py_without_python_exclusion s)
+        (generic_call_ex s).
+  Proof.
+    intros s Hcontract Hguard.
+    unfold guard_call_ex_non_py_without_python_exclusion in Hguard.
+    destruct (decode_ex_call s) as [view|] eqn:Hdecode; try discriminate.
+    unfold contextual_refinement,
+      specialized_call_ex_non_py_without_python_exclusion, generic_call_ex.
+    unfold guard_call_ex_non_py_without_python_exclusion. rewrite Hdecode.
+    destruct (callargs_conversion_error s) as [error|]; try reflexivity.
+    unfold direct_ex_call, generic_ready_call.
+    destruct (ex_view_callable view) as
+      [function|method receiver|argument| |result|tag];
+      try rewrite Hcontract; reflexivity.
+  Qed.
+
   Theorem call_ex_non_py_refinement :
     forall s,
       ex_external_call_contract s ->
@@ -349,7 +455,7 @@ Module CPythonCallEx.
       generic_call_ex.
     rewrite Hguard, Hdecode.
     destruct (callargs_conversion_error s) as [error|]; try reflexivity.
-    unfold generic_ready_call.
+    unfold direct_ex_call, generic_ready_call.
     destruct (ex_view_callable view) as
       [function|method receiver|argument| |result|tag]
       eqn:Hcallable; simpl in Hnonpy.
@@ -379,6 +485,7 @@ Module CPythonCallEx.
 
   Definition ex_recursion_counterexample_function : py_function :=
     {| function_id := 73;
+       function_exact := true;
        function_version := 1;
        function_arity := 0;
        function_generic_completion := CallReturned 29;
@@ -429,8 +536,11 @@ End CPythonCallEx.
 
 Print Assumptions CPythonCallEx.call_ex_py_guard_sufficient.
 Print Assumptions CPythonCallEx.call_ex_py_refinement_in_safe_region.
+Print Assumptions CPythonCallEx.call_ex_py_guarded_refinement.
 Print Assumptions
   CPythonCallEx.call_ex_py_extracted_guard_not_sufficient_for_refinement.
 Print Assumptions CPythonCallEx.call_ex_non_py_guard_sufficient.
 Print Assumptions CPythonCallEx.call_ex_non_py_refinement.
+Print Assumptions
+  CPythonCallEx.call_ex_non_py_without_python_exclusion_refinement.
 Print Assumptions CPythonCallEx.call_ex_non_py_deopt_preservation.

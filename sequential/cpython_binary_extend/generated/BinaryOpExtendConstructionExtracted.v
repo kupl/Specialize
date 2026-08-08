@@ -1,10 +1,10 @@
-(** Generated source certificate for CPython 3.15.0b4
-    (0a6fa6274a6c0ab38758302e85e1625920dbd2ad); do not edit. *)
+(** Generated source certificate for CPython 3.15.0rc1+dev
+    (10c48a93598883bc8882909f9d5f56f99f9d2c38); do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_binary_extend Require Import BinaryOpExtend.
 Module BinaryOpExtendConstructionExtracted.
   Import CPythonBinaryOpExtend.
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition descriptor_layout_protocol : string :=
     "guard-or-exact-types-seven-field".
   Definition descriptor_table_sha256 : string :=

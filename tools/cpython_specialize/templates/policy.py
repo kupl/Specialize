@@ -13,6 +13,7 @@ from .schema import (
     TrustStatus,
 )
 from .validation import REPORT_SCHEMA_VERSION
+from .template_soundness import TEMPLATE_SOUNDNESS_SCHEMA_VERSION
 
 
 POLICY_RESULT_SCHEMA_VERSION = 1
@@ -191,12 +192,45 @@ def authoritative_report_errors(report: Mapping[str, object]) -> tuple[str, ...]
     manifest = _mapping(report.get("run_manifest"))
     discovery = _mapping(report.get("discovery"))
     tcb = _mapping(report.get("tcb_inventory"))
+    soundness = _mapping(report.get("template_soundness"))
     if manifest is None:
         errors.append("run_manifest is missing or malformed")
     if discovery is None:
         errors.append("discovery inventory is missing or malformed")
     if tcb is None:
         errors.append("TCB inventory is missing or malformed")
+    soundness_by_template: dict[str, Mapping[str, object]] = {}
+    if soundness is None:
+        errors.append("template soundness inventory is missing or malformed")
+    else:
+        if soundness.get("schema_version") != TEMPLATE_SOUNDNESS_SCHEMA_VERSION:
+            errors.append("template soundness schema mismatch")
+        raw_entries = _sequence(soundness.get("entries"))
+        if raw_entries is None or not all(
+            isinstance(entry, Mapping) for entry in raw_entries
+        ):
+            errors.append("template soundness entries must be a list of objects")
+        else:
+            entries = list(raw_entries)
+            payload = {
+                "schema_version": soundness.get("schema_version"),
+                "entries": entries,
+            }
+            if soundness.get("report_id") != sha256_text(
+                canonical_json(payload)
+            ):
+                errors.append("template soundness report identity mismatch")
+            for entry in entries:
+                template_id = entry.get("template_id")
+                if not isinstance(template_id, str) or not template_id:
+                    errors.append("template soundness entry lacks a template id")
+                    continue
+                if template_id in soundness_by_template:
+                    errors.append(
+                        f"duplicate template soundness entry: {template_id}"
+                    )
+                    continue
+                soundness_by_template[template_id] = entry
     if manifest is None or discovery is None:
         return tuple(errors)
 
@@ -244,6 +278,24 @@ def authoritative_report_errors(report: Mapping[str, object]) -> tuple[str, ...]
         errors.append("plans must be a list of objects")
         return tuple(errors)
     plans = list(raw_plans)  # type: ignore[arg-type]
+    for plan in plans:
+        template_id = plan.get("template_id")
+        if not isinstance(template_id, str) or not template_id:
+            continue
+        entry = soundness_by_template.get(template_id)
+        if entry is None:
+            errors.append(
+                f"{plan.get('opcode')}: selected template has no soundness entry"
+            )
+            continue
+        if plan.get("proof_status") in {
+            ProofStatus.PROVED.value,
+            ProofStatus.FAILURE_REGION.value,
+        } and entry.get("validation_status") != "valid":
+            errors.append(
+                f"{plan.get('opcode')}: final kernel claim uses an invalid "
+                "template theorem"
+            )
     opcodes = [plan.get("opcode") for plan in plans]
     if not all(isinstance(opcode, str) and opcode for opcode in opcodes):
         errors.append("every proof plan must have a non-empty opcode")

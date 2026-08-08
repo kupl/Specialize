@@ -296,11 +296,123 @@ Module CPythonCallPurpose.
         purpose_periodic_exception input = None
     end.
 
-  Definition deopt_purpose (input : PurposeState) : PurposeState := input.
-
   Definition contextual_refinement
       (implementation specification : PurposeOutcome) : Prop :=
     implementation = specification.
+
+  (** RQ2 model for the strictly wider 3.15 [CALL_LIST_APPEND] receiver
+      guard.  [purpose_self_list_compatible] in the embedded source state
+      continues to denote the original exact-list check, while this separate
+      bit denotes the layout-compatible [PyList_Check] region.  Keeping both
+      facts prevents a positive proof from silently identifying the original
+      and relaxed predicates. *)
+  Record ListAppendSubtypeState : Type := {
+    list_append_purpose_input : PurposeState;
+    list_append_receiver_compatible : bool;
+  }.
+
+  Definition guard_list_append_subtype
+      (input : ListAppendSubtypeState) : bool :=
+    let purpose := list_append_purpose_input input in
+    let s := purpose_machine_state purpose in
+    match physical_list_append_view s with
+    | Some view =>
+        match view_callable view, view_self view with
+        | VOther callable_tag, VOther _ =>
+            Nat.eqb callable_tag (purpose_callable_cache_tag purpose) &&
+            (list_append_receiver_compatible input &&
+             purpose_lock_acquired purpose)
+        | _, _ => false
+        end
+    | None => false
+    end.
+
+  Definition list_append_subtype_fast_path_precondition
+      (input : ListAppendSubtypeState) : Prop :=
+    let purpose := list_append_purpose_input input in
+    let s := purpose_machine_state purpose in
+    exists view callable_tag self_tag,
+      physical_list_append_view s = Some view /\
+      view_callable view = VOther callable_tag /\
+      view_self view = VOther self_tag /\
+      Nat.eqb callable_tag (purpose_callable_cache_tag purpose) = true /\
+      list_append_receiver_compatible input = true /\
+      purpose_lock_acquired purpose = true /\
+      oparg s = 1.
+
+  Definition specialized_list_append_subtype
+      (input : ListAppendSubtypeState) : PurposeOutcome :=
+    let purpose := list_append_purpose_input input in
+    if guard_list_append_subtype input then
+      match physical_list_append_view (purpose_machine_state purpose) with
+      | Some view =>
+          complete_purpose (purpose_machine_state purpose) view
+            (purpose_fast_completion purpose)
+      | None => malformed_purpose purpose
+      end
+    else PurposeDeoptimized
+      (purpose_machine_state purpose) (purpose_heap purpose).
+
+  Definition list_append_subtype_contract
+      (input : ListAppendSubtypeState) : Prop :=
+    let purpose := list_append_purpose_input input in
+    source_precondition CallListAppend purpose /\
+    purpose_contract CallListAppend purpose.
+
+  Theorem list_append_subtype_guard_sufficient :
+    forall input,
+      list_append_subtype_contract input ->
+      guard_list_append_subtype input = true ->
+      list_append_subtype_fast_path_precondition input.
+  Proof.
+    intros [purpose compatible] [Hsource Hcontract] Hguard.
+    unfold guard_list_append_subtype in Hguard.
+    simpl in Hguard.
+    unfold list_append_subtype_fast_path_precondition.
+    simpl.
+    destruct (physical_list_append_view (purpose_machine_state purpose))
+      as [view|] eqn:Hview; try discriminate.
+    destruct (view_callable view) as
+      [call_function|bound_function bound_receiver|call_argument| |
+       call_result|callable_tag] eqn:Hcallable;
+      try discriminate.
+    destruct (view_self view) as
+      [self_function|bound_function bound_receiver|self_argument| |
+       self_result|self_tag] eqn:Hself;
+      try discriminate.
+    repeat rewrite andb_true_iff in Hguard.
+    destruct Hguard as [Htag [Hcompatible Hlock]].
+    exists view, callable_tag, self_tag.
+    repeat split; assumption.
+  Qed.
+
+  Theorem list_append_subtype_refinement :
+    forall input,
+      list_append_subtype_contract input ->
+      guard_list_append_subtype input = true ->
+      contextual_refinement
+        (specialized_list_append_subtype input)
+        (generic_purpose_call CallListAppend
+          (list_append_purpose_input input)).
+  Proof.
+    intros [purpose compatible] [Hsource [Hcompletion Hperiodic]] Hguard.
+    simpl in Hsource, Hcompletion, Hperiodic.
+    unfold contextual_refinement, specialized_list_append_subtype,
+      generic_purpose_call, generic_view.
+    simpl in Hguard |- *.
+    rewrite Hguard.
+    destruct (physical_list_append_view (purpose_machine_state purpose))
+      as [view|] eqn:Hphysical.
+    - pose proof
+        (physical_list_append_matches_call
+          (purpose_machine_state purpose) view Hsource Hphysical) as Hgeneric.
+      rewrite Hgeneric, Hcompletion, Hperiodic.
+      destruct (purpose_generic_completion purpose); reflexivity.
+    - unfold guard_list_append_subtype in Hguard. simpl in Hguard.
+      rewrite Hphysical in Hguard. discriminate.
+  Qed.
+
+  Definition deopt_purpose (input : PurposeState) : PurposeState := input.
 
   Theorem purpose_guard_sufficient :
     forall kind input,
@@ -485,6 +597,8 @@ End CPythonCallPurpose.
 
 Print Assumptions CPythonCallPurpose.purpose_guard_sufficient.
 Print Assumptions CPythonCallPurpose.purpose_refinement.
+Print Assumptions CPythonCallPurpose.list_append_subtype_guard_sufficient.
+Print Assumptions CPythonCallPurpose.list_append_subtype_refinement.
 Print Assumptions CPythonCallPurpose.purpose_deopt_preservation.
 Print Assumptions CPythonCallPurpose.dispatch_purpose_matches_generic.
 Print Assumptions

@@ -1,0 +1,10 @@
+{
+  "proof_implementation_sha256": "7c08b737821570b99a8094112c415446b49332d1a2c43b12e1435179dd703d8c",
+  "report": "tools/cpython_specialize/generated/CPython315TemplateInventory.json",
+  "report_sha256": "4d3dd82434ef2b39d6d0067fdd31906a65b7c9251ffe666913f28e6a779eca45",
+  "result_id": "a16bcd04f691076650421b1616f4663c9815f0bc2e784d5a6489da142f52ac57",
+  "run_id": "b5d2a88b5886fe73eacbf4d5b586953ef08c2715ac274fd5ecd45d28227f48ce",
+  "schema_version": 1,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "status": "verified"
+}

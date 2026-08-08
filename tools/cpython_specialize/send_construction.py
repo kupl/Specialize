@@ -17,7 +17,7 @@ from .get_iter_construction import _if_branches, _unique_branch
 from .installations import BranchFact, build_installation_report
 
 
-SEND_CONSTRUCTION_SCHEMA_VERSION = 1
+SEND_CONSTRUCTION_SCHEMA_VERSION = 2
 INSTALL_FUNCTION = "_Py_Specialize_Send"
 GENERIC_OP = "_SEND"
 
@@ -280,8 +280,10 @@ def _marker_origin(
     ):
         raise CacheConstructionError("SEND virtual marker producer changed")
 
-    function_name = "codegen_visit_expr"
-    body_tokens = _function_body(codegen_tokens, function_name)
+    function_names = (
+        "codegen_visit_expr",
+        "codegen_visit_expr_impl",
+    )
     await_sequence = (
         "case Await_kind : VISIT ( c , expr , e -> v . Await . value ) ; "
         "ADDOP_I ( c , loc , GET_AWAITABLE , 0 ) ; "
@@ -289,8 +291,20 @@ def _marker_origin(
         "ADDOP_LOAD_CONST ( c , loc , Py_None ) ; "
         "ADD_YIELD_FROM ( c , loc , 1 ) ;"
     )
-    body = _render(body_tokens)
-    _require_fragment(body, await_sequence, function_name)
+    candidates: list[tuple[str, list[Any]]] = []
+    for function_name in function_names:
+        try:
+            body_tokens = _function_body(codegen_tokens, function_name)
+        except CacheConstructionError:
+            continue
+        if await_sequence in _render(body_tokens):
+            candidates.append((function_name, body_tokens))
+    if len(candidates) != 1:
+        raise CacheConstructionError(
+            "expected exactly one supported await marker producer, "
+            f"got {[name for name, _ in candidates]}"
+        )
+    function_name, body_tokens = candidates[0]
     await_case_line = _statement_line(body_tokens, "case Await_kind")
     null_line = _statement_line(body_tokens, "ADDOP ( c , loc , PUSH_NULL )")
     if await_case_line >= null_line:

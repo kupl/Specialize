@@ -36,6 +36,7 @@ Module CPythonSend.
 
   Inductive exception : Type :=
   | ESendError
+  | EFrameHookObserved
   | EStackUnderflow
   | EMarkerProtocol
   | EInternalInvariant.
@@ -146,12 +147,12 @@ Module CPythonSend.
     match stack s with
     | sent :: marker ::
         VGenerator tag is_coroutine behavior ready :: rest =>
-        if andb (negb (pep523_hooked s)) ready then
+        if pep523_hooked s then raised s EFrameHookObserved
+        else if ready then
           perform_behavior s rest
             (VGenerator tag is_coroutine behavior ready) marker behavior
-        else
-          generic_after_gen s rest
-            (VGenerator tag is_coroutine behavior ready) marker sent
+        else generic_after_gen s rest
+          (VGenerator tag is_coroutine behavior ready) marker sent
     | sent :: marker :: receiver :: rest =>
         generic_after_gen s rest receiver marker sent
     | _ => raised s EStackUnderflow
@@ -218,6 +219,26 @@ Module CPythonSend.
     then fast_step kind s
     else Deoptimized (deopt s).
 
+  Definition guard_send_gen_without_pep523 (s : State) : bool :=
+    match stack s with
+    | _ :: _ :: VGenerator _ _ _ ready :: _ => ready
+    | _ => false
+    end.
+
+  Definition specialized_send_gen_without_pep523 (s : State) : Outcome :=
+    if guard_send_gen_without_pep523 s
+    then fast_step SendGen s
+    else Deoptimized (deopt s).
+
+  Definition send_gen_pep523_witness : State :=
+    {| stack :=
+         [VNone; VNull;
+          VGenerator 7 false (BehaviorYield 11) true];
+       ip := 5;
+       exc := None;
+       oparg := 3;
+       pep523_hooked := true |}.
+
   Definition contextual_refinement
       (implementation specification : Outcome) : Prop :=
     implementation = specification.
@@ -269,6 +290,14 @@ Module CPythonSend.
         (generic_send (deopt s))
         (generic_send s).
   Proof. reflexivity. Qed.
+
+  Theorem send_gen_pep523_guard_necessary :
+    guard_send_gen_without_pep523 send_gen_pep523_witness = true /\
+    guard_send SendGen send_gen_pep523_witness = false /\
+    ~ contextual_refinement
+        (specialized_send_gen_without_pep523 send_gen_pep523_witness)
+        (generic_send send_gen_pep523_witness).
+  Proof. repeat split; try reflexivity; intros H; discriminate H. Qed.
 
   Definition dispatch_send (kind : SendKind) (s : State) : Outcome :=
     if guard_send kind s
@@ -338,6 +367,7 @@ End CPythonSend.
 Print Assumptions CPythonSend.send_guard_sufficient.
 Print Assumptions CPythonSend.send_refinement.
 Print Assumptions CPythonSend.send_deopt_preservation.
+Print Assumptions CPythonSend.send_gen_pep523_guard_necessary.
 Print Assumptions CPythonSend.dispatch_send_matches_generic.
 Print Assumptions CPythonSend.virtual_runtime_guard_misses_iteritem_protocol.
 Print Assumptions CPythonSend.async_runtime_guard_misses_null_marker_protocol.

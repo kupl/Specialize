@@ -28,7 +28,7 @@ from .versioned_property import (
 )
 
 
-LOAD_METHOD_CONSTRUCTION_SCHEMA_VERSION = 1
+LOAD_METHOD_CONSTRUCTION_SCHEMA_VERSION = 2
 CONSTRUCTION_FUNCTION = "specialize_attr_loadclassattr"
 
 
@@ -170,19 +170,38 @@ def _construction(
 ) -> LoadMethodConstruction:
     rule = extract_from_session(session, target.opcode)
     site, provenance = _installation_for_target(installation_report, target.opcode)
+    reads = _execution_cache_reads(rule)
+    read_shape = tuple((read.name, read.offset, read.size) for read in reads)
+    written_fields = target.written_fields
+    if target.profile == "WITH_VALUES":
+        if read_shape == (
+            ("type_version", 1, 2),
+            ("keys_version", 3, 2),
+            ("descr", 5, 4),
+        ):
+            written_fields = ("type_version", "keys_version", "descr")
+        elif read_shape == (
+            ("type_version", 1, 2),
+            ("descr", 5, 4),
+        ):
+            written_fields = ("type_version", "descr")
+        else:
+            raise CacheConstructionError(
+                f"{target.opcode} WITH_VALUES cache read path changed: "
+                f"{list(read_shape)}"
+            )
     all_writes = _writes(body, "cache")
     writes_by_field = {write.field: write for write in all_writes}
     writes = tuple(
         writes_by_field[field]
-        for field in target.written_fields
+        for field in written_fields
         if field in writes_by_field
     )
-    if tuple(write.field for write in writes) != target.written_fields:
+    if tuple(write.field for write in writes) != written_fields:
         raise CacheConstructionError(
             f"{target.opcode} cache write path changed: "
             f"{[write.field for write in writes]}"
         )
-    reads = _execution_cache_reads(rule)
     bindings = _join(layout, writes, reads)
     values = {write.value for write in writes}
     excluded = tuple(

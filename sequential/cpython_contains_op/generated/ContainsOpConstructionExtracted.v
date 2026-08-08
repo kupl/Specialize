@@ -1,6 +1,6 @@
 (** Generated from CPython's CONTAINS_OP installer, generic
     protocol dispatch, native container slots, and specialized uops in
-    CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    CPython 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_contains_op Require Import ContainsOp.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module ContainsOpConstructionExtracted.
   Import CPythonContainsOp.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition bytecode_source_file : string :=
@@ -19,14 +19,14 @@ Module ContainsOpConstructionExtracted.
   Definition installation_function : string :=
     "_Py_Specialize_ContainsOp".
   Definition generic_op : string := "_CONTAINS_OP".
-  Definition generic_op_line : nat := 3368.
-  Definition generic_helper_line : nat := 3372.
+  Definition generic_op_line : nat := 3376.
+  Definition generic_helper_line : nat := 3380.
   Definition dict_fast_op : string := "_CONTAINS_OP_DICT".
-  Definition dict_fast_line : nat := 3432.
-  Definition dict_helper_line : nat := 3438.
+  Definition dict_fast_line : nat := 3440.
+  Definition dict_helper_line : nat := 3446.
   Definition set_fast_op : string := "_CONTAINS_OP_SET".
-  Definition set_fast_line : nat := 3413.
-  Definition set_helper_line : nat := 3420.
+  Definition set_fast_line : nat := 3421.
+  Definition set_helper_line : nat := 3428.
   Definition sequence_dispatch_line : nat :=
     2242.
   Definition dict_public_helper_line : nat :=

@@ -42,7 +42,7 @@
     }
   ],
   "cache_size": 9,
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
   "construction_source_file": "Python/specialize.c",
   "constructions": [
     {
@@ -99,14 +99,14 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 3058,
+          "source_line": 3066,
           "uop": "_CHECK_ATTR_CLASS"
         },
         {
           "name": "descr",
           "offset": 5,
           "size": 4,
-          "source_line": 3066,
+          "source_line": 3074,
           "uop": "_LOAD_ATTR_CLASS"
         }
       ],
@@ -114,7 +114,7 @@
         "! PyType_Check ( owner_o )",
         "FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version"
       ],
-      "execution_source_line": 3073,
+      "execution_source_line": 3081,
       "failure_checks": [
         {
           "condition": "Py_TYPE ( cls ) -> tp_getattro != _Py_type_getattro",
@@ -216,7 +216,7 @@
       "target_origin_line": 1239
     }
   ],
-  "cpython_version": "3.15.0b4",
+  "cpython_version": "3.15.0rc1+dev",
   "layout_source_file": "Include/internal/pycore_code.h",
   "remaining_trusted_contracts": [
     "metaclass-descriptor-classification+recursive-version-invalidation",

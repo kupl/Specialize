@@ -16,6 +16,7 @@ from .manifest import (
     sha256_text,
 )
 from .schema import ProofPlan
+from .template_soundness import template_soundness_inventory
 
 
 TCB_INVENTORY_SCHEMA_VERSION = 1
@@ -84,11 +85,20 @@ def build_tcb_inventory(
     observation_boundary = (
         project_root / "sequential/cpython_common/Specialization.v"
     )
+    template_core = project_root / "sequential/cpython_common/TemplateCore.v"
     rocq_binary = _runtime_binary(
         project_root, "_opam/bin/rocq", Path("/usr/bin/rocq")
     )
     python_binary = Path(sys.executable).resolve()
     contracts = _selected_contract_payloads(plans)
+    soundness_entries = template_soundness_inventory()
+    soundness_payload = tuple(
+        {
+            **asdict(entry),
+            "theorem_source_sha256": entry.source_sha256(project_root),
+        }
+        for entry in soundness_entries
+    )
     components = (
         TrustedComponent(
             component_id="cpython-cases-generator",
@@ -116,6 +126,17 @@ def build_tcb_inventory(
             trust_role="selects the proof schema from normalized source structure",
             identity="registered-templates",
             content_sha256=manifest.template_registry_sha256,
+            tracked_dirty=manifest.project_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="template-soundness-theorems",
+            category="proof-schema",
+            trust_role=(
+                "supplies parameterized obligation-lifting and structural "
+                "template soundness theorems"
+            ),
+            identity=f"registered-template-soundness:{len(soundness_entries)}",
+            content_sha256=sha256_text(canonical_json(soundness_payload)),
             tracked_dirty=manifest.project_tracked_dirty,
         ),
         TrustedComponent(
@@ -148,6 +169,17 @@ def build_tcb_inventory(
             trust_role="defines conditional contextual refinement and dispatch",
             identity=manifest.observation_boundary_id,
             content_sha256=sha256_file(observation_boundary),
+            tracked_dirty=manifest.project_tracked_dirty,
+        ),
+        TrustedComponent(
+            component_id="template-core-interface",
+            category="semantic-definition",
+            trust_role=(
+                "defines state/outcome/observation and reusable conditional "
+                "specialization refinement"
+            ),
+            identity="TemplateCore.v",
+            content_sha256=sha256_file(template_core),
             tracked_dirty=manifest.project_tracked_dirty,
         ),
         TrustedComponent(

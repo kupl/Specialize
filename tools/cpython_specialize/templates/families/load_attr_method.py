@@ -54,6 +54,14 @@ EXPECTED_PARTS = {
         _SKIP_ONE, _RECORD, _TYPE_GUARD, _INLINE_GUARD, _KEYS_GUARD,
         _action(1),
     ),
+    "method-with-values-type-version-only": (
+        _SKIP_ONE, _RECORD, _TYPE_GUARD, _INLINE_GUARD, _SKIP_TWO,
+        _action(2),
+    ),
+    "nondescriptor-with-values-type-version-only": (
+        _SKIP_ONE, _RECORD, _TYPE_GUARD, _INLINE_GUARD, _SKIP_TWO,
+        _action(1),
+    ),
     "method-no-dict": (
         _SKIP_ONE, _RECORD, _TYPE_GUARD, _SKIP_TWO, _action(2),
     ),
@@ -84,6 +92,9 @@ def _variant(
     outputs: int,
     features: tuple[str, ...],
     part_protocol: str,
+    stability: str = (
+        "recursive-type-version+borrowed-descriptor-lifetime+profile-layout"
+    ),
 ) -> LoadAttrMethodVariantSpec:
     guards = len(predicates)
     return LoadAttrMethodVariantSpec(
@@ -91,9 +102,7 @@ def _variant(
         rocq_kind=rocq_kind,
         installation_invariant=installation,
         cache_protocol="load-method-union-cache+descriptor-pointer",
-        stability_protocol=(
-            "recursive-type-version+borrowed-descriptor-lifetime+profile-layout"
-        ),
+        stability_protocol=stability,
         execution_protocol=execution,
         guard_predicates=predicates,
         guard_semantic_kinds=semantic_kinds,
@@ -141,6 +150,48 @@ NONDESCRIPTOR_WITH_VALUES = _variant(
         "load-attr-descriptor-present", "load-attr-cached-descriptor-result",
     ),
     part_protocol="inline-values+keys-version+nondescriptor-result",
+)
+
+METHOD_WITH_VALUES_TYPE_VERSION_ONLY = _variant(
+    variant_id="method-with-values-type-version-only",
+    rocq_kind="MethodWithValuesTypeVersionOnly",
+    installation=(
+        "inline-values+shared-keys-owner-type-version+method-descriptor"
+    ),
+    execution=(
+        "cached-method-self+descriptor-with-inline-values-type-version-only"
+    ),
+    predicates=(None, "FT_ATOMIC_LOAD_UINT8"),
+    semantic_kinds=("type-version-match", "inline-values-valid"),
+    outputs=2,
+    features=METHOD_WITH_VALUES.action_features,
+    part_protocol="type-version+inline-values+skipped-union+method-self-result",
+    stability=(
+        "recursive-type-version+shared-keys-owner-invalidation+"
+        "borrowed-descriptor-lifetime+profile-layout"
+    ),
+)
+
+NONDESCRIPTOR_WITH_VALUES_TYPE_VERSION_ONLY = _variant(
+    variant_id="nondescriptor-with-values-type-version-only",
+    rocq_kind="NondescriptorWithValuesTypeVersionOnly",
+    installation=(
+        "inline-values+shared-keys-owner-type-version+nondescriptor"
+    ),
+    execution=(
+        "cached-nondescriptor-with-inline-values-type-version-only"
+    ),
+    predicates=(None, "FT_ATOMIC_LOAD_UINT8"),
+    semantic_kinds=("type-version-match", "inline-values-valid"),
+    outputs=1,
+    features=NONDESCRIPTOR_WITH_VALUES.action_features,
+    part_protocol=(
+        "type-version+inline-values+skipped-union+nondescriptor-result"
+    ),
+    stability=(
+        "recursive-type-version+shared-keys-owner-invalidation+"
+        "borrowed-descriptor-lifetime+profile-layout"
+    ),
 )
 
 METHOD_NO_DICT = _variant(
@@ -214,6 +265,8 @@ TIER1_DEOPT_VARIANTS = tuple(
     for variant in (
         METHOD_WITH_VALUES,
         NONDESCRIPTOR_WITH_VALUES,
+        METHOD_WITH_VALUES_TYPE_VERSION_ONLY,
+        NONDESCRIPTOR_WITH_VALUES_TYPE_VERSION_ONLY,
         METHOD_NO_DICT,
         NONDESCRIPTOR_NO_DICT,
         METHOD_LAZY_DICT,
@@ -246,6 +299,8 @@ LOAD_ATTR_METHOD_DESCRIPTOR = TemplateSpec(
     load_attr_method_variants=(
         METHOD_WITH_VALUES,
         NONDESCRIPTOR_WITH_VALUES,
+        METHOD_WITH_VALUES_TYPE_VERSION_ONLY,
+        NONDESCRIPTOR_WITH_VALUES_TYPE_VERSION_ONLY,
         METHOD_NO_DICT,
         NONDESCRIPTOR_NO_DICT,
         METHOD_LAZY_DICT,

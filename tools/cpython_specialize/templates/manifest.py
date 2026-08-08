@@ -93,7 +93,9 @@ def _implementation_hash(project_root: Path) -> str:
     paths = [
         path
         for path in python_root.rglob("*.py")
-        if "tests" not in path.parts and "__pycache__" not in path.parts
+        if "tests" not in path.parts
+        and "generated" not in path.parts
+        and "__pycache__" not in path.parts
     ]
     paths.extend(
         path

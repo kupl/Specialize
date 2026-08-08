@@ -1,0 +1,58 @@
+{
+  "adaptation_kind": "template-assisted",
+  "auditable_report_produced": false,
+  "command": [
+    "python",
+    "-m",
+    "tools.cpython_specialize.templates.cli",
+    "--all-discovered",
+    "--kernel-check"
+  ],
+  "development_run_id": "273cf3da27137ebabd8fa46eadc8b226999a5efc4a529e3fe170628b21c07600",
+  "evaluation_id": "bfb0a71084ef12dc4f2ca978a1c98bd2c143ef3db180588fa5bafe6f8483c759",
+  "evaluation_wrapper_exit_code": 2,
+  "first_run": false,
+  "freeze_id": "fa1012bddd9a9184996d1f661aa3a8e239092b4019b409dcb18f910c145b0c43",
+  "held_out_source_commit": "1d90627f1660253b30e5efc2ca092a6231737993",
+  "held_out_source_version": "3.16.0a0",
+  "metrics": {
+    "assisted_failure_region_count": 0,
+    "assisted_proof_rate": null,
+    "assisted_proved_count": 0,
+    "automatic_triage_count": null,
+    "automatic_triage_rate": null,
+    "discovery_complete": false,
+    "eligible_changed_or_new_denominator": null,
+    "false_acceptance_count": null,
+    "false_acceptance_oracle_status": "unavailable-pipeline-failure",
+    "held_out_discovered": null,
+    "held_out_reported": null,
+    "triage_accuracy": null,
+    "triage_oracle_status": "unavailable-pipeline-failure",
+    "zero_touch_denominator": null,
+    "zero_touch_failure_region_count": 0,
+    "zero_touch_proof_rate": null,
+    "zero_touch_proved_count": 0
+  },
+  "original_freeze_id": "4aa97f9463e3ae61ba1e6a307a66db1bada2f61f9cd13f974bc4486205fc2284",
+  "output_presence": {
+    "plans": false,
+    "report": false,
+    "run_manifest": false,
+    "tcb_inventory": false
+  },
+  "parent_evaluation_id": "f2259207ca69a0dde427b028f3b1566300d802c123b69b4a35be655970690eaa",
+  "pipeline_exit_code": 2,
+  "pipeline_failure": {
+    "diagnostic": "Command '['make', 'sequential/cpython_add_int/AddIntCRISProof__artifact_852616d109550eee7df7.vo', 'sequential/cpython_binary_extend/BinaryExtendCRISProof__artifact_da6fcb9747cad5cbb8d5.vo', 'sequential/cpython_call/CallAllocInitCRISProof__artifact_ba0145b345ca793abe4b.vo', 'sequential/cpython_call/CallExCRISProof__artifact_b1b95ec5c65375b96f95.vo', 'sequential/cpython_call/CallKwRuleCRISProof__artifact_1254fde52e9490cc338f.vo', 'sequential/cpython_call/CallKwRuleCRISProof__artifact_f4bb82ea1716f3601807.vo', 'sequential/cpython_call/CallPurposeCRISProof__artifact_2fe250c579100b040d52.vo', 'sequential/cpython_call/CallPurposeCRISProof__artifact_cf93f5e5d4e2bce33e5c.vo', 'sequential/cpython_call/CallPurposeCRISProof__artifact_e6373897b06c6d96dc2b.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_0e713feb6c598f0d05ae.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_2eb8f5af308f07a311e2.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_53365387a90a8734f15d.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_5ae0a04169a48b8aa042.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_6098a50288bd248a0e61.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_649acf8a68c074886249.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_9ad8689e78280cf4082f.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_9b2592568fc4d8cdd43f.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_a4b84ab8a4c43731ee52.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_d0ea8861a3da524ff7df.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_e2f9d353001cd5452273.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_ed330d96b79cc2186fde.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_f2a2968b073f282f7866.vo', 'sequential/cpython_call/CallRuleCRISProof__artifact_f70b01ae02a9a97d1d60.vo', 'sequential/cpython_call/generated/CallExPyFailureExtracted__artifact_ad68d219a170f2278f8e.vo', 'sequential/cpython_call/generated/CallKwBoundMethodFailureExtracted__artifact_b7656ca2dabb729abf01.vo', 'sequential/cpython_compare_op/CompareOpCRISProof__artifact_66eeec872303693b665f.vo', 'sequential/cpython_compare_op/CompareOpCRISProof__artifact_8d5af0f1a76db2752ee5.vo', 'sequential/cpython_compare_op/CompareOpCRISProof__artifact_f44b4515bcc47b37342e.vo', 'sequential/cpython_contains_op/ContainsOpCRISProof__artifact_5bafe89420d73e546ae3.vo', 'sequential/cpython_contains_op/ContainsOpCRISProof__artifact_8b84367e9ecfd1378230.vo', 'sequential/cpython_control_flow/ControlFlowCRISProof__artifact_386c9d00e6b017677f4d.vo', 'sequential/cpython_control_flow/ControlFlowCRISProof__artifact_48c1d7a75da6c2b813ea.vo', 'sequential/cpython_control_flow/ControlFlowCRISProof__artifact_76b13b0cbcf6af51947d.vo', 'sequential/cpython_control_flow/ControlFlowCRISProof__artifact_c01c61037374bdc02e7a.vo', 'sequential/cpython_float_binary/FloatBinaryCRISProof__artifact_a911470953d2bfd09555.vo', 'sequential/cpython_float_binary/FloatBinaryCRISProof__artifact_e10436c54066d7f2a794.vo', 'sequential/cpython_float_binary/FloatBinaryCRISProof__artifact_fbc4bb06294b29a8aedf.vo', 'sequential/cpython_for_iter/ForIterCRISProof__artifact_340c13de6e9185a89a79.vo', 'sequential/cpython_for_iter/ForIterCRISProof__artifact_410f63f25102a5c5dc1b.vo', 'sequential/cpython_for_iter/ForIterCRISProof__artifact_62d895c80c442509b2bc.vo', 'sequential/cpython_for_iter/ForIterCRISProof__artifact_728a6162e6b4ab71f672.vo', 'sequential/cpython_get_iter/GetIterCRISProof__artifact_6d51b1aa4cc5a21fc973.vo', 'sequential/cpython_get_iter/GetIterCRISProof__artifact_b31f22460da59528a50b.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_0cb09c7639c4c1ad4178.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_2eb51760ee9ccdce987d.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_6abbf57cf6ff8555a7fb.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_6dcb995b89d116f67217.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_8940c3e41830b2d2135f.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_ac6a92929c7ee6c52812.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_c8ab3d03f242bc5b8eeb.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_cd1ce7f4fa3e2a7553d2.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_dd3820829986d80d834a.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_f66c1c25919e42aa92fd.vo', 'sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_fe6ec9dc47f2d06efc56.vo', 'sequential/cpython_load_global/LoadGlobalCRISProof__artifact_02eb4e50602ebe6897cf.vo', 'sequential/cpython_load_global/LoadGlobalCRISProof__artifact_e245171de275115049be.vo', 'sequential/cpython_load_super_attr/LoadSuperAttrCRISProof__artifact_2d94beda15228efd25e5.vo', 'sequential/cpython_load_super_attr/LoadSuperAttrCRISProof__artifact_c75e69275c249c4dea3e.vo', 'sequential/cpython_multiply_int/MultiplyIntCRISProof__artifact_62d8bbe66de0a943089d.vo', 'sequential/cpython_send/SendCRISProof__artifact_39430f30051a8e8c3109.vo', 'sequential/cpython_send/SendCRISProof__artifact_491c2803294953136b51.vo', 'sequential/cpython_store_attr/StoreAttrCRISProof__artifact_5141ed5b1a6343391500.vo', 'sequential/cpython_store_attr/StoreAttrCRISProof__artifact_65ce00f658b32dfdea79.vo', 'sequential/cpython_store_attr/StoreAttrCRISProof__artifact_b28d6e6abe887a95b0e6.vo', 'sequential/cpython_store_subscr/StoreSubscrCRISProof__artifact_77d96d1d7851537b5429.vo', 'sequential/cpython_store_subscr/StoreSubscrCRISProof__artifact_cafc77b81b786062870a.vo', 'sequential/cpython_subscr/SubscriptRuleCRISProof__artifact_6d03b65dbc894939384e.vo', 'sequential/cpython_subscr/SubscriptRuleCRISProof__artifact_73981a34282d22bb2fd0.vo', 'sequential/cpython_subscr/SubscriptRuleCRISProof__artifact_7c59f6896b0c54034557.vo', 'sequential/cpython_subscr/SubscriptRuleCRISProof__artifact_813af06ac4f4606cc99e.vo', 'sequential/cpython_subscr/SubscriptRuleCRISProof__artifact_cbcb0cc2f07160578a1c.vo', 'sequential/cpython_subscr/SubscriptRuleCRISProof__artifact_d42fb9399bf6b3659db7.vo', 'sequential/cpython_subtract_int/SubtractIntCRISProof__artifact_c7d14dbca634f3f785bb.vo', 'sequential/cpython_to_bool/ToBoolCRISProof__artifact_b59e88eb9f01dae46448.vo', 'sequential/cpython_to_bool/ToBoolRuleCRISProof__artifact_3747f07a17351e3d6b6b.vo', 'sequential/cpython_to_bool/ToBoolRuleCRISProof__artifact_3b306ba90b4420798a04.vo', 'sequential/cpython_to_bool/ToBoolRuleCRISProof__artifact_54685d5096b11306043d.vo', 'sequential/cpython_to_bool/ToBoolRuleCRISProof__artifact_87c91264ce9e60b52147.vo', 'sequential/cpython_to_bool/ToBoolRuleCRISProof__artifact_c949cd22ce274a43d8ed.vo', 'sequential/cpython_unicode_add/UnicodeAddCRISProof__artifact_205efe55f2fa6b81bb93.vo', 'sequential/cpython_unicode_add/UnicodeAddCRISProof__artifact_f4bac2b649e7e4185f0d.vo', 'sequential/cpython_unpack_tuple/UnpackRuleCRISProof__artifact_0371a0824fc494c02bfd.vo', 'sequential/cpython_unpack_tuple/UnpackRuleCRISProof__artifact_8bd82438902e61a581f7.vo', 'sequential/cpython_unpack_tuple/UnpackRuleCRISProof__artifact_8f05c27021a67bdaad2e.vo']' returned non-zero exit status 2.",
+    "diagnostic_source": "templates.cli:kernel-check",
+    "exception_type": "CalledProcessError",
+    "provider_id": null,
+    "selection_mode": "all-discovered",
+    "stage": "rocq-kernel-check"
+  },
+  "registry_modified_since_freeze": false,
+  "registry_modified_since_original_freeze": true,
+  "schema_version": 1,
+  "status": "pipeline-failure"
+}

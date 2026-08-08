@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from .send_construction import EXPECTED_PATHS, SendConstructionReport
+from .send_construction import (
+    EXPECTED_PATHS,
+    SEND_CONSTRUCTION_SCHEMA_VERSION,
+    SendConstructionReport,
+)
 
 
 class SendConstructionCodegenError(RuntimeError):
@@ -20,7 +24,7 @@ def _bool_list(values: list[bool]) -> str:
 
 
 def generate_send_construction_rocq(report: SendConstructionReport) -> str:
-    if report.schema_version != 1:
+    if report.schema_version != SEND_CONSTRUCTION_SCHEMA_VERSION:
         raise SendConstructionCodegenError("SEND construction schema changed")
     paths = {path.target: path for path in report.installation_paths}
     if set(paths) != set(EXPECTED_PATHS):
@@ -42,7 +46,10 @@ def generate_send_construction_rocq(report: SendConstructionReport) -> str:
         or not generic.iter_send_is_virtual_else
         or not generic.distinguishes_send_error_from_return
         or marker.get_iter_function != "_PyEval_GetIter"
-        or marker.await_codegen_function != "codegen_visit_expr"
+        or marker.await_codegen_function not in {
+            "codegen_visit_expr",
+            "codegen_visit_expr_impl",
+        }
         or "PUSH_NULL" not in marker.await_sequence
     ):
         raise SendConstructionCodegenError(

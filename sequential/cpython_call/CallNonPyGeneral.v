@@ -25,9 +25,42 @@ Module CPythonCallNonPyGeneral.
     | _ => true
     end.
 
+  (** The source guard is the conjunction of two routing exclusions.  Keeping
+      them as separate components lets the guard-analysis layer delete either
+      conjunct without inventing a rule-specific model. *)
+  Inductive NonPyExclusion : Type :=
+  | ExcludePyFunction
+  | ExcludeBoundMethod.
+
+  Definition non_py_exclusion_eqb
+      (left right : NonPyExclusion) : bool :=
+    match left, right with
+    | ExcludePyFunction, ExcludePyFunction
+    | ExcludeBoundMethod, ExcludeBoundMethod => true
+    | _, _ => false
+    end.
+
+  Definition is_not_python_callable_without
+      (removed : NonPyExclusion) (callable : value) : bool :=
+    match callable with
+    | VExactFunction _ =>
+        non_py_exclusion_eqb removed ExcludePyFunction
+    | VExactBoundMethod _ _ =>
+        non_py_exclusion_eqb removed ExcludeBoundMethod
+    | _ => true
+    end.
+
   Definition guard_call_non_py_general (input : NonPyState) : bool :=
     match decode_call (machine_state input) with
     | Some view => is_not_python_callable (view_callable view)
+    | None => false
+    end.
+
+  Definition guard_call_non_py_general_without
+      (removed : NonPyExclusion) (input : NonPyState) : bool :=
+    match decode_call (machine_state input) with
+    | Some view =>
+        is_not_python_callable_without removed (view_callable view)
     | None => false
     end.
 
@@ -90,13 +123,32 @@ Module CPythonCallNonPyGeneral.
     | Deoptimized state => Deoptimized state
     end.
 
+  (** Source-level contract for the raw vectorcall helper.  For a Python
+      function (including a normalized exact bound method), raw vectorcall
+      re-enters the ordinary Python evaluator; it is not an externally
+      observable C-call operation.  Positional [CALL] performs the same
+      periodic check after either route.  Refcount timing and instrumentation
+      are outside this profile and are therefore not observations here. *)
+  Definition raw_general_vectorcall
+      (input : NonPyState) (view : call_view) : Outcome :=
+    match normalize_call_view view with
+    | Some _ =>
+        apply_periodic (periodic_exception input)
+          (generic_call (machine_state input))
+    | None =>
+        apply_periodic (periodic_exception input)
+          (complete_external_call (machine_state input) view
+            (raw_vectorcall_completion input))
+    end.
+
   Definition generic_non_py_call (input : NonPyState) : Outcome :=
     let s := machine_state input in
     match decode_call s with
     | Some view =>
-        match view_callable view with
-        | VExactFunction _ | VExactBoundMethod _ _ => generic_call s
-        | _ =>
+        match normalize_call_view view with
+        | Some _ =>
+            apply_periodic (periodic_exception input) (generic_call s)
+        | None =>
             apply_periodic (periodic_exception input)
               (complete_external_call s view
                 (generic_vectorcall_completion input))
@@ -116,6 +168,16 @@ Module CPythonCallNonPyGeneral.
           apply_periodic (periodic_exception input)
             (complete_external_call (machine_state input) view
               (raw_vectorcall_completion input))
+      | None =>
+          raise_without_pop (machine_state input) EInternalInvariant
+      end
+    else Deoptimized (machine_state input).
+
+  Definition specialized_call_non_py_general_without
+      (removed : NonPyExclusion) (input : NonPyState) : Outcome :=
+    if guard_call_non_py_general_without removed input then
+      match decode_call (machine_state input) with
+      | Some view => raw_general_vectorcall input view
       | None =>
           raise_without_pop (machine_state input) EInternalInvariant
       end
@@ -149,8 +211,31 @@ Module CPythonCallNonPyGeneral.
     unfold contextual_refinement, specialized_call_non_py_general,
       generic_non_py_call.
     rewrite Hguard, Hdecode.
+    unfold normalize_call_view.
     destruct (view_callable view); simpl in Hnonpy; try discriminate;
       simpl; rewrite Hcontract; reflexivity.
+  Qed.
+
+  Theorem call_non_py_general_without_refinement :
+    forall input removed,
+      external_vectorcall_contract input ->
+      guard_call_non_py_general_without removed input = true ->
+      contextual_refinement
+        (specialized_call_non_py_general_without removed input)
+        (generic_non_py_call input).
+  Proof.
+    intros input removed Hcontract Hguard.
+    unfold guard_call_non_py_general_without in Hguard.
+    destruct (decode_call (machine_state input)) as [view|]
+      eqn:Hdecode; try discriminate.
+    unfold contextual_refinement,
+      specialized_call_non_py_general_without.
+    unfold guard_call_non_py_general_without.
+    rewrite Hdecode, Hguard.
+    unfold generic_non_py_call. rewrite Hdecode.
+    unfold raw_general_vectorcall.
+    destruct (normalize_call_view view); simpl; try reflexivity.
+    rewrite Hcontract. reflexivity.
   Qed.
 
   Theorem call_non_py_general_deopt_preservation :
@@ -212,6 +297,8 @@ End CPythonCallNonPyGeneral.
 Print Assumptions
   CPythonCallNonPyGeneral.call_non_py_general_guard_sufficient.
 Print Assumptions CPythonCallNonPyGeneral.call_non_py_general_refinement.
+Print Assumptions
+  CPythonCallNonPyGeneral.call_non_py_general_without_refinement.
 Print Assumptions
   CPythonCallNonPyGeneral.call_non_py_general_deopt_preservation.
 Print Assumptions

@@ -1,5 +1,454 @@
 # CPython specialization 템플릿 자동 증명기 TODO
 
+> 기준일: 2026-08-08
+>
+> **현재 작업 목록은 바로 아래 `현재 상태와 활성 백로그`가 기준이다.** 뒤의
+> Phase/Milestone 체크리스트는 설계 근거와 완료 이력을 보존한 상세 기록이다.
+> `RQ1/RQ2 평가 완료`는 연구 전체나 244개 guard conjunct의 증명 완료를 뜻하지 않는다.
+
+## 현재 상태와 활성 백로그
+
+### 사용자가 요구한 두 목표와 현재 판정
+
+1. **추가·변경 specialization의 기존 증명 자동 재사용(RQ1)**: 수정하지 않은
+   CPython checkout을 입력으로 받아 specialization을 전수 발견하고, 동결된
+   extractor/normalizer/template/contract/Rocq lemma만으로 `zero-touch proved` 또는
+   원인이 분리된 안전한 비성공을 산출한다. 이 실행 경로와 fail-closed 판정은
+   구현됐다. 최신 계보는 development implementation `7c08b7378215…`, inventory run
+   `b5d2a88b5886…`를 immutable freeze `e485e7b3c53b…`로 먼저 동결한 뒤에 선택한
+   untouched CPython 3.15 branch `10c48a935988…`를 평가했다. 91개를 모두 자동
+   발견·유일 매칭했고, unchanged 89개는 기존 증명으로 kernel-proved했다. 의미가
+   바뀐 `CALL_EX_PY`와 `CALL_KW_BOUND_METHOD` 두 개는 둘 다 기존에 알려진
+   `verification-failure-region`으로 다시 분류돼 changed/new proof rate는 `0/2`지만
+   automatic triage는 `91/91`이며 거짓 성공은 없었다. evaluation
+   `3728e52b4a0d…`, triage policy `7dcd18dafd76…`, strict replay receipt
+   `50e6903f783d…`가 같은 freeze/hash 계보를 확인한다. 이전 implementation
+   `6570423d1c19…`의 `2/11` zero-touch 계보도 별도로 보존하며, 서로 다른 freeze의
+   결과를 합치는 것은 계속 fail-closed로 거부된다.
+2. **guard 충분성·최소성·안전한 일반화(RQ2)**: 원래 guard 안에서 refinement가
+   깨지면 `insufficient-guard`(너무 느슨함), conjunct 삭제·predicate 완화 뒤에도
+   refinement가 증명되면 `safe-relaxation`(너무 빡빡함), 완화 영역의 반례가
+   증명되면 `guard-necessary`로 분류한다. syntactic 완화가 source universe에서 새
+   상태를 전혀 추가하지 않으면 `guard-equivalent`로 따로 분류한다. 여러 safe
+   relaxation 사이의 포함관계를
+   계산해 현재 모델에서 가장 일반적인 검증 조건을 별도 recommendation으로
+   보고한다. 원래 guard가 불충분하면 그 mutation의 최소성 결론을 금지하고,
+   알려진 구조적 실패 원인에 대한 보강 guard를 합성해 별도 Rocq refinement로
+   검증한다. 이 분석 구조는 구현됐지만 272개 완화 후보 중 결론이 난 것은 250개이며
+   22개는 `open-obligation`이므로 guard 분석 전체가 끝난 것은 아니다. 별도로
+   pinned/3.15rc1의 불충분한 CALL rule 두 개와 3.14의 한 개에는 recursion-budget
+   보강 후보를 자동 생성했고 모두 kernel-proved했다.
+
+따라서 두 항목은 모두 설계·평가 목표에 반영돼 있고, **1번은 두 freeze-first
+계보에서 end-to-end 자동 재사용과 fail-closed triage를 확인했으며, 2번의 결론
+coverage 확대가 주된 활성 연구 과제**다. 최신 실행의 `0/2`는 자동화 실패를 숨긴
+수치가 아니라, changed rule 두 개 모두 refinement failure region이라는 판정을
+kernel까지 재생한 결과다. pinned과 3.14의 model/template/contract gap은 현재
+0이다. 다음 활성 작업은 profile 제외 효과를 C/runtime 관찰까지 확장하고, 이번에
+증명한 보강 guard를 새 기준 guard로 삼아 그 조건의 최소성을 다시 분석하며, 다음
+unseen revision에 freeze-first RQ1 평가를 반복하는 것이다.
+
+### 완료된 평가 마일스톤
+
+- [x] pinned CPython 3.15.0b4의 91개 specialization을 전수 discovery하고
+  91개 모두 structural template에 유일하게 대응시켰다.
+- [x] pinned proof 결과를 89 `proved` + 2 kernel-checked
+  `verification-failure-region`으로 분리하고 strict replay했다.
+- [x] frozen verifier를 두 unseen revision에 적용해 RQ1 zero-touch 재사용률과
+  fail-closed taxonomy를 보존했다.
+- [x] 세 revision에서 RQ2 guard mutation을 전수 생성·분류하고 Rocq artifact와
+  runtime 결과 축을 분리했다.
+- [x] RQ1/RQ2 통합 평가의 기계 판정식 12개와 strict replay를 통과했다.
+
+현재 RQ2 pinned 결과는 244개 guard conjunct에서 272개 완화 후보를 생성해
+`guard-necessary` 227개, `safe-relaxation` 16개, `guard-equivalent` 7개,
+`open-obligation` 22개다.
+exact-and-compact guard에는 compactness 삭제, exactness 완화, 두 조건 동시 완화를
+각각 생성한다. 열린 항목의 현재 원인 분류는 `profile-exclusion-gap` 14개와
+`original-guard-insufficient` 8개뿐이다. 마지막 분류는
+원래 guard 자체가 이미 refinement를 깨뜨리므로 그보다 약한 mutation의 최소성
+결론을 금지한다.
+`open-obligation`은 **안전한 평가 종료 상태**일 뿐 증명 성공이 아니다. 따라서
+현재까지 완료된 것은 자동 discovery/triage와 RQ1/RQ2 평가 마일스톤이고,
+guard 최소성의 대부분과 자동 증명기의 soundness 구조는 계속 연구 대상이다.
+kernel이 확인한 `safe-relaxation`은 별도 `safe_generalization_recommendations`에
+포함관계상 최대인 검증 후보로 기록한다. 이전 snapshot의 일곱 건은
+`CALL_PY_EXACT_ARGS`의
+recursion predicate 삭제, `TO_BOOL_INT`의 compactness 삭제, 네 direct integer-index
+`BINARY_OP_SUBSCR_{LIST,STR,TUPLE,USTR}_INT`와 `STORE_SUBSCR_LIST_INT` index의
+exactness 완화 후보이다. 이 중 CALL recursion 후보는 generic recursion-error 효과를
+모델에 추가한 뒤 `guard-necessary`로 바로잡혔다. 따라서 기존 열한 후보는
+`TO_BOOL_INT` 한 건, SUBSCR 계열 다섯 건, 네
+`CALL_METHOD_DESCRIPTOR_{FAST,FAST_WITH_KEYWORDS,NOARGS,O}` receiver guard와
+`CALL_LIST_APPEND` receiver guard다. SUBSCR
+후보는 compact payload 조건을 유지하면서 exact `int`에서 `int` subclass까지
+넓힌다. method-descriptor 후보는 기존 direct-call hybrid contract 아래 exact
+receiver check `Py_IS_TYPE(self, method->d_type)`를 subtype check
+`PyObject_TypeCheck(self, method->d_type)`로 넓힌다. list-append 후보는 3.15의
+`PyList_CheckExact(self)`를 layout-compatible `PyList_Check(self)`로 넓히며, 3.14가
+이미 그 일반 조건을 사용한다. 추가 네 후보는 positional/keyword
+`CALL_{,KW_}NON_PY`의 Python-function 및 exact-bound-method 제외 guard를 각각
+삭제한다. raw vectorcall이 `_PyFunction_Vectorcall` 또는 `method_vectorcall`을 통해
+동일한 Python-call 관찰로 돌아옴을 source file hash에 묶은 trusted contract와
+positive Rocq theorem으로 확인했다. 열여섯 번째 후보는
+`CALL_EX_NON_PY_GENERAL`의 exact-default-Python-function 제외 guard 삭제로,
+`PyObject_Call`의 Python vectorcall dispatch를 source-bound contract와 positive
+Rocq theorem으로 확인했다. 열여섯 후보 모두 patched CPython A/B 전이므로 upstream
+제안은 아니다.
+추가 `guard-equivalent` 두 건은 `SEND_GEN`의 generator/coroutine union과
+`SEND_ASYNC_GEN`의 async-generator-asend exactness 완화다. 세 runtime type 모두
+`Py_TPFLAGS_BASETYPE`이 없어 source universe에 proper subtype이 없다.
+이 RQ2 수치는 schema v7 implementation hash `e4887f39f796…`에서 다시
+생성·strict replay한 현재 snapshot이다. pinned guard report/replay ID는
+`f769fcb7c200…`/`a77f7ad3275a…`다. 동일 verifier의 3.14/3.15rc1
+guard report/replay ID는 각각 `699a8ed0a015…`/`be8d924fe1af…`,
+`d44919ab1600…`/`92a706b4e1b8…`다. 3.14는 172개 후보 중
+`guard-necessary` 150개, `safe-relaxation` 11개, `guard-equivalent` 2개,
+`open-obligation` 9개이며, 열린 원인은 `profile-exclusion-gap` 4개와
+`original-guard-insufficient` 5개뿐이다. schema v7의 별도
+`guard_strengthening_recommendations`에는 pinned/3.15rc1의
+`CALL_EX_PY`, `CALL_KW_BOUND_METHOD` 두 개와 3.14의
+`CALL_KW_BOUND_METHOD` 한 개가 각각 들어간다. 이 추천은
+`_CHECK_RECURSION_REMAINING`을 Python frame transfer 전에 추가하고 성공 조건을
+`1 < py_recursion_remaining`으로 제한하며, source patch와 재최소화가 필요하므로
+`upstream_ready=false`다.
+최신 RQ1 freeze-first inventory/evaluation은 implementation hash `7c08b7378215…`,
+development run `b5d2a88b5886…`, freeze `e485e7b3c53b…`, held-out run
+`82cc58caf292…`, evaluation `3728e52b4a0d…`, replay `50e6903f783d…`다. 이전
+implementation hash `6570423d1c19…`의 run `12e28cfd6638…`, replay
+`15fee8f84bfa…`와 held-out evaluation `be0faf895755…`도 immutable 보존한다. 서로
+다른 implementation snapshot의 결과를 합쳐 하나의 재사용률로 보고하지 않는다.
+
+### P0 — 자동 증명 soundness 구조
+
+- [x] production template 전체의 `template_id -> parameterized theorem` inventory를
+  생성하고, 생성 artifact가 등록된 certificate/theorem marker와 Rocq dependency를
+  갖지 않으면 `proved`로 승격하지 못하게 했다. 현재 structural theorem으로 이전된
+  family는 exact-compact-int binary, exact-int-consuming binary, exact-float
+  binary(direct/consuming), exact-value comparison(direct/consuming)이며, 나머지 양의
+  template은 아직 공통 obligation-lifting theorem을 쓴다.
+- [x] `TemplateCore.v`에 공통 state/outcome/observation/contextual-refinement
+  interface와 conditional dispatch theorem을 정의하고, exact compact-int pilot가
+  이 core의 obligation certificate도 생성하도록 연결한다.
+- [x] `pure.exact-compact-int-binary.v1`을 첫 사례로 다음 의존 사슬을 구현한다.
+
+  ```text
+  template soundness theorem
+    -> source/contract side-condition certificate
+    -> rule-local instantiation theorem
+    -> CRIS/Rocq kernel artifact
+  ```
+
+- [x] 위 의존 사슬과 각 hash를 ProofPlan/report/strict replay가 검증하게 한다.
+  report의 content-addressed `template_soundness` inventory가 theorem source hash,
+  certificate kind, 생성 marker와 kernel dependency artifact를 기록한다.
+- [x] 한 template의 theorem·certificate·observation을 변조했을 때 소비 rule만
+  fail-closed하고 sibling rule은 영향을 받지 않는 회귀를 추가한다.
+- [x] `pure.exact-float-{binary,consuming-binary}.v1`을 두 번째 arithmetic
+  structural family로 이전했다. 추출된 operation/generic/helper/guard/specialized와
+  helper contract·generic agreement를 `ExactFloatBinaryTemplate.Instance`로 묶고,
+  공통 guard sufficiency/refinement/deopt/conditional-dispatch theorem을 재사용한다.
+  generated semantics record는 source-binding validator가 각 필드를 독립 확인할 수
+  있도록 명시적으로 유지한다.
+- [ ] pilot 통과 뒤 91개 production rule의 모든 template family로 확장한다.
+  공통 obligation-lifting만 쓰는 family를 구조별 parameterized theorem으로 순차
+  이전하는 작업을 포함한다.
+
+완료 조건: 모든 `proof_status=proved`가 공통 parameterized theorem의 유효한
+인스턴스임을 report와 Rocq dependency closure에서 역추적할 수 있어야 한다.
+
+### P1 — guard 분석의 결론적 coverage 확대
+
+- [x] 남은 86개 `open-obligation`을 template family와 원인별로 분해한다. 현재 pinned
+  matrix는 `trusted-contract-gap` 19, `mutation-template-gap` 40,
+  `model-effect-gap` 14, `profile-exclusion-gap` 13이며 report validator가 합계와
+  개별 mutation을 재계산한다.
+- [x] 안전성이 kernel로 증명된 완화 후보들 사이의 atom 포함관계를 계산해,
+  결합의 안전성을 임의로 가정하지 않고 conjunct별 최대 검증 일반화 조건을
+  보고한다. recommendation과 rank/atom 변조도 validator가 재계산해 거부한다.
+- [x] `LOAD_ATTR_WITH_HINT`/class/callable family의 dict/type version,
+  descriptor routing, layout/invalidation guard까지 hybrid coverage를 확장한다.
+- [x] `LOAD_ATTR_INSTANCE_VALUE`의 type-version/inline-valid/non-null과
+  `LOAD_ATTR_SLOT`의 type-version/non-null 삭제 다섯 건에 대해, 삭제된 guard는
+  통과하지만 원래 guard는 실패하고 fast/generic 관찰이 달라지는 Rocq negative
+  witness adapter를 추가했다. opcode rename 뒤에도 structural template binding으로
+  같은 adapter를 선택하며, validator는 mutation/claim/theorem/source 결합을
+  재계산한다. source NSIR의 predicate는 raw `EXIT_IF`/`DEOPT_IF` 탈출 조건임을
+  명시하고, guard 삭제는 `exit_condition=false`로 정규화해 항상 deopt하는
+  반대 의미의 vacuous proof를 막는다.
+- [x] `LOAD_ATTR_CLASS`와 `LOAD_ATTR_CLASS_WITH_METACLASS_CHECK`의 class
+  type-version 삭제 두 건을 template의 class-kind binding으로 구분하고, 남은
+  exact-class/metaclass guard는 통과하지만 stale class cache와 generic dynamic
+  lookup의 관찰이 달라지는 Rocq negative witness로 닫았다.
+- [x] 위 두 class specialization의 `PyType_Check(owner)` 삭제 두 건을
+  `PyTypeObject` physical precondition 위반 witness로 닫았다. non-class owner에서
+  generic은 정상적인 `AttributeError`를 내지만, unchecked class-cache projection은
+  내부 invariant 밖이므로 unsafe C cast를 실행하지 않고 Rocq에서만 차이를 증명한다.
+  class adapter 라우팅도 family/value-domain/class-kind binding으로 일반화해 3.14의
+  다른 template ID에서 owner-type 두 건과 기존 class/metaclass-version 세 건을
+  rule별 코드 수정 없이 함께 재사용했다.
+- [x] `LOAD_ATTR_MODULE`의 getattro routing, dict keys-version, cached-value non-null
+  guard 삭제 세 건을 Rocq negative witness로 닫았다. `Py_TYPE(...)->tp_getattro`
+  predicate를 exact-type guard로 잘못 분류하던 mutation grammar도 routing predicate로
+  수정해 의미 없는 `PyObject_TypeCheck(...)->tp_getattro` 후보 생성을 막았다.
+- [x] `LOAD_ATTR_WITH_HINT`의 type-version, dict non-null, hint bounds, unicode
+  entry-layout, cached key identity, cached value non-null 삭제 여섯 건을 C guard 평가
+  순서와 unchecked physical projection을 표현하는 typed Rocq witness로 닫았다.
+- [x] 다섯 `LOAD_ATTR_{METHOD,NONDESCRIPTOR}_*` variant의 type-version 5건,
+  inline-valid 2건, keys-version 2건, lazy-dict absence 1건을 method-kind와
+  removed-guard로 매개변수화한 공통 Rocq negative witness generator로 닫았다.
+- [x] `LOAD_ATTR_PROPERTY`와 `LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN`의 type-version,
+  stack-space, PEP 523, function-version 삭제 여덟 건을 callable-kind 기반 Rocq
+  witness로 닫았다. generic model은 hook event와 live function arity/type-error를
+  관찰하며, 원래 positive refinement도 이 효과를 포함한 채 kernel check를 통과한다.
+- [x] exact-float ADD/MULTIPLY/SUBTRACT의 좌·우 `PyFloat_CheckExact`를
+  `PyFloat_Check`로 완화하는 여섯 후보를 operation/side 기반 공통 adapter로 닫았다.
+  float subclass의 direct/reflected operator가 반환하는 값과 payload만 계산하는 fast
+  projection의 차이를 Rocq negative witness와 Python model projection에서 각각
+  확인한다. 동일 adapter는 3.15 direct-uop와 3.14 consuming helper-call template에
+  구조적으로 재사용된다.
+- [x] exact-compact-int ADD/MULTIPLY/SUBTRACT의 좌·우 compactness 삭제 여섯 후보를
+  `_PyCompactLong_*`의 명시적 physical precondition witness로 닫았다. 완화 guard가
+  non-compact exact int를 허용하면 C helper의 `_PyLong_BothAreCompact` assertion과
+  `_PyLong_CompactValue` precondition에 도달하므로 안전한 일반화가 아니다. unsafe C
+  실행을 강제하지 않고 runtime은 `not-assessed`로 유지한다.
+- [x] exact dict/set membership과 plain/in-place unicode add의 exact-type→subclass
+  완화 여섯 후보를 container/operation/side binding 기반 structural adapter로 닫았다.
+  generic protocol의 `__contains__`/`__add__`/`__radd__`/`__iadd__` dispatch와 direct
+  base-payload projection의 차이를 Rocq negative witness와 Python runtime projection에서
+  확인했다. unicode adapter는 3.14 consuming protocol에도 그대로 재사용된다.
+- [x] direct `BINARY_OP_SUBSCR`에서 container exactness, integer-index exactness와
+  compactness를 분리했다. list/string/tuple의 `int` subclass index는 base integer
+  payload로 같은 원소를 선택하므로 compactness를 유지한 exactness 완화 네 건을
+  positive refinement로 증명했다. 반면 container subclass의 `__getitem__` dispatch
+  제거 다섯 건과 non-compact index를 unchecked compact projection에 넣는 여덟 건은
+  negative witness로 닫았다. 이어서 nonnegative/bounds/layout/slice-type/singleton-table
+  guard 삭제 열 건도 action의 raw projection과 physical precondition을 모델링한 공통
+  generator로 닫았다. dict mapping-table presence와 `mp_subscript` identity 삭제 두
+  건도 custom mapping dispatch와 unchecked pointer evaluation witness로 닫았다.
+  free-threaded 전용 list NULL guard 한 건만 현재 profile 밖이라 열린 상태를 유지한다.
+  opcode rename과 3.14 guard dialect에서도 구조적 adapter가
+  재사용된다. `Py_TYPE(x)->slot`을 exact-type 완화로 오분류하던 grammar도 v2에서
+  routing-predicate deletion으로 바로잡았다.
+- [x] `UNPACK_SEQUENCE_{LIST,TUPLE,TWO_TUPLE}`의 exact-type→subclass 완화 세 건과
+  physical length guard 삭제 세 건을 Rocq negative witness로 닫았다. list/tuple
+  subclass는 `__iter__`가 내놓는 generic 값과 inherited physical payload를 직접 읽는
+  fast projection이 달라지며, Python model projection에서도 세 exactness 반례를
+  관찰했다. length guard 삭제는 direct item read의 physical precondition 밖이므로
+  unsafe C 실행 없이 Rocq에서 generic `ValueError`와 fast projection 차이만 확인한다.
+  adapter 선택은 opcode와 concrete template ID가 아니라 `UNPACK_SEQUENCE` family,
+  `sequence_container`, `sequence_arity_mode` binding을 사용해 3.14의
+  `*-action-deopt.v1` dialect에도 여섯 건 모두 자동 재사용됐다. `LOCK_OBJECT` 삭제 한
+  건은 free-threaded mode가 제외된 현재 profile 밖이므로 결론 없이
+  `profile-exclusion-gap`으로 분리했다.
+- [x] `RESUME_CHECK`와 `RESUME_CHECK_JIT`이 공유하는 eval-breaker/instrumentation-
+  version guard 삭제 두 건을 구조적 Rocq negative witness로 닫았다. 남은 signal
+  clock은 Emscripten signal 처리, TLBC index는 `Py_GIL_DISABLED` 전용 효과이므로
+  각각 `signal-handling`/`free-threaded-mode` 제외에 귀속해 결론을 만들지 않았다.
+  adapter는 opcode/template ID가 아니라 `RESUME` family, bytecode-control-state,
+  resume-maintenance generic operation, control kind와 `_RESUME_CHECK` guard 역할로
+  선택되며 pinned과 3.15rc1에 같은 generator가 자동 재사용된다.
+- [x] `STORE_SUBSCR_DICT`의 mapping-table/assignment-slot routing 삭제 두 건과
+  `STORE_SUBSCR_LIST_INT`의 compactness·exact-list·bounds 완화 네 건을 구조적
+  negative witness로 닫았다. index exactness만 삭제하고 compactness를 유지하는
+  후보는 모든 guard 통과 상태에 대한 positive refinement로 증명해 일곱 번째
+  maximal `safe-relaxation`으로 보고한다. list lock은 free-threaded 전용 효과이므로
+  `profile-exclusion-gap`으로 유지한다. alias-visible list subclass/user `__setitem__`
+  효과를 모델에 추가한 뒤에도 기존 StoreSubscr CRIS contextual refinement를
+  재컴파일했다.
+- [x] `BINARY_OP_SUBSCR_GETITEM`의 PEP 523, heap-type, cached-function non-null,
+  function-version, frame-stack-space guard 삭제 다섯 건을 Python frame-call effect
+  negative witness로 닫았다. generic model에 PEP 523 hook event와 arity error를
+  추가하고 기존 cache-sound CRIS refinement를 재증명했다. 같은 structural adapter는
+  3.15의 frame-entry protocol과 3.14의 `*-all-deopt` dialect에 rule별 수정 없이
+  재사용됐다.
+- [x] direct/bound-method × exact/general Python `CALL` 네 variant의 PEP 523,
+  callable/method/function shape, self-null, function-version, exact-arity,
+  frame-stack-space, recursion-budget guard 삭제 24건을 하나의 structural Rocq
+  negative-witness generator로 닫았다. generic Python call에 PEP 523 hook event와
+  recursion error를 명시하고, bound method 내부 callable의 exact-Python-function
+  조건을 physical precondition으로 분리한 뒤 기존 네 positive refinement도 다시
+  증명했다. opcode와 concrete template ID를 바꾼 회귀에서도 family/value-domain/
+  generic-operation/call-frame-variant 및 guard 역할만으로 같은 adapter가 선택된다.
+  이 과정에서 이전 `CALL_PY_EXACT_ARGS` recursion 삭제 `safe-relaxation`은 모델이
+  generic recursion error를 누락해 만든 verifier false positive임을 확인하고
+  `guard-necessary`로 수정했다.
+- [x] 네 `CALL_METHOD_DESCRIPTOR` variant의 열린 guard 18건을 공통 structural
+  adapter로 닫았다. descriptor shape, calling convention, arity, recursion 조건
+  14건은 negative witness로 `guard-necessary`임을 증명했다. receiver의 exact-type
+  조건 네 건은 subtype 조건으로 완화한 positive refinement를 증명해, 단순한
+  “guard가 빡빡함” 판정이 아니라 `PyObject_TypeCheck(self, method->d_type)`라는
+  구체적인 최대 검증 조건을 recommendation으로 생성한다. 같은 adapter는 3.15의
+  split-guard direct protocol과 3.14의 action-inline consuming protocol에 rule별
+  등록 없이 재사용된다.
+- [x] observable fixed-purpose `CALL_BUILTIN_CLASS`, `CALL_ISINSTANCE`,
+  `CALL_LIST_APPEND`의 열린 guard 8건을 의미별로 분리했다. callable type/vectorcall,
+  call layout, callable identity, self presence 여섯 건은 negative witness로 필수임을
+  증명했다. 3.15 list receiver exactness는 `PyList_Check`까지 넓힌 positive theorem으로
+  열한 번째 안전 일반화가 됐고, 3.14에서는 이미 같은 일반 조건을 사용하므로 그
+  조건 자체를 삭제한 반례가 자동 선택된다. list lock 한 건은 free-threaded 제외
+  범위라 결론 없이 `profile-exclusion-gap`으로 유지한다.
+- [x] exact builtin class one-argument `CALL_{STR,TUPLE,TYPE}_1`의 self-null과
+  callable-identity guard 삭제 여섯 건을 kind/guard-role 기반 공통 structural
+  adapter로 닫았다. self-null 삭제는 generic two-argument builtin call의
+  `TypeError`와 fixed one-argument helper 결과가 다르고, callable identity 삭제는
+  교체된 callable의 generic 결과와 고정된 `str`/`tuple`/`type` helper 결과가
+  달라지는 Rocq negative witness를 생성한다. 세 kind 모두 Python runtime model
+  projection에서도 차이를 관찰했고, opcode별 증명 등록 없이 pinned과 3.15rc1에
+  같은 adapter가 재사용됐다.
+- [x] fixed-purpose native one-argument `CALL_BUILTIN_O`/`CALL_LEN`의 열린 guard
+  여섯 건을 structural adapter로 닫았다. calling convention, arity, recursion,
+  null-self, callable identity 다섯 건은 generic exception/return과 unchecked fixed
+  helper 결과가 달라지는 Rocq negative witness로 `guard-necessary`임을 증명했다.
+  `PyCFunction_CheckExact`를 `PyCFunction_Check`로 넓히는 한 건은 retained `METH_O`
+  영역에서 유일한 built-in subtype `PyCMethod_Type`이 들어올 수 없음을
+  `Include/methodobject.h`와 `Objects/methodobject.c`의 commit/file hash에 묶어
+  `guard-equivalent`로 판정했다. 새 commit에는 이 계약을 적용하지 않으며, 최적화
+  recommendation에도 포함하지 않는다.
+- [x] exact-C-function `CALL_BUILTIN_FAST`와
+  `CALL_BUILTIN_FAST_WITH_KEYWORDS`의 exactness/calling-convention guard 네 건을
+  공통 structural adapter로 닫았다. flags 삭제 두 건은 wrong-signature direct C
+  helper projection과 generic vectorcall이 달라지는 `guard-necessary` witness다.
+  exactness 두 건은 retained `METH_FASTCALL` 또는
+  `METH_FASTCALL | METH_KEYWORDS` 아래 `PyCMethod_Type`의 extra `METH_METHOD` flag
+  때문에 source domain이 늘지 않음을 source-bound contract와 Rocq equivalence로
+  증명해 `guard-equivalent`로 분류한다. 같은 adapter/contract는 동일 source digest의
+  3.14 dialect에도 재사용된다.
+- [x] `CALL_NON_PY_GENERAL`과 `CALL_KW_NON_PY`의 Python-function/exact-bound-method
+  제외 guard 네 건을 공통 positive adapter로 닫았다. raw vectorcall의 exact Python
+  function과 bound method 경로를 opaque external call로 잘못 관찰하지 않고,
+  `_PyFunction_Vectorcall`/`_PyEval_Vector` 및
+  `method_vectorcall`/`_PyObject_VectorcallPrepend`를 거쳐 generic Python call과 같은
+  return/exception/PEP-523/recursion 관찰을 만든다는 imaginary specification을
+  사용한다. 이 계약은 `Python/bytecodes.c`, `Python/ceval.c`, `Objects/call.c`,
+  `Objects/classobject.c`, `Include/internal/pycore_call.h`의 commit별 전체 SHA-256에
+  묶이며 unknown commit에서는 matcher가 fail-closed한다. opcode/template ID를 바꾼
+  회귀와 3.14 consuming vectorcall dialect에서도 동일 adapter가 선택된다. 네 후보는
+  현재 제외 범위인 refcount lifetime, tracing/profiling, signal timing을 포함하지 않는
+  observation boundary 아래의 `safe-relaxation`이며, 아직 upstream 제안은 아니다.
+- [x] cached allocation/init frame-entry `CALL_ALLOC_AND_ENTER_INIT`의 PEP 523,
+  self-null, callable-type, type-version, recursion, combined frame-stack-space guard
+  여섯 건을 parameterized `GuardComponent` model과 structural adapter로 닫았다.
+  같은 모델에서 3.15 split direct protocol의 여섯 guard와 3.14 consuming protocol의
+  다섯 guard를 구분하며, opcode/template ID를 바꿔도 protocol binding으로 adapter가
+  재사용된다. 각 삭제는 original guard를 실패시키면서 mutated guard를 통과하고
+  generic class-call completion과 cached init/cleanup completion이 달라지는
+  `guard-necessary` witness를 생성한다.
+- [x] original guard가 `insufficient-guard`이면 그 conjunct의 삭제·완화가
+  `safe-relaxation`이나 `guard-necessary`로 승격되지 못하게 precedence gate를
+  추가했다. 해당 mutation은 `original-guard-insufficient`로 남고 adapter도 실행하지
+  않는다. validator는 report를 조작해 완화 결론이나 evidence를 붙여도 거부한다.
+- [x] `iterator.for-iter-tagged-dispatch.v1`의 actionable open 7건 중 세 건을
+  공통 structural adapter로 닫았다. `FOR_ITER_GEN`의 PEP 523 guard 삭제는 generic
+  generator resume이 외부 frame hook 효과를 관찰하지만 direct-frame fast path는
+  우회하는 Rocq witness로 `guard-necessary`임을 증명했다. list/tuple exact-type을
+  subtype check로 완화하는 두 후보는 subtype self-iterator가 NULL marker와 사용자
+  `__next__` 결과를 생산하는 반면 exact-builtin fast path는 tagged-index protocol과
+  물리 payload를 전제하는 반례로 닫았고, Python model projection에서도 차이를
+  관찰했다. opcode와 template ID를 바꾼 회귀에서도 family/value-domain/
+  generic-operation/iterator-kind/uop 역할만으로 같은 adapter를 선택한다. 이어서
+  generator/range의 exact-type→subclass 두 건은 `Py_TPFLAGS_BASETYPE`이 없는 C type
+  선언을 source commit/file hash에 묶은 finality contract와 Rocq guard-equivalence
+  certificate로 닫았다. proper subtype 상태가 존재하지 않으므로 이 둘은
+  `safe-relaxation`이나 optimization recommendation이 아니라 `guard-equivalent`다.
+  남은 두 건은 모두 free-threaded 제외 범위다.
+- [x] `LOAD_GLOBAL_MODULE`과 `LOAD_GLOBAL_BUILTIN`의 세 exact-dict 완화 후보를
+  dict-subclass mapping effect로 모델링했다. generic helper는 어느 namespace라도
+  non-exact이면 mapping protocol을 사용하지만, 완화된 fast path는 raw dict entry를
+  읽어 subclass `__getitem__`을 건너뛴다. module globals, builtin-path globals,
+  builtin-path builtins를 구분한 세 Rocq negative witness와 Python projection을
+  추가하고, structural family/kind/uop binding으로 adapter를 선택한다.
+- [ ] 각 대상에 positive refinement와 negative witness adapter를 보강하고,
+  `safe-relaxation`/`guard-necessary`로 결론 난 비율의 coverage curve를 기록한다.
+- [ ] recursion·periodic exception·descriptor/user-code invocation을 typed effect로
+  모델링해 단순 profile exclusion이나 문자열 contract에 숨기지 않는다.
+- [ ] 현재 `safe-relaxation` 후보는 patched CPython A/B runtime 실험을 통과하기
+  전까지 `optimization_candidate=true, upstream_ready=false`로 유지한다.
+
+완료 조건: open obligation 수가 줄어드는 것뿐 아니라, 새 결론마다 source/rule/
+mutation/contract/theorem hash와 Rocq kernel artifact가 있어야 하며 false acceptance는
+계속 0이어야 한다.
+
+### P1 — trusted contract와 TCB 축소
+
+- [ ] pure-binary 12개에만 적용된 explicit contract catalog를 hybrid contract
+  전체로 확장한다.
+- [ ] CPython revision별 contract drift와 reviewer 재승인 절차를 구현한다.
+- [ ] family별 source-derived fact와 trusted-contract-derived fact 비율을 보고한다.
+- [ ] `_PyCompactLong_Add` contract를 첫 C-level 검증 후보로 삼고, 이후
+  `LOAD_ATTR`의 descriptor/type/dict-version 계약으로 확장한다.
+
+### P2 — 일반화 및 논문 평가 보강
+
+- [x] verifier implementation hash `6570423d1c19…`를 freeze `670662ca9037…`로 먼저
+  동결한 뒤에 upstream을 fetch하고, 그때 처음 선택한 untouched CPython main
+  `5ffefdb10809…`에서 RQ1을 반복했다. changed 11개 중 2개를 zero-touch
+  kernel-proved하고 나머지를 원인별 fail-closed했으며, 최초 evaluation
+  `be0faf895755…`와 replay receipt `89fda99581d7…`를 보존했다. 과거 freeze를 현재
+  결과로 덮어쓰지 않으며, 통합 evaluation의 current-verifier check도 유지한다.
+- [x] UNPACK 및 class-owner guard adapter까지 포함한 current development hash
+  `7c08b7378215…`를 immutable freeze `e485e7b3c53b…`로 먼저 동결했다. 그 뒤 main
+  tip이 이미 관찰한 revision과 같아 사전에 고정한 fallback인 official 3.15 branch를
+  fetch했고, untouched `10c48a935988…`에서 RQ1 zero-touch 평가를 반복했다. 91/91
+  discovery/unique match, 89 unchanged proof 재생, changed 두 CALL rule의 2개
+  verification-failure-region, changed/new `0/2` proof와 automatic triage `91/91`을
+  얻었다. evaluation `3728e52b4a0d…`, triage policy `7dcd18dafd76…`, strict replay
+  `50e6903f783d…`가 통과했고 registry/hash 변화는 없었다. 이전 `6570423d1c19…`
+  평가 계보와 결과를 합치거나 덮어쓰지 않는다.
+- [x] 이미 관찰된 CPython 3.16.0a0 commit `1d90627f…`의 최초
+  `template-assisted` 진단을 보존했다. 당시 91/91 discovery/report, unchanged
+  62개 재증명, changed 29개 assisted proof `0/29`였고 이를 zero-touch 성공으로
+  세지 않는다.
+- [x] 위 source/evidence drift를 별도 adaptation lineage로 처리했다. 이동한
+  `type_modified_unlocked`, 변경된 compiler fragment와 type-cache result protocol을
+  추출하고, 3.16의 `insert_split_key`가 shared keys owning type을 invalidation하는
+  source edge를 요구해 keys-version guard가 사라진
+  `LOAD_ATTR_{METHOD,NONDESCRIPTOR}_WITH_VALUES` 두 rule을 기존 LOAD_ATTR refinement
+  theorem으로 kernel-proved했다. 최종 전체 결과는 91 extraction-ok, 84 unique,
+  7 unsupported, 82 proved, 2 verification-failure-region, 7 not-run이다. 현재
+  development와 비교한 changed 11개 중 assisted proved는 `2/11`이며, 이미 본
+  source에 대한 adaptation이므로 zero-touch로 세지 않는다.
+- [x] 누적 content-addressed Rocq 파일 때문에 `_CoqProject` 생성이 OS `ARG_MAX`를
+  넘긴 최초 실패를 immutable evaluation으로 보존하고, GNU Make `file` 함수로
+  preamble과 각 theory를 직접 기록하는 infrastructure-assisted child lineage에서
+  전체 evaluation/check/triage-complete/strict replay를 통과했다. template/contract
+  registry는 이 수정에서 바뀌지 않았다.
+- [ ] 남은 7개 `unsupported-pattern`의 action/effect/construction adapter를 추가하고,
+  `CALL_EX_PY`와 `CALL_KW_BOUND_METHOD`의 두 kernel-checked failure region은 source
+  reachability/runtime 축과 분리한 채 유지한다.
+- [x] 위 진단에 맞춰 extractor/template를 보강한 당시 verifier를 먼저 동결한 뒤,
+  그 이후에 fetch한 untouched CPython main `3e12d549…`에서 진짜 RQ1 zero-touch
+  평가를 수행했다. changed 11개 중 기존 template/contract 수정 없이 WITH_VALUES
+  두 rule을 kernel-proved(`2/11`)했고, 두 CALL rule은 verification-failure-region,
+  일곱 rule은 unsupported-pattern으로 fail-closed했다. 상세 lineage와 ID는 55번에
+  기록한다.
+- [ ] extraction, plan/code generation, Rocq compile, strict replay 시간과 generated
+  LOC를 측정한다.
+- [ ] 모든 ProofPlan의 golden/assumption-set 회귀와 positive compile-failure/timeout
+  fail-closed 회귀를 완성한다.
+- [ ] 재현 가능한 container/opam lock/CI 및 CRIS submodule의 HTTPS 접근 경로를
+  정리한다.
+
+### P3 — 모델 범위 확장
+
+- [ ] error outcome과 exceptional stack protocol을 공통 TemplateCore에 포함한다.
+- [ ] cache producer/consumer join과 type/function/dict invalidation을 공통 typed
+  side condition으로 일반화한다.
+- [ ] bounded counterexample search는 후보 생성기로만 사용하고 최종 witness는
+  Rocq kernel이 검사하도록 도구와 신뢰 경계를 결정한다.
+- [ ] 동일 source call이 여러 bytecode offset에 복제되는 경우 각 adaptive cache
+  installation identity를 독립적으로 추적한다.
+
+### 다음 작업 묶음
+
+다음 구현은 공통 obligation-lifting에 남아 있는 template family를 구조별
+parameterized theorem으로 옮기는 작업과, P1의 guard/effect adapter 확대로 이어간다.
+exact compact-int와 exact-float binary의 parameterized theorem은 각각 ADD/MULTIPLY/
+SUBTRACT 세 rule에서 rule-local certificate와 kernel dependency까지 연결됐다.
+3.14의 exact-int-consuming ADD/MULTIPLY/SUBTRACT도 compactness를 가정하지 않는 별도
+structural theorem에 연결됐고,
+content-addressed report와 consumer-local 변조 isolation 회귀가 이를 검증한다.
+
 ## 0. 연구 목표
 
 CPython의 specialization DSL과 관련 C 소스에서 specialization rule을 자동으로
@@ -84,10 +533,17 @@ forall s,
 | 판정 | 필요한 증거 | 의미 |
 |---|---|---|
 | `safe-relaxation` | 완화된 guard의 refinement theorem이 kernel 통과 | 현재 model/profile에서 제거·완화 후보 |
+| `guard-equivalent` | source-bound contract 아래 원래/완화 guard 동치 theorem이 kernel 통과 | syntactic 완화의 추가 상태가 비어 있어 최적화 추천 아님 |
 | `guard-necessary` | `G_without_gi /\ ~G` 영역의 부정 witness가 kernel 통과 | 해당 완화가 의미를 깨뜨림 |
 | `insufficient-guard` | 원래 `G` 영역의 부정 witness가 kernel 통과 | 실제 guard가 느슨할 가능성 |
 | `open-obligation` | 양의 theorem과 부정 witness 모두 없음 | solver/model/contract 부족, 결론 금지 |
 | `unsupported-mutation` | guard를 sound NSIR mutation으로 만들지 못함 | extractor/guard DSL 확장 필요 |
+
+판정 우선순위는 original guard 충분성 검사가 mutation 최소성 검사보다 앞선다.
+original이 `insufficient-guard`이면 모든 약한 mutation은
+`open-obligation + original-guard-insufficient`로 지배되며 `safe-relaxation` 또는
+`guard-necessary` 추천을 만들지 않는다. 먼저 original guard를 보강한 새 rule을
+정의·증명한 뒤 그 보강 guard에 대해 최소성 분석을 다시 시작해야 한다.
 
 `safe-relaxation`은 즉시 upstream 최적화 주장이 아니다. proof profile에서 제외한
 reference counting, allocation failure, free-threaded mode, tracing/JIT/signal 효과를
@@ -103,7 +559,7 @@ RQ2 완료 조건:
 - [x] 각 mutation에 대해 refinement와 refutation obligation을 자동 생성한다.
 - [x] positive theorem 또는 negative witness가 rule/mutation identity와 source hash에
   결합되고 Rocq kernel을 통과해야만 결론을 낸다.
-- [x] 모든 지원 guard를 `safe-relaxation`, `guard-necessary`,
+- [x] 모든 지원 guard를 `safe-relaxation`, `guard-equivalent`, `guard-necessary`,
   `insufficient-guard`, `open-obligation`, `unsupported-mutation`으로 전수 보고한다.
 - [x] kernel witness에서 최소 Python/C runtime reproducer를 생성·실행하고 formal
   model 결과와 runtime 결과를 별도 축으로 기록한다.
@@ -427,14 +883,15 @@ template의 인스턴스가 아니면 tactic 탐색을 확대해 억지로 닫�
 이 구조의 완료 조건은 다음과 같다.
 
 - [ ] 모든 production template에 parameterized CRIS soundness theorem이 있다.
-- [ ] 모든 `proved` rule에 `template theorem -> instantiation certificate ->
+- [x] 모든 `proved` rule에 `template theorem -> instantiation certificate ->
   rule-local theorem -> kernel artifact` dependency가 report로 남는다.
-- [ ] generator가 theorem의 결론이나 observation을 바꿔도 binding validator 또는
+- [x] generator가 theorem의 결론이나 observation을 바꿔도 binding validator 또는
   kernel dependency validator가 `proved` 전에 거부한다.
-- [ ] 한 capability의 generated construction/proof를 제거하거나 변조해도 이를
+- [x] 한 capability의 generated construction/proof를 제거하거나 변조해도 이를
   소비하지 않는 sibling rule의 kernel proof는 계속 성공한다.
-- [ ] opcode 이름을 바꾼 동형 rule은 같은 template theorem을 사용하고, 의미 있는
-  guard/action/effect 변화는 같은 template로 조용히 수락되지 않는다.
+- [x] opcode 이름을 바꾼 동형 rule은 같은 structural template binding을 사용하고,
+  의미 있는 guard/action/effect 변화는 같은 template로 조용히 수락되지 않는다.
+  공통 parameterized theorem reference까지 같음을 보장하는 작업은 P0에 남아 있다.
 
 ### Soundness envelope와 신뢰 경계
 
@@ -1001,13 +1458,13 @@ certificate에는 content hash를 붙이고 report가 그 hash를 참조하게 �
   전체 완료에는 나머지 hybrid contract builder도 catalog entry로 옮겨야 한다.
 - [x] provenance 없는 계약 거부
 - [x] refinement 결론을 그대로 가정하는 순환 계약 거부
-- [ ] template 요구보다 과도하게 강한 계약 경고
+- [x] template 요구보다 과도하게 강한 계약 경고. 현재 explicit catalog가 있는
+  pure-binary 범위에서 typed precondition 차이를 warning으로 보고한다.
 - [ ] CPython revision 변경 시 재승인/drift check
-- [ ] 같은 helper에 충돌하는 계약 검출. 현재 독립 report lint는 동일
-  `source_contract`/semantic boundary가 서로 다른 profile을 주장하거나 동일
-  `contract_id`가 다른 boundary/profile을 주장하는 충돌은 거부한다. 논리적으로
-  모순되는 pre/postcondition까지 판정하려면 해당 필드를 `ContractRequirement`의
-  typed predicate로 승격해야 한다.
+- [x] 같은 helper에 충돌하는 계약 검출. 독립 report lint는 동일
+  `source_contract`/semantic boundary의 profile 충돌, 동일 `contract_id`의
+  boundary/profile 충돌, 겹치는 typed precondition 아래의 모순된 postcondition을
+  거부한다. hybrid contract의 typed catalog 이전은 별도 미완성이다.
 - [x] profile exclusion이 계약 안에 암묵적으로 숨지 않도록 검사
 
 ## 8. Verification-failure region 생성 절차
@@ -1089,9 +1546,10 @@ witness report의 runtime 재현 여부와 model/profile boundary를 전용 필�
 
 - [x] 현재 91개 member의 IR, pattern signature, backend, 계약, proof status를 한
   inventory로 합친다.
-- [ ] 현재 `ROCQ_BACKENDS` generator family별 member 수와 공통 code size를
-  측정한다.
-- [ ] 기존 `make check-cpython-specializations`를 자동 증명기 회귀 oracle로
+- [x] 이 항목은 91-rule structural template inventory와 legacy shadow-oracle
+  격리로 대체했다. name-based `ROCQ_BACKENDS` 자체의 code-size 측정은 더 이상
+  production 목표가 아니다.
+- [x] 기존 `make check-cpython-specializations`를 자동 증명기 회귀 oracle로
   고정한다.
 - [x] 현재 proof 축의 89 `proved` / 2 `verification-failure-region` /
   0 `open-obligation`과 trust 축을 machine-readable baseline으로 저장한다.
@@ -1109,11 +1567,12 @@ witness report의 runtime 재현 여부와 model/profile boundary를 전용 필�
 - [x] `templates/normalize.py`와 versioned NSIR dataclass의 첫 slice를 만든다
   (pure binary + exact sequence + exact-value truthiness/comparison + direct
   subscript + hybrid getitem construction/cache/invalidation).
-- [ ] guard, stack, action, outcome/effect, cache provenance 정규화를 구현한다.
-- [ ] 기존 `PatternSignature`를 NSIR fingerprint 소비자로 전환한다.
+- [x] guard, stack, action, outcome/effect, cache provenance 정규화를 구현한다.
+- [x] production matcher/fingerprint를 NSIR 소비자로 전환했다. 기존
+  `PatternSignature`는 legacy/development report용으로만 남긴다.
 - [x] opcode/uop/stack-variable alpha-renaming fixture를 추가한다.
 - [x] exact type와 subclass guard가 다르게 판정되는지 검사한다.
-- [ ] 정규화 전후 source span 역추적 테스트를 추가한다.
+- [x] 정규화 전후 source span 역추적 테스트를 추가한다.
 
 완료 조건: 모든 91개 rule이 NSIR로 변환되며, opcode 이름 변경 전후 fingerprint가
 같고 의미 있는 guard/action 변이는 fingerprint를 바꾼다.
@@ -1127,7 +1586,7 @@ witness report의 runtime 재현 여부와 model/profile boundary를 전용 필�
 - [x] schema versioning과 JSON serialization을 구현한다.
 - [x] 유일 match/unsupported/ambiguous 판정과 선행 실패의 `not-run` 전파를
   구현한다.
-- [ ] opcode 이름 match를 정적 lint로 금지한다.
+- [x] opcode 이름 match를 정적 lint로 금지한다.
 - [x] pure-binary 범위의 계약 registry와 순환성/provenance/exclusion lint를 구현한다.
 - [ ] 작은 결정 절차와 미해결 Rocq obligation emission을 구현한다.
 - [ ] `TemplateCore.v`에서 공통 state/outcome/refinement interface를 정의한다.
@@ -1145,7 +1604,7 @@ deterministic하다.
 4. `UNPACK_SEQUENCE_{TUPLE,LIST,TWO_TUPLE}`
 5. exact comparison
 
-- [ ] 기존 `_generate_int_binary`를 `pure.exact_binary.v1` template로 옮긴다.
+- [x] 기존 `_generate_int_binary`를 `pure.exact_binary.v1` template로 옮긴다.
 - [x] operation은 helper/C expression에서 추출하고 opcode 이름으로 정하지 않는다.
 - [x] `_PyCompactLong_<op>` trusted contract를 typed parameter로 전달한다.
 - [x] guard sufficiency, guarded refinement, deopt preservation를 공통 lemma로
@@ -1159,7 +1618,7 @@ deterministic하다.
   이전하고 installer selector evidence까지 결합한다.
 - [x] `COMPARE_OP_{INT,FLOAT,STR}`를 한 exact-value comparison template로
   이전하고 string `==/!=` installation certificate까지 결합한다.
-- [ ] 나머지 순수 template family를 같은 방식으로 이전한다.
+- [x] 나머지 순수 template family를 같은 방식으로 이전한다.
 
 MVP 완료 조건: opcode-name registry를 보지 않고 int 3종과 float 3종을 추출,
 template 선택, Rocq 생성, CRIS compile까지 한 명령으로 수행한다.
@@ -1311,14 +1770,14 @@ observation 조건을 삭제한 mutation은 기존 witness와 동일하거나 �
 
 ### Unit/property tests
 
-- [ ] IR -> NSIR 정규화
-- [ ] fingerprint alpha-renaming 불변성
-- [ ] guard order/effect order 보존
-- [ ] stack symbolic offset 계산
-- [ ] template unification과 parameter substitution
-- [ ] specificity와 ambiguity 판정
-- [ ] contract lint와 provenance validation
-- [ ] ProofPlan deterministic serialization
+- [x] IR -> NSIR 정규화
+- [x] fingerprint alpha-renaming 불변성
+- [x] guard order/effect order 보존
+- [x] stack symbolic offset 계산
+- [x] template unification과 parameter substitution
+- [x] specificity와 ambiguity 판정
+- [x] contract lint와 provenance validation
+- [x] ProofPlan deterministic serialization
 
 ### Golden/integration tests
 
@@ -1327,7 +1786,7 @@ observation 조건을 삭제한 mutation은 기존 witness와 동일하거나 �
 - [x] 현재 template-covered 91개의 generated Rocq artifact compile
 - [x] 양의 refinement theorem 89개와 부정 witness 2개의 kernel check
 - [x] 기존 proof 축 89/2/0과 trust 축 status parity
-- [ ] assumptions 출력의 예상 contract 집합 비교
+- [x] assumptions 출력의 예상 contract 집합 비교
 
 ### Mutation/negative tests
 
@@ -1354,7 +1813,7 @@ observation 조건을 삭제한 mutation은 기존 witness와 동일하거나 �
 - [ ] 양의 theorem compile 실패/timeout: `open-obligation`, failure region 아님
 - [x] CALL recursion guard 추가: 기존 failure template이 더 이상 match하지 않고
   정상 refinement template이 선택됨
-- [ ] CALL recursion guard 삭제: 구체적 zero-budget witness가 kernel-check된 경우에만
+- [x] CALL recursion guard 삭제: 구체적 zero-budget witness가 kernel-check된 경우에만
   failure region
 
 제안 통합 명령:
@@ -1814,7 +2273,7 @@ fail-closed 상태로 구체적으로 보고하는 것이 완료 기준이다.
 
 첫 구현 PR은 범위를 `BINARY_OP_{ADD,MULTIPLY,SUBTRACT}_{INT,FLOAT}`로 제한한다.
 
-- [ ] `ROCQ_BACKENDS`를 generator function별로 역그룹화한 inventory 생성
+- [x] `ROCQ_BACKENDS`를 generator function별로 역그룹화한 inventory 생성
 - [x] `TemplateSpec`, `ProofPlan`, `MatchResult` 최소 타입 추가
 - [x] 기존 IR에서 pure binary에 필요한 NSIR slice 구현
 - [x] `pure.exact_binary.v1` template 구현
@@ -1902,15 +2361,14 @@ CPython 3.14.6 source
 
 ## 15. 결정 기록이 필요한 항목
 
-- [ ] NSIR을 기존 specialization IR v7에 포함할지 별도 versioned artifact로 둘지
-  결정한다. 초기 권고: source IR과 proof NSIR의 변경 이유가 다르므로 분리한다.
+- [x] NSIR을 source-fidelity specialization IR과 분리된 versioned artifact로 둔다.
 - [ ] contract 승인 절차와 reviewer 역할을 정한다.
-- [ ] template specificity partial order를 선언형으로 할지 matcher 코드로 둘지
-  결정한다.
+- [x] 현재 schema에서는 typed numeric specificity와 unique-maximal 판정을 matcher
+  코드에 둔다. 향후 선언형 partial order 전환은 필요성이 확인될 때 별도 제안한다.
 - [ ] bounded counterexample search의 도구와 trusted boundary를 정한다. 탐색기는
   후보만 만들고 최종 witness는 Rocq가 검사해야 한다.
-- [ ] CRIS observation relation을 family별 parameter로 둘지 effect class별 공통
-  interface로 일반화할지 결정한다.
+- [x] 현재 proof profile은 공통 observation boundary ID를 사용하고 family별
+  observable payload를 binding한다. typed effect 일반화는 P1/P3의 별도 구현 과제다.
 - [x] held-out은 CPython 3.14.6 (`c63aec69bd59c55314c06c23f4c22c03de76fe45`),
   original freeze는 CPython 3.15.0b4 registry freeze로 확정했다.
 
@@ -2599,10 +3057,12 @@ held-out zero-touch 결과도 별도 immutable artifact로 보존했다. 이제�
     유지했다. full byte-for-byte inventory check, ADD_INT 단독 end-to-end
     (`c2c7d157149d129988c641943b0ea9777e071c3be824b7f69e1ae36c51a5dabf`),
     contract/report/provenance 회귀 32개가 통과했다. 최종 전체 template/extractor
-    회귀도 274/274가 통과했다. 아직 남은 contract lint 확장 과제는 hybrid 계약의 explicit catalog 이전,
-    typed pre/postcondition implication을 이용한 over-strong/논리 충돌 검사와
-    revision별 reviewer 재승인이다.
-50. [x] RQ1/RQ2 최종 평가와 fail-closed strict replay를 고정했다.
+    회귀도 274/274가 통과했다. pure-binary catalog에서는 typed pre/postcondition을
+    이용한 과강도 warning과 논리 충돌 거부까지 구현했다. 남은 contract 과제는
+    hybrid 계약의 explicit typed catalog 이전과 revision별 reviewer 재승인이다.
+50. [x] 당시 동결한 verifier의 RQ1/RQ2 통합 평가와 fail-closed strict replay를
+    고정했다. 아래 수치와 ID는 이후 verifier 확장으로 덮어쓰지 않는 역사적
+    first-run artifact다.
     proof implementation SHA-256은
     `19fef441e339d54eda5287ca1885f9baf1f9052f198d96593d58b0165da9f0d0`이고,
     통합 결과는
@@ -2631,8 +3091,8 @@ held-out zero-touch 결과도 별도 immutable artifact로 보존했다. 이제�
       hash로 결합했다. 두 revision의 사람 시간은 사후 추정하지 않고
       `human_minutes=null`, `not-recorded-contemporaneously`로 남겼다.
     - RQ2 pinned `3.15.0b4`는 91개 중 89개 typed guard NSIR을 얻고, 244 conjunct와
-      244 mutation을 전수 보고해 coverage `1.0`을 유지했다. 결론은
-      `3 guard-necessary + 1 safe-relaxation + 240 open-obligation`이며 false
+      272 generalization candidate를 전수 보고해 coverage `1.0`을 유지했다. 결론은
+      `3 guard-necessary + 1 safe-relaxation + 268 open-obligation`이며 false
       acceptance는 0이다. exact-int subclass, LOAD_ATTR metaclass type-version,
       CALL recursion의 pure/cache-version/descriptor-call 세 evidence family가 각각
       source/rule/mutation/contract/theorem hash와 Rocq 9.0 kernel artifact를 가진다.
@@ -2648,6 +3108,1374 @@ held-out zero-touch 결과도 별도 immutable artifact로 보존했다. 이제�
       세 guard generation/check/replay, 통합 evaluation check, pinned 91-rule inventory
       generate/check, 전체 template/extractor 274/274와 신규 guard/replay/evaluation
       validator 40/40을 포함한다.
+51. [x] 현재 verifier에서 `LOAD_ATTR_INSTANCE_VALUE`와 `LOAD_ATTR_SLOT` guard
+    refutation coverage를 확장했다. pinned 3.15.0b4와 RC1은 각각
+    `8 guard-necessary + 1 safe-relaxation + 263 open-obligation`이며, 기존 대비
+    다섯 개 open obligation을 kernel 결론으로 닫았다. 새 결론은 instance-value의
+    type-version/inline-valid/non-null과 object-slot의 type-version/non-null 삭제다.
+    3.14 report는 대상 structural adapter가 없어 `172 open-obligation`을 유지한다.
+    proof implementation hash는 `c9a35ff1406e…`, pinned/3.14/RC1 report ID는 각각
+    `1226d2c3eb5e…`, `7d810273fab7…`, `eda637987254…`, strict replay receipt ID는
+    `f074e0f63207…`, `ea78b0df68c8…`, `f4aca464f396…`다. 세 report의 generate/check/
+    replay/check-result와 9개 adapter kernel compile 회귀가 통과했다. 이 확장으로
+    verifier hash가 바뀌었으므로 RQ1의 다음 유효 평가는 이 구현을 새로 freeze한 뒤
+    나온 untouched CPython revision에서 수행해야 한다. 전체 specialization 회귀도
+    419/419가 901.896초에 통과했다.
+52. [x] 현재 registry의 경계를 확인하기 위해, 이전 first-run에서 이미 관찰된
+    CPython 3.16.0a0 commit `1d90627f1660…`을 `template-assisted` lineage로
+    재평가했다. 91개를 모두 발견·보고했고, unchanged 62개는 기존 template과
+    theorem dependency를 재사용해 kernel `proved`가 됐다. changed 29개는
+    `25 extraction-failure + 3 unsupported-pattern + 1
+    verification-failure-region`으로 분류돼 assisted proved는 `0/29`다. 25개
+    extraction failure는 주로 이동한 `type_modified_unlocked` 정의와 변경된 await
+    compiler fragment에 대한 source evidence drift이고, 세 unsupported rule은
+    `BINARY_OP_SUBSCR_GETITEM`, `FOR_ITER_GEN`, `TO_BOOL_ALWAYS_TRUE`다.
+    `CALL_EX_PY` 한 건만 기존 negative-witness template로 kernel refutation을
+    재확인했다. evaluation/report run/triage/replay ID는 각각
+    `f2259207ca69…`, `0b7fae44263a…`, `626179e4983e…`, `54bdab71360a…`이며,
+    evaluation byte-for-byte check, triage-complete policy, strict replay와
+    replay-result check가 통과했다. 이 실행은 source를 이미 본 뒤 만든
+    `template-assisted` 진단이므로 현재 verifier의 RQ1 zero-touch 성공으로 세지
+    않는다.
+53. [x] 3.16 source protocol drift와 shared-key invalidation을 명시적으로 지원한 뒤
+    전체 kernel evaluation을 새 immutable lineage에서 완료했다.
+    `_PyType_Modified` helper 이동과 type-cache result protocol, compiler fragment
+    변화를 revision별 evidence로 추출하고, `Objects/dictobject.c::insert_split_key`가
+    `_PyDictKeys_AsSharedKeys(keys)`의 `dsk_owning_type`에 type invalidator를 호출한다는
+    정확한 source edge를 추가했다. 이 edge가 없거나 호출이 변조되면 해당
+    WITH_VALUES evidence만 fail-closed한다. 이를 이용해 3.16에서 keys-version cache와
+    guard가 제거된 `LOAD_ATTR_METHOD_WITH_VALUES`와
+    `LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES`를 type-version-only variant로 정규화하고,
+    기존 `LoadAttrMethod.v` refinement 구조의 새 kind를 instantiation했다.
+
+    전체 3.16 결과는 `91 extraction-ok`, `84 unique + 7 unsupported`, `82 proved +
+    2 verification-failure-region + 7 not-run`이다. current development와 비교한
+    changed 11개 중 위 두 WITH_VALUES rule이 assisted proved(`2/11`)이고,
+    `CALL_EX_PY`와 `CALL_KW_BOUND_METHOD`는 기존 부정 witness로 닫혔다. 남은 7개
+    unsupported는 `BINARY_OP_SUBSCR_GETITEM`, `CALL_BOUND_METHOD_EXACT_ARGS`,
+    `CALL_PY_EXACT_ARGS`, `FOR_ITER_GEN`, `LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN`,
+    `LOAD_ATTR_PROPERTY`, `SEND_GEN`이다.
+
+    최초 full run은 누적 content-addressed `.v` 목록을 shell `echo` argv로 전달하다
+    OS `ARG_MAX`에서 중단됐고 evaluation `bfb0a710…`에 pipeline-failure로 보존했다.
+    Makefile preamble과 각 theory를 GNU Make `file` 함수로 직접 쓰게 수정하고 2 MB가
+    넘는 synthetic inventory 회귀를 추가했다. template/contract registry가 동일한
+    infrastructure-assisted child freeze `66f99009…`에서 evaluation `49099c7d…`,
+    run `9d196c2c…`, triage policy `e5f19b4c…`, strict replay `142befda…`가 모두
+    통과했다. implementation hash는 `fa59d0eb8fc1…`이다. 이 결과는 changed rule에서
+    기존 theorem dependency를 재사용할 수 있음을 보여주지만, source를 이미 본 뒤의
+    assisted lineage이므로 RQ1의 새 zero-touch 표본으로 소급하지 않는다.
+54. [x] 위 infrastructure 수정으로 implementation hash가 바뀐 뒤 RQ2 세 revision
+    report와 strict replay receipt를 현재 hash `fa59d0eb8fc1…`로 다시 생성·검사했다.
+    pinned 3.15.0b4는 244 conjunct/272 mutation에서 `8 guard-necessary + 1
+    safe-relaxation + 263 open-obligation`, 3.14는 172 mutation 전부
+    open-obligation, RC1은 pinned와 같은 272개 분류를 유지한다. report ID는 각각
+    `f16b19f915d0…`, `018b459d7cb1…`, `f02177846428…`, replay receipt ID는
+    `e3c682bab054…`, `f4e667e9080d…`, `c7d534029478…`이며 generate/check/replay/
+    check-result가 모두 통과했다. 새 shared-key/ARG_MAX 회귀를 포함한 전체 Python
+    suite도 424/424가 943.870초에 통과했다.
+55. [x] current verifier를 freeze `92b26bea7fd9…`로 먼저 동결하고, 그 뒤 공식
+    CPython main을 fetch해 commit `3e12d5492381…`(3.16.0a0)을 별도 detached
+    worktree에서 처음 관찰하는 RQ1 zero-touch 평가로 실행했다. registry drift는
+    없었고 evaluation `a743ec795453…`, run `04748fb2ae4c…`가 `91/91 extraction-ok`,
+    `84 unique + 7 unsupported`, `82 proved + 2 verification-failure-region + 7
+    not-run`을 보고했다. development 대비 changed 11개 중
+    `LOAD_ATTR_METHOD_WITH_VALUES`와 `LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES` 두 개가
+    기존 theorem/contract만으로 자동 증명되어 zero-touch proof rate는 `2/11`
+    (`18.18%`)이다. `CALL_EX_PY`, `CALL_KW_BOUND_METHOD`는 기존 부정 witness로
+    verification-failure-region에 남았고, 나머지 일곱 changed rule은
+    `BINARY_OP_SUBSCR_GETITEM`, `CALL_BOUND_METHOD_EXACT_ARGS`,
+    `CALL_PY_EXACT_ARGS`, `FOR_ITER_GEN`, `LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN`,
+    `LOAD_ATTR_PROPERTY`, `SEND_GEN`의 unsupported-pattern이다. evaluation `--check`,
+    triage-complete result `7db88e623db1…`, strict replay/result check
+    `01f256face44a…`가 모두 통과했다. 이는 1번 목표의 end-to-end 가능성을 실제
+    unseen revision에서 입증하지만, 임의의 새 구조까지 전부 자동 증명한다는 뜻은
+    아니다.
+
+    최초 실행과 replay에서 `_CoqProject` writer와 별개로 `COQDIRS` 계산이 전체
+    `COQTHEORIES`를 `for` 문의 argv에 다시 확장해 비치명적 `ARG_MAX` 경고를 냈다.
+    보존된 zero-touch 결과 이후 이를 source-tree `find` stream으로 바꿔 argv 크기와
+    무관하게 만들고 정적 회귀를 추가했다. 이 후속 infrastructure 변경은 위 frozen
+    zero-touch 결과를 소급 변경하지 않는다. current pinned artifact는 새
+    implementation hash `8d609d457d35…`로 즉시 복구해 run `d4a12fb95ea6…`에서
+    다시 `91 unique / 89 proved / 2 verification-failure-region`을 확인했다. pinned
+    RQ2 report/replay도 `a727ed51889a…`/`d6968413b867…`로 갱신했고, 244 conjunct와
+    272 mutation의 `8 guard-necessary + 1 safe-relaxation + 263 open-obligation`,
+    false acceptance 0을 유지한다. 다음 unseen 평가 전에는 이 current verifier를
+    다시 freeze해야 한다.
+56. [x] exact-compact-int guard mutation adapter를 ADD 전용에서 operation-parameterized
+    family로 일반화했다. ADD/MULTIPLY/SUBTRACT 각각의 좌·우 operand에 대해
+    `exact-type-to-subclass`와 `exact-and-compact-deletion`을 구분하고, 해당 완화가
+    사용자 `__add__/__radd__`, `__mul__/__rmul__`, `__sub__/__rsub__` 관찰을 건너뛰는
+    witness를 생성한다. 12개 adapter가 source identity와 mutation identity에 결합된
+    Rocq `guard_necessary` theorem으로 kernel 통과했고 runtime projection도 같은
+    divergence를 관찰했다. compactness만 제거한 6개는 `_PyCompactLong_*` trusted
+    contract의 입력 범위를 벗어나므로 결론을 만들지 않고 `trusted-contract-gap`으로
+    유지한다.
+
+    pinned 3.15 report는 244 conjunct/272 mutation에서 `18 guard-necessary + 1
+    safe-relaxation + 253 open-obligation`으로 개선됐고 false acceptance는 0이다.
+    open 원인은 `trusted-contract-gap 93 + mutation-template-gap 98 +
+    model-effect-gap 62`다. report/replay ID는 `12f8f02273ce…`/
+    `0d21c436ad48…`, current inventory run은 `4622226920a5…`다. generate/check와
+    strict replay/check-result가 모두 통과했다.
+
+    이 과정에서 runtime witness `.py` 생성물이 전역 proof implementation hash에
+    다시 입력되어 최초 실행이 직전 inventory를 stale하게 만드는 순환성을 찾았다.
+    Python implementation hash에서 `generated/`와 기존의 test/cache를 제외하고,
+    생성 Python/Rocq/artifact 변경에는 hash가 안정적이되 실제 analyzer/Rocq source
+    변경에는 달라지는 회귀를 추가했다. 최종 inventory와 guard report는 같은 안정된
+    implementation hash `727881409b00…`를 사용한다.
+57. [x] `load-attr.class-descriptor-cache.v1`의 class type-version guard 삭제를
+    두 class specialization에 공통 적용하는 structural refutation adapter로
+    구현했다. `LOAD_ATTR_CLASS`는 `ClassImmutableMetaclass`,
+    `LOAD_ATTR_CLASS_WITH_METACLASS_CHECK`는 `ClassWithMetaclassCheck`라는 추출된
+    template binding으로 구분하므로 opcode rename에 의존하지 않는다. witness는
+    남은 exact-class guard와 필요한 metaclass-version guard를 통과하면서 class
+    version만 stale하게 만들고, fast path의 cached descriptor `42`와 generic
+    dynamic class lookup 결과 `99` 및 lookup event가 달라짐을 보인다. 두 생성
+    `guard_necessary` theorem은 Rocq kernel을 통과했고, Python model projection도
+    class attribute 변경 전 cached value와 변경 후 generic result의 차이를 관찰했다.
+
+    pinned 결과는 244 conjunct/272 mutation에서 `20 guard-necessary + 1
+    safe-relaxation + 251 open-obligation`이며 false acceptance는 0이다. open 원인은
+    `trusted-contract-gap 93 + mutation-template-gap 98 + model-effect-gap 60`이다.
+    inventory run은 `4c7936e9cd2f…`, guard report/replay ID는
+    `61d1379f052e…`/`71c616f9fab6…`이고 세 artifact는 모두 implementation hash
+    `12c549795303…`에 결합됐다. 21개 structural mutation adapter의 kernel compile을
+    포함한 guard-analysis 14개 테스트와 inventory check, guard report check,
+    strict replay/check-result가 모두 통과했다.
+58. [x] `LOAD_ATTR_MODULE`의 세 guard를 `load-attr.versioned-direct-cache.v1`의
+    `module-dict` binding으로 자동 라우팅하는 negative witness adapter로 구현했다.
+    getattro routing 삭제는 사용자 getattro 결과와 cached module-dict 결과의 차이,
+    keys-version 삭제는 stale index가 가리키는 값과 현재 queried name lookup의 차이,
+    non-null 삭제는 삭제된 entry를 fast path가 소비하는 invariant failure와 module
+    `__getattr__` 관찰의 차이를 각각 증명한다. 세 `guard_necessary` theorem과 mutation/
+    source identity 결합이 Rocq kernel을 통과했고 Python model projection도 세 차이를
+    모두 관찰했다.
+
+    이때 `Py_TYPE(owner)->tp_getattro`를 단순 `Py_TYPE` 문자열 때문에
+    `exact-type-to-subclass`로 분류하고 `PyObject_TypeCheck(owner)->tp_getattro`라는
+    의미 없는 후보를 만들던 mutation grammar 오류를 발견했다. 이를 별도
+    `routing-predicate-deletion`으로 정규화하고 회귀 테스트로 고정했다. pinned 결과는
+    `23 guard-necessary + 1 safe-relaxation + 248 open-obligation`, open 원인은
+    `trusted-contract-gap 92 + mutation-template-gap 97 + model-effect-gap 59`, false
+    acceptance는 0이다. inventory/report/replay ID는 `87cfcec42c1a…`/
+    `22d8d031684c…`/`e47f83e73713…`이며 공통 implementation hash는
+    `44c0fc662e61…`다. 24개 structural adapter kernel compile을 포함한 15개 테스트와
+    inventory check, report check, strict replay/check-result가 모두 통과했다.
+59. [x] `LOAD_ATTR_WITH_HINT`의 여섯 물리 guard 중 현재 논리 모델이 정확히
+    표현하는 type-version, cached entry key identity, cached value non-null 세 삭제만
+    structural negative witness로 연결했다. type-version witness는 class에 data
+    descriptor가 설치된 뒤 stale instance-dict 값을 읽는 차이, key-identity witness는
+    stale hint가 다른 key의 값을 읽는 차이, non-null witness는 삭제된 entry 소비와
+    generic user lookup 관찰의 차이를 보인다. 세 theorem과 Python model projection이
+    모두 divergence를 확인했다.
+
+    dict-null과 hint-bounds 삭제는 해당 check 직후의 포인터 역참조를 표현하는 memory
+    safety semantics가 없고, unicode key-kind 삭제는 모델 필드가 없으므로 adapter를
+    만들지 않았다. 회귀 테스트가 이 세 건을 계속 open으로 유지해 논리 모델보다
+    강한 결론을 내리지 못하게 한다. pinned 결과는 `26 guard-necessary + 1
+    safe-relaxation + 245 open-obligation`, open 원인은 `trusted-contract-gap 92 +
+    mutation-template-gap 97 + model-effect-gap 56`, false acceptance는 0이다.
+    inventory/report/replay ID는 `5301439b404c…`/`ecf5131c68e9…`/
+    `92440b23bc2a…`, 공통 implementation hash는 `45c44ed22de0…`다. 27개 structural
+    adapter kernel compile을 포함한 16개 테스트와 inventory/report check,
+    strict replay/check-result가 모두 통과했다.
+60. [x] `load-attr.method-descriptor-cache.v1`의 다섯 pinned specialization과 10개
+    guard mutation을 opcode별 증명 복제 없이 하나의 parameterized adapter로 닫았다.
+    추출된 `load_attr_method_kind`가 `MethodWithValues`, `MethodNoDict`,
+    `MethodLazyDict`, `NondescriptorWithValues`, `NondescriptorNoDict`를 선택하고,
+    removed-guard 매개변수가 type-version, inline-valid, keys-version,
+    lazy-dict-absence witness 상태를 구성한다. type-version 변화는 새 descriptor/user
+    lookup과 stale cached descriptor의 차이를, 나머지 layout/dict guard 변화는 새
+    instance attribute가 cached non-data descriptor를 가리는 차이를 증명한다.
+
+    10개 `guard_necessary` theorem이 Rocq kernel을 통과했고 opcode rename 뒤에도 같은
+    structural binding으로 선택되며 Python model projection도 모두 divergence를
+    관찰했다. pinned 결과는 `36 guard-necessary + 1 safe-relaxation + 235
+    open-obligation`, open 원인은 `trusted-contract-gap 92 + mutation-template-gap 96 +
+    model-effect-gap 47`, false acceptance는 0이다. inventory/report/replay ID는
+    `92649e387f3f…`/`7e74c9d33071…`/`b6355b6a44be…`, 공통 implementation hash는
+    `1c3112d061bb…`다. 37개 structural adapter kernel compile을 포함한 16개 테스트와
+    inventory/report check, strict replay/check-result가 모두 통과했다.
+61. [x] descriptor/user-code 호출을 수행하는 `LOAD_ATTR_PROPERTY`와
+    `LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN`에서 현재 callable model이 직접 표현하는
+    type-version과 stack-space guard 네 건을 structural refutation adapter로 닫았다.
+    type-version witness는 owner type 변경 뒤 generic route가 새 property/getattribute
+    함수를 호출하지만 stale cache는 이전 함수를 호출하는 result/event 차이를 보인다.
+    stack-space witness는 남은 type/PEP523/function-version guard가 모두 통과하면서
+    unchecked frame entry가 internal invariant에 도달하고 generic call은 정상 관찰을
+    내는 차이를 보인다. 안전한 실제 stack exhaustion 재현은 만들지 않아 runtime
+    상태를 `not-assessed`로 유지했고, type-version 두 건만 Python projection을
+    기록했다.
+
+    `_PyThreadState_HasStackSpace` predicate가 uop 이름의 `PROPERTY/GETATTRIBUTE` 문자열
+    때문에 descriptor guard로 분류되던 grammar 오류도 `capacity-predicate-deletion`으로
+    수정했다. 여섯 stack-space mutation 모두 이 typed kind로 정규화되는 회귀를
+    추가했다. PEP 523 hook과 function-version 두 종류 네 건은 generic hook effect와
+    live code/arity 변화가 모델에 없으므로 여전히 open이다. pinned 결과는 `40
+    guard-necessary + 1 safe-relaxation + 231 open-obligation`, open 원인은
+    `trusted-contract-gap 92 + mutation-template-gap 92 + model-effect-gap 47`, false
+    acceptance는 0이다. inventory/report/replay ID는 `3933ed540dfb…`/
+    `8347b801aa70…`/`d0b9456d921c…`, 공통 implementation hash는
+    `e1cfbed334a9…`다. 41개 structural adapter kernel compile을 포함한 17개 테스트와
+    inventory/report check, strict replay/check-result가 모두 통과했다.
+
+62. [x] 위 callable family의 남은 PEP 523와 function-version guard 네 건을 typed
+    generic effect와 structural Rocq refutation adapter로 닫았다. generic callable
+    의미는 활성 PEP 523 hook을 `EPep523Hook` event로 관찰한 뒤 실제 property 또는
+    `__getattribute__` call event를 내며, specialized direct frame entry는 hook event를
+    생략한다. function-version witness는 같은 live function의 version/arity가 cache
+    작성 뒤 바뀐 상태를 구성해, guard를 삭제한 fast path가 stale frame 계약으로
+    정상 결과를 내지만 generic call은 arity mismatch `ETypeError`를 내는 차이를
+    보인다. 원래 callable positive refinement의 cache soundness에는 expected arity를
+    추가했고, PEP 523가 꺼진 정상 guard 안에서 강화된 generic semantics와 fast path가
+    여전히 같음을 다시 증명했다.
+
+    두 opcode 이름이 바뀌어도 `load_attr_callable_kind`, `_CHECK_PEP_523`, frame uop의
+    `func_version` predicate로 네 adapter를 선택한다. runtime은 안전하게 hook/함수
+    mutation을 강제하는 CPython reproducer가 아직 없으므로 `not-assessed`로 유지한다.
+    pinned 결과는 `44 guard-necessary + 1 safe-relaxation + 227 open-obligation`, open
+    원인은 `trusted-contract-gap 92 + mutation-template-gap 90 + model-effect-gap 45`,
+    false acceptance는 0이다. inventory/report/replay ID는 `0c60186bd62b…`/
+    `d5132f217ab8…`/`4afb8156ba1b…`, 공통 implementation hash는
+    `c2c8774b3ab1…`다. 45개 structural adapter kernel compile을 포함한 guard 분석
+    테스트 17개와 callable model compile, inventory/report check,
+    strict replay/check-result가 모두 통과했다.
+
+63. [x] `LOAD_ATTR_WITH_HINT`에서 남아 있던 dict-null, cached-hint bounds,
+    `DICT_KEYS_UNICODE` layout guard 세 건을 typed physical-access failure model로
+    닫았다. positive `guard`를 C 평가 순서인 type-version, dict non-null, hint bounds,
+    unicode layout, key identity, value non-null로 분해하고 `guard_sufficient`와
+    `guarded_refinement`를 다시 증명했다. 삭제 mutation에서는 null dict dereference가
+    internal invariant에 도달하는 경우, bounds 밖 raw entry가 우연히 후속 key/value
+    검사를 통과해 잘못된 값을 반환하는 경우, general-key layout을 unicode-entry로
+    투영해 다른 값을 반환하는 경우를 각각 명시적으로 모델링했다. 이 셋은 원래
+    guard가 실패하고 나머지 조건 아래 mutated path와 generic path의 관찰이 다름을
+    Rocq kernel이 확인한다.
+
+    routing은 opcode 이름이 아니라 `load_attr_variant=materialized-dict-hint`와
+    `_LOAD_ATTR_WITH_HINT` predicate의 `dict == NULL`, `hint >=`, `dk_kind` 구조를 쓴다.
+    실제 프로세스에서 invalid memory access를 강제하지 않아 runtime은
+    `not-assessed`로 유지한다. pinned 결과는 `47 guard-necessary + 1 safe-relaxation +
+    224 open-obligation`, open 원인은 `trusted-contract-gap 92 + mutation-template-gap
+    90 + model-effect-gap 42`, false acceptance는 0이다. inventory/report/replay ID는
+    `e34c345fa650…`/`e8bdb6fc10b3…`/`bd35b0a16da2…`, 공통 implementation hash는
+    `109345dddcb3…`다. 48개 structural adapter kernel compile을 포함한 guard 분석
+    테스트 17개와 positive model compile, inventory/report check,
+    strict replay/check-result가 모두 통과했다.
+
+64. [x] RQ1의 reusable-proof 단위를 강화해 exact-float binary direct/consuming
+    template을 generic obligation-lifting에서 독립 structural parameterized theorem으로
+    이전했다. `FloatBinaryTemplate.v`의 `ExactFloatBinaryTemplate.Instance`는 추출된
+    operation, generic path, trusted helper, guard, specialized path와 guard/action binding,
+    helper contract, guarded generic agreement를 입력으로 받는다. 여기서 guard
+    sufficiency, guarded refinement, deopt preservation, 공통 `TemplateCore` 및
+    `CPythonSpecialization` conditional refinement, dispatch equality를 한 번 증명한다.
+    생성기는 ADD/MULTIPLY/SUBTRACT별로 이 record만 인스턴스화하며 수동으로 같은 증명
+    script를 복제하지 않는다.
+
+    `pure.exact-float-binary.v1`과 3.14 dialect의
+    `pure.exact-float-consuming-binary.v1` 모두 같은 theorem/certificate/kernel artifact에
+    등록했다. generated source에서 공통 theorem marker 하나를 제거하면 해당 consumer만
+    fail-closed하고 sibling은 계속 검증되는 회귀를 추가했다. 처음 semantics record를
+    공통 definition alias로 축약했을 때 source-binding validator가 세 rule을
+    `open-obligation`으로 내린 것을 확인했고, 추출 guard/specialized/generic/deopt 필드를
+    명시적으로 보존해 provenance 검사와 theorem reuse를 동시에 만족시켰다.
+
+    pinned CPython 3.15.0b4의 float ADD/MULTIPLY/SUBTRACT 세 generated artifact와 CRIS
+    wrapper가 모두 kernel check를 통과했고, 전체 inventory는 다시 91/91 unique,
+    89 proved, 2 verification-failure-region이다. direct/held-out-consuming 및 soundness
+    변조 회귀 14개, canonical inventory check와 byte-for-byte strict replay가 통과했다.
+    inventory run id는 `5c7ef7feea2c…`, template-soundness report id는
+    `62ace9a02efe…`, 공통 implementation hash는 `ce9a2ac459d8…`다.
+
+65. [x] 3.14 consuming `_PyLong_{Add,Multiply,Subtract}` family를 compact-int
+    theorem에 잘못 끼워 맞추지 않고 별도 `ExactIntBinaryTemplate`로 이전했다.
+    compact helper theorem은 두 operand의 compactness를 요구하지만 이 family의
+    `PyLong_CheckExact` guard는 non-compact exact int도 허용하므로, 그 theorem을
+    재사용하면 guard를 증명 안에서 몰래 강화하게 된다. 새 instance는 exact-int
+    guard/action binding, 모든 exact int에 대한 `_PyLong_*` helper contract,
+    operation별 generic agreement만 요구하며 guard sufficiency, guarded refinement,
+    deopt와 conditional dispatch를 독립적으로 증명한다.
+
+    `pure.exact-int-consuming-binary.v1` soundness entry가
+    `ExactIntBinaryTemplate.Instance`와 공통 theorem 및 `PureBinaryTemplate.vo`를
+    fail-closed marker로 요구하도록 바꿨다. CPython 3.14 checkout에서 세 연산의
+    generated source를 새 codegen으로 다시 만들고 각각 Rocq kernel compile해 모두
+    global context 아래 닫힘을 확인했다. exact-int marker 변조는 해당 consumer만
+    거부하고 float-consuming sibling은 유지되는 회귀를 포함해 관련 테스트 16개가
+    통과했다.
+
+    변경 뒤 pinned 3.15 inventory도 compact-int consumer 세 개를 다시 kernel check해
+    91/91 unique, 89 proved, 2 verification-failure-region을 보존했다. 최신 inventory
+    run id는 `144e23e67c15…`, template-soundness report id는 `903082c924f7…`, 공통
+    implementation hash는 `39c90dc18ace…`다. 이 migration 뒤 RQ2 snapshot은 새
+    implementation hash로 재생성해야 한다.
+
+66. [x] exact-float binary guard의 exact-type→subclass 완화 여섯 건을 공통
+    parameterized negative-witness adapter로 닫았다. 값 모델에
+    `VFloatSubclass(payload, binary_override)`와 subclass-aware generic ADD/MULTIPLY/
+    SUBTRACT를 추가하고, 완화 guard는 한쪽 operand에 `PyFloat_Check`를 허용하지만
+    fast path는 두 payload만 trusted float helper에 전달하도록 모델링했다. 좌·우
+    witness는 각각 direct/reflected 사용자 연산 결과와 fast projection이 다르며,
+    ADD/MULTIPLY/SUBTRACT 여섯 theorem 모두 Rocq kernel에서 통과했다. 같은 여섯 Python
+    model projection도 CPython 3.15.0b4 interpreter에서 divergence를 관찰했다.
+
+    routing은 opcode 이름이 아니라 `pure.exact-float-{binary,consuming-binary}.v1`,
+    `fast_action_operation`, `_GUARD_{NOS,TOS}_FLOAT` 구조를 사용한다. 따라서 pinned
+    3.15 direct-uop뿐 아니라 3.14 helper-call/consume-inputs dialect에서도 proof adapter를
+    수정 없이 재사용했다. 전체 guard-analysis 회귀 18개와 54개 pinned adapter compile이
+    통과했다. 현재 pinned 결과는 `53 guard-necessary + 1 safe-relaxation + 218
+    open-obligation`, open 원인은 `trusted-contract-gap 86 + mutation-template-gap 90 +
+    model-effect-gap 42`다. 3.14 결과는 `16 guard-necessary + 156 open-obligation`,
+    3.15rc1은 pinned와 같은 `53 + 1 + 218`이다.
+
+    값 모델 변경 뒤 91-rule inventory도 재생성해 91 unique, 89 proved, 2
+    verification-failure-region을 보존했고 run `4058c22015a0…`의 strict replay가
+    통과했다. 공통 implementation hash는 `7dce25caf428…`이며 pinned/3.14/RC1 guard
+    report ID는 `804197bdcdbb…`/`c391cdb77be2…`/`cd23592b742b…`, 각 replay receipt ID는
+    `5cd8e7fcd7d6…`/`5419a10af1ff…`/`34296be876ea…`다.
+
+67. [x] exact-compact-int binary의 compactness-only 삭제 여섯 건을
+    `_PyCompactLong_{Add,Multiply,Subtract}` physical-precondition witness로 닫았다.
+    각 operation과 좌·우 side를 매개변수화한 adapter는 삭제된 guard에서
+    `VExactInt compact_limit`을 허용하고, 남은 exact-type guard는 통과하지만
+    `compact_helper_precondition`은 실패함을 먼저 증명한다. 이어 fast path의 internal
+    invariant 관찰과 generic arbitrary-precision 결과가 refinement 관계가 아님을 Rocq
+    kernel이 확인한다. 이는 제거한 compactness를 trusted helper contract 안에 다시
+    숨기는 vacuous proof가 아니라, 삭제로 노출된 C precondition failure를 별도 theorem으로
+    드러낸 것이다.
+
+    CPython 3.15.0b4의 `_PyCompactLong_*` 구현은 `_PyLong_BothAreCompact`를 assert하고
+    `_PyLong_CompactValue`를 사용한다. release/debug의 unsafe 실행을 재현 프로그램으로
+    강제하지 않으므로 여섯 runtime 상태는 `not-assessed`다. 전체 guard-analysis 회귀
+    18개와 60개 structural adapter compile이 통과했다. pinned/3.15rc1 결과는
+    `59 guard-necessary + 1 safe-relaxation + 212 open-obligation`, open 원인은
+    `trusted-contract-gap 80 + mutation-template-gap 90 + model-effect-gap 42`다. 3.14는
+    compact-int direct family가 없으므로 `16 guard-necessary + 156 open-obligation`을
+    보존했다.
+
+    최종 inventory는 91 unique, 89 proved, 2 verification-failure-region이며 run
+    `58beeb36a577…`의 strict replay가 통과했다. 공통 implementation hash는
+    `64489919fbeb…`다. pinned/3.14/RC1 guard report ID는
+    `8180d88d6d7c…`/`8c12d6eed262…`/`691218194379…`, replay receipt ID는
+    `309f9eaf07f8…`/`ade486ba43a6…`/`f15070198642…`다.
+
+68. [x] `comparison.exact-value.v1`의 `COMPARE_OP_{INT,FLOAT,STR}` exact-value
+    guard 완화 열 건을 구조적 comparison adapter로 닫았다. comparison 값 모델에
+    int/float/string subclass와 rich-comparison override를 추가하고, generic 경로는
+    override를 관찰하지만 완화된 fast path는 subclass를 base payload로 투영하도록
+    모델링했다. exact-type→subclass 좌·우 여섯 건과 exact-and-compact 동시 완화
+    좌·우 두 건에서 generic과 fast result가 달라지는 negative witness를 Rocq kernel이
+    확인했다.
+
+    int compactness-only 삭제 좌·우 두 건은 `_COMPARE_OP_INT`가 사용하는
+    `_PyLong_CompactValue`의 physical precondition을 별도로 표현했다. non-compact exact
+    int는 완화 guard를 통과하지만 helper precondition을 만족하지 않아 internal
+    invariant 관찰과 arbitrary-precision generic comparison이 다르다. unsafe C helper
+    실행은 강제하지 않아 이 두 runtime 상태는 `not-assessed`로 유지했다. 나머지
+    subclass 완화 여덟 건은 Python direct/reflected rich comparison과 base-payload
+    projection의 차이를 runtime에서 모두 관찰했다.
+
+    routing은 opcode 이름이 아니라 `comparison.exact-value.v1`의
+    `comparison_kind=CInt/CFloat/CString`과 `_GUARD_{NOS,TOS}_{INT,FLOAT,UNICODE}` 구조를
+    사용한다. opcode rename 회귀와 `comparison.exact-value-consuming.v1` 전환 회귀도
+    같은 adapter를 선택한다. 그 결과 3.14 consuming dialect에서도 별도 adapter 수정
+    없이 exact-type 완화 여섯 건을 닫아 `22 guard-necessary + 150 open-obligation`이
+    됐다. pinned/3.15rc1은 `69 guard-necessary + 1 safe-relaxation + 202
+    open-obligation`, open 원인은 `trusted-contract-gap 70 + mutation-template-gap 90 +
+    model-effect-gap 42`다.
+
+    70개 structural adapter kernel compile을 포함한 guard-analysis 회귀 20개가
+    통과했다. pinned inventory는 91/91 unique, 89 proved, 2
+    verification-failure-region을 유지하며 run `c242e3524b48…`의 strict replay가
+    통과했다. 공통 implementation hash는 `434356bae0ad…`다. pinned/3.14/RC1 guard
+    report ID는 `92e63e0ed141…`/`c51f7e020381…`/`1978c8ab6ce2…`, replay receipt ID는
+    `59bccb08bb30…`/`7fd391cc7ff1…`/`425dcb60acb3…`다.
+
+69. [x] `truthiness.exact-value.v1`의 `TO_BOOL_{BOOL,INT,LIST,NONE,STR}` guard
+    완화 일곱 건을 구조적 truthiness adapter로 닫았다. 값 모델에 int/list/string
+    subclass의 `__bool__`/`__len__` override와 fast base-payload projection을 추가했다.
+    exact-type→subclass 또는 exact-and-compact 동시 완화 네 건, bool/None singleton
+    guard 삭제 두 건은 generic truthiness와 fast result가 다른 negative witness를 Rocq
+    kernel이 확인했다. 안전하게 실행 가능한 여섯 refutation projection은 Python에서도
+    모두 divergence를 관찰했다.
+
+    이 과정에서 `PyStackRef_BoolCheck`와 `PyStackRef_IsNone`을
+    `isinstance(bool/NoneType)`로 바꾸던 mutation grammar 오류를 수정했다. `bool`과
+    `NoneType`은 subclass 확장이 없는 닫힌 domain이므로 그 rewrite는 원래 guard와
+    동치이고 일반화가 아니다. 이제 두 predicate는 실제로 더 일반적인
+    `singleton-identity-deletion`을 생성한다. 같은 수정은 `SEND_VIRTUAL`의 IsNone
+    obligation에도 적용되어 가짜 exact-type 완화를 제거한다.
+
+    반면 `TO_BOOL_INT`의 compactness-only 삭제는 negative witness가 아니라 positive
+    refinement가 증명됐다. fast path의 `_PyLong_IsZero`는 `lv_tag & SIGN_MASK`만 읽고
+    compact payload precondition을 요구하지 않으므로, 모든 non-compact exact int에서도
+    generic truthiness와 같다. 시스템은 이를 두 번째 `safe-relaxation`으로 분류하고
+    `_PyLong_CheckExactAndCompact` 대신 `PyLong_CheckExact`를 현재 mutation lattice의
+    maximal proved recommendation으로 자동 보고한다. 실제 CPython 변경 제안 전에는
+    patched interpreter A/B와 성능 평가가 남아 있다.
+
+    routing은 opcode 이름이 아니라 `truthiness.exact-value.v1`의
+    `truth_kind=KBool/KInt/KIntExact/KList/KNone/KString`과 mutation kind를 사용한다.
+    따라서 compact guard가 없는 3.14 `KIntExact` dialect도 전용 theorem instance로
+    같은 subclass adapter를 재사용한다. pinned/3.15rc1은 `75 guard-necessary + 2
+    safe-relaxation + 195 open-obligation`, open 원인은 `trusted-contract-gap 62 +
+    mutation-template-gap 91 + model-effect-gap 42`이고, 3.14는 `27 guard-necessary +
+    145 open-obligation`이다.
+
+    77개 pinned adapter와 3.14 `KIntExact` adapter kernel compile을 포함한
+    guard-analysis 회귀 24개가 통과했다. pinned inventory는 91/91 unique, 89 proved,
+    2 verification-failure-region을 유지하며 run `d9302d07f77c…`의 strict replay가
+    통과했다. 공통 implementation hash는 `700a386259d0…`다. pinned/3.14/RC1 guard
+    report ID는 `3f18c7d92a13…`/`62f39d097397…`/`2f8ae44f91bd…`, replay receipt ID는
+    `a2acd05e119d…`/`a6761afa484b…`/`3fe868c13dcf…`다.
+
+70. [x] exact-container membership 두 건과 exact-unicode add 네 건을 opcode별
+    스크립트가 아닌 structural negative-witness adapter로 닫았다.
+    `membership.exact-container-direct.v1`에서는 `contains_op_kind=ContainsDict/ContainsSet`
+    binding으로 `CONTAINS_OP_{DICT,SET}`의 exact-type→subclass 완화를 라우팅한다.
+    dict/set subclass의 `__contains__`는 generic `PySequence_Contains` 관찰을 바꿀 수
+    있지만 direct `PyDict_Contains`/`_PySet_Contains` projection은 base container
+    payload를 읽으므로, 두 완화 영역에서 refinement가 깨지는 witness를 Rocq kernel이
+    확인했다. 두 Python projection에서도 같은 divergence를 관찰했다.
+
+    `binary.unicode-add-exact.v1`에서는
+    `unicode_add_kind=UnicodeAddPlain/UnicodeAddInplace`와
+    `_GUARD_{NOS,TOS}_UNICODE`의 operand 위치만으로 네 adapter를 선택한다. unicode
+    subclass가 좌측 `__add__`/`__iadd__` 또는 우측 reflected `__radd__` dispatch를
+    바꾸는 generic semantics와, raw exact-string concatenation을 수행하는 fast
+    projection을 분리했다. plain/in-place × left/right 네 negative witness가 모두
+    kernel을 통과했고 Python에서도 모두 divergence를 관찰했다. opcode를 임의로
+    rename한 회귀에서도 같은 binding으로 선택되므로 이름 allow-list 재사용이 아니다.
+    inplace의 local-alias identity conjunct 삭제 한 건은 아직
+    `mutation-template-gap`으로 남겨 결론을 내리지 않는다.
+
+    이 네 unicode witness는 3.14 consuming protocol에도 rule별 코드를 추가하지 않고
+    재사용되어 3.14 결과를 `31 guard-necessary + 141 open-obligation`으로 개선했다.
+    pinned/3.15rc1은 `81 guard-necessary + 2 safe-relaxation + 189 open-obligation`,
+    open 원인은 `trusted-contract-gap 56 + mutation-template-gap 91 +
+    model-effect-gap 42`다. pinned runtime 축은 `model-projection-observed 59 +
+    not-assessed 213`이며 runtime 관찰을 formal 판정과 별도로 유지한다.
+
+    83개 pinned structural adapter kernel compile을 포함한 guard-analysis 회귀 28개가
+    통과했다. pinned inventory는 91/91 unique, 89 proved, 2
+    verification-failure-region을 유지하며 run `ed4e46892cbc…`의 strict replay가
+    통과했다. 공통 implementation hash는 `a272962085aa…`다. pinned/3.14/RC1 guard
+    report ID는 `94022a9a8731…`/`32535ad04542…`/`02139d525240…`, replay receipt ID는
+    `e5ed247d6b06…`/`899d12ea7c4c…`/`afdc34877952…`다.
+
+71. [x] guard mutation grammar를 v2로 올리고 direct subscript family의 17개 열린
+    obligation을 구조적 adapter로 닫았다. 기존 grammar는 `Py_TYPE(x)->slot` 같은
+    type-field access와 `Py_TYPE(x) != &Type` identity test를 모두 단순 문자열 치환해
+    `PyObject_TypeCheck(x)->slot` 같은 무의미한 predicate를 만들 수 있었다. 이제
+    balanced `Py_TYPE(expr) != &Type`만 exact-type→subclass 완화로 변환하고,
+    `Py_TYPE(expr)->slot`은 routing-predicate deletion, 나머지 equality/exclusion은
+    conjunct deletion으로 분류한다. 중첩된 `PyStackRef_AsPyObjectBorrow(...)`도 괄호를
+    보존하고, malformed rewrite가 생성되지 않는 회귀를 추가했다.
+
+    `subscript.direct.v1`에서는 opcode 이름 없이 `subscript_kind`, uop, mutation kind로
+    adapter를 선택한다. 네 int-index specialization의 exactness만 제거하되 compact
+    payload 조건을 유지하면 `int` subclass도 동일한 integer payload로 같은 원소를
+    선택한다. 이를 공통 `relaxed_index_exactness_refinement` theorem instance 네 건으로
+    증명해 `safe-relaxation`과 maximal recommendation으로 승격했다. 반대로 list/slice,
+    tuple, str/ustr container exactness 삭제 다섯 건은 subclass `__getitem__` dispatch와
+    raw base-payload projection이 달라지고, index compactness 또는 exact+compact 삭제
+    여덟 건은 unchecked compact projection의 physical precondition이 깨지므로 모두
+    `guard-necessary` negative witness로 닫았다. container 반례 다섯 건은 Python
+    projection에서도 divergence를 관찰했고, unsafe non-compact helper 실행은 강제하지
+    않아 runtime을 `not-assessed`로 유지했다.
+
+    그 결과 pinned/3.15rc1은 `94 guard-necessary + 6 safe-relaxation + 172
+    open-obligation`, open 원인은 `trusted-contract-gap 32 + mutation-template-gap 93 +
+    model-effect-gap 47`이다. pinned runtime 축은 `model-projection-observed 64 +
+    not-assessed 208`이다. 3.14의 다른 guard dialect에서도 새 rule별 코드를 추가하지
+    않고 일곱 adapter가 재사용되어 `35 guard-necessary + 3 safe-relaxation + 134
+    open-obligation`이 됐다. 이는 기존 증명 library가 revision/DSL 차이에 구조적으로
+    재사용되는 RQ1 증거이자, 필요 guard와 제거 가능한 guard를 동시에 분리하는 RQ2
+    사례다.
+
+    100개 pinned adapter kernel compile과 Python projection을 포함한 guard-analysis
+    회귀 32개가 통과했다. pinned inventory는 91/91 unique, 89 proved, 2
+    verification-failure-region을 유지하며 run `d3f6633e2635…`의 strict replay가
+    통과했다. 공통 implementation hash는 `498e62413ef4…`다. pinned/3.14/RC1 guard
+    report ID는 `b95cc611d478…`/`b8d4e37d7630…`/`a8505e1e0751…`, replay receipt ID는
+    `8d72c2ac4d12…`/`2e7eee8c483e…`/`88643ee6ddf8…`다.
+
+72. [x] direct subscript action 내부의 guard deletion 열 건을 opcode 이름이 아닌
+    `subscript_kind`, uop, semantic helper와 predicate shape로 라우팅하는 공통 Rocq
+    negative-witness generator로 닫았다. 대상은 list/tuple/string bounds, slice input
+    type, compact-ASCII layout, `_PyLong_IsNonNegativeCompact`, ASCII singleton table
+    bounds이다. 각 witness는 삭제된 guard는 통과하지만 원래 guard는 실패하고,
+    unchecked direct projection이 generic indexing과 다른 값·예외 또는 명시적 physical
+    invariant 관찰을 내도록 구성했다.
+
+    특히 nonnegative guard를 삭제하면 compact negative int의 수학적 값이 아니라
+    `long_value.ob_digit[0]`의 magnitude를 raw index로 사용한다. 길이 3인 tuple/string에
+    `-1`을 넣으면 generic은 마지막 원소를 고르지만 fast projection은 index 1을
+    선택하는 차이를 Rocq와 Python model projection 세 건에서 확인했다. out-of-bounds,
+    non-slice helper 입력, non-ASCII layout/singleton table 위반은 unsafe C 실행을
+    강제하지 않고 `EInternalInvariant` physical-precondition witness로 남겨 runtime을
+    `not-assessed`로 유지한다. `Py_GIL_DISABLED` 분기에만 있는 list `res_o == NULL`은
+    현재 profile이 free-threaded mode를 제외하므로 결론을 만들지 않고 유일한 direct
+    subscript `mutation-template-gap`으로 보존했다.
+
+    pinned/3.15rc1은 `104 guard-necessary + 6 safe-relaxation + 162 open-obligation`,
+    open 원인은 `trusted-contract-gap 32 + mutation-template-gap 83 + model-effect-gap
+    47`이다. pinned runtime 축은 `model-projection-observed 67 + not-assessed 205`다.
+    3.14의 list-nonnegative/unicode dialect에서도 같은 generator 여덟 건이 자동
+    재사용되어 `43 guard-necessary + 3 safe-relaxation + 126 open-obligation`이 됐고,
+    open 원인은 `trusted-contract-gap 23 + mutation-template-gap 50 + model-effect-gap
+    53`이다.
+
+    110개 pinned structural adapter kernel compile과 negative-index Python projection을
+    포함한 guard-analysis 회귀 33개가 통과했다. 세 revision의 report 보존 검사와
+    replay `--check-result`도 모두 통과했다.
+
+    pinned inventory는 91/91 unique, 89 proved, 2 verification-failure-region을
+    유지하며 run `d096e211eff8…`의 strict replay가 통과했다. 공통 implementation
+    hash는 `09e3116bd063…`다. pinned/3.14/RC1 guard report ID는
+    `e81be375d6f4…`/`86ca656531ba…`/`943d208aba29…`, replay receipt ID는
+    `301f98bfbb4e…`/`dc651f533c43…`/`7323f07ebaf4…`다.
+
+73. [x] `BINARY_OP_SUBSCR_DICT`의 mapping-table presence와 `mp_subscript` function
+    identity 삭제 두 건을 structural dict-routing witness로 닫았다. generic semantics는
+    이제 `native_subscript=false`인 dict-like value의 custom mapping dispatch와 event를
+    관찰하고, fast projection은 `_PyDict_Subscript` 계약을 직접 호출한다. custom dict
+    subclass의 `__getitem__` 결과와 `dict.__getitem__` base projection이 달라지는
+    witness를 Rocq와 Python model projection에서 확인했다.
+
+    mapping-table presence guard 삭제는 이어지는
+    `tp_as_mapping->mp_subscript` dereference의 physical precondition을 깨뜨리므로,
+    mapping slot이 없는 `VOther` 상태에서 generic TypeError와 unchecked guard evaluation의
+    `EInternalInvariant`가 다른 negative witness로 모델링했다. unsafe pointer dereference는
+    runtime에서 실행하지 않는다. 이로써 pinned `subscript.direct.v1`의 30개 mutation 중
+    29개가 kernel 결론을 가졌고, 남은 한 건은 제외 profile의 `Py_GIL_DISABLED` 분기에만
+    있는 list `res_o == NULL` guard다.
+
+    pinned/3.15rc1은 `106 guard-necessary + 6 safe-relaxation + 160 open-obligation`,
+    open 원인은 `trusted-contract-gap 32 + mutation-template-gap 82 + model-effect-gap
+    45 + profile-exclusion-gap 1`이다. pinned runtime 축은
+    `model-projection-observed 68 + not-assessed 204`다.
+    3.14는 guard dialect가 달라 `43 guard-necessary + 3 safe-relaxation + 126
+    open-obligation`을 유지하며, 같은 free-threaded guard를
+    `profile-exclusion-gap`으로 분리한다.
+
+    112개 pinned structural adapter kernel compile과 dict runtime projection을 포함한
+    guard-analysis 회귀 34개가 통과했다. pinned inventory는 91/91 unique, 89 proved,
+    2 verification-failure-region을 유지하며 run `14382c845e0a…`의 strict replay가
+    통과했다. 공통 implementation hash는 `009d2a415fa5…`다. pinned/3.14/RC1 guard
+    report ID는 `1c07deb2ee4e…`/`c6eb3ef2b459…`/`5bbd44b967e4…`, replay receipt ID는
+    `33d83c809436…`/`ceea00a770ec…`/`50af0f93b3e3…`다.
+
+74. [x] guard/effect adapter 확장 뒤의 **current verifier**로 freeze-first RQ1을 다시
+    수행했다. 먼저 pinned 3.15.0b4의 91개 전수 inventory를 implementation hash
+    `6570423d1c19…`, run `12e28cfd6638…`로 생성하고 strict replay receipt
+    `15fee8f84bfa…`를 확인했다. 그 상태를 immutable freeze
+    `670662ca9037…`로 기록·재검사한 뒤에만 CPython upstream을 fetch했다.
+
+    freeze 뒤 처음 선택한 untouched CPython 3.16.0a0 main `5ffefdb10809…`의 최초
+    zero-touch run은 91개를 모두 발견·보고했고, 80 unchanged와 11 changed를 분리했다.
+    changed 분모에서 기존 `load-attr.method-descriptor-cache.v1` theorem/contract만으로
+    `LOAD_ATTR_METHOD_WITH_VALUES`와 `LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES`를
+    kernel-proved해 `2/11`(`18.18%`) zero-touch proof rate를 얻었다. `CALL_EX_PY`와
+    `CALL_KW_BOUND_METHOD`는 kernel-checked verification-failure-region, 나머지 일곱
+    changed rule은 unsupported-pattern으로 남아 automatic triage는 `91/91`이다.
+    최초 evaluation ID는 `be0faf895755…`, held-out report run/replay run ID는
+    `4a8b9f92e84f…`, replay receipt ID는 `89fda99581d7…`다. 어떤 template, contract,
+    extractor, 공통 Rocq lemma도 held-out 실행 전에 추가하지 않았다.
+
+    동일 current implementation hash에서 RQ2 세 report도 다시 생성·strict replay했다.
+    pinned/3.14/RC1 guard report ID는 `972073e54dfb…`/`d65d16a69bc7…`/
+    `41a850fbd6f6…`, replay receipt ID는 `dfc8abe98474…`/`3060a09eeb4f…`/
+    `ac77736ee438…`다. 판정 분포는 pinned/RC1 `106 guard-necessary + 6
+    safe-relaxation + 160 open-obligation`, 3.14 `43 + 3 + 126`을 유지한다. 이로써
+    최신 RQ1과 RQ2 evidence가 하나의 verifier snapshot에 결합됐다.
+
+75. [x] UNPACK family의 exactness와 arity guard 열린 의무 여섯 건을 공통 logical
+    model과 structural negative-witness generator로 닫았다. `value`에 list subclass의
+    physical payload, iteration override, lock availability를 분리해 추가하고,
+    `UNPACK_SEQUENCE_{LIST,TUPLE,TWO_TUPLE}` 각각에서 subclass 완화와 length guard
+    삭제가 generic unpack과 다름을 Rocq kernel이 확인했다. exactness 세 건은 Python
+    model projection도 divergence를 관찰했고, unsafe arity-deletion C 실행은 하지 않았다.
+
+    라우팅은 opcode나 concrete template ID가 아니라 `UNPACK_SEQUENCE` family와
+    `sequence_container`/`sequence_arity_mode` binding을 사용한다. 따라서 3.15의
+    direct template뿐 아니라 3.14의 `*-action-deopt.v1` dialect에서도 같은 여섯
+    adapter가 수정 없이 재사용됐다. 제외 profile에서만 의미가 있는 list
+    `LOCK_OBJECT` 한 건은 `profile-exclusion-gap`으로 분리했다.
+
+    이어서 `LOAD_ATTR_{CLASS,CLASS_WITH_METACLASS_CHECK}`의 `PyType_Check(owner)`
+    삭제 두 건도 non-class owner의 unchecked `PyTypeObject` projection witness로 닫았다.
+    class routing을 family/value-domain/class-kind binding으로 일반화한 결과, 3.14의
+    다른 template dialect에서 새 두 건과 기존 version 증명 세 건이 함께 재사용됐다.
+
+    pinned/3.15rc1은 `114 guard-necessary + 6 safe-relaxation + 152 open-obligation`,
+    open 원인은 `trusted-contract-gap 29 + mutation-template-gap 76 + model-effect-gap
+    45 + profile-exclusion-gap 2`다. runtime 축은 `model-projection-observed 71 +
+    not-assessed 201`이다. 3.14는 `54 + 3 + 115`, open 원인은
+    `trusted 20 + mutation 43 + model 50 + profile 2`가 됐다. 120개 structural
+    adapter compile을 포함한 guard-analysis 회귀 36개가
+    통과했다.
+
+    current RQ2 implementation hash는 `7c08b7378215…`다. pinned/3.14/RC1 report ID는
+    `ad1336320ab2…`/`dfb2f05247e4…`/`197b1988ffa1…`, replay receipt ID는
+    `6bee58b738a7…`/`9ee1423d09b0…`/`28a6c874c5c4…`다. 이 변경 뒤 verifier는 아직
+    새 RQ1 freeze-first held-out 실행 전이므로 74번의 immutable RQ1 결과와 하나의
+    current snapshot으로 합치지 않는다.
+
+76. [x] 75번의 current verifier를 대상으로 새 freeze-first RQ1 계보를 완성했다.
+    pinned CPython 3.15.0b4 inventory는 91/91 discovery/unique match, 89 proved와
+    2 verification-failure-region이며 implementation hash `7c08b7378215…`, run
+    `b5d2a88b5886…`, strict replay receipt `a16bcd04f691…`다. 이 상태를 immutable
+    freeze `e485e7b3c53b…`로 생성·재검사한 뒤에만 upstream을 fetch했다.
+
+    freeze 뒤 CPython main tip `5ffefdb10809…`가 이미 관찰한 revision과 같았으므로
+    이를 재사용하거나 ancestor를 고르지 않고, 사전에 고정한 deterministic fallback인
+    official 3.15 branch를 새로 fetch했다. untouched commit `10c48a935988…`
+    (`3.15.0rc1+dev`)의 최초 실행은 91개를 모두 발견·보고하고 91개 모두 unique
+    match했다. unchanged 89개는 기존 artifact/theorem으로 kernel-proved했다.
+    changed cohort는 `CALL_EX_PY`와 `CALL_KW_BOUND_METHOD` 두 개이며, 둘 다 기존
+    structural negative-witness 경로가 `verification-failure-region`을 다시 확인해
+    zero-touch proof rate는 `0/2`, failure-region rate는 `2/2`, automatic triage는
+    `91/91`이다. 따라서 이번 반복은 changed proof 재사용의 양성 사례가 아니라
+    **변경 감지와 거짓 성공 없는 자동 실패 판정의 양성 사례**다.
+
+    held-out run은 `82cc58caf292…`, evaluation은 `3728e52b4a0d…`, triage-complete
+    policy result는 `7dcd18dafd76…`, strict replay receipt는 `50e6903f783d…`다.
+    evaluation은 `registry_modified_since_freeze=false`와
+    `registry_modified_since_original_freeze=false`를 기록하며, 최초 report/evaluation은
+    adaptation 결과로 덮어쓰지 않는다. 이로써 75번 RQ2 결과와 같은 verifier hash를
+    사용한 최신 RQ1 evidence가 생겼지만, 서로 다른 held-out revision의 재사용률은
+    계속 별도 cohort로 보고한다.
+
+77. [x] `LOAD_GLOBAL_{MODULE,BUILTIN}`의 version/non-null guard 열린 의무 다섯
+    건을 공통 ordered-lookup logical model과 structural negative-witness generator로
+    닫았다. module globals-version, builtin globals-version, builtin builtins-version을
+    각각 삭제하면 stale cached index가 현재 globals-first lookup과 다른 값을 내는
+    상태를 구성했고, 삭제 guard 통과·원래 guard 실패·refinement 부정을 Rocq kernel이
+    확인했다. 세 version witness는 Python model projection에서도 divergence를
+    관찰했다.
+
+    module/builtin의 `res_o == NULL` 삭제 두 건은 뒤따르는 raw cache-result 사용의
+    physical precondition을 깨뜨린다. null/out-of-range 상태의 generic lookup 결과와
+    unchecked fast action의 internal-invariant outcome이 다름을 Rocq로 증명하되, unsafe
+    C dereference는 runtime에서 실행하지 않았다. exact-dict→subclass 완화 세 건은
+    raw dict-layout/version 계약이 subclass를 정당화하지 않으므로
+    `trusted-contract-gap`으로 계속 열어 두었다. 즉 logical map만 보고 가짜
+    `safe-relaxation`으로 승격하지 않는다.
+
+    라우팅은 opcode와 concrete template ID가 아니라 `LOAD_GLOBAL` family,
+    `ordered-global-lookup`, `load_global_kind`와 guard uop 역할을 사용한다. pinned과
+    3.15rc1의 다섯 mutation이 같은 adapter에서 자동으로 닫혔고, 3.14 inventory에는
+    해당 LOAD_GLOBAL template이 없어 기존 결과를 유지했다. pinned/3.15rc1은
+    `119 guard-necessary + 6 safe-relaxation + 147 open-obligation`, open 원인은
+    `trusted 29 + mutation 74 + model 42 + profile 2`다. pinned runtime 축은
+    `model-projection-observed 74 + not-assessed 198`이다. 3.14는 `54 + 3 + 115`를
+    유지한다.
+
+    125개 structural adapter kernel compile을 포함한 guard-analysis 회귀 37개가
+    통과했다. current RQ2 implementation hash는 `aed90c8fdd8d…`다.
+    pinned/3.14/RC1 report ID는 `b9c135aed093…`/`bdfe5066f268…`/
+    `39eb1452045c…`, replay receipt ID는 `300221ffcd5b…`/
+    `ab8d9fda71e4…`/`f3c60794095a…`다. 세 report의 deterministic `--check`와 세
+    receipt의 `--check-result`가 모두 통과했다.
+
+78. [x] `TO_BOOL_ALWAYS_TRUE`의 type-version guard 삭제 열린 의무를 구조적
+    negative witness로 닫았다. cache가 version 7의 truth-slot-absent type을 가리킨
+    뒤, 현재 type은 version 8에서 `nb_bool`이 생겨 `False`를 반환하는 상태를
+    모델링했다. 원래 version guard는 실패하지만 version을 삭제한 guard는 통과하고,
+    generic truthiness의 `False`와 specialized constant `True`가 달라짐을 Rocq
+    kernel이 확인했다. Python model projection도 같은 divergence를 관찰했다.
+
+    adapter는 opcode/concrete template ID 대신 `TO_BOOL` family,
+    `validated-heap-type` value domain, `AlwaysTrueTypeVersion` binding과
+    `_GUARD_TYPE_VERSION` 역할로 선택된다. 따라서 pinned, 3.14, 3.15rc1 세 dialect의
+    동일 mutation이 수정 없이 모두 `guard-necessary`가 됐다. pinned/3.15rc1은
+    `120 guard-necessary + 6 safe-relaxation + 146 open-obligation`, 3.14는
+    `55 + 3 + 114`다. pinned open 원인은
+    `trusted 29 + mutation 74 + model 41 + profile 2`, runtime 축은
+    `model-projection-observed 75 + not-assessed 197`이다.
+
+    126개 structural adapter kernel compile을 포함한 guard-analysis 회귀 37개가
+    통과했다. current RQ2 implementation hash는 `1a9b7ffa2dcb…`다.
+    pinned/3.14/RC1 report ID는 `6acac7a9f5e6…`/`6182188292ec…`/
+    `11a8bdf8ec33…`, replay receipt ID는 `ebbfd408e590…`/
+    `23ec5b099cc1…`/`3c053f5c4143…`다. 최종 세 report `--check`와 세 receipt
+    `--check-result`가 모두 통과했다.
+
+79. [x] descriptor-dispatch `BINARY_OP_EXTEND`의 `_GUARD_BINARY_OP_EXTEND`
+    삭제 열린 의무를 구조적 negative witness로 닫았다. cache에는 이전 descriptor
+    action이 남아 있지만 현재 descriptor lookup은 다른 action을 선택하는 상태에서,
+    원래 match guard는 실패하고 삭제된 guard는 통과하며 specialized stale action과
+    generic current action의 관찰이 달라짐을 Rocq kernel이 확인했다.
+
+    adapter는 opcode나 concrete predicate 철자가 아니라 `BINARY_OP` family,
+    `descriptor-dispatched-binary-operation` generic operation,
+    `BinaryDescriptorDispatch` template kind와 `_GUARD_BINARY_OP_EXTEND` uop 역할로
+    선택된다. 이 때문에 3.15의 `! match`뿐 아니라 3.14의 `! res` guard dialect에도
+    같은 증명이 수정 없이 재사용됐다. opcode, template ID, predicate 변수를 각각
+    바꾼 회귀에서도 동일 structural routing을 확인했다.
+
+    pinned/3.15rc1은 `121 guard-necessary + 6 safe-relaxation + 145 open-obligation`,
+    open 원인은 `trusted 29 + mutation 73 + model 41 + profile 2`이며 pinned runtime
+    축은 `model-projection-observed 76 + not-assessed 196`이다. 3.14는
+    `56 + 3 + 113`, open 원인은 `trusted 20 + mutation 42 + model 49 + profile 2`다.
+    127개 structural adapter kernel compile을 포함한 guard-analysis 회귀 38개가
+    통과했다.
+
+    current RQ2 implementation hash는 `78e1a7ba4f4d…`다. pinned/3.14/RC1 report
+    ID는 `ec5e587a81e2…`/`011b2b26bef0…`/`5565e5e72222…`, replay receipt ID는
+    `c2e9e0035536…`/`894a87f932cf…`/`03e47c885e46…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+80. [x] `STORE_ATTR_{INSTANCE_VALUE,SLOT,WITH_HINT}`의 열린 guard 11개를 현재
+    proof profile과 의미에 맞게 분리했다. type-version 삭제 세 건과 managed-inline
+    dict/layout 삭제 한 건, materialized-dict hint의 dict 존재·bounds/Unicode layout·
+    key identity·old-value non-null 삭제 네 건은, 원래 guard는 실패하지만 완화 guard는
+    통과하고 generic descriptor/store mutation과 cached fast write가 달라지는 구조적
+    Rocq negative witness로 닫았다. old-value null은 unchecked reference-counting
+    projection의 physical precondition 밖이므로 unsafe C를 실행하지 않고
+    `EInternalInvariant` outcome으로 모델링했다.
+
+    adapter 선택은 opcode/concrete template ID가 아니라 `STORE_ATTR` family,
+    descriptor-aware store value/generic-operation, `store_attr_kind`와 guard uop/순서를
+    사용한다. opcode와 template ID를 바꾼 회귀에서도 같은 여덟 adapter가 선택됐고,
+    pinned과 3.15rc1에서 rule별 추가 없이 모두 재사용됐다. 반면 세 `LOCK_OBJECT`
+    삭제는 free-threaded mode를 제외한 현재 profile에서 필요성을 주장할 수 없으므로
+    `guard-necessary`로 만들지 않고 `profile-exclusion-gap`으로 재분류했다.
+
+    pinned/3.15rc1은 `129 guard-necessary + 6 safe-relaxation + 137 open-obligation`,
+    open 원인은 `trusted 29 + mutation 72 + model 31 + profile 5`다. runtime 축은
+    `model-projection-observed 76 + not-assessed 196`으로 유지한다. STORE_ATTR가 없는
+    3.14 inventory는 `56 + 3 + 113`을 유지한다. 135개 structural adapter kernel
+    compile을 포함한 guard-analysis 회귀 39개가 통과했다.
+
+    current RQ2 implementation hash는 `978583ad891b…`다. pinned/3.14/RC1 report
+    ID는 `21fb27a58699…`/`369551a863d2…`/`11027188fed9…`, replay receipt ID는
+    `2616f9dcb191…`/`ac79547e6cc4…`/`310df31223c6…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+81. [x] `GET_ITER_{SELF,VIRTUAL}`의 type-slot selector guard 삭제 두 건을
+    `iterator_kind`로 매개변수화한 구조적 Rocq witness로 닫았다. self-slot guard를
+    삭제하면 self iterator가 아닌 값도 같은 객체와 NULL marker를 내도록 강제하지만
+    generic ordered dispatch는 `TypeError`를 낸다. virtual `_tp_iteritem` guard를
+    삭제하면 virtual slot이 없는 self iterator에 tagged-zero marker를 붙이지만 generic은
+    NULL marker를 붙인다. 두 경우 모두 완화 guard 통과, 원래 guard 실패, contextual
+    refinement 부정을 kernel이 확인했다.
+
+    adapter는 opcode/concrete template ID나 predicate 변수명이 아니라 `GET_ITER`
+    family, iterable-slot/marker value domain, `ordered-get-iter-dispatch`,
+    `iterator_kind`와 guard uop 역할로 선택된다. opcode와 template ID를 바꾼 회귀에서도
+    같은 두 adapter가 선택됐고 pinned/3.15rc1에 rule별 수정 없이 재사용됐다.
+    별도로 `BINARY_OP_INPLACE_ADD_UNICODE`의 target-local alias guard 삭제는 현재
+    reference-counting 제외 profile에서 필요성을 주장하지 않고
+    `profile-exclusion-gap`으로 재분류했다.
+
+    pinned/3.15rc1은 `131 guard-necessary + 6 safe-relaxation + 135 open-obligation`,
+    open 원인은 `trusted 29 + mutation 69 + model 31 + profile 6`이다. runtime 축은
+    `model-projection-observed 76 + not-assessed 196`으로 유지한다. GET_ITER가 없는
+    3.14 inventory는 `56 + 3 + 113`을 유지한다. 137개 structural adapter kernel
+    compile을 포함한 guard-analysis 회귀 40개가 통과했다.
+
+    current RQ2 implementation hash는 `2a4bcc7647fc…`다. pinned/3.14/RC1 report
+    ID는 `bb19485d80d6…`/`a592fcf5cff3…`/`91501c4a82d3…`, replay receipt ID는
+    `c89cceafc8c4…`/`58df6badb1eb…`/`a171e2523663…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+82. [x] iterator/send ordered-dispatch의 열린 protocol guard 다섯 건을 구조적
+    negative witness로 닫았다. `FOR_ITER_VIRTUAL`의 non-null marker 삭제는 NULL
+    marker를 raw tagged-index action에 보내고, `SEND_VIRTUAL`의 None-value 및
+    non-null-marker 삭제는 generic `_PyIter_Send` 분기와 raw virtual iteritem action을
+    갈라 놓는다. `FOR_ITER_GEN`과 `SEND_GEN`의 `gen_try_set_executing` 삭제는 이미
+    실행 중인 generator에서 generic 재진입 오류와 raw frame-entry 실행 outcome이
+    달라짐을 모델링한다. 다섯 mutation 모두 완화 guard 통과, 원래 guard 실패,
+    contextual refinement 부정을 Rocq kernel이 확인했다.
+
+    adapter는 opcode/concrete template ID가 아니라 `FOR_ITER`/`SEND` family,
+    marker/resumption value domain, ordered generic operation, `iterator_kind`/`send_kind`,
+    guard uop과 `gen_try_set_executing` helper 역할로 선택된다. opcode와 template ID를
+    바꾼 회귀에서도 같은 adapter가 선택됐고 pinned/3.15rc1에 rule별 수정 없이
+    재사용됐다. CPython 원문에서 `#ifdef Py_GIL_DISABLED` 아래에만 존재하는
+    list `result < 0` race guard와 range unique-reference guard는 현재
+    free-threaded 제외 profile에서 필요성을 주장하지 않고 `profile-exclusion-gap`으로
+    재분류했다.
+
+    pinned/3.15rc1은 `136 guard-necessary + 6 safe-relaxation + 130 open-obligation`,
+    open 원인은 `trusted 29 + mutation 62 + model 31 + profile 8`이다. runtime 축은
+    `model-projection-observed 76 + not-assessed 196`으로 유지한다. 해당 iterator/SEND
+    family가 없는 3.14 inventory는 `56 + 3 + 113`을 유지한다. 142개 structural
+    adapter kernel compile을 포함한 guard-analysis 회귀 41개가 통과했다.
+
+    current RQ2 implementation hash는 `0015bd28d9f7…`다. pinned/3.14/RC1 report
+    ID는 `fa0d41ac3e19…`/`0a6bf0dfd837…`/`335e627368f1…`, replay receipt ID는
+    `fb9f50feb04a…`/`dae1e16b3e1f…`/`67a1f394c113…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+83. [x] `LOAD_SUPER_ATTR_{ATTR,METHOD}`의 exact-global-super identity와 class-type
+    guard 삭제 네 건을 `load_super_attr_kind`/removed-guard로 매개변수화한 구조적
+    Rocq witness로 닫았다. global identity를 삭제하면 shadowed `super`의 generic
+    result와 exact-super direct lookup이 달라지고, class-type guard를 삭제하면 generic
+    `TypeError`와 unchecked direct lookup이 달라진다. plain variant는 opcode 결과와
+    descriptor event를 직접 비교하고, method variant는 raw stack shape가 아니라
+    compiler-certified following-CALL 결과와 method-call event까지 관찰한다.
+
+    adapter는 opcode/concrete template ID가 아니라 `LOAD_SUPER_ATTR` family,
+    descriptor/call-effect value domain, generic super-lookup operation,
+    `load_super_attr_kind`, guard uop/순서와 `PyType_Check` 역할로 선택된다. opcode와
+    template ID를 바꾼 회귀에서도 같은 네 adapter가 선택됐고 pinned/3.15rc1에 rule별
+    수정 없이 재사용됐다.
+
+    pinned/3.15rc1은 `140 guard-necessary + 6 safe-relaxation + 126 open-obligation`,
+    open 원인은 `trusted 29 + mutation 58 + model 31 + profile 8`이다. runtime 축은
+    `model-projection-observed 76 + not-assessed 196`으로 유지한다. 해당 family가 없는
+    3.14 inventory는 `56 + 3 + 113`을 유지한다. 146개 structural adapter kernel
+    compile을 포함한 guard-analysis 회귀 42개가 통과했다.
+
+    current RQ2 implementation hash는 `18fbb6db1674…`다. pinned/3.14/RC1 report
+    ID는 `2e4fd99802fc…`/`c7f841a5bdf5…`/`9316e68bd72d…`, replay receipt ID는
+    `a50266f6875a…`/`377935e65f85…`/`7028a52f74ce…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+84. [x] `RESUME_CHECK`와 `RESUME_CHECK_JIT`의 eval-breaker/instrumentation-version
+    guard 삭제 두 건을 공통 Rocq negative witness로 닫았다. witness는 Emscripten
+    clock과 TLBC index가 일치하지만 eval-breaker와 code instrumentation version이
+    다른 상태를 구성한다. 완화된 fast projection은 다음 instruction으로 정상
+    진행하지만 generic RESUME은 maintenance slow path를 선택하므로 contextual
+    refinement 부정을 kernel이 확인한다. JIT variant는 현재 `tier2-jit` 제외
+    observation에서 `_JIT`을 silent projection으로 취급하며 같은 witness를 사용한다.
+
+    adapter 선택은 opcode/concrete template ID가 아니라 `RESUME` family,
+    bytecode-control-state value domain, `resume-maintenance-check` generic operation,
+    `ResumeCheck`/`ResumeCheckJit` control kind, `_RESUME_CHECK` uop과 version guard
+    순서를 사용한다. opcode와 template ID를 바꾼 회귀에서도 같은 adapter가
+    선택됐고 pinned/3.15rc1에 rule별 수정 없이 재사용됐다. 반면
+    `_Py_emscripten_signal_clock` 두 건은 `signal-handling`, `tlbc_index` 두 건은
+    CPython 원문의 `#ifdef Py_GIL_DISABLED` 때문에 `free-threaded-mode` 제외로
+    재분류했다. 이 네 건은 열린 상태이며 guard 필요성으로 세지 않는다.
+
+    pinned/3.15rc1은 `142 guard-necessary + 6 safe-relaxation + 124 open-obligation`,
+    open 원인은 `trusted 29 + mutation 54 + model 29 + profile 12`다. runtime 축은
+    `model-projection-observed 76 + not-assessed 196`으로 유지한다. RESUME_CHECK가 없는
+    3.14 inventory는 `56 + 3 + 113`을 유지한다. 148개 structural adapter kernel
+    compile을 포함한 guard-analysis 회귀 43개가 통과했다.
+
+    current RQ2 implementation hash는 `b2f46274048c…`다. pinned/3.14/RC1 report
+    ID는 `a1517b94c1c0…`/`944d0ccb9256…`/`49b44060a754…`, replay receipt ID는
+    `00b9b7b53c03…`/`dde9ea5e1463…`/`afabd504318b…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+85. [x] `STORE_SUBSCR_{DICT,LIST_INT}`의 열린 guard 여덟 건을 의미별로 분리했다.
+    dict mapping-table presence와 `mp_ass_subscript == _PyDict_StoreSubscript` 두 조건을
+    삭제하면 generic user mapping dispatch와 unchecked direct dict mutation이
+    달라진다. list index compactness 삭제와 exactness+compactness 동시 삭제는
+    `_PyLong_CompactValue`의 physical precondition을 깨뜨리고, exact-list 삭제는
+    list subclass의 사용자 `__setitem__`을 우회하며, bounds 삭제는 generic
+    `IndexError` 대신 unchecked slot 접근에 도달한다. 이 여섯 완화는 원래 guard가
+    실패하고 완화 guard가 통과하는 Rocq negative witness로 닫았다.
+
+    반대로 index의 exactness만 삭제하고 compact payload 조건을 유지하는 완화는
+    `PyObject_SetItem`의 list index 변환과 direct list mutation이 모든 guard 통과
+    상태에서 같은 alias-visible update를 만든다는 보편 refinement theorem으로
+    증명했다. 단일 subclass 예제를 일반화한
+    `CPythonStoreSubscr.weakened_list_refinement`를 공통 model에 추가했고, 이 결과는
+    일곱 번째 maximal `safe_generalization_recommendation`이다. list 자체의 subclass
+    효과는 `VListSubclass`/custom mapping behavior로 명시해 index와 container의
+    exactness를 혼동하지 않는다. `LOCK_OBJECT` guard는 `Py_GIL_DISABLED` 전용이므로
+    free-threaded 제외 profile에서 결론 없이 남겼다.
+
+    adapter는 opcode/concrete template ID가 아니라 `STORE_SUBSCR` family,
+    alias-visible mutation domain, generic item-assignment operation,
+    `StoreDict`/`StoreListInt` kind와 guard uop/역할로 선택된다. rename 회귀와 수정된
+    `StoreSubscrCRISProof.store_subscr_ctx_refines` 재컴파일도 통과했다.
+    pinned/3.15rc1은 `148 guard-necessary + 7 safe-relaxation + 117 open-obligation`,
+    open 원인은 `trusted 25 + mutation 52 + model 27 + profile 13`이다. runtime 축은
+    `model-projection-observed 76 + not-assessed 196`이며, 해당 family가 없는 3.14는
+    `56 + 3 + 113`을 유지한다. 155개 structural adapter kernel compile을 포함한
+    guard-analysis 회귀 44개가 통과했다.
+
+    current RQ2 implementation hash는 `10be157194d5…`다. pinned/3.14/RC1 report
+    ID는 `bbf486c12df7…`/`dd6f9145bf0b…`/`bc4591ce37d8…`, replay receipt ID는
+    `5f80f8dc4b92…`/`1f50bf22bc7b…`/`1495efe07000…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+86. [x] `BINARY_OP_SUBSCR_GETITEM`의 Python-frame entry guard 다섯 건을 공통
+    negative witness로 닫았다. PEP 523 guard 삭제는 generic hook event와 unchecked
+    fast call의 event trace를 갈라놓고, heap-type 및 cached-pointer non-null 삭제는
+    heap-layout/NULL dereference physical precondition 밖으로 나간다. function-version
+    삭제는 stale cached `__getitem__`과 generic current lookup의 결과·call event를
+    다르게 만들고, stack-space 삭제는 checked generic invocation과 unchecked frame
+    push를 구분한다. 모든 witness는 완화 guard 통과, 원래 guard 실패, contextual
+    refinement 부정을 Rocq kernel에서 확인한다.
+
+    `SubscriptGetitem.v`의 generic semantics에 PEP 523 hook event와 function arity
+    error를 추가한 뒤 기존 cache construction/soundness와
+    `SubscriptCRISProof.subscript_ctx_refines`를 다시 증명했다. adapter는 opcode나
+    concrete template ID가 아니라 `BINARY_OP` family, heap-type/subscript domain,
+    generic subscript operation, getitem/frame protocol과 guard uop/순서로 선택된다.
+    3.15의 `python-getitem-frame`과 3.14의
+    `python-getitem-frame-all-deopt`/two-positional-all-deopt dialect를 같은 의미
+    구조로 허용해, 3.14에서도 다섯 건이 별도 rule backend 없이 재사용됐다.
+
+    pinned/3.15rc1은 `153 guard-necessary + 7 safe-relaxation + 112 open-obligation`,
+    open 원인은 `trusted 25 + mutation 49 + model 25 + profile 13`이다. 3.14도
+    `61 guard-necessary + 3 safe-relaxation + 108 open-obligation`으로 개선됐고 open
+    원인은 `trusted 20 + mutation 38 + model 47 + profile 3`이다. pinned runtime 축은
+    `model-projection-observed 76 + not-assessed 196`으로 유지한다. 160개 structural
+    adapter kernel compile을 포함한 guard-analysis 회귀 45개가 통과했다.
+
+    current RQ2 implementation hash는 `7c4167992b7a…`다. pinned/3.14/RC1 report
+    ID는 `c2f937ee2328…`/`b0f51e9764ce…`/`72cfeecea18f…`, replay receipt ID는
+    `bcccb74443ac…`/`0dba36abf877…`/`7a72a578ac26…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+87. [x] `LOAD_GLOBAL_MODULE`과 `LOAD_GLOBAL_BUILTIN`의 세
+    `PyDict_CheckExact` 완화를 `trusted-contract-gap`에서 결론적
+    `guard-necessary`로 이전했다. CPython generic
+    `_PyEval_LoadGlobalStackRef`는 globals 또는 builtins 중 하나라도 exact dict가
+    아니면 `PyMapping_GetOptionalItem`으로 lookup하여 dict subclass의
+    `__getitem__`을 관찰할 수 있다. 반면 완화된 specialized 경로는
+    `ma_keys`/unicode entry를 직접 읽으므로 같은 mapping effect를 건너뛴다.
+
+    `LoadGlobal.v`에 raw entry와 mapping-visible entry를 분리한 namespace 모델을
+    추가했다. module globals, builtin-path globals, builtin-path builtins 각각에서
+    완화 guard는 통과하고 원래 guard는 실패하며 generic 결과와 raw cache projection이
+    달라지는 negative witness를 Rocq kernel로 증명했다. 세 Python projection도 같은
+    차이를 관찰했다. adapter는 opcode나 concrete template ID가 아니라
+    `LOAD_GLOBAL` family, ordered-global-lookup operation, `LoadModule`/`LoadBuiltin`
+    kind, `PyDict_CheckExact` helper와 guard uop 위치로 선택된다. 기존 positive
+    `LoadGlobalCRISProof.load_global_ctx_refines`도 mapping effect가 추가된 모델에서
+    다시 컴파일됐다.
+
+    pinned/3.15rc1은 `156 guard-necessary + 7 safe-relaxation + 109 open-obligation`,
+    open 원인은 `trusted 22 + mutation 49 + model 25 + profile 13`이다. pinned runtime
+    축은 `model-projection-observed 79 + not-assessed 193`이다. 3.14에는 해당
+    exactness mutation이 없어 `61 + 3 + 108`과 원인 분포를 유지한다. 163개
+    structural adapter kernel compile을 통과했고, guard-analysis 회귀의 기존 고정
+    기대값도 새 결론 분포에 맞춰 갱신했다.
+
+    current RQ2 implementation hash는 `043e80a30c63…`다. pinned/3.14/RC1 report
+    ID는 `ae5b72db87cc…`/`ee406a8e571c…`/`7f88b6cf2e73…`, replay receipt ID는
+    `5c7d54e70671…`/`5ea306af1bc3…`/`5c6d790b3a42…`다. 세 report의 deterministic
+    `--check`와 세 receipt의 `--check-result`가 모두 통과했다.
+
+88. [x] `call.python-function-frame-entry.v1`의 direct/bound × exact/general
+    네 variant에 남아 있던 guard 의무 23건과, 잘못 `safe-relaxation`으로 분류됐던
+    direct-exact recursion 삭제 한 건을 함께 재검증했다. `CallPyExactArgs.v`의 generic
+    semantics에 recursion budget 0의 `ERecursionError`와 PEP 523 hook event를 추가하고,
+    exact bound method가 담은 callable이 실제 Python function인지 나타내는
+    `function_exact` physical condition을 분리했다. 네 기존 guard-sufficiency/
+    refinement/deopt theorem은 이 효과를 포함한 모델에서 다시 kernel-checked됐다.
+
+    guard 분석기는 opcode나 concrete template ID 대신 `CALL` family,
+    `python-call-with-frame-and-exception-effects` domain/generic operation,
+    `call_frame_variant`와 guard uop/helper 역할로 24개 공통 negative witness를
+    생성한다. 각 witness는 완화 guard 통과, 원래 guard 실패, fast/generic 관찰 차이를
+    Rocq에서 증명한다. PEP 523, callable/method/inner-function shape, self-null,
+    function-version, arity, stack-space, recursion 역할의 24개 생성물을 개별 컴파일했고,
+    opcode와 template ID를 함께 rename한 structural routing 회귀도 통과했다.
+    `PyMethod_Type`은 subclass 가능한 type이 아니므로 exact-type→subclass 변형 대신
+    실제 strict relaxation인 conjunct deletion을 생성하도록 mutation grammar도
+    바로잡았다.
+
+    그 결과 pinned/3.15rc1은 `180 guard-necessary + 6 safe-relaxation + 86
+    open-obligation`이며, open 원인은 `trusted 19 + mutation 40 + model 14 + profile
+    13`이다. pinned runtime 축은 `model-projection-observed 79 + not-assessed 193`이다.
+    3.14에는 이 네 CALL frame variant가 없어 기존 `61 + 3 + 108`을 유지한다. 전체
+    186개 structural adapter kernel compile과 guard-analysis 회귀 46개가 통과했고,
+    `CallCRISProof.vo`도 다시 빌드했다.
+
+    current RQ2 implementation hash는 `38d89267bfb3…`다. pinned/3.14/RC1 report
+    ID는 `33492ab9e344…`/`fca91fe565df…`/`23f35846bab0…`, replay receipt ID는
+    `bcdb6add86bd…`/`eeed2567b244…`/`b4eab25e62be…`다. 세 report validator와 세
+    strict replay가 모두 통과했다. 다음 가장 큰 열린 family는
+    `call.exact-method-descriptor.v1`의 18건이다.
+
+89. [x] `call.exact-method-descriptor.v1`의 네
+    `CALL_METHOD_DESCRIPTOR_{FAST,FAST_WITH_KEYWORDS,NOARGS,O}` variant에 남아 있던
+    18개 guard obligation을 결론 냈다. method descriptor shape, C calling
+    convention, arity 및 `NOARGS`/`O` recursion 조건을 삭제한 14개 영역은 generic과
+    fast 관찰이 달라지는 Rocq negative witness로 `guard-necessary`가 됐다. receiver
+    guard 네 건은 exact type에서 subtype으로 넓힌 모든 상태에 대해 positive
+    contextual refinement를 증명해 `safe-relaxation`이 됐다. 즉 현재 hybrid contract
+    아래 추천 조건은 `Py_IS_TYPE(self, method->d_type)`가 아니라 더 일반적인
+    `PyObject_TypeCheck(self, method->d_type)`이다.
+
+    `CallMethodDescriptor.v`에 receiver compatibility 상태, subtype guard/fast-path
+    precondition, specialized semantics와 guard-sufficiency/refinement theorem을
+    추가했다. mutation grammar는 subclass가 불가능한 `PyMethodDescr_Type` exactness는
+    conjunct deletion으로, 실제 receiver exactness만 exact-type-to-subclass로
+    분리한다. adapter routing은 opcode/template 이름이 아니라 `CALL` family,
+    exact-method-descriptor value domain, generic direct-call operation, 호출 convention과
+    guard 역할을 사용한다. 그 결과 3.15 split-guard variant뿐 아니라 3.14의
+    `*-consuming` action-inline dialect에서도 같은 네 positive/14 negative adapter가
+    rule별 수정 없이 선택됐다.
+
+    pinned/3.15rc1은 `194 guard-necessary + 10 safe-relaxation + 68
+    open-obligation`이며 open 원인은 `trusted 11 + mutation 38 + model 6 + profile
+    13`이다. 3.14는 `75 + 7 + 90`이며 open 원인은 `trusted 9 + mutation 41 + model
+    37 + profile 3`이다. 전체 204개 structural adapter를 kernel-check했고
+    `CallCRISProof.vo`와 guard-analysis 회귀 47개가 통과했다.
+
+    current RQ2 implementation hash는 `eeac2fd88b1e…`다. pinned/3.14/RC1 report
+    ID는 `45a9b2040d63…`/`4a251bea659d…`/`bf2f4350dad1…`, strict replay receipt ID는
+    `b2b9fb80168f…`/`b88c8a94ecd9…`/`4c5284d2f099…`이며 세 replay가 모두 통과했다.
+    다음 최대 open family는 각각 8건인
+    `call.fixed-purpose-observable-completion.v1`과
+    `call.frame-entry-missing-recursion-guard.v1`이다.
+
+90. [x] `call.fixed-purpose-observable-completion.v1`의
+    `CALL_BUILTIN_CLASS`, `CALL_ISINSTANCE`, `CALL_LIST_APPEND`에 남은 8개 guard
+    obligation을 재검증했다. callable type과 `tp_vectorcall`, fixed call layout,
+    interpreter callable identity, non-null self를 제거한 여섯 영역은 raw fast helper의
+    physical precondition 또는 generic external-call observation이 달라지는 Rocq
+    negative witness로 `guard-necessary`가 됐다. 3.15 `CALL_LIST_APPEND`의 exact-list
+    guard는 별도의 exact/compatible 상태를 둔 universal positive theorem으로
+    `PyList_Check`까지 안전하게 완화돼 열한 번째 `safe-relaxation`이 됐다. lock 삭제
+    한 건은 free-threaded mode 제외와 직접 관련되므로 결론을 만들지 않고
+    `profile-exclusion-gap`으로 남겼다.
+
+    adapter는 opcode와 concrete template ID가 아니라 `CALL` family,
+    `result+heap+external-call+periodic-exception` domain, fixed-purpose generic operation,
+    purpose variant와 guard 역할로 선택된다. opcode/template rename 및 `-consuming`
+    dialect 변형 회귀가 통과했다. 그 결과 3.14의 inline guards에도 같은 adapter가
+    자동 재사용됐다. 특히 3.14는 이미 `PyList_Check`를 사용하므로 새 safe relaxation은
+    없고, 그 일반 조건 자체를 삭제한 mutation은 `guard-necessary`로 증명됐다. 이는
+    한 버전에서 찾은 더 일반적인 조건이 다른 버전의 실제 guard와 일치하는
+    cross-version RQ2 사례다.
+
+    pinned/3.15rc1은 `200 guard-necessary + 11 safe-relaxation + 61
+    open-obligation`이며 open 원인은 `trusted 10 + mutation 31 + model 6 + profile
+    14`다. 3.14는 `82 + 7 + 83`이며 open 원인은 `trusted 9 + mutation 33 + model
+    37 + profile 4`다. 전체 211개 structural adapter kernel compile과 guard-analysis
+    회귀 48개가 통과했다.
+
+    current RQ2 implementation hash는 `336873a0ee5a…`다. pinned/3.14/RC1 report
+    ID는 `cb92269ae7ea…`/`6b1d93d85147…`/`cc74645ef814…`, strict replay receipt ID는
+    `99daae9464f9…`/`8b321a3df799…`/`57f0ea3ab8e7…`이며 세 replay가 모두 통과했다.
+    다음 최대 open family는 8건인
+    `call.frame-entry-missing-recursion-guard.v1`이다.
+
+91. [x] `call.frame-entry-missing-recursion-guard.v1`의 8개 open mutation을
+    감사한 결과, 이들은 새로운 proof adapter가 필요한 독립 최소성 의무가 아니었다.
+    pinned/3.15rc1의 `CALL_EX_PY` 세 건과 `CALL_KW_BOUND_METHOD` 다섯 건은 original
+    guard 자체가 이미 kernel-checked `insufficient-guard`이고 runtime specialized
+    divergence도 별도 축에서 관찰됐다. original guard가 깨지는 상태는 모든 약한
+    guard에도 포함되므로, 그 아래에서 `safe-relaxation`을 추천하거나 새로 추가된
+    영역만 보고 `guard-necessary`라고 요약하면 충분성 실패를 가리는 잘못된
+    최소성 판정이 된다.
+
+    guard analysis schema v5에 original-sufficiency precedence gate를 추가했다.
+    `_build_mutation`은 original status가 `insufficient-guard`이면 adapter 선택과 runtime
+    projection을 실행하지 않고 `open-obligation + original-guard-insufficient`로
+    fail-closed한다. validator는 input ProofPlan에서 original status를 다시 계산해,
+    이 영역에 결론이나 kernel evidence를 임의로 붙인 report를 거부한다. 3.14에서는
+    `CALL_KW_BOUND_METHOD`의 다섯 mutation에 같은 정책이 자동 적용된다.
+
+    결론 합계는 pinned/3.15rc1 `200 necessary + 11 safe + 61 open`, 3.14
+    `82 + 7 + 83`으로 유지되지만 원인 taxonomy가 정확해졌다. pinned/rc1 open 원인은
+    `trusted 9 + mutation 25 + model 5 + profile 14 + insufficient-original 8`, 3.14는
+    `trusted 9 + mutation 29 + model 36 + profile 4 + insufficient-original 5`다.
+    전체 211개 adapter와 guard-analysis 회귀 50개가 통과했다.
+
+    current implementation hash는 `589deda4fd57…`다. pinned/3.14/RC1 schema v5
+    report ID는 `11dcb1db76fc…`/`740195bdb40e…`/`72f2c51a0803…`, strict replay receipt
+    ID는 `14b89832edad…`/`b8e5aa48c8d5…`/`d8a396f9ea21…`이며 모두 통과했다. 지배된
+    8건을 제외한 다음 최대 actionable open family는 7건인
+    `iterator.for-iter-tagged-dispatch.v1`이다.
+
+92. [x] `iterator.for-iter-tagged-dispatch.v1`의 7개 actionable open을 source
+    protocol별로 감사해 세 건을 kernel 결론으로 이전했다. generic generator
+    semantics에 PEP 523 frame-hook 관찰을 명시하고, guard를 삭제한 direct frame
+    진입이 hook을 우회하는 negative witness를 추가했다. list/tuple subtype에는
+    ordinary self-iterator의 NULL marker와 사용자 `__next__` 결과를 모델링해,
+    exact-type→subclass 완화가 tagged-index fast-path precondition과 generic 결과를
+    모두 깨뜨리는 negative witness를 공통 generator로 증명했다. 두 subtype witness는
+    Python projection에서도 generic 값과 builtin physical payload의 차이를 관찰했다.
+
+    pinned과 3.15rc1에서는 rule 이름이나 concrete template 등록 없이 같은 세
+    structural adapter가 자동 선택돼 각각 `203 guard-necessary + 11 safe-relaxation +
+    58 open-obligation`이 됐다. pinned/rc1 open 원인은 `trusted 7 + mutation 24 +
+    model 5 + profile 14 + insufficient-original 8`이다. 3.14에는 이 FOR_ITER
+    dialect가 없어 합계 `82 + 7 + 83`과 원인 분포가 유지됐다. 남은 FOR_ITER 네
+    건은 free-threaded 전용 두 건과 non-subclassable generator/range type의 finality를
+    source-bound trusted contract로 만들어야 하는 두 건이다. 후자는 syntactic
+    완화를 곧바로 “더 일반적인 guard”로 추천하지 않고 추가 상태가 실제 존재하는지
+    먼저 증명해야 한다.
+
+    변경된 `ForIter.v`, 다섯 extracted module, `ForIterCRISProof.vo`가 다시 빌드됐고
+    전체 214개 structural adapter compile을 포함한 guard-analysis 회귀 50개가
+    통과했다. current implementation hash는 `27f436bc96c9…`다.
+    pinned/3.14/RC1 report ID는 `ca26596cedfa…`/`6a4eead512b5…`/
+    `57cc44c3cd9b…`, strict replay receipt ID는 `be598b03cb83…`/
+    `e92833585c04…`/`3a363a5e29f1…`이며 세 replay가 모두 통과했다. 다음 활성
+    작업은 final-type/source-contract 두 건을 vacuous relaxation과 actionable
+    generalization으로 구분하는 contract/evidence 표현을 설계하거나, 다음 큰
+    actionable open family의 structural coverage를 확장하는 것이다.
+
+93. [x] final runtime type의 exact-type→subclass mutation을 `safe-relaxation`으로
+    잘못 추천하지 않도록 guard analysis schema v6에 `guard-equivalent` 결론을
+    추가했다. `PyGen_Type`과 `PyRangeIter_Type` 선언은 각각
+    `Objects/genobject.c`/`Objects/rangeobject.c`의 전체 파일 SHA-256, 선언/flags line,
+    source commit에 묶인 finality trusted contract로 catalog화했다. 두 타입 모두
+    `Py_TPFLAGS_BASETYPE`이 없으므로 proper subtype domain이 비어 있다는 계약이다.
+    새 commit에는 이 계약이 자동 적용되지 않으며 structural matcher는 adapter를
+    선택하지 않고 다시 `trusted-contract-gap`으로 fail-closed한다.
+
+    공통 Rocq adapter는 exact와 subtype candidate를 명시하고 source-admissible
+    runtime type에 대해 original/relaxed guard가 동치임을 증명한다. evidence는
+    `mutated-guard-equivalence`, `source_domain_extension=empty`, contract payload를
+    mutation/theorem/source/kernel artifact와 함께 hash로 묶는다. validator는 contract
+    flags나 commit을 변조한 report를 거부하며, `guard-equivalent`를
+    `optimization_candidate` 또는 `safe_generalization_recommendations`에 넣는 것도
+    거부한다.
+
+    pinned/3.15rc1 결과는 각각 `203 necessary + 11 safe + 2 equivalent + 56 open`이
+    됐고, open 원인은 `trusted 5 + mutation 24 + model 5 + profile 14 +
+    insufficient-original 8`이다. 3.14에는 해당 FOR_ITER dialect가 없어
+    `82 necessary + 7 safe + 83 open`을 유지한다. 전체 216개 structural adapter
+    kernel compile과 guard-analysis 회귀 53개가 통과했다. current schema v6
+    implementation hash는 `fc3dde3579d4…`다. pinned/3.14/RC1 report ID는
+    `b5b1615b5135…`/`d987f2d8c996…`/`1ed1dd08d8e3…`, strict replay receipt ID는
+    `31453139ec97…`/`18d0a54cfd51…`/`476ca4be77ea…`이며 모두 통과했다.
+
+94. [x] `call.exact-builtin-class-one-arg.v1`의 여섯 open mutation을
+    `CALL_STR_1`, `CALL_TUPLE_1`, `CALL_TYPE_1`의 kind와 `self-null`/
+    `callable-identity` guard 역할만으로 선택되는 공통 structural adapter로
+    닫았다. self-null guard가 없으면 generic 경로는 두 인자를 받은 builtin class
+    call로 `TypeError`를 내지만 fixed helper는 한 인자 결과를 반환한다. callable
+    identity guard가 없으면 generic 경로는 교체된 callable 결과를 반환하지만 fast
+    path는 고정 builtin helper를 호출한다. 두 차이를 `CallOneArg.v` 상태와 관찰로
+    구성한 Rocq `guard_necessary` witness가 kernel에서 통과했고, 여섯 Python model
+    projection도 모두 `diverges=true`를 관찰했다.
+
+    pinned/3.15rc1 결과는 각각 `209 necessary + 11 safe + 2 equivalent + 50 open`이
+    됐고, open 원인은 `trusted 5 + mutation 18 + model 5 + profile 14 +
+    insufficient-original 8`이다. 해당 dialect가 없는 3.14는
+    `82 necessary + 7 safe + 83 open`을 유지한다. 전체 222개 structural adapter
+    kernel compile을 포함한 guard-analysis 회귀 55개와 세 report validator가
+    통과했다. current schema v6 implementation hash는 `c34078dc67b9…`다.
+    pinned/3.14/RC1 report ID는 `0af5bec32ab4…`/`0828c449e701…`/
+    `2776f63e216b…`, strict replay receipt ID는 `a693a44d7313…`/
+    `c75e034a60d1…`/`6bab29d380ac…`이며 모두 통과했다.
+
+95. [x] `call.fixed-purpose-native-one-arg.v1`의 여섯 open mutation을
+    `CALL_BUILTIN_O`/`CALL_LEN` kind와 guard 역할만으로 라우팅하는 공통 adapter로
+    닫았다. `METH_O` calling convention, one-argument arity, C-call recursion,
+    len의 null-self와 callable identity 삭제 다섯 건은 `CallFixedPurpose.v` 상태에서
+    mutated guard가 통과하고 original guard가 실패하며 generic/fast 관찰이 달라지는
+    Rocq `guard_necessary` witness로 kernel check됐다. 안전하게 표현할 수 있는 arity,
+    recursion, len 두 건은 Python model projection에서도 차이를 관찰했고, 잘못된 C
+    function signature 호출이 될 convention 삭제는 runtime을 강제하지 않았다.
+
+    `PyCFunction_CheckExact`에서 `PyCFunction_Check`로의 완화는 별도 반례가 아니라
+    `guard-equivalent`로 결론 났다. `PyCFunction_Type`은 runtime subclass를 허용하지
+    않고 유일한 built-in static subtype `PyCMethod_Type`은 constructor상
+    `METH_METHOD | METH_FASTCALL | METH_KEYWORDS`만 사용하므로, retained `METH_O`
+    조건과 함께라면 완화 영역이 비어 있다. 이 계약은 pinned/RC1 source commit과
+    `Include/methodobject.h`/`Objects/methodobject.c` 전체 SHA-256에 묶였으며 unknown
+    commit과 tampered contract는 fail-closed한다.
+
+    pinned/3.15rc1 결과는 각각 `214 necessary + 11 safe + 3 equivalent + 44 open`이
+    됐고, open 원인은 `trusted 4 + mutation 13 + model 5 + profile 14 +
+    insufficient-original 8`이다. 3.14는 `82 necessary + 7 safe + 83 open`을
+    유지한다. 전체 228개 structural adapter compile을 포함한 guard-analysis 회귀
+    58개, 세 report validator와 strict replay가 통과했다. implementation hash는
+    `97b02ce6965a…`다. pinned/3.14/RC1 report ID는 `a3ec0359f038…`/
+    `1be6cf2b0c9c…`/`e9affeda1a25…`, replay receipt ID는
+    `3b0aaf6a62f4…`/`339afa20ff64…`/`5d7011c7505f…`다.
+
+96. [x] `call.cached-init-frame-entry.v1`의 pinned/RC1 여섯 guard와 3.14
+    consuming dialect의 다섯 guard를 공통 `CallAllocInit.v` mutation model로
+    닫았다. `GuardComponent`는 PEP 523, self-null, callable-type, type-version,
+    recursion, combined init+cleanup frame stack-space를 구분하고, 해당 component만
+    제거한 guard와 explicit counterexample state를 생성한다. 원래 guard는 false,
+    mutated guard는 true이고 cached init/cleanup completion과 generic class-call
+    completion이 달라짐을 각 `guard_necessary` theorem이 증명한다. 3.14 consuming
+    protocol에는 존재하지 않는 recursion guard를 자동 생성하지 않는다.
+
+    `CallAllocInit.v`와 positive CRIS proof closure를 다시 빌드했고, direct 여섯 및
+    consuming 다섯 adapter가 모두 kernel compile됐다. self-null, callable-type,
+    type-version, recursion은 Python model projection에서도 generic/fast 차이를
+    관찰했다. pinned/3.15rc1 결과는 `220 necessary + 11 safe + 3 equivalent +
+    38 open`, open 원인은 `trusted 4 + mutation 9 + model 3 + profile 14 +
+    insufficient-original 8`이다. 3.14는 `87 necessary + 7 safe + 78 open`으로
+    개선됐다. guard-analysis 회귀 60개, 세 validator와 strict replay가 통과했다.
+    implementation hash는 `f820440018c0…`다. pinned/3.14/RC1 report ID는
+    `853826e5d7e5…`/`a5d32fba0113…`/`638324a2a83e…`, replay receipt ID는
+    `01602e918b14…`/`afd6e71ea01d…`/`181ac2490a20…`다.
+
+97. [x] `call.exact-cfunction-fastcall.v1`의 두 direct variant에서 exactness와
+    calling-convention mutation 네 건을 닫았다. `METH_FASTCALL` 및
+    `METH_FASTCALL | METH_KEYWORDS` guard 삭제는 exact C function이라도 helper가
+    기대한 C signature와 실제 vectorcall convention이 다를 수 있으므로
+    `CallBuiltinFast.v` 기반 Rocq negative witness로 `guard-necessary`다. unsafe C
+    signature 실행은 runtime projection으로 강제하지 않았다.
+
+    exactness→subtype 완화 두 건은 `guard-equivalent`다. source-reachable proper
+    static subtype `PyCMethod_Type`은 `METH_METHOD | METH_FASTCALL | METH_KEYWORDS`를
+    사용하므로, equality로 검사하는 두 retained convention 어느 쪽에도 들어오지
+    않는다. 기존 PyCFunction guard-domain contract를 세 calling convention으로
+    parameterize하고 pinned/RC1뿐 아니라 source file SHA가 같은 3.14 commit도
+    명시적으로 catalog화했다. unknown commit에서는 adapter가 선택되지 않는다.
+
+    pinned/3.15rc1은 `222 necessary + 11 safe + 5 equivalent + 34 open`, open 원인은
+    `trusted 2 + mutation 7 + model 3 + profile 14 + insufficient-original 8`이다.
+    3.14도 convention 두 건과 equivalence 두 건이 닫혀 `89 necessary + 7 safe +
+    2 equivalent + 74 open`이 됐다. 전체 238개 adapter compile을 포함한
+    guard-analysis 회귀 61개와 세 validator/strict replay가 통과했다.
+    implementation hash는 `eb1f1ae17d7b…`다. pinned/3.14/RC1 report ID는
+    `73fab2cafebf…`/`733495c756f2…`/`d9c933e0a4de…`, replay receipt ID는
+    `68f5482aa3c6…`/`772cb47aff7e…`/`d7ddd89b735a…`다.
+
+98. [x] `call.non-python-general-vectorcall.v1`과
+    `call.keyword-non-python-vectorcall.v1`의 Python function/bound-method 제외
+    guard 네 건을 안전한 완화로 닫았다. 처음 모델은 raw vectorcall을 항상 opaque
+    external event로 기록했지만, 이는 Python callable에 대한 실제 C dispatch를
+    반영하지 못했다. 모델을 `normalize_call_view` 뒤 Python callable이면 generic
+    Python evaluation observation으로, 그 밖이면 external completion으로 분기하도록
+    고쳤다. positional CALL은 양쪽 periodic effect를 유지하고, keyword CALL의 추가
+    poll 차이는 signal-handling 제외 profile에서 관찰하지 않는다.
+
+    각 conjunct를 삭제한 모든 상태에 대한 positive refinement theorem을
+    `CallNonPyGeneral.v`와 `CallKw.v`에 추가했다. structural matcher는 CALL/CALL_KW
+    family, value domain, generic operation, callable-exclusion stability protocol,
+    direct 또는 consuming vectorcall execution protocol과 guard predicate 역할만을
+    사용한다. 따라서 opcode와 template ID를 바꾼 회귀, pinned/RC1 direct-uop,
+    3.14 consuming dialect에서 같은 네 adapter가 선택됐다. source-bound contract는
+    다섯 C/header 파일의 commit별 SHA-256과 dispatch chain을 기록하며, unknown
+    commit 및 contract digest 변조는 validator가 거부한다.
+
+    pinned/3.15rc1은 `222 necessary + 15 safe + 5 equivalent + 30 open`이며 open
+    원인은 `trusted 2 + mutation 3 + model 3 + profile 14 +
+    insufficient-original 8`이다. 3.14는 `89 necessary + 11 safe + 2 equivalent +
+    70 open`으로 줄었다. 전체 242개 structural adapter compile을 포함한
+    guard-analysis 회귀 63개, 관련 CRIS positive proof 재빌드, 세 validator와 strict
+    replay가 통과했다. implementation hash는 `5850393d34be…`다.
+    pinned/3.14/RC1 report ID는 `4d21ffc94582…`/`f2d101924f49…`/
+    `f8f0da11c21c…`, replay receipt ID는 `7f91d3ea9abd…`/
+    `c5f2bc5d6358…`/`813a69eceb1e…`다.
+
+99. [x] `call.keyword-python-frame-entry.v1`의 direct Python keyword-call
+    guard 네 건을 공통 `CallKw.v` mutation model로 닫았다. PEP 523 hook,
+    callable의 Python-function shape, cached function version, recursion budget를
+    `KwPyGuardComponent`로 매개변수화하고, 해당 component만 삭제한 guard와 각
+    counterexample state를 생성한다. mutated guard는 통과하고 원래 guard는
+    실패하며, generic의 hook/external/stale-function/recursion-error 관찰과 fast
+    frame completion이 달라짐을 하나의 `call_kw_py_guard_necessary` 정리로
+    증명했다. 새 PEP 523 event를 포함한 뒤에도 정상 `CALL_KW_PY` CRIS refinement를
+    다시 빌드했다.
+
+    matcher는 opcode와 concrete template ID 대신 `CALL_KW` family, Python keyword
+    frame value domain과 generic operation, function-version stability protocol,
+    direct 또는 implicit-stack execution protocol, uop/predicate 역할을 사용한다.
+    opcode/template rename 회귀와 CPython 3.14 implicit-stack dialect에서도 네
+    adapter가 별도 등록 없이 선택됐다. 실행 protocol이 알려진 집합 밖이면
+    fail-closed로 adapter를 선택하지 않는다.
+
+    pinned/3.15rc1은 `226 necessary + 15 safe + 5 equivalent + 26 open`이며 open
+    원인은 `trusted 2 + mutation 1 + model 1 + profile 14 +
+    insufficient-original 8`이다. 3.14는 `93 necessary + 11 safe + 2 equivalent +
+    66 open`이다. 전체 246개 structural adapter kernel compile을 포함한
+    guard-analysis 회귀 64개, 세 validator와 strict replay가 통과했다.
+    implementation hash는 `26752be3dd4e…`다. pinned/3.14/RC1 report ID는
+    `8d92791d55e7…`/`48a61b31ad45…`/`d8baab1b58cc…`, replay receipt ID는
+    `9c67b00f0d4b…`/`8e400f4d709e…`/`a659d64f1ded…`다.
+
+100. [x] pinned의 마지막 model/template/contract gap 네 건을 닫았다.
+    `SEND_GEN` generic semantics에 PEP 523 evaluator 관찰을 추가하고, 해당 guard만
+    삭제하면 fast generator resume과 generic hook 결과가 달라지는
+    `send_gen_pep523_guard_necessary` 정리를 증명했다. 정상 SEND CRIS refinement도
+    새 관찰 모델 아래 다시 빌드했다.
+
+    `CALL_EX_NON_PY_GENERAL`은 반대로 exact-default-Python-function 제외 guard를
+    삭제해도 안전하다. fast `PyObject_Call`이 `_PyObject_Call`,
+    `_PyVectorcall_Call`, `_PyFunction_Vectorcall`, `_PyEval_Vector`를 거쳐 generic과
+    같은 Python-call 관찰로 돌아오는 경로를 `CallEx.v`에 모델링하고, 모든 상태에
+    대한 positive refinement를 증명했다. 이 결론은 다섯 C/header 파일의
+    commit별 SHA-256을 가진 extended-call vectorcall contract가 있을 때만 선택되며
+    unknown commit에서는 fail-closed한다.
+
+    `SEND_GEN`의 generator/coroutine union exactness와 `SEND_ASYNC_GEN`의 asend
+    exactness 완화 두 건은 `guard-equivalent`다. `PyGen_Type`, `PyCoro_Type`,
+    `_PyAsyncGenASend_Type` 모두 `Py_TPFLAGS_BASETYPE`이 없어 proper runtime subtype이
+    source universe에 없다. 이 과정에서 기존 finality catalog가 3.14 commit에도
+    3.15 `genobject.c`/`rangeobject.c` hash를 사용하던 source-binding 오류를 발견해,
+    3.14의 실제 `9f130a9c…`/`01462a44…` digest와 declaration/flags line으로
+    수정하고 회귀를 추가했다.
+
+    pinned/3.15rc1은 `227 necessary + 16 safe + 7 equivalent + 22 open`이며,
+    열린 항목은 `profile 14 + insufficient-original 8`뿐이다. 즉 pinned에는
+    model/template/contract gap이 남아 있지 않다. 3.14는 이번 새 SEND/CALL_EX
+    dialect가 같은 binding으로 노출되지 않아 `93 necessary + 11 safe + 2 equivalent
+    + 66 open`을 유지하며, source hash만 바로잡아 재검증했다. 전체 250개 adapter
+    kernel compile과 guard-analysis 회귀 66개, 세 validator/strict replay가
+    통과했다. implementation hash는 `c10e74b6406c…`다. pinned/3.14/RC1 report ID는
+    `d571494b64cc…`/`abff62cf6c4f…`/`6c26abe3c15d…`, replay receipt ID는
+    `0b8d6e26c57e…`/`1feb0b5765d9…`/`e51a7e5983ae…`다.
+
+101. [x] 기존 증명과 contract를 수정된 CPython 3.14 guard dialect에 구조적으로
+    재사용해, 그 revision의 마지막 model/template/contract gap 57건을 닫았다.
+    direct/bound × exact/general `CALL`의 implicit-stack protocol 24건은 family,
+    call-frame variant와 transfer protocol, guard 역할로 선택한다. 3.14
+    `LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN`의 monolithic frame guard 4건은 기존 callable
+    model에 재사용하고, `LOAD_ATTR_PROPERTY`의 live-code-shape 6건은 type version,
+    PEP 523, code flags, keyword-only arity, positional arity, stack space를 별도 상태와
+    Rocq witness로 모델링했다. 따라서 세 code-shape 조건 중 어느 조건이 필요한지
+    서로 독립적으로 kernel refutation한다.
+
+    `LOAD_ATTR_{INSTANCE_VALUE,MODULE,SLOT,WITH_HINT}`의 tier-1 owner-close protocol
+    14건은 cache/stability/execution/part protocol tuple로 기존 direct-cache 정리를
+    재사용한다. consuming exact-int binary 6건은 operation과 `_PyLong_*` helper
+    protocol로, consuming compact-int compare 2건은 comparison kind와 live compactness
+    predicate로, consuming exact-dict subscript 1건은 `KExactDict` container relaxation
+    witness로 닫았다. opcode와 template ID를 바꾼 회귀는 같은 adapter를 선택하고,
+    helper/execution/part protocol을 알 수 없는 값으로 바꾸면 모두 fail-closed한다.
+
+    3.14 결과는 `150 necessary + 11 safe + 2 equivalent + 9 open`으로,
+    이전 snapshot의 66 open에서 57건 감소했다. 남은 9건은 `profile 4 +
+    insufficient-original 5`뿐이며 model/template/contract gap은 0이다.
+    pinned/3.15rc1은 `227 necessary + 16 safe + 7 equivalent + 22 open`을 그대로
+    유지한다. `LoadAttrCallable.v` positive CRIS proof, 10개 3.14 callable negative
+    artifact와 exact-dict artifact, 전체 guard-analysis 회귀 68개, 세 revision의
+    kernel report와 strict replay가 통과했다. implementation hash는
+    `7dc4036b5def…`다. pinned/3.14/RC1 report ID는
+    `b663d527e474…`/`2275daecab0c…`/`c3933c99ea9a…`, replay receipt ID는
+    `7f271927011a…`/`4e3fe10d96da…`/`54e2c5e0e872…`다.
+
+102. [x] `original-guard-insufficient`를 단순한 열린 결과로 끝내지 않고, 알려진
+    구조적 failure protocol에서 빠진 guard를 자동 합성하고 Rocq kernel로 검증하는
+    schema v7 경로를 추가했다. pinned/3.15rc1의 `CALL_EX_PY`와
+    `CALL_KW_BOUND_METHOD`, 3.14 implicit-stack dialect의
+    `CALL_KW_BOUND_METHOD`는 모두 unchecked Python-frame recursion transfer라는
+    semantic protocol로 선택된다. opcode와 template ID를 바꿔도 같은 repair
+    adapter를 선택하고, execution protocol을 알 수 없는 값으로 바꾸면 fail-closed로
+    후보를 만들지 않는다.
+
+    합성 결과는 source-level `_CHECK_RECURSION_REMAINING`을 frame transfer 전에
+    추가하고 성공 조건을 `1 < py_recursion_remaining`으로 둔다. `CallEx.v`와
+    `CallKw.v`의 guarded refinement theorem은 정상 guarded 영역에서 generic CALL과
+    fast path가 관찰상 일치함을 증명하며, 별도 정리는 기존 recursion
+    counterexample가 repaired guard에서 제외됨을 확인한다. 보고서는 repair identity,
+    입력 rule/source/NSIR/template-binding digest, generated `.v`, `.vo`, theorem과
+    kernel checker를 content-addressed evidence로 묶는다. validator는 후보 누락·추가,
+    identity/조건/theorem/source/artifact 변조와 알려지지 않은 adapter를 거부하고,
+    strict replay는 임시 artifact root에서 같은 repair를 다시 컴파일한다.
+
+    pinned과 3.15rc1은 repair 후보 `2/2 proved`, 3.14는 `1/1 proved`다. 기존 완화
+    lattice 수치는 pinned/RC1 `227 necessary + 16 safe + 7 equivalent + 22 open`,
+    3.14 `150 necessary + 11 safe + 2 equivalent + 9 open`으로 유지된다. repair는
+    원래 source guard의 문제를 고치는 별도 recommendation이므로 불충분한 원래
+    guard 아래의 8/5개 dominated mutation을 거짓 최소성 결론으로 바꾸지 않는다.
+    전체 guard-analysis 회귀 71개, 관련 CALL Rocq/CRIS targets, 세 validator와 strict
+    replay가 통과했다. schema v7 implementation hash는 `e4887f39f796…`다.
+    pinned/3.14/RC1 report ID는
+    `f769fcb7c200…`/`699a8ed0a015…`/`d44919ab1600…`, replay receipt ID는
+    `a77f7ad3275a…`/`be8d924fe1af…`/`92a706b4e1b8…`다. 다음 단계는 proved repair를
+    기준 guard로 다시 mutation해 recursion 조건 자체의 필요성·최소성을 자동
+    분류하는 것이다.
 
 ### 16.1 다음 실행의 판정표
 
@@ -2858,5 +4686,6 @@ test/development-only 격리는 완료했다. registry freeze 뒤 두 held-out r
 새 구조를 이름 기반 backend로 조용히 처리하지 않는다. 기존 template/contract로
 증명되지 않는 새 specialization은 자동 발견된 상태에서 `unsupported-pattern` 또는
 `open-obligation`으로 남아야 하며, 이것도 자동 triage 성공의 일부다. 다음 연구
-확장은 240개 guard open obligation의 solver/template coverage 확대, runtime 미평가
-safe-relaxation의 수정 CPython A/B 실험, hybrid trusted contract의 C-level 증명이다.
+확장은 profile 제외 효과의 C/runtime 모델링, proved strengthened guard의
+재최소화, runtime 미평가 safe-relaxation의 수정 CPython A/B 실험, hybrid trusted
+contract의 C-level 증명이다.

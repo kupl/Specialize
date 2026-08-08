@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 import json
 from pathlib import Path
 import tempfile
@@ -14,6 +15,7 @@ from tools.cpython_specialize.templates.policy import (
 )
 from tools.cpython_specialize.templates.policy_cli import main as policy_cli_main
 from tools.cpython_specialize.templates.validation import REPORT_SCHEMA_VERSION
+from tools.cpython_specialize.templates.manifest import canonical_json, sha256_text
 
 
 def _plan(
@@ -24,6 +26,7 @@ def _plan(
 ) -> dict[str, object]:
     plan: dict[str, object] = {
         "opcode": opcode,
+        "template_id": f"template.{opcode.lower()}",
         "nsir_fingerprint": fingerprint or f"nsir-{opcode.lower()}",
         "extraction_status": "ok",
         "match_status": "unique",
@@ -105,6 +108,22 @@ def _report(
         "duplicate_reported": [],
         "diagnostic": None,
     }
+    soundness_payload = {
+        "schema_version": 1,
+        "entries": [
+            {
+                "template_id": template_id,
+                "validation_status": "valid",
+            }
+            for template_id in sorted(
+                {
+                    str(plan["template_id"])
+                    for plan in plans
+                    if plan.get("template_id")
+                }
+            )
+        ],
+    }
     return {
         "schema_version": REPORT_SCHEMA_VERSION,
         "run_manifest": {
@@ -119,6 +138,10 @@ def _report(
             "run_id": run_id,
             "inventory_id": f"tcb-{run_id}",
         },
+        "template_soundness": {
+            **soundness_payload,
+            "report_id": sha256_text(canonical_json(soundness_payload)),
+        },
         "evidence_providers": [],
         "discovery": discovery,
         "total": len(plans),
@@ -132,6 +155,25 @@ def _report(
 
 
 class ReportPolicyTests(unittest.TestCase):
+    def test_final_claim_requires_a_valid_template_soundness_entry(self) -> None:
+        report = _report([_plan("PROVED")])
+        changed = deepcopy(report)
+        changed["template_soundness"]["entries"][0][
+            "validation_status"
+        ] = "invalid"
+        payload = {
+            "schema_version": changed["template_soundness"]["schema_version"],
+            "entries": changed["template_soundness"]["entries"],
+        }
+        changed["template_soundness"]["report_id"] = sha256_text(
+            canonical_json(payload)
+        )
+        errors = authoritative_report_errors(changed)
+        self.assertTrue(
+            any("uses an invalid template theorem" in error for error in errors),
+            errors,
+        )
+
     def test_triage_complete_accepts_each_final_fail_closed_class(self) -> None:
         report = _report(
             [

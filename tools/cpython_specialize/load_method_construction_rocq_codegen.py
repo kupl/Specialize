@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .load_method_construction import (
+    LOAD_METHOD_CONSTRUCTION_SCHEMA_VERSION,
     LoadMethodConstruction,
     LoadMethodConstructionReport,
 )
@@ -12,19 +13,25 @@ class LoadMethodConstructionCodegenError(RuntimeError):
 
 EXPECTED_BINDINGS = {
     "WITH_VALUES": (
-        (1, 2, "type_version", "tp_version", "type_version"),
-        (3, 2, "keys_version", "shared_keys_version", "keys_version"),
-        (5, 4, "descr", "descr", "descr"),
+        (
+            (1, 2, "type_version", "tp_version", "type_version"),
+            (3, 2, "keys_version", "shared_keys_version", "keys_version"),
+            (5, 4, "descr", "descr", "descr"),
+        ),
+        (
+            (1, 2, "type_version", "tp_version", "type_version"),
+            (5, 4, "descr", "descr", "descr"),
+        ),
     ),
-    "NO_DICT": (
+    "NO_DICT": ((
         (1, 2, "type_version", "tp_version", "type_version"),
         (5, 4, "descr", "descr", "descr"),
-    ),
-    "LAZY_DICT": (
+    ),),
+    "LAZY_DICT": ((
         (1, 2, "type_version", "tp_version", "type_version"),
         (3, 1, "dict_offset", "( uint16_t ) dictoffset", "dictoffset"),
         (5, 4, "descr", "descr", "descr"),
-    ),
+    ),),
 }
 
 def _expected_branch_facts(
@@ -99,7 +106,7 @@ def _validate_construction(item: LoadMethodConstruction) -> None:
         )
         for binding in item.cache_bindings
     )
-    if actual_bindings != EXPECTED_BINDINGS[item.profile]:
+    if actual_bindings not in EXPECTED_BINDINGS[item.profile]:
         raise LoadMethodConstructionCodegenError(
             f"{item.target_opcode} changed cache write/read join: {actual_bindings}"
         )
@@ -111,8 +118,16 @@ def _validate_construction(item: LoadMethodConstruction) -> None:
         raise LoadMethodConstructionCodegenError(
             f"{item.target_opcode} changed installation path: {branch_facts}"
         )
+    type_version_only_with_values = (
+        item.profile == "WITH_VALUES"
+        and actual_bindings == EXPECTED_BINDINGS["WITH_VALUES"][1]
+    )
     expected_guard_fragments = {
-        "WITH_VALUES": ("tp_version_tag", "ivs -> valid", "dk_version"),
+        "WITH_VALUES": (
+            ("tp_version_tag", "-> valid")
+            if type_version_only_with_values
+            else ("tp_version_tag", "ivs -> valid", "dk_version")
+        ),
         "NO_DICT": ("tp_version_tag",),
         "LAZY_DICT": ("tp_version_tag", "dict != NULL"),
     }[item.profile]
@@ -187,6 +202,10 @@ def _metadata(item: LoadMethodConstruction) -> str:
 def generate_load_method_construction_rocq(
     report: LoadMethodConstructionReport,
 ) -> str:
+    if report.schema_version != LOAD_METHOD_CONSTRUCTION_SCHEMA_VERSION:
+        raise LoadMethodConstructionCodegenError(
+            "load-method construction schema changed"
+        )
     expected_layout = (
         ("counter", 0, 1, None),
         ("type_version", 1, 2, None),

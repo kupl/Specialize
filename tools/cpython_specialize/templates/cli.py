@@ -238,6 +238,11 @@ from .manifest import (
     sha256_text,
 )
 from .tcb import TCBInventory, build_tcb_inventory, validate_tcb_inventory
+from .template_soundness import (
+    TemplateSoundnessError,
+    template_soundness_report,
+    validate_template_soundness_report,
+)
 from .schema import (
     ExtractionStatus,
     MatchStatus,
@@ -557,6 +562,7 @@ def _summary(
     discovery: DiscoveryInventory,
     run_manifest: RunManifest,
     tcb_inventory: TCBInventory,
+    soundness_report: dict[str, object],
     provider_statuses: tuple[EvidenceProviderStatus, ...],
 ) -> dict[str, object]:
     def counts(attribute: str) -> dict[str, int]:
@@ -567,6 +573,7 @@ def _summary(
         "schema_version": REPORT_SCHEMA_VERSION,
         "run_manifest": run_manifest.to_dict(),
         "tcb_inventory": tcb_inventory.to_dict(),
+        "template_soundness": soundness_report,
         "evidence_providers": [
             status.to_dict() for status in provider_statuses
         ],
@@ -2822,6 +2829,22 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             diagnostic_source="templates.tcb.validate_tcb_inventory",
         )
         return 2
+    try:
+        soundness_report = template_soundness_report(project_root)
+        validate_template_soundness_report(soundness_report, project_root)
+    except TemplateSoundnessError as error:
+        _emit_run_failure(
+            args,
+            stage="template-soundness-validation",
+            error=error,
+            selection_mode=selection_mode,
+            session=session,
+            diagnostic_source=(
+                "templates.template_soundness."
+                "validate_template_soundness_report"
+            ),
+        )
+        return 2
     provider_statuses = tuple(
         provider_status_by_id[provider_id]
         for provider_id in sorted(provider_status_by_id)
@@ -2830,6 +2853,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         "schema_version": REPORT_SCHEMA_VERSION,
         "run_manifest": run_manifest.to_dict(),
         "tcb_inventory": tcb_inventory.to_dict(),
+        "template_soundness": soundness_report,
         "evidence_providers": [
             status.to_dict() for status in provider_statuses
         ],
@@ -2841,6 +2865,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         discovery,
         run_manifest,
         tcb_inventory,
+        soundness_report,
         provider_statuses,
     )
     try:
@@ -2856,7 +2881,9 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             discovery,
             run_manifest,
             tcb_inventory,
+            soundness_report,
             provider_statuses,
+            project_root=project_root,
         )
     except ReportValidationError as error:
         _emit_run_failure(

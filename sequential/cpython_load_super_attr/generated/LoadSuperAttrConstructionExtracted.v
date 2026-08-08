@@ -1,6 +1,6 @@
 (** Generated from CPython's LOAD_SUPER_ATTR compiler lowering,
     installer, generic bytecode, specialized uops, and super lookup protocol
-    in CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    in CPython 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_load_super_attr Require Import LoadSuperAttr.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module LoadSuperAttrConstructionExtracted.
   Import CPythonLoadSuperAttr.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition bytecode_source_file : string :=
@@ -26,12 +26,12 @@ Module LoadSuperAttrConstructionExtracted.
     3837.
   Definition compiler_method_line : nat := 4062.
   Definition compiler_encoding_line : nat := 380.
-  Definition generic_op_line : nat := 2725.
-  Definition push_null_line : nat := 2321.
-  Definition attr_guard_line : nat := 2778.
-  Definition attr_action_line : nat := 2778.
-  Definition method_guard_line : nat := 2807.
-  Definition method_action_line : nat := 2815.
+  Definition generic_op_line : nat := 2733.
+  Definition push_null_line : nat := 2329.
+  Definition attr_guard_line : nat := 2786.
+  Definition attr_action_line : nat := 2786.
+  Definition method_guard_line : nat := 2815.
+  Definition method_action_line : nat := 2823.
   Definition super_lookup_line : nat := 12770.
   Definition do_super_lookup_line : nat := 12639.
   Definition super_getattro_line : nat := 12689.

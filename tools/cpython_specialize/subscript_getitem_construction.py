@@ -724,11 +724,12 @@ def _invalidation_evidence(session: Any) -> InvalidationEvidence:
         lexer.tokenize(type_path.read_text(), filename=str(type_path)), lexer
     )
     version_report = build_version_invalidation_report(session.cpython_root)
+    type_invalidator = version_report.type_invalidation.invalidator_function
     function = version_report.function_invalidation
     return InvalidationEvidence(
         type_source_file="Objects/typeobject.c",
         type_sites=(
-            _type_invalidation_site(type_tokens, "type_modified_unlocked", True),
+            _type_invalidation_site(type_tokens, type_invalidator, True),
             _type_invalidation_site(type_tokens, "type_mro_modified", False),
         ),
         function_source_file=function.source_file,

@@ -1,4 +1,4 @@
-From Stdlib Require Import List Bool Arith.
+From Stdlib Require Import List Bool Arith Lia.
 
 Import ListNotations.
 
@@ -23,6 +23,11 @@ Module CPythonCallPyExactArgs.
 
   Record py_function : Type := {
     function_id : nat;
+    (** [false] represents a non-Python callable stored in an otherwise exact
+        bound-method object.  CPython's method object layout permits the raw
+        [im_func] pointer to be observed before [_CHECK_METHOD_VERSION]
+        rejects it with [PyFunction_Check]. *)
+    function_exact : bool;
     function_version : nat;
     function_arity : nat;
     function_generic_completion : call_completion;
@@ -40,6 +45,7 @@ Module CPythonCallPyExactArgs.
 
   Inductive event : Type :=
   | EPythonCall (function : nat) (self : value) (args : list value)
+  | EPep523Hook (function : nat) (self : value) (args : list value)
   | EExternalCall (callable : value) (self : value) (args : list value).
 
   Record State : Type := {
@@ -121,12 +127,10 @@ Module CPythonCallPyExactArgs.
     | _ => None
     end.
 
-  Definition complete_call
+  Definition complete_call_with_event
       (s : State) (view : call_view) (function : py_function)
-      (completion : call_completion) : Outcome :=
-    let observed_events := events s ++
-      [EPythonCall
-         (function_id function) (view_self view) (view_args view)] in
+      (observed_event : event) (completion : call_completion) : Outcome :=
+    let observed_events := events s ++ [observed_event] in
     match completion with
     | CallReturned result =>
         Normal
@@ -152,6 +156,22 @@ Module CPythonCallPyExactArgs.
              recursion_remaining := recursion_remaining s |}
     end.
 
+  Definition complete_call
+      (s : State) (view : call_view) (function : py_function)
+      (completion : call_completion) : Outcome :=
+    complete_call_with_event s view function
+      (EPythonCall
+        (function_id function) (view_self view) (view_args view))
+      completion.
+
+  Definition complete_pep523_call
+      (s : State) (view : call_view) (function : py_function)
+      (completion : call_completion) : Outcome :=
+    complete_call_with_event s view function
+      (EPep523Hook
+        (function_id function) (view_self view) (view_args view))
+      completion.
+
   Definition raise_without_pop (s : State) (error : exception) : Outcome :=
     Raised
       {| stack := stack s;
@@ -170,7 +190,12 @@ Module CPythonCallPyExactArgs.
     | Some view =>
         match normalize_call_view view with
         | Some (normalized_view, function) =>
-            complete_call s normalized_view function
+            if Nat.eqb (recursion_remaining s) 0 then
+              raise_without_pop s ERecursionError
+            else if pep523_hooked s then
+              complete_pep523_call s normalized_view function
+                (function_generic_completion function)
+            else complete_call s normalized_view function
               (function_generic_completion function)
         | _ => raise_without_pop s ETypeError
         end
@@ -248,6 +273,15 @@ Module CPythonCallPyExactArgs.
       (implementation specification : Outcome) : Prop :=
     implementation = specification.
 
+  Lemma recursion_guard_implies_nonzero :
+    forall remaining,
+      Nat.ltb 1 remaining = true ->
+      Nat.eqb remaining 0 = false.
+  Proof.
+    intros remaining Hremaining.
+    apply Nat.eqb_neq. apply Nat.ltb_lt in Hremaining. lia.
+  Qed.
+
   Theorem call_py_exact_args_guard_sufficient :
     forall s,
       guard_call_py_exact_args s = true ->
@@ -292,6 +326,7 @@ Module CPythonCallPyExactArgs.
     rewrite Hcallable.
     unfold trusted_exact_args_frame.
     rewrite Hresult.
+    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep.
     reflexivity.
   Qed.
 
@@ -324,11 +359,12 @@ Module CPythonCallPyExactArgs.
         match view_self view, view_callable view with
         | VNull, VExactBoundMethod function receiver_payload =>
             negb (pep523_hooked s) &&
-            (Nat.eqb
-               (function_version function)
-               (cached_function_version s) &&
-             (Nat.eqb (function_arity function) (oparg s + 1) &&
-              (frame_stack_space s && Nat.ltb 1 (recursion_remaining s))))
+            (function_exact function &&
+             (Nat.eqb
+                (function_version function)
+                (cached_function_version s) &&
+              (Nat.eqb (function_arity function) (oparg s + 1) &&
+               (frame_stack_space s && Nat.ltb 1 (recursion_remaining s)))))
         | _, _ => false
         end
     | None => false
@@ -340,6 +376,7 @@ Module CPythonCallPyExactArgs.
       view_self view = VNull /\
       view_callable view = VExactBoundMethod function receiver_payload /\
       pep523_hooked s = false /\
+      function_exact function = true /\
       Nat.eqb
         (function_version function) (cached_function_version s) = true /\
       Nat.eqb (function_arity function) (oparg s + 1) = true /\
@@ -375,6 +412,7 @@ Module CPythonCallPyExactArgs.
       eqn:Hcallable; try discriminate.
     apply andb_true_iff in Hguard as [Hpep Hrest].
     apply negb_true_iff in Hpep.
+    apply andb_true_iff in Hrest as [Hexact Hrest].
     apply andb_true_iff in Hrest as [Hversion Hrest].
     apply andb_true_iff in Hrest as [Harity Hrest].
     apply andb_true_iff in Hrest as [Hspace Hrecursion].
@@ -393,7 +431,7 @@ Module CPythonCallPyExactArgs.
     intros s Hsound Hguard.
     destruct (call_bound_method_exact_args_guard_sufficient s Hguard)
       as (view & function & receiver_payload & Hdecode & Hself & Hcallable &
-          Hpep & Hversion & Harity & Hspace & Hrecursion).
+          Hpep & Hexact & Hversion & Harity & Hspace & Hrecursion).
     pose proof
       (Hsound view
         (expand_bound_method_view view function receiver_payload)
@@ -408,6 +446,7 @@ Module CPythonCallPyExactArgs.
     rewrite Hcallable, Hself.
     unfold trusted_exact_args_frame.
     rewrite Hresult.
+    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep.
     reflexivity.
   Qed.
 
@@ -521,6 +560,7 @@ Module CPythonCallPyExactArgs.
     rewrite Hcallable.
     unfold trusted_general_frame.
     rewrite Hcompletion.
+    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep.
     reflexivity.
   Qed.
 
@@ -553,10 +593,11 @@ Module CPythonCallPyExactArgs.
         match view_self view, view_callable view with
         | VNull, VExactBoundMethod function receiver_payload =>
             negb (pep523_hooked s) &&
-            (Nat.eqb
-               (function_version function)
-               (cached_function_version s) &&
-             Nat.ltb 1 (recursion_remaining s))
+            (function_exact function &&
+             (Nat.eqb
+                (function_version function)
+                (cached_function_version s) &&
+              Nat.ltb 1 (recursion_remaining s)))
         | _, _ => false
         end
     | None => false
@@ -569,6 +610,7 @@ Module CPythonCallPyExactArgs.
       view_self view = VNull /\
       view_callable view = VExactBoundMethod function receiver_payload /\
       pep523_hooked s = false /\
+      function_exact function = true /\
       Nat.eqb
         (function_version function) (cached_function_version s) = true /\
       Nat.ltb 1 (recursion_remaining s) = true.
@@ -602,6 +644,7 @@ Module CPythonCallPyExactArgs.
       eqn:Hcallable; try discriminate.
     apply andb_true_iff in Hguard as [Hpep Hrest].
     apply negb_true_iff in Hpep.
+    apply andb_true_iff in Hrest as [Hexact Hrest].
     apply andb_true_iff in Hrest as [Hversion Hrecursion].
     exists view, function, receiver_payload.
     repeat split; assumption.
@@ -618,7 +661,7 @@ Module CPythonCallPyExactArgs.
     intros s Hsound Hguard.
     destruct (call_bound_method_general_guard_sufficient s Hguard)
       as (view & function & receiver_payload & Hdecode & Hself & Hcallable &
-          Hpep & Hversion & Hrecursion).
+          Hpep & Hexact & Hversion & Hrecursion).
     pose proof
       (Hsound view
         (expand_bound_method_view view function receiver_payload)
@@ -633,6 +676,7 @@ Module CPythonCallPyExactArgs.
     rewrite Hcallable, Hself.
     unfold trusted_general_frame.
     rewrite Hcompletion.
+    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep.
     reflexivity.
   Qed.
 
@@ -680,6 +724,7 @@ Module CPythonCallPyExactArgs.
   Definition installed_function
       (construction : PythonCallConstruction) : py_function :=
     {| function_id := captured_function_id construction;
+       function_exact := true;
        function_version := captured_function_version construction;
        function_arity := captured_function_arity construction;
        function_generic_completion :=
@@ -730,6 +775,7 @@ Module CPythonCallPyExactArgs.
 
   Definition counterexample_function : py_function :=
     {| function_id := 1;
+       function_exact := true;
        function_version := 7;
        function_arity := 1;
        function_generic_completion := CallReturned 10;
@@ -760,6 +806,7 @@ Module CPythonCallPyExactArgs.
 
   Definition binding_error_function : py_function :=
     {| function_id := 2;
+       function_exact := true;
        function_version := 9;
        function_arity := 3;
        function_generic_completion := CallRaised ETypeError;

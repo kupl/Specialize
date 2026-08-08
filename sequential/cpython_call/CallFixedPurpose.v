@@ -218,7 +218,7 @@ Module CPythonCallFixedPurpose.
       rewrite Hguard.
       unfold generic_fixed_call, generic_non_py_call.
       unfold fixed_machine_state in Hdecode |- *.
-      rewrite Hdecode, Hcallable.
+      rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
       unfold complete_fixed_direct. simpl.
       rewrite Hcompletion. reflexivity.
     - simpl in Hsource, Hperiodic, Hguard |- *.
@@ -239,7 +239,7 @@ Module CPythonCallFixedPurpose.
       rewrite Hguard.
       unfold generic_fixed_call, generic_non_py_call.
       unfold fixed_machine_state in Hdecode |- *.
-      rewrite Hdecode, Hcallable.
+      rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
       unfold complete_fixed_direct. simpl.
       rewrite Hcompletion, Hperiodic.
       destruct

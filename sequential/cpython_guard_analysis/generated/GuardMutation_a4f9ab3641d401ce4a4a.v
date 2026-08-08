@@ -1,0 +1,91 @@
+From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_call Require Import CallPyExactArgs.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module GuardMutation_a4f9ab3641d401ce4a4a.
+  Import CPythonCallPyExactArgs.
+
+  Definition mutation_identity : string := "a4f9ab3641d401ce4a4a2d44c290c1ffc1267a4e43f5543ec2ce05b31e76037f".
+
+  Definition witness_function : py_function :=
+    {| function_id := 17;
+       function_exact := true;
+       function_version := 7;
+       function_arity := 2;
+       function_generic_completion := CallReturned 10;
+       function_frame_completion := CallReturned 10;
+       function_default_vectorcall := true |}.
+
+  Definition witness_state : State :=
+    {| stack := [VArgument 5; VArgument 88; VExactBoundMethod witness_function 23];
+       ip := 3;
+       exc := None;
+       events := [];
+       oparg := 1;
+       cached_function_version := 7;
+       pep523_hooked := false;
+       frame_stack_space := true;
+       recursion_remaining := 2 |}.
+
+  Definition is_null (value : value) : bool :=
+    match value with VNull => true | _ => false end.
+
+  Definition raw_callable_projection (callable : value)
+      : option (py_function * nat) :=
+    match callable with
+    | VExactBoundMethod function receiver_payload =>
+        Some (function, receiver_payload)
+    | VOther 99 => Some (witness_function, 23)
+    | _ => None
+    end.
+
+
+  Definition mutated_guard (s : State) : bool :=
+    match decode_call s with
+    | Some view =>
+        match raw_callable_projection (view_callable view) with
+        | Some (function, _) =>
+            (true) &&
+              (negb (pep523_hooked s)) &&
+              (function_exact function) &&
+              (Nat.eqb (function_version function) (cached_function_version s)) &&
+              (Nat.ltb 1 (recursion_remaining s))
+        | None => false
+        end
+    | None => false
+    end.
+
+  Definition fast_projection (s : State) : Outcome :=
+    match decode_call s with
+    | Some view =>
+        match view_self view, view_callable view with
+        | VNull, VExactBoundMethod function receiver_payload =>
+            if (function_exact function) then
+              trusted_general_frame s
+                (expand_bound_method_view view function receiver_payload)
+                function
+            else raise_without_pop s EInternalInvariant
+        | _, _ => raise_without_pop s EInternalInvariant
+        end
+    | None => raise_without_pop s EInternalInvariant
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      fast_projection s
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\
+    guard_call_bound_method_general witness_state = false /\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_call witness_state).
+  Proof.
+    split; [reflexivity|]. split; [reflexivity|]. discriminate.
+  Qed.
+End GuardMutation_a4f9ab3641d401ce4a4a.
+
+Print Assumptions GuardMutation_a4f9ab3641d401ce4a4a.guard_necessary.

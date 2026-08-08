@@ -30,9 +30,14 @@ Module CPythonToBool.
   Inductive value : Type :=
   | VBool (payload : bool)
   | VInt (payload : Z) (compact : bool)
+  | VIntSubclass
+      (payload : Z) (compact : bool) (truth_override : option bool)
   | VList (length : nat)
+  | VListSubclass (length : nat) (truth_override : option bool)
   | VNone
   | VString (codepoints : list nat)
+  | VStringSubclass
+      (codepoints : list nat) (truth_override : option bool)
   | VHeap (type : heap_type_snapshot)
   | VCustom (truth_result : option bool).
 
@@ -66,10 +71,13 @@ Module CPythonToBool.
     match item with
     | VBool result => Some result
     | VInt payload _ => Some (negb (Z.eqb payload 0))
+    | VIntSubclass _ _ result => result
     | VList length => Some (negb (Nat.eqb length 0))
+    | VListSubclass _ result => result
     | VNone => Some false
     | VString codepoints =>
         Some (match codepoints with [] => false | _ :: _ => true end)
+    | VStringSubclass _ result => result
     | VHeap type =>
         if negb (heap_has_nb_bool type) &&
              (negb (heap_has_mp_length type) &&
@@ -98,6 +106,40 @@ Module CPythonToBool.
     | KNone, VNone => true
     | KString, VString _ => true
     | _, _ => false
+    end.
+
+  (** Candidate guard relaxations used by the guard-analysis generator. *)
+  Definition is_fast_value_including_subclasses
+      (kind : truth_kind) (item : value) : bool :=
+    match kind, item with
+    | KInt, VInt _ compact
+    | KInt, VIntSubclass _ compact _ => compact
+    | KList, VList _ | KList, VListSubclass _ _ => true
+    | KString, VString _ | KString, VStringSubclass _ _ => true
+    | _, _ => is_fast_value kind item
+    end.
+
+  Definition is_exact_int_ignoring_compactness (item : value) : bool :=
+    match item with
+    | VInt _ _ => true
+    | _ => false
+    end.
+
+  Definition is_int_including_unbounded_subclasses (item : value) : bool :=
+    match item with
+    | VInt _ _ | VIntSubclass _ _ _ => true
+    | _ => false
+    end.
+
+  (** Payload projection performed by an exact-value fast path after a
+      hypothetical subclass relaxation.  It intentionally erases custom
+      [__bool__]/[__len__] dispatch. *)
+  Definition erase_truth_override (item : value) : value :=
+    match item with
+    | VIntSubclass payload compact _ => VInt payload compact
+    | VListSubclass length _ => VList length
+    | VStringSubclass codepoints _ => VString codepoints
+    | _ => item
     end.
 
   Definition guard_to_bool (kind : truth_kind) (s : State) : bool :=
@@ -256,7 +298,9 @@ Module CPythonToBool.
     intros cache [stk pc pending] Hguard.
     destruct stk as [|item rest].
     - discriminate.
-    - destruct item as [b|z compact|length| |codepoints|type|result];
+    - destruct item as
+        [b|z compact|z compact result|length|length result|
+         |codepoints|codepoints result|type|result];
         try discriminate.
       exists type, rest. split; [reflexivity | exact Hguard].
   Qed.
@@ -311,6 +355,53 @@ Module CPythonToBool.
       + destruct (generic_truth_result item); reflexivity.
     - unfold dispatch_always_true, specialized_always_true.
       rewrite Hguard. reflexivity.
+  Qed.
+
+  (** RQ2 mutation semantics for deleting the runtime type-version check.
+      The remaining shape check only establishes that the input is a heap
+      object; it does not preserve the validated absence of truth slots. *)
+  Definition guard_always_true_without_version (s : State) : bool :=
+    match stack s with
+    | VHeap _ :: _ => true
+    | _ => false
+    end.
+
+  Definition specialized_always_true_without_version (s : State) : Outcome :=
+    if guard_always_true_without_version s then
+      match stack s with
+      | VHeap _ :: rest => finish s rest true
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition stale_truth_type : heap_type_snapshot :=
+    {| heap_type_id := 1;
+       heap_type_version := 8;
+       heap_has_nb_bool := true;
+       heap_has_mp_length := false;
+       heap_has_sq_length := false;
+       heap_slot_result := Some false |}.
+
+  Definition stale_truth_cache : AlwaysTrueCache :=
+    {| cached_truth_type_version := 7 |}.
+
+  Definition stale_truth_state : State :=
+    {| stack := [VHeap stale_truth_type]; ip := 0; exc := None |}.
+
+  Example always_true_version_guard_is_necessary :
+    always_true_cache_sound stale_truth_cache stale_truth_state /\
+    guard_always_true stale_truth_cache stale_truth_state = false /\
+    guard_always_true_without_version stale_truth_state = true /\
+    ~ contextual_refinement
+        (specialized_always_true_without_version stale_truth_state)
+        (generic_to_bool stale_truth_state).
+  Proof.
+    split.
+    - intros type rest Hstack Hversion.
+      inversion Hstack; subst. discriminate.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      discriminate.
   Qed.
 
   (** Installation captures the validated type and its nonzero version.  The
@@ -398,4 +489,5 @@ End CPythonToBool.
 Print Assumptions CPythonToBool.to_bool_refinement.
 Print Assumptions CPythonToBool.dispatch_matches_generic.
 Print Assumptions CPythonToBool.dispatch_always_true_matches_generic.
+Print Assumptions CPythonToBool.always_true_version_guard_is_necessary.
 Print Assumptions CPythonToBool.version_guard_without_invalidation_is_unsound.

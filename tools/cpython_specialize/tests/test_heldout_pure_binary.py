@@ -74,6 +74,18 @@ class HeldoutPureBinaryTests(unittest.TestCase):
                 features[name] = normalized.action.semantic_features
                 generated = instantiate_rocq(rule, evidence[name], installations)
                 assert "extracted_conditional_contextual_refinement" in generated
+                if name.endswith("_INT"):
+                    assert "ExactIntBinaryTemplate.Instance" in generated
+                    assert (
+                        "ExactIntBinaryTemplate."
+                        "conditional_contextual_refinement" in generated
+                    )
+                else:
+                    assert "ExactFloatBinaryTemplate.Instance" in generated
+                    assert (
+                        "ExactFloatBinaryTemplate."
+                        "conditional_contextual_refinement" in generated
+                    )
 
             int_rule = rules["BINARY_OP_ADD_INT"]
             int_evidence = evidence[int_rule.name]

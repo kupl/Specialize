@@ -1,0 +1,57 @@
+From CRIS.common Require Import CRIS.
+From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_contains_op Require Import ContainsOp ContainsOpHeader.
+From CRIS.cpython_contains_op.generated Require Import
+  ContainsOpConstructionExtracted ContainsOpDictExtracted__artifact_4c6f797445b43ff51e5c
+  ContainsOpSetExtracted.
+
+Module ContainsOpSpecialized__artifact_4c6f797445b43ff51e5c. Section ContainsOpSpecialized__artifact_4c6f797445b43ff51e5c.
+  Import CPythonContainsOp ContainsOpConstructionExtracted.
+  Context `{!crisG Γ Σ α β τ _S _I}.
+
+  Definition scopes : list string := [].
+
+  Definition run_dict
+      (input : InstalledInput ContainsDict) : itree crisE Outcome :=
+    Ret (CPythonSpecialization.dispatch
+      ContainsOpDictExtracted__artifact_4c6f797445b43ff51e5c.extracted_semantics input).
+  Definition run_set
+      (input : InstalledInput ContainsSet) : itree crisE Outcome :=
+    Ret (CPythonSpecialization.dispatch
+      ContainsOpSetExtracted.extracted_semantics input).
+
+  Lemma run_dict_result_matches_generic
+      (input : InstalledInput ContainsDict) :
+    CPythonSpecialization.dispatch
+        ContainsOpDictExtracted__artifact_4c6f797445b43ff51e5c.extracted_semantics input =
+      generic_contains (installed_state ContainsDict input).
+  Proof.
+    apply ContainsOpDictExtracted__artifact_4c6f797445b43ff51e5c.extracted_dispatch_matches_generic.
+  Qed.
+
+  Lemma run_set_result_matches_generic
+      (input : InstalledInput ContainsSet) :
+    CPythonSpecialization.dispatch
+        ContainsOpSetExtracted.extracted_semantics input =
+      generic_contains (installed_state ContainsSet input).
+  Proof.
+    apply ContainsOpSetExtracted.extracted_dispatch_matches_generic.
+  Qed.
+
+  Definition fnsems : fnsemmap :=
+    {[fid ContainsOpHdr.dict #
+        (msk_scp scopes msk_true,
+          (None, cfunU ContainsOpHdr.dict run_dict));
+      fid ContainsOpHdr.set #
+        (msk_scp scopes msk_true,
+          (None, cfunU ContainsOpHdr.set run_set))]}.
+
+  Program Definition smod : SMod.t := {|
+    SMod.scopes := scopes;
+    SMod.fnsems := fnsems;
+    SMod.initial_st := ∅;
+  |}.
+  Solve All Obligations with mod_tac.
+
+  Definition t : Mod.t := SMod.to_mod ∅ smod.
+End ContainsOpSpecialized__artifact_4c6f797445b43ff51e5c. End ContainsOpSpecialized__artifact_4c6f797445b43ff51e5c.

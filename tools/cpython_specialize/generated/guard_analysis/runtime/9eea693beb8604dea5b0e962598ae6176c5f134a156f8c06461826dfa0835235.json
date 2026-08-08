@@ -1,0 +1,25 @@
+{
+  "evidence_scope": "model-projection-not-specialized-reachability",
+  "exit_code": 0,
+  "interpreter": "/home/wonseokoh/cpython-3.15.0b4/python",
+  "interpreter_version": "Python 3.15.0b4",
+  "mutation_id": "9eea693beb8604dea5b0e962598ae6176c5f134a156f8c06461826dfa0835235",
+  "observation": {
+    "diverges": true,
+    "fast_projection": [
+      "returned",
+      "'CachedTarget'"
+    ],
+    "generic": [
+      "raised",
+      "RecursionError"
+    ],
+    "removed": "recursion"
+  },
+  "schema_version": 1,
+  "script": "tools/cpython_specialize/generated/guard_analysis/runtime/9eea693beb8604dea5b0e962598ae6176c5f134a156f8c06461826dfa0835235.py",
+  "script_sha256": "03c7f8735e6bd9f648b8bda8c3a97c57f736eda660d7b9a183bd71f4ab205658",
+  "status": "model-projection-observed",
+  "stderr": "",
+  "stdout": "{\"diverges\": true, \"fast_projection\": [\"returned\", \"'CachedTarget'\"], \"generic\": [\"raised\", \"RecursionError\"], \"removed\": \"recursion\"}"
+}

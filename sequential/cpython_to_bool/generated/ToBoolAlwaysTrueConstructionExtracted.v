@@ -1,6 +1,6 @@
 (** Generated from CPython's TO_BOOL_ALWAYS_TRUE validation,
     cache construction, execution guard, and type invalidation sources.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
+    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38).  Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_to_bool Require Import ToBool.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module ToBoolAlwaysTrueConstructionExtracted.
   Import CPythonToBool.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
 
   Definition validator_source : string := "Python/specialize.c".
   Definition validator_function : string := "check_type_always_true".
@@ -52,7 +52,7 @@ Module ToBoolAlwaysTrueConstructionExtracted.
   Definition execution_line : nat := 597.
   Definition execution_macro_parts : list string :=
     ["unused/1"; "_RECORD_TOS_TYPE"; "_GUARD_TYPE_VERSION"; "_REPLACE_WITH_TRUE"; "_POP_TOP"].
-  Definition execution_guard_line : nat := 2895.
+  Definition execution_guard_line : nat := 2903.
   Definition execution_guard_condition : string :=
     "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version".
   Definition execution_protocol_variant : string :=

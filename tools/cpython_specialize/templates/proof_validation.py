@@ -14,6 +14,7 @@ from .schema import (
     ProofPlan,
 )
 from .fact_provenance import fact_provenance_sha256
+from .template_soundness import TemplateSoundnessError, soundness_for
 
 
 POSITIVE_PROOF_BINDING_SCHEMA_VERSION = 2
@@ -173,6 +174,7 @@ def _theorem_declarations(
 
 def _positive_dispatch_theorem(
     source: str,
+    template_id: str | None = None,
 ) -> tuple[str, str, str]:
     candidates = tuple(
         (name, statement, proof)
@@ -195,10 +197,19 @@ def _positive_dispatch_theorem(
         raise PositiveProofValidationError(
             "positive dispatch refinement theorem lacks a generic observation"
         )
-    if (
-        "CPythonSpecialization.conditional_contextual_refinement" not in proof
-        and "dispatch_matches_generic" not in proof
-    ):
+    allowed_dependencies = {
+        "CPythonSpecialization.conditional_contextual_refinement",
+        "dispatch_matches_generic",
+    }
+    if template_id is not None:
+        try:
+            entry = soundness_for(template_id)
+        except TemplateSoundnessError:
+            pass
+        else:
+            if entry.theorem_name is not None:
+                allowed_dependencies.add(entry.theorem_name)
+    if not any(dependency in proof for dependency in allowed_dependencies):
         raise PositiveProofValidationError(
             "positive theorem bypasses the conditional refinement obligations"
         )
@@ -366,7 +377,9 @@ def validate_positive_proof_source(
                 "generated proof lacks an explicit specialization obligation"
             )
 
-    theorem_name, statement, _ = _positive_dispatch_theorem(source)
+    theorem_name, statement, _ = _positive_dispatch_theorem(
+        source, binding.template_id
+    )
     qualified_theorem = f"{module_name}.{theorem_name}"
     if re.search(
         rf"\bPrint\s+Assumptions\s+{re.escape(qualified_theorem)}\s*\.",

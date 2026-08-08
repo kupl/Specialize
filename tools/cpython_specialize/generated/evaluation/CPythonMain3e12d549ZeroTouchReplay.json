@@ -1,0 +1,10 @@
+{
+  "proof_implementation_sha256": "fa59d0eb8fc15d50b1ed31e104593a289551c18a3eaa403f2f0e97deaf4a1f4e",
+  "report": "tools/cpython_specialize/generated/evaluation/CPythonMain3e12d549ZeroTouchReport.json",
+  "report_sha256": "efef65af4bc7af5cd18100146999e59df09d1f555468dfe28d42d85d9757a50c",
+  "result_id": "01f256face44ae1ed9e493e7eca319342c3cccd322f18ebdefb2be2d1922f84a",
+  "run_id": "04748fb2ae4ce3b0d1906aa3e9dc56301924c884d3f2ec26e34c408728ac804f",
+  "schema_version": 1,
+  "source_commit": "3e12d54923814dcca2a228d8f2bd0c69081d4974",
+  "status": "verified"
+}

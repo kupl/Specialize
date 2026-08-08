@@ -178,6 +178,7 @@ from tools.cpython_specialize.templates.capabilities import (
     load_attr_provider_id,
 )
 from tools.cpython_specialize.templates.validation import REPORT_SCHEMA_VERSION
+from tools.cpython_specialize.templates.registry import registered_templates
 from tools.cpython_specialize.templates.discovery import (
     discovered_selection,
     inventory_for,
@@ -797,6 +798,14 @@ class PureBinaryTemplateTests(unittest.TestCase):
             self.assertTrue(report["discovery"]["source_complete"])
             self.assertEqual(report["discovery"]["missing_selected"], [])
             self.assertEqual(report["schema_version"], REPORT_SCHEMA_VERSION)
+            self.assertEqual(
+                len(report["template_soundness"]["entries"]),
+                len(registered_templates()),
+            )
+            self.assertEqual(
+                len(report["template_soundness"]["report_id"]),
+                64,
+            )
             self.assertEqual(
                 report["run_manifest"],
                 json.loads((root / "run-manifest.json").read_text()),
@@ -6545,6 +6554,41 @@ class PureBinaryTemplateTests(unittest.TestCase):
         self.assertEqual(result.status, MatchStatus.UNIQUE)
         generated = instantiate_rocq(renamed, evidence)
         self.assertIn('Definition opcode_name : string := "A_NEW_SPECIALIZATION".', generated)
+        self.assertIn(
+            "CompactIntBinaryTemplate.dispatch_matches_generic",
+            generated,
+        )
+
+    def test_compact_int_generator_instantiates_parameterized_theorem(self) -> None:
+        generated = instantiate_rocq(
+            self.rules["BINARY_OP_ADD_INT"],
+            self.generic_evidence["BINARY_OP_ADD_INT"],
+        )
+        self.assertIn(
+            "Require Import Specialization PureBinaryTemplate.",
+            generated,
+        )
+        self.assertIn(
+            "Definition extracted_template_instance :\n"
+            "      CompactIntBinaryTemplate.Instance",
+            generated,
+        )
+        self.assertIn(
+            "CompactIntBinaryTemplate.guarded_refinement",
+            generated,
+        )
+        self.assertIn(
+            "CompactIntBinaryTemplate.proof_obligations",
+            generated,
+        )
+        self.assertIn(
+            "CompactIntBinaryTemplate.conditional_contextual_refinement",
+            generated,
+        )
+        self.assertIn(
+            "CompactIntBinaryTemplate.dispatch_matches_generic",
+            generated,
+        )
 
     def test_all_uop_alpha_renaming_preserves_fingerprint(self) -> None:
         for name, rule in self.rules.items():

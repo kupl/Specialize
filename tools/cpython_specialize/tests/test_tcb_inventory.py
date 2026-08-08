@@ -53,6 +53,15 @@ class TCBInventoryTests(unittest.TestCase):
             boundary = root / "sequential/cpython_common/Specialization.v"
             boundary.parent.mkdir(parents=True)
             boundary.write_text("Theorem observation_boundary : True. exact I. Qed.\n")
+            (boundary.parent / "PureBinaryTemplate.v").write_text(
+                "Theorem conditional_contextual_refinement : True. exact I. Qed.\n"
+            )
+            (boundary.parent / "TemplateCore.v").write_text(
+                "Theorem conditional_contextual_refinement : True. exact I. Qed.\n"
+            )
+            compare = root / "sequential/cpython_compare_op/CompareOp.v"
+            compare.parent.mkdir(parents=True)
+            compare.write_text("Theorem dispatch_matches_generic : True. exact I. Qed.\n")
             cris = root / "CRIS/theories"
             cris.mkdir(parents=True)
             (cris / "Refinement.v").write_text("Theorem cris : True. exact I. Qed.\n")
@@ -68,7 +77,11 @@ class TCBInventoryTests(unittest.TestCase):
         self.assertEqual(first.inventory_id, first.expected_inventory_id())
         self.assertEqual(first.run_id, manifest.run_id)
         self.assertEqual(validate_tcb_inventory(first, manifest), ())
-        self.assertEqual(len(first.components), 10)
+        self.assertEqual(len(first.components), 12)
+        self.assertIn(
+            "template-soundness-theorems",
+            {component.component_id for component in first.components},
+        )
         self.assertEqual(first.selected_trusted_contract_count, 0)
 
     def test_inventory_mutation_fails_closed(self) -> None:
@@ -77,6 +90,11 @@ class TCBInventoryTests(unittest.TestCase):
             boundary = root / "sequential/cpython_common/Specialization.v"
             boundary.parent.mkdir(parents=True)
             boundary.write_text("boundary\n")
+            (boundary.parent / "PureBinaryTemplate.v").write_text("soundness\n")
+            (boundary.parent / "TemplateCore.v").write_text("core\n")
+            compare = root / "sequential/cpython_compare_op/CompareOp.v"
+            compare.parent.mkdir(parents=True)
+            compare.write_text("soundness\n")
             cris = root / "CRIS"
             cris.mkdir()
             (cris / "Refinement.v").write_text("cris\n")

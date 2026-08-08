@@ -28,18 +28,26 @@ from .templates.manifest import (
     sha256_file,
     sha256_text,
 )
+from .type_finality_contracts import (
+    combined_type_finality_contract,
+    pycfunction_calling_convention_domain_contract,
+    pycfunction_meth_o_domain_contract,
+    python_vectorcall_dispatch_contract,
+    type_finality_contract,
+)
 
 
-GUARD_ANALYSIS_SCHEMA_VERSION = 1
-GUARD_CONJUNCT_SCHEMA_VERSION = 1
-GUARD_MUTATION_SCHEMA_VERSION = 1
+GUARD_ANALYSIS_SCHEMA_VERSION = 8
+GUARD_CONJUNCT_SCHEMA_VERSION = 2
+GUARD_MUTATION_SCHEMA_VERSION = 2
 GUARD_EVIDENCE_SCHEMA_VERSION = 1
 GUARD_MODEL_ID = "cpython-specialization-extracted-guard-nsir.v1"
-GUARD_MUTATION_GRAMMAR_ID = "cpython-specialization-guard-mutations.v1"
+GUARD_MUTATION_GRAMMAR_ID = "cpython-specialization-guard-mutations.v2"
 GUARD_KERNEL_TIMEOUT_SECONDS = 60
 
 MUTATION_STATUSES = (
     "safe-relaxation",
+    "guard-equivalent",
     "guard-necessary",
     "insufficient-guard",
     "open-obligation",
@@ -60,9 +68,101 @@ RUNTIME_STATUSES = (
     "not-observed",
 )
 
+GUARD_STRENGTHENING_STATUSES = (
+    "proved",
+    "open-obligation",
+)
+
+GUARD_REPAIR_MUTATION_STATUSES = (
+    "safe-relaxation",
+    "guard-necessary",
+    "open-obligation",
+)
+
+OPEN_OBLIGATION_REASONS = (
+    "kernel-check-not-requested",
+    "solver-gap",
+    "mutation-template-gap",
+    "trusted-contract-gap",
+    "model-effect-gap",
+    "profile-exclusion-gap",
+    "original-guard-insufficient",
+    "guard-strengthening-unproved",
+    "mutation-grammar-gap",
+)
+
 
 class GuardAnalysisError(RuntimeError):
     pass
+
+
+def _adapter_conclusion(adapter_kind: str) -> tuple[str, str]:
+    if adapter_kind.endswith("safe-relaxation"):
+        return "safe-relaxation", "mutated-guard-refinement"
+    if adapter_kind.endswith("guard-equivalence"):
+        return "guard-equivalent", "mutated-guard-equivalence"
+    return "guard-necessary", "mutated-guard-refinement-refutation"
+
+
+def _adapter_source_contract(
+    plan: dict[str, Any], adapter_kind: str
+) -> dict[str, Any] | None:
+    vectorcall_forms = {
+        "call-non-python-general-python-function-safe-relaxation": (
+            "positional"
+        ),
+        "call-non-python-general-bound-method-safe-relaxation": (
+            "positional"
+        ),
+        "call-keyword-non-python-python-function-safe-relaxation": (
+            "keyword"
+        ),
+        "call-keyword-non-python-bound-method-safe-relaxation": (
+            "keyword"
+        ),
+        "call-extended-non-python-python-function-safe-relaxation": (
+            "extended"
+        ),
+    }
+    call_form = vectorcall_forms.get(adapter_kind)
+    if call_form is not None:
+        return python_vectorcall_dispatch_contract(
+            source_commit=plan.get("source_commit"), call_form=call_form
+        )
+    if adapter_kind == "call-fixed-builtin-o-meth-o-guard-equivalence":
+        return pycfunction_meth_o_domain_contract(
+            source_commit=plan.get("source_commit")
+        )
+    retained_conventions = {
+        "call-builtin-fast-exactness-guard-equivalence": "METH_FASTCALL",
+        "call-builtin-fast-keywords-exactness-guard-equivalence": (
+            "METH_FASTCALL | METH_KEYWORDS"
+        ),
+    }
+    retained = retained_conventions.get(adapter_kind)
+    if retained is not None:
+        return pycfunction_calling_convention_domain_contract(
+            source_commit=plan.get("source_commit"),
+            retained_convention=retained,
+        )
+    symbols = {
+        "for-iter-gen-final-type-guard-equivalence": "PyGen_Type",
+        "for-iter-range-final-type-guard-equivalence": "PyRangeIter_Type",
+        "send-async-gen-final-type-guard-equivalence": (
+            "_PyAsyncGenASend_Type"
+        ),
+    }
+    symbol = symbols.get(adapter_kind)
+    if symbol is not None:
+        return type_finality_contract(
+            source_commit=plan.get("source_commit"), type_symbol=symbol
+        )
+    if adapter_kind == "send-gen-final-types-guard-equivalence":
+        return combined_type_finality_contract(
+            source_commit=plan.get("source_commit"),
+            type_symbols=("PyGen_Type", "PyCoro_Type"),
+        )
+    return None
 
 
 def _digest(value: object) -> str:
@@ -162,6 +262,7 @@ def _conjuncts(plan: dict[str, Any]) -> list[dict[str, Any]]:
             "index": index,
             "uop": uop,
             "exit_kind": exit_kind,
+            "predicate_role": "exit-condition",
             "helper": helper,
             "predicate": predicate,
             "offsets": offsets,
@@ -174,6 +275,7 @@ def _conjuncts(plan: dict[str, Any]) -> list[dict[str, Any]]:
                 "index": index,
                 "uop": uop,
                 "exit_kind": exit_kind,
+                "predicate_role": "exit-condition",
                 "semantic_helper": helper,
                 "predicate": predicate,
                 "offsets": offsets,
@@ -196,11 +298,71 @@ def _is_exact_type(conjunct: dict[str, Any]) -> bool:
         "CheckExactAndCompact",
         "_CheckExact",
         "Py_IS_TYPE",
-        "Py_TYPE",
         "IsNone",
         "BoolCheck",
     )
     return any(marker in text for marker in exact_markers)
+
+
+def _relax_py_type_inequalities(predicate: str) -> str:
+    """Relax balanced ``Py_TYPE(expr) != &Type`` exit conditions.
+
+    The extracted predicates retain C-like syntax and ``expr`` can itself
+    contain calls and parentheses.  A regular expression that stops at the
+    first ``)`` would corrupt guards such as
+    ``Py_TYPE(PyStackRef_AsPyObjectBorrow(callable)) != &PyMethod_Type``.
+    Scan balanced parentheses instead and only rewrite the exact-identity
+    inequality whose false branch admits subclasses.  Equality predicates
+    are exclusion guards and are intentionally not rewritten here.
+    """
+
+    marker = "Py_TYPE"
+    cursor = 0
+    pieces: list[str] = []
+    changed = False
+    while True:
+        start = predicate.find(marker, cursor)
+        if start < 0:
+            pieces.append(predicate[cursor:])
+            break
+        pieces.append(predicate[cursor:start])
+        open_paren = start + len(marker)
+        while open_paren < len(predicate) and predicate[open_paren].isspace():
+            open_paren += 1
+        if open_paren >= len(predicate) or predicate[open_paren] != "(":
+            pieces.append(marker)
+            cursor = start + len(marker)
+            continue
+        depth = 0
+        close_paren = open_paren
+        while close_paren < len(predicate):
+            character = predicate[close_paren]
+            if character == "(":
+                depth += 1
+            elif character == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            close_paren += 1
+        if close_paren >= len(predicate) or depth != 0:
+            pieces.append(predicate[start:])
+            break
+        comparison = re.match(
+            r"\s*!=\s*&\s*([A-Za-z_][A-Za-z0-9_]*)",
+            predicate[close_paren + 1 :],
+        )
+        if comparison is None:
+            pieces.append(predicate[start : close_paren + 1])
+            cursor = close_paren + 1
+            continue
+        expression = predicate[open_paren + 1 : close_paren].strip()
+        type_name = comparison.group(1)
+        pieces.append(
+            f"! PyObject_TypeCheck ( {expression} , & {type_name} )"
+        )
+        cursor = close_paren + 1 + comparison.end()
+        changed = True
+    return "".join(pieces) if changed else predicate
 
 
 def _mutation_kind(conjunct: dict[str, Any]) -> str:
@@ -209,6 +371,42 @@ def _mutation_kind(conjunct: dict[str, Any]) -> str:
         for key in ("uop", "semantic_helper", "predicate")
     )
     upper = text.upper()
+    # A [Py_TYPE(x)->slot] access constrains protocol routing, not the exact
+    # identity of [x]'s type.  Also distinguish exact-identity inequalities
+    # (whose accepted domain can be widened to subclasses) from equality
+    # exclusion guards (whose reviewed widening candidate is deletion).
+    if "PY_TYPE" in upper:
+        if "->" in text:
+            return "routing-predicate-deletion"
+        if _relax_py_type_inequalities(str(conjunct.get("predicate", ""))) != str(
+            conjunct.get("predicate", "")
+        ):
+            # [PyMethod_Type] deliberately omits [Py_TPFLAGS_BASETYPE].
+            # Replacing exact identity by [PyObject_TypeCheck] therefore
+            # admits no additional well-formed value.  Generate the next
+            # strict relaxation (guard deletion) instead of reporting a
+            # vacuous exact-to-subclass candidate as an optimization.
+            if "PYMETHOD_TYPE" in upper:
+                return "conjunct-deletion"
+            return "exact-type-to-subclass"
+        return "conjunct-deletion"
+    if "TP_GETATTRO" in upper:
+        return "routing-predicate-deletion"
+    if "_PYTHREADSTATE_HASSTACKSPACE" in upper:
+        return "capacity-predicate-deletion"
+    # [PyMethodDescr_Type] is another closed CPython implementation type: its
+    # type flags deliberately omit [Py_TPFLAGS_BASETYPE].  Weakening
+    # [Py_IS_TYPE(method, &PyMethodDescr_Type)] to [PyObject_TypeCheck]
+    # therefore admits no well-formed new value.  The receiver-side
+    # [Py_IS_TYPE(self, method->d_type)] remains a real subtype relaxation.
+    if "PYMETHODDESCR_TYPE" in upper:
+        return "conjunct-deletion"
+    # [None] and [bool] are closed singleton domains in CPython.  Rewriting
+    # their identity checks to an ``isinstance`` test is not a relaxation:
+    # neither NoneType nor bool can be subclassed.  Their next strictly more
+    # general reviewed candidate is therefore deletion of the identity guard.
+    if "PYSTACKREF_ISNONE" in upper or "PYSTACKREF_BOOLCHECK" in upper:
+        return "singleton-identity-deletion"
     if _is_exact_type(conjunct):
         return "exact-type-to-subclass"
     if "VERSION" in upper:
@@ -233,18 +431,75 @@ def _mutated_predicate(conjunct: dict[str, Any], kind: str) -> str:
             ("PyAnyDict_CheckExact", "PyAnyDict_Check"),
             ("PyAnySet_CheckExact", "PyAnySet_Check"),
             ("Py_IS_TYPE", "PyObject_TypeCheck"),
-            ("Py_TYPE", "PyObject_TypeCheck"),
-            ("PyStackRef_IsNone", "isinstance(NoneType)"),
-            ("PyStackRef_BoolCheck", "isinstance(bool)"),
         )
         relaxed = predicate
         for old, new in replacements:
             relaxed = relaxed.replace(old, new)
+        relaxed = _relax_py_type_inequalities(relaxed)
         if relaxed != predicate:
             return relaxed
         helper = str(conjunct.get("semantic_helper", ""))
         return f"relax-exactness({helper or predicate})"
-    return "true"
+    # Guard facts preserve CPython's raw EXIT_IF/DEOPT_IF condition.  Removing
+    # such a guard disables the exit, hence its condition becomes [false].
+    # Setting it to [true] would instead force deoptimization and make every
+    # positive refinement obligation vacuous.
+    return "false"
+
+
+def _guard_atom(exit_predicate: str) -> str:
+    """Render the continue-on-fast-path condition of a raw exit predicate."""
+
+    return f"not({exit_predicate})"
+
+
+def _generalization_candidates(
+    conjunct: dict[str, Any],
+) -> tuple[tuple[str, str], ...]:
+    """Enumerate the reviewed, finite guard-relaxation grammar.
+
+    Exact-and-compact integer checks have two independent atoms.  Testing
+    only ``exact -> subclass`` would miss a potentially safe relaxation that
+    keeps exactness but admits non-compact integers (or vice versa), so this
+    family emits the two one-atom relaxations and their join.  Other guard
+    families currently have one reviewed deletion/weakening candidate.
+    """
+
+    predicate = str(conjunct.get("predicate", ""))
+    if "_PyLong_CheckExactAndCompact" in predicate:
+        return (
+            (
+                "compactness-deletion",
+                predicate.replace(
+                    "_PyLong_CheckExactAndCompact", "PyLong_CheckExact"
+                ),
+            ),
+            (
+                "exact-type-to-subclass",
+                predicate.replace(
+                    "_PyLong_CheckExactAndCompact",
+                    "PyLong_Check && compact-payload",
+                ),
+            ),
+            (
+                "exact-and-compact-deletion",
+                predicate.replace(
+                    "_PyLong_CheckExactAndCompact", "PyLong_Check"
+                ),
+            ),
+        )
+    kind = _mutation_kind(conjunct)
+    return ((kind, _mutated_predicate(conjunct, kind)),)
+
+
+def _generalization_atoms_removed(mutation_kind: str) -> tuple[str, ...]:
+    if mutation_kind == "compactness-deletion":
+        return ("compactness",)
+    if mutation_kind == "exact-type-to-subclass":
+        return ("exactness",)
+    if mutation_kind == "exact-and-compact-deletion":
+        return ("compactness", "exactness")
+    return (mutation_kind.removesuffix("-deletion"),)
 
 
 def _obligations(
@@ -252,12 +507,15 @@ def _obligations(
 ) -> tuple[str, str]:
     opcode = plan["opcode"]
     cid = conjunct["conjunct_id"]
+    mutated_atom = _guard_atom(mutated)
     positive = (
-        f"forall s, mutated_guard[{opcode},{cid}]({mutated},s) -> "
+        f"forall s, mutated_guard[{opcode},{cid}]"
+        f"(exit_condition={mutated};guard_atom={mutated_atom},s) -> "
         "contextual_refinement(Specialized_under_mutated_guard(s), Generic(s))"
     )
     negative = (
-        f"exists s, mutated_guard[{opcode},{cid}]({mutated},s) /\\ "
+        f"exists s, mutated_guard[{opcode},{cid}]"
+        f"(exit_condition={mutated};guard_atom={mutated_atom},s) /\\ "
         f"~original_guard[{opcode}](s) /\\ "
         "~contextual_refinement(Specialized_under_mutated_guard(s), Generic(s))"
     )
@@ -279,8 +537,11 @@ def _mutation_identity_payload(
         "template_id": plan.get("template_id"),
         "conjunct_id": conjunct["conjunct_id"],
         "mutation_kind": kind,
+        "predicate_role": "exit-condition",
         "original_predicate": conjunct["predicate"],
         "mutated_predicate": mutated,
+        "original_guard_atom": _guard_atom(str(conjunct["predicate"])),
+        "mutated_guard_atom": _guard_atom(mutated),
         "observation_boundary_id": OBSERVATION_BOUNDARY_ID,
         "profile_exclusions": list(PROFILE_EXCLUSIONS),
         "contract_sha256": _digest(plan.get("contracts", [])),
@@ -297,48 +558,1955 @@ def _adapter_kind(
     uop = conjunct.get("uop")
     predicate = str(conjunct.get("predicate", ""))
 
+    method_kind_slugs = {
+        "MethodWithValues": "method-with-values",
+        "MethodNoDict": "method-no-dict",
+        "MethodLazyDict": "method-lazy-dict",
+        "NondescriptorWithValues": "nondescriptor-with-values",
+        "NondescriptorNoDict": "nondescriptor-no-dict",
+    }
+
+    sequence_container = template_bindings.get("sequence_container")
+    sequence_arity_mode = template_bindings.get("sequence_arity_mode")
+    load_attr_class_kind = template_bindings.get("load_attr_class_kind")
+    load_global_kind = template_bindings.get("load_global_kind")
+    is_load_global = (
+        binding.get("family") == "LOAD_GLOBAL"
+        and template_bindings.get("generic_operation")
+        == "ordered-global-lookup"
+        and load_global_kind in {"LoadModule", "LoadBuiltin"}
+    )
+    is_load_attr_class = (
+        binding.get("family") == "LOAD_ATTR"
+        and template_bindings.get("value_domain")
+        == "class-attribute-lookup-with-metaclass-effects"
+        and load_attr_class_kind
+        in {"ClassImmutableMetaclass", "ClassWithMetaclassCheck"}
+    )
+    store_attr_kind = template_bindings.get("store_attr_kind")
+    is_store_attr = (
+        binding.get("family") == "STORE_ATTR"
+        and template_bindings.get("value_domain")
+        == "attribute-store-with-descriptor-and-mutation-effects"
+        and template_bindings.get("generic_operation")
+        == "attribute-store-with-descriptor-and-mutation-effects"
+        and store_attr_kind
+        in {"ManagedInline", "ObjectSlot", "MaterializedDictHint"}
+    )
+    is_resume_check = (
+        binding.get("family") == "RESUME"
+        and template_bindings.get("value_domain")
+        == "bytecode-control-state"
+        and template_bindings.get("generic_operation")
+        == "resume-maintenance-check"
+        and template_bindings.get("control_transfer_kind")
+        in {"ResumeCheck", "ResumeCheckJit"}
+        and uop == "_RESUME_CHECK"
+    )
     if (
-        template == "pure.exact-compact-int-binary.v1"
-        and operation == "add"
-        and mutation_kind == "exact-type-to-subclass"
+        is_resume_check
+        and mutation_kind == "version-equality-deletion"
+        and conjunct.get("index") == 1
+        and "eval_breaker" in predicate
+        and "version" in predicate
     ):
-        if uop == "_GUARD_NOS_INT":
-            return "add-int-left-subclass-refutation"
-        if uop == "_GUARD_TOS_INT":
-            return "add-int-right-subclass-refutation"
+        return "resume-check-eval-breaker-refutation"
+    is_store_subscr = (
+        binding.get("family") == "STORE_SUBSCR"
+        and template_bindings.get("value_domain")
+        == "alias-visible-container-mutation"
+        and template_bindings.get("generic_operation")
+        == "alias-visible-item-assignment"
+        and template_bindings.get("store_subscr_kind")
+        in {"StoreListInt", "StoreDict"}
+    )
+    if is_store_subscr:
+        store_kind = template_bindings.get("store_subscr_kind")
+        if (
+            store_kind == "StoreDict"
+            and mutation_kind == "routing-predicate-deletion"
+            and uop == "_GUARD_NOS_DICT_STORE_SUBSCRIPT"
+        ):
+            if conjunct.get("semantic_helper") == "Py_TYPE":
+                return "store-subscr-dict-mapping-presence-refutation"
+            if "mp_ass_subscript" in predicate:
+                return "store-subscr-dict-mapping-function-refutation"
+        if store_kind == "StoreListInt":
+            if uop == "_GUARD_TOS_INT":
+                if mutation_kind == "exact-type-to-subclass":
+                    return "store-subscr-list-index-subclass-safe-relaxation"
+                if mutation_kind == "compactness-deletion":
+                    return "store-subscr-list-index-noncompact-exact-refutation"
+                if mutation_kind == "exact-and-compact-deletion":
+                    return "store-subscr-list-index-noncompact-unbounded-refutation"
+            if (
+                uop == "_GUARD_NOS_LIST"
+                and mutation_kind == "exact-type-to-subclass"
+            ):
+                return "store-subscr-list-container-subclass-refutation"
+            if (
+                uop == "_STORE_SUBSCR_LIST_INT"
+                and mutation_kind == "conjunct-deletion"
+                and "index < 0" in predicate
+                and "index >= len" in predicate
+            ):
+                return "store-subscr-list-bounds-refutation"
+    is_python_getitem_frame = (
+        binding.get("family") == "BINARY_OP"
+        and template_bindings.get("value_domain")
+        == "heap-type × arbitrary-subscript"
+        and template_bindings.get("generic_operation") == "subscript"
+        and template_bindings.get("getitem_variant")
+        in {"python-getitem-frame", "python-getitem-frame-all-deopt"}
+        and template_bindings.get("frame_protocol")
+        in {
+            "python-frame-entry-two-positional",
+            "python-frame-entry-two-positional-all-deopt",
+        }
+    )
+    if is_python_getitem_frame:
+        if (
+            uop == "_CHECK_PEP_523"
+            and conjunct.get("index") == 0
+            and mutation_kind == "conjunct-deletion"
+        ):
+            return "subscript-getitem-pep523-refutation"
+        if uop == "_BINARY_OP_SUBSCR_CHECK_FUNC":
+            if (
+                conjunct.get("index") == 1
+                and conjunct.get("semantic_helper") == "PyType_HasFeature"
+            ):
+                return "subscript-getitem-heap-type-refutation"
+            if conjunct.get("index") == 2 and "getitem_o == NULL" in predicate:
+                return "subscript-getitem-cached-null-refutation"
+            if (
+                conjunct.get("index") == 3
+                and mutation_kind == "version-equality-deletion"
+                and "func_version" in predicate
+            ):
+                return "subscript-getitem-function-version-refutation"
+            if (
+                conjunct.get("index") == 4
+                and mutation_kind == "capacity-predicate-deletion"
+                and conjunct.get("semantic_helper")
+                == "_PyThreadState_HasStackSpace"
+            ):
+                return "subscript-getitem-stack-space-refutation"
+    if (
+        binding.get("family") == "UNPACK_SEQUENCE"
+        and sequence_container in {"exact-list", "exact-tuple"}
+        and sequence_arity_mode in {"dynamic", "fixed"}
+    ):
+        container_slug = (
+            "list" if sequence_container == "exact-list" else "tuple"
+        )
+        arity_slug = "two" if sequence_arity_mode == "fixed" else "dynamic"
+        if mutation_kind == "exact-type-to-subclass":
+            return (
+                f"unpack-{container_slug}-{arity_slug}-"
+                "exactness-refutation"
+            )
+        if (
+            mutation_kind == "conjunct-deletion"
+            and "_GET_SIZE" in predicate
+        ):
+            return (
+                f"unpack-{container_slug}-{arity_slug}-arity-refutation"
+            )
+
+    if is_load_global:
+        variant_slug = (
+            "module" if load_global_kind == "LoadModule" else "builtin"
+        )
+        if (
+            mutation_kind == "exact-type-to-subclass"
+            and conjunct.get("semantic_helper") == "PyDict_CheckExact"
+        ):
+            if load_global_kind == "LoadModule":
+                return "load-global-module-globals-exactness-refutation"
+            if uop == "_GUARD_GLOBALS_VERSION":
+                return "load-global-builtin-globals-exactness-refutation"
+            if uop == "_LOAD_GLOBAL_BUILTINS":
+                return "load-global-builtin-builtins-exactness-refutation"
+        if mutation_kind == "version-equality-deletion":
+            if load_global_kind == "LoadModule":
+                return "load-global-module-globals-version-refutation"
+            if uop == "_GUARD_GLOBALS_VERSION":
+                return "load-global-builtin-globals-version-refutation"
+            if uop == "_LOAD_GLOBAL_BUILTINS":
+                return "load-global-builtin-builtins-version-refutation"
+        if (
+            mutation_kind == "conjunct-deletion"
+            and "res_o == NULL" in predicate
+        ):
+            return f"load-global-{variant_slug}-nonnull-refutation"
 
     if (
-        template == "load-attr.class-descriptor-cache.v1"
+        binding.get("family") == "TO_BOOL"
+        and template_bindings.get("value_domain") == "validated-heap-type"
+        and template_bindings.get("always_true_kind")
+        == "AlwaysTrueTypeVersion"
+        and mutation_kind == "version-equality-deletion"
+        and uop == "_GUARD_TYPE_VERSION"
+    ):
+        return "to-bool-always-true-version-refutation"
+
+    if (
+        binding.get("family") == "BINARY_OP"
+        and template_bindings.get("generic_operation")
+        == "descriptor-dispatched-binary-operation"
+        and template_bindings.get("binary_extend_kind")
+        == "BinaryDescriptorDispatch"
+        and mutation_kind == "conjunct-deletion"
+        and uop == "_GUARD_BINARY_OP_EXTEND"
+    ):
+        return "binary-extend-descriptor-match-refutation"
+
+    if is_store_attr:
+        if (
+            store_attr_kind == "ManagedInline"
+            and mutation_kind == "version-equality-deletion"
+            and uop == "_GUARD_TYPE_VERSION_LOCKED"
+        ):
+            return "store-attr-managed-inline-version-refutation"
+        if (
+            store_attr_kind == "ManagedInline"
+            and mutation_kind == "layout-predicate-deletion"
+            and uop == "_GUARD_DORV_NO_DICT"
+        ):
+            return "store-attr-managed-inline-layout-refutation"
+        if (
+            store_attr_kind == "ObjectSlot"
+            and mutation_kind == "version-equality-deletion"
+            and uop == "_GUARD_TYPE_VERSION"
+        ):
+            return "store-attr-object-slot-version-refutation"
+        if store_attr_kind == "MaterializedDictHint":
+            if (
+                mutation_kind == "version-equality-deletion"
+                and uop == "_GUARD_TYPE_VERSION"
+            ):
+                return "store-attr-dict-hint-version-refutation"
+            if (
+                mutation_kind == "layout-predicate-deletion"
+                and uop == "_STORE_ATTR_WITH_HINT"
+                and conjunct.get("semantic_helper") != "LOCK_OBJECT"
+            ):
+                removed_by_index = {
+                    1: "dict",
+                    3: "layout",
+                    4: "key-identity",
+                    5: "nonnull",
+                }
+                removed = removed_by_index.get(conjunct.get("index"))
+                if removed is not None:
+                    return f"store-attr-dict-hint-{removed}-refutation"
+
+    if (
+        binding.get("family") == "GET_ITER"
+        and template_bindings.get("value_domain")
+        == "iterable-type-slots-and-marker"
+        and template_bindings.get("generic_operation")
+        == "ordered-get-iter-dispatch"
+        and mutation_kind == "conjunct-deletion"
+        and conjunct.get("index") == 0
+    ):
+        iterator_kind = template_bindings.get("iterator_kind")
+        if iterator_kind == "IterSelf" and uop == "_GUARD_ITERATOR":
+            return "get-iter-self-slot-refutation"
+        if iterator_kind == "IterVirtual" and uop == "_GUARD_ITER_VIRTUAL":
+            return "get-iter-virtual-slot-refutation"
+
+    if (
+        binding.get("family") == "FOR_ITER"
+        and template_bindings.get("value_domain")
+        == "iterator-marker-index-and-control-state"
+        and template_bindings.get("generic_operation")
+        == "tagged-marker-iteration-dispatch"
+        and template_bindings.get("iterator_kind") in {"IterList", "IterTuple"}
+        and mutation_kind == "exact-type-to-subclass"
+        and uop
+        in {
+            "_ITER_CHECK_LIST",
+            "_ITER_CHECK_TUPLE",
+        }
+    ):
+        iterator_slug = (
+            "list"
+            if template_bindings.get("iterator_kind") == "IterList"
+            else "tuple"
+        )
+        return f"for-iter-{iterator_slug}-subclass-marker-refutation"
+
+    if (
+        binding.get("family") == "FOR_ITER"
+        and template_bindings.get("value_domain")
+        == "iterator-marker-index-and-control-state"
+        and template_bindings.get("generic_operation")
+        == "tagged-marker-iteration-dispatch"
+        and template_bindings.get("iterator_kind") in {"IterGen", "IterRange"}
+        and mutation_kind == "exact-type-to-subclass"
+    ):
+        iterator_kind = str(template_bindings.get("iterator_kind"))
+        adapter_kind = (
+            "for-iter-gen-final-type-guard-equivalence"
+            if iterator_kind == "IterGen"
+            else "for-iter-range-final-type-guard-equivalence"
+        )
+        if _adapter_source_contract(plan, adapter_kind) is not None:
+            return adapter_kind
+
+    if (
+        binding.get("family") == "FOR_ITER"
+        and template_bindings.get("value_domain")
+        == "iterator-marker-index-and-control-state"
+        and template_bindings.get("generic_operation")
+        == "tagged-marker-iteration-dispatch"
+        and template_bindings.get("iterator_kind") == "IterGen"
+        and mutation_kind == "conjunct-deletion"
+        and uop == "_CHECK_PEP_523"
+        and "PEP523" in predicate
+    ):
+        return "for-iter-gen-pep523-refutation"
+
+    if (
+        binding.get("family") == "FOR_ITER"
+        and template_bindings.get("value_domain")
+        == "iterator-marker-index-and-control-state"
+        and template_bindings.get("generic_operation")
+        == "tagged-marker-iteration-dispatch"
+        and template_bindings.get("iterator_kind") == "IterVirtual"
+        and mutation_kind == "conjunct-deletion"
+        and uop == "_GUARD_TOS_NOT_NULL"
+    ):
+        return "for-iter-virtual-marker-refutation"
+
+    if (
+        binding.get("family") == "FOR_ITER"
+        and template_bindings.get("value_domain")
+        == "iterator-marker-index-and-control-state"
+        and template_bindings.get("generic_operation")
+        == "tagged-marker-iteration-dispatch"
+        and template_bindings.get("iterator_kind") == "IterGen"
+        and mutation_kind == "conjunct-deletion"
+        and uop == "_FOR_ITER_GEN_FRAME"
+        and conjunct.get("semantic_helper") == "gen_try_set_executing"
+    ):
+        return "for-iter-gen-executing-refutation"
+
+    if (
+        binding.get("family") == "SEND"
+        and template_bindings.get("value_domain")
+        == "send-stack-and-resumption-state"
+        and template_bindings.get("generic_operation")
+        == "ordered-send-dispatch"
+        and template_bindings.get("send_kind") == "SendVirtual"
+    ):
+        if (
+            mutation_kind == "singleton-identity-deletion"
+            and uop == "_GUARD_TOS_IS_NONE"
+        ):
+            return "send-virtual-none-value-refutation"
+        if (
+            mutation_kind == "conjunct-deletion"
+            and uop == "_GUARD_NOS_NOT_NULL"
+        ):
+            return "send-virtual-marker-refutation"
+
+    if (
+        binding.get("family") == "SEND"
+        and template_bindings.get("value_domain")
+        == "send-stack-and-resumption-state"
+        and template_bindings.get("generic_operation")
+        == "ordered-send-dispatch"
+        and template_bindings.get("send_kind") == "SendGen"
+        and mutation_kind == "conjunct-deletion"
+        and uop == "_SEND_GEN_FRAME"
+        and conjunct.get("semantic_helper") == "gen_try_set_executing"
+    ):
+        return "send-gen-executing-refutation"
+
+    if (
+        binding.get("family") == "SEND"
+        and template_bindings.get("value_domain")
+        == "send-stack-and-resumption-state"
+        and template_bindings.get("generic_operation")
+        == "ordered-send-dispatch"
+        and template_bindings.get("send_kind") == "SendGen"
+        and mutation_kind == "conjunct-deletion"
+        and uop == "_CHECK_PEP_523"
+        and (
+            "PEP523" in predicate
+            or "eval_frame" in predicate
+        )
+    ):
+        return "send-gen-pep523-refutation"
+
+    is_send_family = (
+        binding.get("family") == "SEND"
+        and template_bindings.get("value_domain")
+        == "send-stack-and-resumption-state"
+        and template_bindings.get("generic_operation")
+        == "ordered-send-dispatch"
+    )
+    send_finality_adapter = None
+    if (
+        is_send_family
+        and template_bindings.get("send_kind") == "SendGen"
+        and mutation_kind == "exact-type-to-subclass"
+        and uop == "_SEND_GEN_FRAME"
+        and "PyGen_Type" in predicate
+        and "PyCoro_Type" in predicate
+    ):
+        send_finality_adapter = "send-gen-final-types-guard-equivalence"
+    elif (
+        is_send_family
+        and template_bindings.get("send_kind") == "SendAsyncGen"
+        and mutation_kind == "exact-type-to-subclass"
+        and uop == "_GUARD_3OS_ASYNC_GEN_ASEND"
+        and conjunct.get("semantic_helper") == "PyAsyncGenASend_CheckExact"
+    ):
+        send_finality_adapter = "send-async-gen-final-type-guard-equivalence"
+    if (
+        send_finality_adapter is not None
+        and _adapter_source_contract(plan, send_finality_adapter) is not None
+    ):
+        return send_finality_adapter
+
+    if (
+        binding.get("family") == "LOAD_SUPER_ATTR"
+        and template_bindings.get("value_domain")
+        == "super-lookup-result+descriptor/call-events+python-exception"
+        and template_bindings.get("generic_operation")
+        == "super-attribute-lookup-with-descriptor-and-call-effects"
+        and mutation_kind == "conjunct-deletion"
+    ):
+        super_kind = template_bindings.get("load_super_attr_kind")
+        super_slug = {
+            "SuperAttrPlain": "plain",
+            "SuperAttrMethod": "method",
+        }.get(super_kind)
+        expected_uop = {
+            "SuperAttrPlain": "_LOAD_SUPER_ATTR_ATTR",
+            "SuperAttrMethod": "_GUARD_LOAD_SUPER_ATTR_METHOD",
+        }.get(super_kind)
+        if super_slug is not None and uop == expected_uop:
+            if (
+                conjunct.get("index") == 0
+                and not conjunct.get("semantic_helper")
+            ):
+                return f"load-super-attr-{super_slug}-global-refutation"
+            if (
+                conjunct.get("index") == 1
+                and conjunct.get("semantic_helper") == "PyType_Check"
+            ):
+                return f"load-super-attr-{super_slug}-class-refutation"
+
+    int_binary_operation = operation or template_bindings.get("operation")
+    int_binary_protocol = (
+        template_bindings.get("value_domain"),
+        template_bindings.get("semantic_boundary"),
+        int_binary_operation,
+        template_bindings.get("generic_operation"),
+        template_bindings.get("helper"),
+    )
+    supported_int_binary_protocols = {
+        (
+            "exact-compact-int",
+            "helper-call",
+            "add",
+            "add",
+            "_PyCompactLong_Add",
+        ),
+        (
+            "exact-compact-int",
+            "helper-call",
+            "multiply",
+            "multiply",
+            "_PyCompactLong_Multiply",
+        ),
+        (
+            "exact-compact-int",
+            "helper-call",
+            "subtract",
+            "subtract",
+            "_PyCompactLong_Subtract",
+        ),
+        ("exact-int", "helper-call", "add", "add", "_PyLong_Add"),
+        (
+            "exact-int",
+            "helper-call",
+            "multiply",
+            "multiply",
+            "_PyLong_Multiply",
+        ),
+        (
+            "exact-int",
+            "helper-call",
+            "subtract",
+            "subtract",
+            "_PyLong_Subtract",
+        ),
+    }
+    if (
+        (binding.get("family") or template_bindings.get("family"))
+        == "BINARY_OP"
+        and int_binary_protocol in supported_int_binary_protocols
+        and mutation_kind
+        in {
+            "exact-type-to-subclass",
+            "compactness-deletion",
+            "exact-and-compact-deletion",
+        }
+    ):
+        side = (
+            "left"
+            if uop == "_GUARD_NOS_INT"
+            else "right"
+            if uop == "_GUARD_TOS_INT"
+            else None
+        )
+        if side is not None:
+            if mutation_kind == "compactness-deletion":
+                return (
+                    f"{int_binary_operation}-int-{side}-"
+                    "noncompact-refutation"
+                )
+            scope = (
+                "subclass"
+                if mutation_kind == "exact-type-to-subclass"
+                else "unbounded-subclass"
+            )
+            return (
+                f"{int_binary_operation}-int-{side}-{scope}-refutation"
+            )
+
+    if (
+        template
+        in {
+            "pure.exact-float-binary.v1",
+            "pure.exact-float-consuming-binary.v1",
+        }
+        and operation in {"add", "multiply", "subtract"}
+        and mutation_kind == "exact-type-to-subclass"
+    ):
+        side = (
+            "left"
+            if uop == "_GUARD_NOS_FLOAT"
+            else "right"
+            if uop == "_GUARD_TOS_FLOAT"
+            else None
+        )
+        if side is not None:
+            return f"{operation}-float-{side}-subclass-refutation"
+
+    comparison_protocol = (
+        (binding.get("family") or template_bindings.get("family")),
+        template_bindings.get("value_domain"),
+        template_bindings.get("semantic_boundary"),
+        template_bindings.get("comparison_kind"),
+        template_bindings.get("selector_invariant"),
+    )
+    supported_comparison_protocols = {
+        (
+            "COMPARE_OP",
+            "exact-compact-int",
+            "direct-uop",
+            "CInt",
+            "all-comparisons",
+        ),
+        (
+            "COMPARE_OP",
+            "exact-float",
+            "direct-uop",
+            "CFloat",
+            "all-comparisons",
+        ),
+        (
+            "COMPARE_OP",
+            "exact-string",
+            "direct-uop",
+            "CString",
+            "comparison-is-eq-or-ne",
+        ),
+    }
+    if comparison_protocol in supported_comparison_protocols:
+        comparison_kind = template_bindings.get("comparison_kind")
+        comparison_domain = {
+            "CInt": "int",
+            "CFloat": "float",
+            "CString": "string",
+        }.get(comparison_kind)
+        side = (
+            "left"
+            if uop
+            in {
+                "_GUARD_NOS_INT",
+                "_GUARD_NOS_FLOAT",
+                "_GUARD_NOS_UNICODE",
+            }
+            else "right"
+            if uop
+            in {
+                "_GUARD_TOS_INT",
+                "_GUARD_TOS_FLOAT",
+                "_GUARD_TOS_UNICODE",
+            }
+            else None
+        )
+        if (
+            comparison_kind == "CInt"
+            and mutation_kind == "conjunct-deletion"
+            and uop == "_COMPARE_OP_INT"
+            and conjunct.get("semantic_helper") == "_PyLong_IsCompact"
+        ):
+            if "left_o" in predicate:
+                return "compare-int-left-noncompact-refutation"
+            if "right_o" in predicate:
+                return "compare-int-right-noncompact-refutation"
+        if comparison_domain is not None and side is not None:
+            if mutation_kind == "exact-type-to-subclass":
+                return (
+                    f"compare-{comparison_domain}-{side}-subclass-refutation"
+                )
+            if (
+                comparison_kind == "CInt"
+                and mutation_kind == "exact-and-compact-deletion"
+            ):
+                return f"compare-int-{side}-unbounded-subclass-refutation"
+            if (
+                comparison_kind == "CInt"
+                and mutation_kind == "compactness-deletion"
+            ):
+                return f"compare-int-{side}-noncompact-refutation"
+
+    if template == "truthiness.exact-value.v1":
+        truth_kind = template_bindings.get("truth_kind")
+        if (
+            truth_kind == "KBool"
+            and mutation_kind == "singleton-identity-deletion"
+        ):
+            return "to-bool-bool-singleton-refutation"
+        if (
+            truth_kind == "KNone"
+            and mutation_kind == "singleton-identity-deletion"
+        ):
+            return "to-bool-none-singleton-refutation"
+        if truth_kind == "KInt":
+            if mutation_kind == "compactness-deletion":
+                return "to-bool-int-noncompact-safe-relaxation"
+            if mutation_kind == "exact-type-to-subclass":
+                return "to-bool-int-subclass-refutation"
+            if mutation_kind == "exact-and-compact-deletion":
+                return "to-bool-int-unbounded-subclass-refutation"
+        if (
+            truth_kind == "KIntExact"
+            and mutation_kind == "exact-type-to-subclass"
+        ):
+            return "to-bool-int-exact-subclass-refutation"
+        if (
+            truth_kind == "KList"
+            and mutation_kind == "exact-type-to-subclass"
+        ):
+            return "to-bool-list-subclass-refutation"
+        if (
+            truth_kind == "KString"
+            and mutation_kind == "exact-type-to-subclass"
+        ):
+            return "to-bool-string-subclass-refutation"
+
+    if (
+        template == "membership.exact-container-direct.v1"
+        and mutation_kind == "exact-type-to-subclass"
+    ):
+        contains_kind = template_bindings.get("contains_op_kind")
+        contains_domain = {
+            "ContainsDict": "dict",
+            "ContainsSet": "set",
+        }.get(contains_kind)
+        if contains_domain is not None:
+            return f"contains-{contains_domain}-subclass-refutation"
+
+    if (
+        template == "binary.unicode-add-exact.v1"
+        and mutation_kind == "exact-type-to-subclass"
+    ):
+        unicode_kind = {
+            "UnicodeAddPlain": "plain",
+            "UnicodeAddInplace": "inplace",
+        }.get(template_bindings.get("unicode_add_kind"))
+        side = (
+            "left"
+            if uop == "_GUARD_NOS_UNICODE"
+            else "right"
+            if uop == "_GUARD_TOS_UNICODE"
+            else None
+        )
+        if unicode_kind is not None and side is not None:
+            return f"unicode-add-{unicode_kind}-{side}-subclass-refutation"
+
+    if template == "subscript.direct.v1":
+        subscript_kind = template_bindings.get("subscript_kind")
+        subscript_slug = {
+            "KListInt": "list-int",
+            "KTupleInt": "tuple-int",
+            "KStrInt": "str-int",
+            "KUstrInt": "ustr-int",
+            "KListSlice": "list-slice",
+            "KListNonnegativeInt": "list-nonnegative-int",
+            "KUnicodeInt": "unicode-int",
+            "KExactDict": "exact-dict",
+        }.get(subscript_kind)
+        integer_kinds = {
+            "KListInt",
+            "KTupleInt",
+            "KStrInt",
+            "KUstrInt",
+            "KListNonnegativeInt",
+            "KUnicodeInt",
+        }
+        if (
+            subscript_kind == "KDict"
+            and mutation_kind == "routing-predicate-deletion"
+            and uop == "_GUARD_NOS_DICT_SUBSCRIPT"
+        ):
+            if conjunct.get("semantic_helper") == "Py_TYPE":
+                return "subscript-dict-mapping-presence-refutation"
+            if "mp_subscript != _PyDict_Subscript" in predicate:
+                return "subscript-dict-mapping-function-refutation"
+        if (
+            subscript_slug is not None
+            and subscript_kind in integer_kinds
+            and uop == "_GUARD_TOS_INT"
+        ):
+            if mutation_kind == "exact-type-to-subclass":
+                return (
+                    f"subscript-{subscript_slug}-index-"
+                    "subclass-safe-relaxation"
+                )
+            if mutation_kind == "compactness-deletion":
+                return (
+                    f"subscript-{subscript_slug}-index-"
+                    "noncompact-exact-refutation"
+                )
+            if mutation_kind == "exact-and-compact-deletion":
+                return (
+                    f"subscript-{subscript_slug}-index-"
+                    "noncompact-unbounded-refutation"
+                )
+        if (
+            subscript_slug is not None
+            and mutation_kind == "exact-type-to-subclass"
+            and uop != "_GUARD_TOS_INT"
+        ):
+            return (
+                f"subscript-{subscript_slug}-container-"
+                "subclass-refutation"
+            )
+        if subscript_slug is not None and mutation_kind == "conjunct-deletion":
+            semantic_helper = conjunct.get("semantic_helper")
+            if (
+                subscript_kind == "KListSlice"
+                and uop == "_GUARD_TOS_SLICE"
+                and semantic_helper == "PySlice_Check"
+            ):
+                return "subscript-list-slice-input-type-refutation"
+            if (
+                subscript_kind == "KStrInt"
+                and uop == "_GUARD_NOS_COMPACT_ASCII"
+                and semantic_helper == "PyUnicode_IS_COMPACT_ASCII"
+            ):
+                return "subscript-str-int-ascii-layout-refutation"
+            if semantic_helper == "_PyLong_IsNonNegativeCompact":
+                return (
+                    f"subscript-{subscript_slug}-negative-index-refutation"
+                )
+            if any(
+                marker in predicate
+                for marker in (
+                    "PyList_GET_SIZE",
+                    "PyTuple_GET_SIZE",
+                    "PyUnicode_GET_LENGTH",
+                )
+            ):
+                return f"subscript-{subscript_slug}-bounds-refutation"
+            if "_Py_SINGLETON ( strings ) . ascii" in predicate:
+                return (
+                    f"subscript-{subscript_slug}-ascii-singleton-"
+                    "bounds-refutation"
+                )
+
+    if (
+        is_load_attr_class
+        and mutation_kind == "conjunct-deletion"
+        and uop == "_CHECK_ATTR_CLASS"
+        and conjunct.get("semantic_helper") == "PyType_Check"
+    ):
+        return "load-attr-class-owner-type-refutation"
+
+    if (
+        is_load_attr_class
         and mutation_kind == "version-equality-deletion"
         and uop == "_GUARD_TYPE_VERSION"
     ):
         return "load-attr-metaclass-version-refutation"
 
     if (
-        template == "call.python-function-frame-entry.v1"
-        and template_bindings.get("call_frame_variant") == "direct-exact"
-        and mutation_kind == "conjunct-deletion"
-        and "recursion_remaining" in predicate
+        is_load_attr_class
+        and mutation_kind == "version-equality-deletion"
+        and uop == "_CHECK_ATTR_CLASS"
     ):
-        return "call-py-recursion-safe-relaxation"
+        if load_attr_class_kind == "ClassImmutableMetaclass":
+            return "load-attr-class-version-immutable-refutation"
+        if load_attr_class_kind == "ClassWithMetaclassCheck":
+            return "load-attr-class-version-versioned-metaclass-refutation"
+
+    if template == "load-attr.method-descriptor-cache.v1":
+        method_kind = template_bindings.get("load_attr_method_kind")
+        method_slug = method_kind_slugs.get(method_kind)
+        if method_slug is not None:
+            if (
+                mutation_kind == "version-equality-deletion"
+                and uop == "_GUARD_TYPE_VERSION"
+            ):
+                return (
+                    f"load-attr-{method_slug}-type-version-refutation"
+                )
+            if (
+                mutation_kind == "layout-predicate-deletion"
+                and uop == "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT"
+                and "ivs -> valid" in predicate
+            ):
+                return f"load-attr-{method_slug}-inline-valid-refutation"
+            if (
+                mutation_kind == "version-equality-deletion"
+                and uop == "_GUARD_KEYS_VERSION"
+            ):
+                return f"load-attr-{method_slug}-keys-version-refutation"
+            if (
+                method_kind == "MethodLazyDict"
+                and mutation_kind == "conjunct-deletion"
+                and uop == "_CHECK_ATTR_METHOD_LAZY_DICT"
+                and "dict != NULL" in predicate
+            ):
+                return f"load-attr-{method_slug}-dict-absence-refutation"
+
+    callable_kind = template_bindings.get("load_attr_callable_kind")
+    callable_protocol = (
+        template_bindings.get("load_attr_callable_variant"),
+        callable_kind,
+        template_bindings.get("installation_invariant"),
+        template_bindings.get("cache_protocol"),
+        template_bindings.get("stability_protocol"),
+        template_bindings.get("execution_protocol"),
+        template_bindings.get("part_protocol"),
+    )
+    supported_callable_protocols = {
+        (
+            "property-frame",
+            "KProperty",
+            "python-property-fget+arity-one+non-method",
+            "type-version+function-version+python-function-pointer",
+            "recursive-type-version+function-version-invalidation",
+            "python-frame-entry-property-call-one-positional",
+            "type+function-version-guarded-property-frame-entry",
+        ),
+        (
+            "getattribute-frame",
+            "KGetAttribute",
+            "python-getattribute+arity-two+non-method",
+            "type-version+function-version+python-function-pointer",
+            "recursive-type-version+function-version-invalidation",
+            "python-frame-entry-getattribute-call-two-positional",
+            "type+function-version-guarded-getattribute-frame-entry",
+        ),
+        (
+            "getattribute-monolithic-tier1",
+            "KGetAttribute",
+            "python-getattribute+arity-two+non-method+eval-frame-null",
+            "type-version+function-version+python-function-pointer",
+            "recursive-type-version+function-version-invalidation",
+            "python-frame-entry-getattribute-monolithic-tier1",
+            "monolithic-function-version-getattribute-frame-entry+tier1",
+        ),
+        (
+            "property-live-code-shape-tier1",
+            "KPropertyCodeShape",
+            "python-property-fget+arity-one+non-method+eval-frame-null",
+            "type-version+python-function-pointer+live-code-shape",
+            "recursive-type-version+live-function-pointer-and-code-shape-checks",
+            "python-frame-entry-property-live-code-shape-tier1",
+            "type+live-code-shape-property-frame-entry+tier1",
+        ),
+    }
+    is_load_attr_callable = (
+        (binding.get("family") or template_bindings.get("family"))
+        == "LOAD_ATTR"
+        and template_bindings.get("value_domain")
+        == "attribute-lookup-with-observable-python-call"
+        and template_bindings.get("generic_operation")
+        == "attribute-lookup-with-observable-python-call"
+        and callable_protocol in supported_callable_protocols
+    )
+    if is_load_attr_callable:
+        callable_slug = {
+            "KProperty": "property",
+            "KGetAttribute": "getattribute",
+            "KPropertyCodeShape": "property-code-shape",
+        }[callable_kind]
+        if (
+            mutation_kind == "version-equality-deletion"
+            and "tp_version_tag" in predicate
+            and "func_version" not in predicate
+        ):
+            return f"load-attr-{callable_slug}-type-version-refutation"
+        if (
+            mutation_kind == "capacity-predicate-deletion"
+            and conjunct.get("semantic_helper")
+            == "_PyThreadState_HasStackSpace"
+        ):
+            return f"load-attr-{callable_slug}-stack-space-refutation"
+        if (
+            mutation_kind
+            in {"conjunct-deletion", "descriptor-predicate-deletion"}
+            and (uop == "_CHECK_PEP_523" or "eval_frame" in predicate)
+        ):
+            return f"load-attr-{callable_slug}-pep523-refutation"
+        if (
+            callable_kind in {"KProperty", "KGetAttribute"}
+            and mutation_kind == "version-equality-deletion"
+            and "func_version" in predicate
+        ):
+            return (
+                f"load-attr-{callable_slug}-function-version-refutation"
+            )
+        if (
+            callable_kind == "KPropertyCodeShape"
+            and mutation_kind == "descriptor-predicate-deletion"
+            and uop == "_LOAD_ATTR_PROPERTY_FRAME"
+        ):
+            if "co_flags" in predicate and "CO_OPTIMIZED" in predicate:
+                return "load-attr-property-code-shape-code-flags-refutation"
+            if "co_kwonlyargcount" in predicate:
+                return "load-attr-property-code-shape-kwonly-arity-refutation"
+            if "co_argcount" in predicate and "!= 1" in predicate:
+                return (
+                    "load-attr-property-code-shape-positional-arity-"
+                    "refutation"
+                )
+
+    direct_cache_variant = template_bindings.get("load_attr_variant")
+    direct_cache_protocol = (
+        direct_cache_variant,
+        template_bindings.get("load_attr_kind"),
+        template_bindings.get("installation_invariant"),
+        template_bindings.get("cache_protocol"),
+        template_bindings.get("stability_protocol"),
+        template_bindings.get("execution_protocol"),
+        template_bindings.get("part_protocol"),
+    )
+    supported_direct_cache_protocols = {
+        (
+            "inline-values",
+            "InlineValues",
+            "descriptor-routed-inline-values+exact-name-index",
+            "type-version+inline-byte-offset",
+            "recursive-type-version-invalidation+shared-keys-contract",
+            "attribute-lookup-preserving-descriptor-user-code-effects",
+            "type-version+inline-valid+byte-offset-read",
+        ),
+        (
+            "inline-values",
+            "InlineValues",
+            "descriptor-routed-inline-values+exact-name-index",
+            "type-version+inline-byte-offset",
+            "recursive-type-version-invalidation+shared-keys-contract",
+            "attribute-lookup-preserving-descriptor-user-code-effects",
+            "type-version+inline-valid+byte-offset-read+tier1-owner-close",
+        ),
+        (
+            "module-dict",
+            "ModuleDict",
+            "default-module-getattro+unicode-dict-entry",
+            "dict-keys-version+entry-index",
+            "dict-keys-version-index-contract",
+            "attribute-lookup-preserving-descriptor-user-code-effects",
+            "module-getattro+dict-version+entry-index-read",
+        ),
+        (
+            "module-dict-getattr-absence",
+            "ModuleDict",
+            "default-module-getattro+module-getattr-absence+unicode-dict-entry",
+            "dict-keys-version+entry-index",
+            "dict-keys-version-index-contract",
+            "attribute-lookup-preserving-descriptor-user-code-effects",
+            "module-getattro+dict-version+entry-index-read+tier1-owner-close",
+        ),
+        (
+            "object-slot",
+            "ObjectSlot",
+            "descriptor-routed-object-slot",
+            "type-version+object-byte-offset",
+            "recursive-type-version-invalidation+slot-layout-contract",
+            "attribute-lookup-preserving-descriptor-user-code-effects",
+            "type-version+slot-byte-offset-read",
+        ),
+        (
+            "object-slot-audit-only",
+            "ObjectSlot",
+            "descriptor-routed-object-slot+audit-only-layout",
+            "type-version+object-byte-offset",
+            "recursive-type-version-invalidation+slot-layout-contract",
+            "attribute-lookup-preserving-descriptor-user-code-effects",
+            "type-version+slot-byte-offset-read+tier1-owner-close",
+        ),
+        (
+            "materialized-dict-hint",
+            "MaterializedDictHint",
+            "descriptor-routed-materialized-dict",
+            "type-version+dict-entry-hint",
+            "recursive-type-version-invalidation+dict-hint-revalidation",
+            "attribute-lookup-preserving-descriptor-user-code-effects",
+            "type-version+materialized-dict-hint-read",
+        ),
+        (
+            "materialized-dict-hint",
+            "MaterializedDictHint",
+            "descriptor-routed-materialized-dict",
+            "type-version+dict-entry-hint",
+            "recursive-type-version-invalidation+dict-hint-revalidation",
+            "attribute-lookup-preserving-descriptor-user-code-effects",
+            "type-version+materialized-dict-hint-read+tier1-owner-close",
+        ),
+    }
+    is_load_attr_direct_cache = (
+        (binding.get("family") or template_bindings.get("family"))
+        == "LOAD_ATTR"
+        and template_bindings.get("value_domain")
+        == "attribute-lookup-with-user-code-fallback"
+        and template_bindings.get("generic_operation")
+        == "attribute-lookup-with-descriptor-user-code"
+        and direct_cache_protocol in supported_direct_cache_protocols
+    )
+    if is_load_attr_direct_cache:
+        variant = {
+            "module-dict-getattr-absence": "module-dict",
+            "object-slot-audit-only": "object-slot",
+        }.get(direct_cache_variant, direct_cache_variant)
+        if (
+            variant == "module-dict"
+            and mutation_kind == "routing-predicate-deletion"
+            and uop == "_LOAD_ATTR_MODULE"
+        ):
+            return "load-attr-module-routing-refutation"
+        if (
+            variant == "module-dict"
+            and mutation_kind == "version-equality-deletion"
+            and uop == "_LOAD_ATTR_MODULE"
+        ):
+            return "load-attr-module-keys-version-refutation"
+        if (
+            variant == "module-dict"
+            and mutation_kind == "conjunct-deletion"
+            and uop == "_LOAD_ATTR_MODULE"
+            and "attr_o == NULL" in predicate
+        ):
+            return "load-attr-module-nonnull-refutation"
+        if (
+            variant == "materialized-dict-hint"
+            and mutation_kind == "version-equality-deletion"
+            and uop == "_GUARD_TYPE_VERSION"
+        ):
+            return "load-attr-with-hint-version-refutation"
+        if (
+            variant == "materialized-dict-hint"
+            and mutation_kind == "layout-predicate-deletion"
+            and uop == "_LOAD_ATTR_WITH_HINT"
+            and "dict == NULL" in predicate
+        ):
+            return "load-attr-with-hint-dict-null-refutation"
+        if (
+            variant == "materialized-dict-hint"
+            and mutation_kind == "layout-predicate-deletion"
+            and uop == "_LOAD_ATTR_WITH_HINT"
+            and "hint >=" in predicate
+        ):
+            return "load-attr-with-hint-bounds-refutation"
+        if (
+            variant == "materialized-dict-hint"
+            and mutation_kind == "layout-predicate-deletion"
+            and uop == "_LOAD_ATTR_WITH_HINT"
+            and "dk_kind" in predicate
+        ):
+            return "load-attr-with-hint-unicode-kind-refutation"
+        if (
+            variant == "materialized-dict-hint"
+            and mutation_kind == "layout-predicate-deletion"
+            and uop == "_LOAD_ATTR_WITH_HINT"
+            and "me_key" in predicate
+        ):
+            return "load-attr-with-hint-key-identity-refutation"
+        if (
+            variant == "materialized-dict-hint"
+            and mutation_kind == "layout-predicate-deletion"
+            and uop == "_LOAD_ATTR_WITH_HINT"
+            and "attr_o == NULL" in predicate
+        ):
+            return "load-attr-with-hint-nonnull-refutation"
+        if (
+            variant == "inline-values"
+            and mutation_kind == "version-equality-deletion"
+            and uop == "_GUARD_TYPE_VERSION"
+        ):
+            return "load-attr-instance-version-refutation"
+        if (
+            variant == "inline-values"
+            and mutation_kind == "layout-predicate-deletion"
+            and uop == "_CHECK_MANAGED_OBJECT_HAS_VALUES"
+        ):
+            return "load-attr-instance-inline-valid-refutation"
+        if (
+            variant == "inline-values"
+            and mutation_kind == "conjunct-deletion"
+            and uop == "_LOAD_ATTR_INSTANCE_VALUE"
+        ):
+            return "load-attr-instance-nonnull-refutation"
+        if (
+            variant == "object-slot"
+            and mutation_kind == "version-equality-deletion"
+            and uop == "_GUARD_TYPE_VERSION"
+        ):
+            return "load-attr-slot-version-refutation"
+        if (
+            variant == "object-slot"
+            and mutation_kind == "layout-predicate-deletion"
+            and uop == "_LOAD_ATTR_SLOT"
+        ):
+            return "load-attr-slot-nonnull-refutation"
+
+    raw_call_frame_variant = template_bindings.get("call_frame_variant")
+    call_frame_variant = (
+        raw_call_frame_variant.removesuffix("-implicit-stack")
+        if isinstance(raw_call_frame_variant, str)
+        else None
+    )
+    call_frame_dialect_supported = (
+        isinstance(raw_call_frame_variant, str)
+        and (
+            not raw_call_frame_variant.endswith("-implicit-stack")
+            or str(template_bindings.get("execution_protocol", "")).endswith(
+                "+implicit-macro-stack-boundary"
+            )
+        )
+    )
+    is_python_call_frame = (
+        binding.get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "python-call-with-frame-and-exception-effects"
+        and template_bindings.get("generic_operation")
+        == "python-call-with-frame-and-exception-effects"
+        and call_frame_variant
+        in {"direct-exact", "bound-exact", "direct-general", "bound-general"}
+        and call_frame_dialect_supported
+    )
+    if is_python_call_frame:
+        variant = str(call_frame_variant)
+        removed = None
+        if (
+            uop == "_CHECK_PEP_523"
+            and ("PEP523" in predicate or "eval_frame" in predicate)
+        ):
+            removed = "pep523"
+        elif uop == "_CHECK_FUNCTION_VERSION":
+            if conjunct.get("semantic_helper") == "PyFunction_Check":
+                removed = (
+                    "method-function-shape"
+                    if variant.startswith("bound-")
+                    else "callable-shape"
+                )
+            elif "func_version" in predicate:
+                removed = "function-version"
+        elif uop == "_CHECK_METHOD_VERSION":
+            if "PyMethod_Type" in predicate:
+                removed = "method-shape"
+            elif conjunct.get("semantic_helper") == "PyFunction_Check":
+                removed = "method-function-shape"
+            elif "func_version" in predicate:
+                removed = "function-version"
+            elif conjunct.get("semantic_helper") == "PyStackRef_IsNull":
+                removed = "self-null"
+        elif uop == "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS":
+            if conjunct.get("semantic_helper") == "PyStackRef_IsNull":
+                removed = "self-null"
+            elif "PyMethod_Type" in predicate:
+                removed = "method-shape"
+        elif uop == "_CHECK_FUNCTION_EXACT_ARGS":
+            removed = "arity"
+        elif (
+            uop == "_CHECK_STACK_SPACE"
+            and conjunct.get("semantic_helper")
+            == "_PyThreadState_HasStackSpace"
+        ):
+            removed = "stack-space"
+        elif uop == "_CHECK_RECURSION_REMAINING" and "recursion_remaining" in predicate:
+            removed = "recursion"
+        if removed is not None:
+            return f"call-frame-{variant}-{removed}-refutation"
+
+    is_exact_builtin_one_arg_call = (
+        binding.get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "exact-builtin-class-one-arg-call"
+        and template_bindings.get("generic_operation")
+        == "exact-builtin-class-one-arg-direct-call"
+        and template_bindings.get("call_fixed_purpose_kind")
+        in {"CallStrOne", "CallTupleOne", "CallTypeOne"}
+        and mutation_kind == "conjunct-deletion"
+    )
+    if is_exact_builtin_one_arg_call:
+        kind = str(template_bindings["call_fixed_purpose_kind"])
+        kind_slug = {
+            "CallStrOne": "str",
+            "CallTupleOne": "tuple",
+            "CallTypeOne": "type",
+        }[kind]
+        if (
+            uop == "_GUARD_NOS_NULL"
+            and conjunct.get("semantic_helper") == "PyStackRef_IsNull"
+        ):
+            return f"call-one-arg-{kind_slug}-self-null-refutation"
+        if uop == f"_GUARD_CALLABLE_{kind_slug.upper()}_1":
+            return f"call-one-arg-{kind_slug}-callable-identity-refutation"
+
+    is_exact_cfunction_fastcall = (
+        binding.get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "exact-cfunction-fastcall-with-periodic-effects"
+        and template_bindings.get("generic_operation")
+        == "exact-cfunction-direct-call-with-periodic-effects"
+        and template_bindings.get("call_builtin_kind")
+        in {"BuiltinFast", "BuiltinFastWithKeywords"}
+    )
+    if is_exact_cfunction_fastcall:
+        keyword = (
+            template_bindings.get("call_builtin_kind")
+            == "BuiltinFastWithKeywords"
+        )
+        slug = "fast-keywords" if keyword else "fast"
+        if (
+            mutation_kind == "exact-type-to-subclass"
+            and conjunct.get("semantic_helper")
+            == "PyCFunction_CheckExact"
+        ):
+            adapter_kind = (
+                f"call-builtin-{slug}-exactness-guard-equivalence"
+            )
+            if _adapter_source_contract(plan, adapter_kind) is not None:
+                return adapter_kind
+        if (
+            mutation_kind == "conjunct-deletion"
+            and "PyCFunction_GET_FLAGS" in predicate
+        ):
+            return f"call-builtin-{slug}-convention-refutation"
+
+    is_fixed_native_one_arg_call = (
+        binding.get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "fixed-purpose-native-one-arg-call"
+        and template_bindings.get("generic_operation")
+        == "fixed-purpose-native-one-arg-call"
+        and template_bindings.get("call_fixed_purpose_kind")
+        in {"CallBuiltinO", "CallLen"}
+    )
+    if is_fixed_native_one_arg_call:
+        fixed_kind = str(template_bindings["call_fixed_purpose_kind"])
+        if fixed_kind == "CallBuiltinO":
+            if (
+                mutation_kind == "exact-type-to-subclass"
+                and uop == "_GUARD_CALLABLE_BUILTIN_O"
+                and conjunct.get("semantic_helper")
+                == "PyCFunction_CheckExact"
+            ):
+                adapter_kind = (
+                    "call-fixed-builtin-o-meth-o-guard-equivalence"
+                )
+                if _adapter_source_contract(plan, adapter_kind) is not None:
+                    return adapter_kind
+            if mutation_kind == "conjunct-deletion":
+                if (
+                    uop == "_GUARD_CALLABLE_BUILTIN_O"
+                    and "PyCFunction_GET_FLAGS" in predicate
+                ):
+                    return "call-fixed-builtin-o-convention-refutation"
+                if (
+                    uop == "_GUARD_CALLABLE_BUILTIN_O"
+                    and "total_args" in predicate
+                ):
+                    return "call-fixed-builtin-o-arity-refutation"
+                if (
+                    uop == "_CHECK_RECURSION_LIMIT"
+                    and "ReachedRecursionLimit" in predicate
+                ):
+                    return "call-fixed-builtin-o-recursion-refutation"
+        elif fixed_kind == "CallLen" and mutation_kind == "conjunct-deletion":
+            if (
+                uop == "_GUARD_NOS_NULL"
+                and conjunct.get("semantic_helper") == "PyStackRef_IsNull"
+            ):
+                return "call-fixed-len-self-null-refutation"
+            if uop == "_GUARD_CALLABLE_LEN":
+                return "call-fixed-len-callable-identity-refutation"
+
+    is_cached_alloc_init_call = (
+        binding.get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "class-call-result+init-frame+exception"
+        and template_bindings.get("generic_operation")
+        == "class-call-with-init-frame-and-cleanup-effects"
+        and template_bindings.get("call_alloc_init_kind")
+        in {"CallAllocAndEnterInit", "CallAllocAndEnterInitConsuming"}
+    )
+    if is_cached_alloc_init_call:
+        protocol = (
+            "consuming"
+            if template_bindings.get("call_alloc_init_kind")
+            == "CallAllocAndEnterInitConsuming"
+            else "direct"
+        )
+        removed = None
+        if uop == "_CHECK_PEP_523":
+            removed = "pep523"
+        elif conjunct.get("semantic_helper") == "PyStackRef_IsNull":
+            removed = "self-null"
+        elif conjunct.get("semantic_helper") == "PyType_Check":
+            removed = "callable-type"
+        elif "tp_version_tag" in predicate:
+            removed = "type-version"
+        elif (
+            protocol == "direct"
+            and uop == "_CHECK_RECURSION_REMAINING"
+            and "recursion_remaining" in predicate
+        ):
+            removed = "recursion"
+        elif (
+            conjunct.get("semantic_helper")
+            == "_PyThreadState_HasStackSpace"
+        ):
+            removed = "stack-space"
+        if removed is not None:
+            return f"call-alloc-init-{protocol}-{removed}-refutation"
+
+    is_keyword_python_frame_call = (
+        binding.get("family") == "CALL_KW"
+        and template_bindings.get("value_domain")
+        == "python-keyword-call-with-frame-and-exception-effects"
+        and template_bindings.get("generic_operation")
+        == "python-keyword-call-with-frame-and-exception-effects"
+        and template_bindings.get("call_extended_kind")
+        == "KeywordDirectPython"
+        and template_bindings.get("stability_protocol")
+        == "function-version-invalidation+default-vectorcall"
+        and template_bindings.get("execution_protocol")
+        in {
+            "keyword-argument-binding+recursion-guard+frame-transfer",
+            (
+                "keyword-argument-binding+recursion-guard+frame-transfer+"
+                "implicit-macro-stack-boundary"
+            ),
+        }
+    )
+    if is_keyword_python_frame_call:
+        removed = None
+        if (
+            mutation_kind == "conjunct-deletion"
+            and uop == "_CHECK_PEP_523"
+            and (
+                "PEP523" in predicate
+                or "eval_frame" in predicate
+            )
+        ):
+            removed = "pep523"
+        elif (
+            mutation_kind == "version-equality-deletion"
+            and uop == "_CHECK_FUNCTION_VERSION_KW"
+        ):
+            if conjunct.get("semantic_helper") == "PyFunction_Check":
+                removed = "callable-shape"
+            elif "func_version" in predicate:
+                removed = "function-version"
+        elif (
+            mutation_kind == "conjunct-deletion"
+            and uop == "_CHECK_RECURSION_REMAINING"
+            and "recursion_remaining" in predicate
+        ):
+            removed = "recursion"
+        if removed is not None:
+            return f"call-keyword-frame-{removed}-refutation"
+
+    is_non_python_general_call = (
+        binding.get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "non-python-call-with-vectorcall-and-periodic-effects"
+        and template_bindings.get("generic_operation")
+        == "non-python-call-with-vectorcall-and-periodic-effects"
+        and template_bindings.get("call_non_python_kind")
+        == "GeneralVectorcall"
+        and template_bindings.get("stability_protocol")
+        == "python-function+bound-method-exclusion-guards"
+        and template_bindings.get("execution_protocol")
+        in {
+            "raw-vectorcall-steal+argument-shift+periodic-exception",
+            "pyobject-vectorcall+stackref-conversion+consuming-cleanup+periodic-exception",
+        }
+        and uop == "_CHECK_IS_NOT_PY_CALLABLE"
+        and mutation_kind == "conjunct-deletion"
+    )
+    is_keyword_non_python_call = (
+        binding.get("family") == "CALL_KW"
+        and template_bindings.get("value_domain")
+        == "non-python-keyword-call-with-vectorcall-and-periodic-effects"
+        and template_bindings.get("generic_operation")
+        == "non-python-keyword-call-with-vectorcall-and-periodic-effects"
+        and template_bindings.get("call_extended_kind")
+        == "KeywordNonPython"
+        and template_bindings.get("stability_protocol")
+        == "python-function+bound-method-exclusion-guards"
+        and template_bindings.get("execution_protocol")
+        in {
+            "raw-keyword-vectorcall+periodic-exception",
+            "pyobject-keyword-vectorcall+stackref-conversion+consuming-cleanup+periodic-exception",
+        }
+        and uop == "_CHECK_IS_NOT_PY_CALLABLE_KW"
+        and mutation_kind == "conjunct-deletion"
+    )
+    if is_non_python_general_call or is_keyword_non_python_call:
+        removed = None
+        if "PyFunction_Check" in predicate:
+            removed = "python-function"
+        elif "PyMethod_Type" in predicate:
+            removed = "bound-method"
+        if removed is not None:
+            prefix = (
+                "call-keyword-non-python"
+                if is_keyword_non_python_call
+                else "call-non-python-general"
+            )
+            adapter_kind = f"{prefix}-{removed}-safe-relaxation"
+            if _adapter_source_contract(plan, adapter_kind) is not None:
+                return adapter_kind
+
+    is_extended_non_python_call = (
+        binding.get("family") == "CALL_FUNCTION_EX"
+        and template_bindings.get("value_domain")
+        == "non-python-extended-call-with-tuple-and-periodic-effects"
+        and template_bindings.get("generic_operation")
+        == "non-python-extended-call-with-tuple-and-periodic-effects"
+        and template_bindings.get("call_extended_kind")
+        == "ExtendedNonPython"
+        and template_bindings.get("stability_protocol")
+        == "default-python-callable-exclusion-guard"
+        and template_bindings.get("execution_protocol")
+        == "tuple-normalization+direct-pyobject-call+periodic-exception"
+        and mutation_kind == "routing-predicate-deletion"
+        and uop == "_CHECK_IS_NOT_PY_CALLABLE_EX"
+        and "PyFunction_Type" in predicate
+        and "_PyFunction_Vectorcall" in predicate
+    )
+    if is_extended_non_python_call:
+        adapter_kind = (
+            "call-extended-non-python-python-function-safe-relaxation"
+        )
+        if _adapter_source_contract(plan, adapter_kind) is not None:
+            return adapter_kind
+
+    is_method_descriptor_call = (
+        binding.get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "exact-method-descriptor-with-periodic-effects"
+        and template_bindings.get("generic_operation")
+        == "exact-method-descriptor-direct-call-with-periodic-effects"
+        and template_bindings.get("call_method_descriptor_variant")
+        in {
+            "descriptor-fastcall",
+            "descriptor-fastcall-keywords",
+            "descriptor-noargs",
+            "descriptor-one-arg",
+            "descriptor-fastcall-consuming",
+            "descriptor-fastcall-keywords-consuming",
+            "descriptor-noargs-consuming",
+            "descriptor-one-arg-consuming",
+        }
+    )
+    if is_method_descriptor_call:
+        variant = str(
+            template_bindings["call_method_descriptor_variant"]
+        ).removesuffix("-consuming")
+        role = None
+        suffix = "refutation"
+        if "PyMethodDescr_Type" in predicate:
+            role = "descriptor-shape"
+        elif "ml_flags" in predicate:
+            role = "convention"
+        elif "total_args" in predicate:
+            role = "arity"
+        elif (
+            conjunct.get("semantic_helper") == "Py_IS_TYPE"
+            and "d_type" in predicate
+        ):
+            role = "receiver-subtype"
+            suffix = "safe-relaxation"
+        elif "ReachedRecursionLimit" in predicate:
+            role = "recursion"
+        if role is not None:
+            return f"call-method-descriptor-{variant}-{role}-{suffix}"
+
+    is_fixed_purpose_observable_call = (
+        binding.get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "result+heap+external-call+periodic-exception"
+        and template_bindings.get("generic_operation")
+        == "fixed-purpose-call-with-heap-and-periodic-effects"
+        and template_bindings.get("call_fixed_purpose_variant")
+        in {
+            "observable-builtin-class",
+            "observable-builtin-class-consuming",
+            "observable-isinstance",
+            "observable-isinstance-consuming",
+            "observable-list-append",
+            "observable-list-append-consuming",
+        }
+    )
+    if is_fixed_purpose_observable_call:
+        variant = str(
+            template_bindings["call_fixed_purpose_variant"]
+        ).removesuffix("-consuming")
+        role = None
+        suffix = "refutation"
+        if variant == "observable-builtin-class":
+            if conjunct.get("semantic_helper") == "PyType_Check":
+                role = "callable-type"
+            elif "tp_vectorcall" in predicate:
+                role = "vectorcall"
+        elif variant == "observable-isinstance":
+            if "callable_cache . isinstance" in predicate:
+                role = "callable-identity"
+            elif (
+                conjunct.get("semantic_helper") == "PyStackRef_IsNull"
+                or "total_args" in predicate
+            ):
+                role = "call-layout"
+        elif variant == "observable-list-append":
+            if "callable_cache . list_append" in predicate:
+                role = "callable-identity"
+            elif conjunct.get("semantic_helper") == "LOCK_OBJECT":
+                role = None
+            elif (
+                conjunct.get("semantic_helper") == "PyList_CheckExact"
+                and mutation_kind == "exact-type-to-subclass"
+            ):
+                role = "receiver-subtype"
+                suffix = "safe-relaxation"
+            elif (
+                conjunct.get("semantic_helper") == "PyList_Check"
+                and mutation_kind == "conjunct-deletion"
+            ):
+                role = "receiver-layout"
+            elif (
+                conjunct.get("semantic_helper") == "PyStackRef_IsNull"
+                or "PyStackRef_IsNull" in predicate
+                or "self_o == NULL" in predicate
+            ):
+                role = "self-presence"
+        if role is not None:
+            return f"call-purpose-{variant}-{role}-{suffix}"
     return None
+
+
+def _open_obligation_reason(
+    *,
+    plan: dict[str, Any],
+    conjunct: dict[str, Any],
+    mutation_kind: str,
+    adapter_kind: str | None,
+    kernel_check: bool,
+    kernel_status: str | None = None,
+) -> str:
+    """Classify why neither a positive theorem nor a refutation closed.
+
+    This is a triage result, not a semantic conclusion.  In particular, a
+    missing adapter does not make a relaxation safe or unsafe; it directs the
+    next proof-library extension while preserving fail-closed behavior.
+    """
+
+    if adapter_kind is not None and not kernel_check:
+        return "kernel-check-not-requested"
+    if kernel_status in {"timeout", "failed"}:
+        return "solver-gap"
+    if (
+        plan.get("template_id") == "subscript.direct.v1"
+        and conjunct.get("uop") == "_BINARY_OP_SUBSCR_LIST_INT"
+        and conjunct.get("predicate") == "res_o == NULL"
+        and "free-threaded-mode" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    if (
+        (plan.get("positive_proof_binding") or {}).get("family")
+        == "UNPACK_SEQUENCE"
+        and dict(plan.get("template_bindings", [])).get(
+            "sequence_container"
+        )
+        == "exact-list"
+        and conjunct.get("semantic_helper") == "LOCK_OBJECT"
+        and "free-threaded-mode" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    if (
+        (plan.get("positive_proof_binding") or {}).get("family")
+        == "STORE_ATTR"
+        and conjunct.get("semantic_helper") == "LOCK_OBJECT"
+        and "free-threaded-mode" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    template_bindings = dict(plan.get("template_bindings", []))
+    is_resume_check = (
+        (plan.get("positive_proof_binding") or {}).get("family")
+        == "RESUME"
+        and template_bindings.get("value_domain")
+        == "bytecode-control-state"
+        and template_bindings.get("generic_operation")
+        == "resume-maintenance-check"
+        and template_bindings.get("control_transfer_kind")
+        in {"ResumeCheck", "ResumeCheckJit"}
+        and conjunct.get("uop") == "_RESUME_CHECK"
+    )
+    if (
+        is_resume_check
+        and "_Py_emscripten_signal_clock" in str(conjunct.get("predicate", ""))
+        and "signal-handling" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    if (
+        (plan.get("positive_proof_binding") or {}).get("family")
+        == "STORE_SUBSCR"
+        and template_bindings.get("value_domain")
+        == "alias-visible-container-mutation"
+        and template_bindings.get("store_subscr_kind") == "StoreListInt"
+        and conjunct.get("uop") == "_STORE_SUBSCR_LIST_INT"
+        and conjunct.get("semantic_helper") == "LOCK_OBJECT"
+        and "free-threaded-mode" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    if (
+        (plan.get("positive_proof_binding") or {}).get("family") == "CALL"
+        and template_bindings.get("value_domain")
+        == "result+heap+external-call+periodic-exception"
+        and template_bindings.get("generic_operation")
+        == "fixed-purpose-call-with-heap-and-periodic-effects"
+        and str(template_bindings.get("call_fixed_purpose_variant", ""))
+        .removesuffix("-consuming") == "observable-list-append"
+        and conjunct.get("semantic_helper") == "LOCK_OBJECT"
+        and "free-threaded-mode" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    if (
+        is_resume_check
+        and "tlbc_index" in str(conjunct.get("predicate", ""))
+        and "free-threaded-mode" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    if (
+        (plan.get("positive_proof_binding") or {}).get("family")
+        == "BINARY_OP"
+        and dict(plan.get("template_bindings", [])).get(
+            "unicode_add_kind"
+        )
+        == "UnicodeAddInplace"
+        and conjunct.get("uop") == "_BINARY_OP_INPLACE_ADD_UNICODE"
+        and mutation_kind == "conjunct-deletion"
+        and "reference-counting" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    template_bindings = dict(plan.get("template_bindings", []))
+    if (
+        (plan.get("positive_proof_binding") or {}).get("family")
+        == "FOR_ITER"
+        and template_bindings.get("iterator_kind") == "IterList"
+        and conjunct.get("uop") == "_ITER_NEXT_LIST"
+        and mutation_kind == "conjunct-deletion"
+        and "free-threaded-mode" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    if (
+        (plan.get("positive_proof_binding") or {}).get("family")
+        == "FOR_ITER"
+        and template_bindings.get("iterator_kind") == "IterRange"
+        and conjunct.get("semantic_helper")
+        == "_PyObject_IsUniquelyReferenced"
+        and mutation_kind == "conjunct-deletion"
+        and "free-threaded-mode" in PROFILE_EXCLUSIONS
+    ):
+        return "profile-exclusion-gap"
+    if mutation_kind in {
+        "exact-type-to-subclass",
+        "compactness-deletion",
+        "exact-and-compact-deletion",
+    } and plan.get("contracts"):
+        return "trusted-contract-gap"
+    if mutation_kind in {
+        "version-equality-deletion",
+        "descriptor-predicate-deletion",
+        "layout-predicate-deletion",
+        "routing-predicate-deletion",
+        "capacity-predicate-deletion",
+    }:
+        return "model-effect-gap"
+    return "mutation-template-gap"
 
 
 def _rocq_escape(value: str) -> str:
     return value.replace('"', '""')
 
 
-def _add_int_adapter(mutation_id: str, *, left: bool) -> tuple[str, str, str]:
+def _int_binary_adapter(
+    mutation_id: str,
+    *,
+    operation: str,
+    left: bool,
+    unbounded: bool,
+) -> tuple[str, str, str]:
+    operations = {
+        "add": (
+            "guard_add_int",
+            "trusted_PyCompactLong_Add",
+            "generic_binary_add",
+        ),
+        "multiply": (
+            "guard_multiply_int",
+            "trusted_PyCompactLong_Multiply",
+            "generic_binary_multiply",
+        ),
+        "subtract": (
+            "guard_subtract_int",
+            "trusted_PyCompactLong_Subtract",
+            "generic_binary_subtract",
+        ),
+    }
+    try:
+        original_guard, trusted_helper, generic = operations[operation]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown exact-compact-int operation: {operation}"
+        ) from error
     side = "left" if left else "right"
+    if unbounded:
+        local_predicate = '''
+  Definition is_int_including_unbounded_subclasses (v : value) : bool :=
+    match v with
+    | VExactInt _ | VIntSubclass _ _ => true
+    | _ => false
+    end.
+'''
+        relaxed_check = "is_int_including_unbounded_subclasses"
+    else:
+        local_predicate = ""
+        relaxed_check = "is_int_including_subclasses"
     guard_lhs = (
-        "is_int_including_subclasses lhs && is_exact_compact_int rhs"
+        f"{relaxed_check} lhs && is_exact_compact_int rhs"
         if left
-        else "is_exact_compact_int lhs && is_int_including_subclasses rhs"
+        else f"is_exact_compact_int lhs && {relaxed_check} rhs"
     )
     counterexample = (
         "[VExactInt 2; VIntSubclass 40 (VString \"override\")]"
         if left
         else "[VIntSubclass 2 (VString \"override\"); VExactInt 40]"
+    )
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String ZArith Bool.
+From CRIS.cpython_add_int Require Import BinaryOpAddInt.
+
+Import ListNotations.
+Open Scope Z_scope.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonAddInt.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+{local_predicate}
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | rhs :: lhs :: _ => {guard_lhs}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | rhs :: lhs :: rest =>
+          match int_payload lhs, int_payload rhs with
+          | Some a, Some b => finish s rest ({trusted_helper} a b)
+          | _, _ => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness : State :=
+    {{| stack := {counterexample}; ip := 7%nat; exc := None |}}.
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    {original_guard} witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness) ({generic} witness).
+  Proof.
+    split; [reflexivity|]. split; [reflexivity|].
+    intros Href.
+    unfold contextual_refinement, outcome_observes in Href.
+    specialize (Href (observe (mutated_specialized witness)) eq_refl).
+    discriminate Href.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _float_binary_adapter(
+    mutation_id: str,
+    *,
+    operation: str,
+    left: bool,
+) -> tuple[str, str, str]:
+    operations = {
+        "add": (
+            "guard_add_float",
+            "trusted_BinaryOpAddFloat",
+            "generic_binary_add",
+        ),
+        "multiply": (
+            "guard_multiply_float",
+            "trusted_BinaryOpMultiplyFloat",
+            "generic_binary_multiply",
+        ),
+        "subtract": (
+            "guard_subtract_float",
+            "trusted_BinaryOpSubtractFloat",
+            "generic_binary_subtract",
+        ),
+    }
+    try:
+        original_guard, trusted_helper, generic = operations[operation]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown exact-float operation: {operation}"
+        ) from error
+    guard_lhs = (
+        "is_float_including_subclasses lhs && is_exact_float rhs"
+        if left
+        else "is_exact_float lhs && is_float_including_subclasses rhs"
+    )
+    counterexample = (
+        '[VFloat 2; VFloatSubclass 40 (VString "override")]'
+        if left
+        else '[VFloatSubclass 2 (VString "override"); VFloat 40]'
+    )
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String ZArith Bool.
+From CRIS.cpython_add_int Require Import BinaryOpAddInt.
+From CRIS.cpython_float_binary Require Import BinaryOpFloat.
+
+Import ListNotations.
+Open Scope Z_scope.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonAddInt CPythonFloatBinary.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | rhs :: lhs :: _ => {guard_lhs}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | rhs :: lhs :: rest =>
+          match float_payload lhs, float_payload rhs with
+          | Some a, Some b => finish s rest ({trusted_helper} a b)
+          | _, _ => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness : State :=
+    {{| stack := {counterexample}; ip := 7%nat; exc := None |}}.
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    {original_guard} witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness) ({generic} witness).
+  Proof.
+    split; [reflexivity|]. split; [reflexivity|].
+    intros Href.
+    unfold contextual_refinement, outcome_observes in Href.
+    specialize (Href (observe (mutated_specialized witness)) eq_refl).
+    discriminate Href.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _int_compactness_adapter(
+    mutation_id: str,
+    *,
+    operation: str,
+    left: bool,
+) -> tuple[str, str, str]:
+    operations = {
+        "add": (
+            "guard_add_int",
+            "trusted_PyCompactLong_Add",
+            "generic_binary_add",
+        ),
+        "multiply": (
+            "guard_multiply_int",
+            "trusted_PyCompactLong_Multiply",
+            "generic_binary_multiply",
+        ),
+        "subtract": (
+            "guard_subtract_int",
+            "trusted_PyCompactLong_Subtract",
+            "generic_binary_subtract",
+        ),
+    }
+    try:
+        original_guard, trusted_helper, generic = operations[operation]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown exact-compact-int operation: {operation}"
+        ) from error
+    guard_lhs = (
+        "is_exact_int lhs && is_exact_compact_int rhs"
+        if left
+        else "is_exact_compact_int lhs && is_exact_int rhs"
+    )
+    counterexample = (
+        "[VExactInt 2; VExactInt compact_limit]"
+        if left
+        else "[VExactInt compact_limit; VExactInt 2]"
     )
     module = f"GuardMutation_{mutation_id[:20]}"
     theorem = f"{module}.guard_necessary"
@@ -360,26 +2528,36 @@ Module {module}.
     | _ => false
     end.
 
+  (** [_PyCompactLong_*] asserts this physical precondition before reading
+      operands with [_PyLong_CompactValue].  The mutation admits a state that
+      cannot invoke the trusted helper contract. *)
+  Definition compact_helper_precondition (s : State) : bool :=
+    {original_guard} s.
+
   Definition mutated_specialized (s : State) : Outcome :=
     if mutated_guard s then
-      match stack s with
-      | rhs :: lhs :: rest =>
-          match int_payload lhs, int_payload rhs with
-          | Some a, Some b => finish s rest (trusted_PyCompactLong_Add a b)
-          | _, _ => raise_without_pop s EInternalInvariant
-          end
-      | _ => raise_without_pop s EInternalInvariant
-      end
+      if compact_helper_precondition s then
+        match stack s with
+        | VExactInt b :: VExactInt a :: rest =>
+            finish s rest ({trusted_helper} a b)
+        | _ => raise_without_pop s EInternalInvariant
+        end
+      else raise_without_pop s EInternalInvariant
     else Deoptimized (deopt s).
 
   Definition witness : State :=
     {{| stack := {counterexample}; ip := 7%nat; exc := None |}}.
 
+  Theorem removed_guard_reaches_helper_precondition_failure :
+    mutated_guard witness = true /\\
+    compact_helper_precondition witness = false.
+  Proof. split; reflexivity. Qed.
+
   Theorem guard_necessary :
     mutated_guard witness = true /\\
-    guard_add_int witness = false /\\
+    {original_guard} witness = false /\\
     ~ contextual_refinement
-        (mutated_specialized witness) (generic_binary_add witness).
+        (mutated_specialized witness) ({generic} witness).
   Proof.
     split; [reflexivity|]. split; [reflexivity|].
     intros Href.
@@ -387,6 +2565,1153 @@ Module {module}.
     specialize (Href (observe (mutated_specialized witness)) eq_refl).
     discriminate Href.
   Qed.
+End {module}.
+
+Print Assumptions {module}.removed_guard_reaches_helper_precondition_failure.
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _compare_adapter(
+    mutation_id: str,
+    *,
+    domain: str,
+    left: bool,
+    mode: str,
+) -> tuple[str, str, str]:
+    domains = {
+        "int": ("CInt", "I"),
+        "float": ("CFloat", "I"),
+        "string": (
+            "CString",
+            "(@or_introl (CEq = CEq) (CEq = CNe) eq_refl)",
+        ),
+    }
+    try:
+        kind, selector_proof = domains[domain]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown exact comparison domain: {domain}"
+        ) from error
+    if mode not in {"subclass", "unbounded-subclass", "noncompact"}:
+        raise GuardAnalysisError(f"unknown comparison guard mode: {mode}")
+    if mode != "subclass" and domain != "int":
+        raise GuardAnalysisError(
+            f"comparison mode {mode} only applies to integers"
+        )
+
+    if mode == "unbounded-subclass":
+        local_predicate = '''
+  Definition is_int_including_unbounded_subclasses (item : value) : bool :=
+    match item with
+    | VInt _ _ | VIntSubclass _ _ _ => true
+    | _ => false
+    end.
+'''
+        relaxed_check = "is_int_including_unbounded_subclasses"
+    elif mode == "noncompact":
+        local_predicate = ""
+        relaxed_check = f"is_exact_value_ignoring_compactness {kind}"
+    else:
+        local_predicate = ""
+        relaxed_check = f"is_fast_value_including_subclasses {kind}"
+
+    exact_check = f"is_fast_value {kind}"
+    guard_lhs = (
+        f"{relaxed_check} lhs && {exact_check} rhs"
+        if left
+        else f"{exact_check} lhs && {relaxed_check} rhs"
+    )
+    definitions = ""
+    if domain == "float":
+        definitions = '''
+  Definition payload_two : float_value :=
+    {| float_rank := 2; float_is_nan := false |}.
+  Definition payload_forty : float_value :=
+    {| float_rank := 40; float_is_nan := false |}.
+'''
+        counterexample = (
+            "[VFloat payload_two; VFloatSubclass payload_forty true]"
+            if left
+            else "[VFloatSubclass payload_two true; VFloat payload_forty]"
+        )
+    elif domain == "string":
+        counterexample = (
+            "[VString [2%nat]; VStringSubclass [40%nat] true]"
+            if left
+            else "[VStringSubclass [2%nat] true; VString [40%nat]]"
+        )
+    elif mode == "noncompact":
+        counterexample = (
+            "[VInt 2 true; VInt 40 false]"
+            if left
+            else "[VInt 40 false; VInt 2 true]"
+        )
+    else:
+        counterexample = (
+            "[VInt 2 true; VIntSubclass 40 true true]"
+            if left
+            else "[VIntSubclass 2 true true; VInt 40 true]"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    if mode == "noncompact":
+        specialized = f'''  Definition fast_helper_precondition
+      (input : CertifiedInput {kind}) : bool :=
+    guard_compare {kind} input.
+
+  Definition mutated_specialized
+      (input : CertifiedInput {kind}) : Outcome :=
+    if mutated_guard input then
+      if fast_helper_precondition input then
+        match stack (input_state {kind} input) with
+        | rhs :: lhs :: rest =>
+            finish_compare (input_state {kind} input) rest
+              (generic_value_compare
+                (compare_op (input_state {kind} input)) lhs rhs)
+        | _ => raise_without_pop
+            (input_state {kind} input) EInternalInvariant
+        end
+      else raise_without_pop (input_state {kind} input) EInternalInvariant
+    else Deoptimized (input_state {kind} input).
+
+  Theorem removed_guard_reaches_helper_precondition_failure :
+    mutated_guard witness = true /\\
+    fast_helper_precondition witness = false.
+  Proof. split; reflexivity. Qed.
+'''
+        extra_assumption_print = (
+            f"Print Assumptions {module}."
+            "removed_guard_reaches_helper_precondition_failure.\n"
+        )
+    else:
+        specialized = f'''  Definition mutated_specialized
+      (input : CertifiedInput {kind}) : Outcome :=
+    if mutated_guard input then
+      match stack (input_state {kind} input) with
+      | rhs :: lhs :: rest =>
+          finish_compare (input_state {kind} input) rest
+            (generic_value_compare
+              (compare_op (input_state {kind} input))
+              (erase_comparison_override lhs)
+              (erase_comparison_override rhs))
+      | _ => raise_without_pop
+          (input_state {kind} input) EInternalInvariant
+      end
+    else Deoptimized (input_state {kind} input).
+'''
+        extra_assumption_print = ""
+
+    source = f'''From Stdlib Require Import List String ZArith Bool.
+From CRIS.cpython_compare_op Require Import CompareOp.
+
+Import ListNotations.
+Open Scope Z_scope.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCompareOp.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+{local_predicate}{definitions}
+  Definition witness_state : State :=
+    {{| stack := {counterexample};
+       ip := 7%nat;
+       exc := None;
+       compare_op := CEq |}}.
+
+  Definition witness : CertifiedInput {kind} :=
+    @Build_CertifiedInput {kind} witness_state {selector_proof}.
+
+  Definition mutated_guard (input : CertifiedInput {kind}) : bool :=
+    match stack (input_state {kind} input) with
+    | rhs :: lhs :: _ => {guard_lhs}
+    | _ => false
+    end.
+
+{specialized}
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_compare {kind} witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_compare (input_state {kind} witness)).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+{extra_assumption_print}Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _to_bool_adapter(
+    mutation_id: str,
+    *,
+    domain: str,
+    mode: str,
+) -> tuple[str, str, str]:
+    if domain not in {
+        "bool",
+        "int",
+        "int-exact",
+        "list",
+        "none",
+        "string",
+    }:
+        raise GuardAnalysisError(f"unknown truthiness domain: {domain}")
+    if mode not in {
+        "singleton",
+        "subclass",
+        "unbounded-subclass",
+        "noncompact-safe",
+    }:
+        raise GuardAnalysisError(f"unknown truthiness guard mode: {mode}")
+
+    kinds = {
+        "bool": "KBool",
+        "int": "KInt",
+        "int-exact": "KIntExact",
+        "list": "KList",
+        "none": "KNone",
+        "string": "KString",
+    }
+    kind = kinds[domain]
+    if mode == "noncompact-safe":
+        module = f"GuardMutation_{mutation_id[:20]}"
+        theorem = f"{module}.relaxed_guard_refinement"
+        source = f'''From Stdlib Require Import List String ZArith Bool.
+From CRIS.cpython_to_bool Require Import ToBool.
+
+Import ListNotations.
+Open Scope Z_scope.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonToBool.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | item :: _ => is_exact_int_ignoring_compactness item
+    | [] => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | item :: rest => finish s rest (trusted_truth_fast item)
+      | [] => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized s.
+
+  Theorem relaxed_guard_refinement :
+    forall s,
+      mutated_guard s = true ->
+      contextual_refinement
+        (mutated_specialized s)
+        (generic_to_bool s).
+  Proof.
+    intros [stk pc pending] Hguard.
+    destruct stk as [|item rest]; [discriminate|].
+    destruct item; simpl in Hguard; try discriminate; reflexivity.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+        return module, theorem, source
+
+    if mode == "singleton":
+        counterexample = "[VCustom (Some true)]"
+        guard_check = "true"
+    elif mode == "unbounded-subclass":
+        counterexample = "[VIntSubclass 1 false (Some false)]"
+        guard_check = "is_int_including_unbounded_subclasses item"
+    elif domain == "int":
+        counterexample = "[VIntSubclass 1 true (Some false)]"
+        guard_check = "is_fast_value_including_subclasses KInt item"
+    elif domain == "int-exact":
+        counterexample = "[VIntSubclass 1 false (Some false)]"
+        guard_check = "is_int_including_unbounded_subclasses item"
+    elif domain == "list":
+        counterexample = "[VListSubclass 1 (Some false)]"
+        guard_check = "is_fast_value_including_subclasses KList item"
+    elif domain == "string":
+        counterexample = "[VStringSubclass [1%nat] (Some false)]"
+        guard_check = "is_fast_value_including_subclasses KString item"
+    else:
+        raise GuardAnalysisError(
+            f"truthiness mode {mode} does not apply to {domain}"
+        )
+
+    if domain == "bool":
+        fast_result = '''Normal
+          {| stack := item :: rest;
+             ip := S (ip s);
+             exc := None |}'''
+    elif domain == "none":
+        fast_result = "finish s rest false"
+    else:
+        fast_result = (
+            "finish s rest "
+            "(trusted_truth_fast (erase_truth_override item))"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String ZArith Bool.
+From CRIS.cpython_to_bool Require Import ToBool.
+
+Import ListNotations.
+Open Scope Z_scope.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonToBool.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition witness : State :=
+    {{| stack := {counterexample}; ip := 7%nat; exc := None |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | item :: _ => {guard_check}
+    | [] => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | item :: rest => {fast_result}
+      | [] => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized s.
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_to_bool {kind} witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_to_bool witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _contains_adapter(
+    mutation_id: str,
+    *,
+    domain: str,
+) -> tuple[str, str, str]:
+    domains = {
+        "dict": (
+            "ContainsDict",
+            "VDictSubclass",
+            "VExactDict _ | VExactFrozenDict _ | VDictSubclass _ _",
+        ),
+        "set": (
+            "ContainsSet",
+            "VSetSubclass",
+            "VExactSet _ | VExactFrozenSet _ | VSetSubclass _ _",
+        ),
+    }
+    try:
+        kind, subclass, accepted_pattern = domains[domain]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown exact membership domain: {domain}"
+        ) from error
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool.
+From CRIS.cpython_contains_op Require Import ContainsOp.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonContainsOp.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | ({accepted_pattern}) :: _ :: _ => true
+    | _ => false
+    end.
+
+  Definition mutated_fast_step (s : State) : Outcome :=
+    match stack s with
+    | {subclass} raw_result _ :: _item :: rest =>
+        apply_result s rest raw_result
+    | _ => fast_step {kind} s
+    end.
+
+  Definition witness : State :=
+    {{| stack :=
+          [{subclass} (Member true) (Member false); VKey 7];
+       ip := 4%nat;
+       exc := None;
+       invert_membership := false |}}.
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_contains {kind} witness = false /\\
+    ~ contextual_refinement
+        (mutated_fast_step witness)
+        (generic_contains witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _unicode_add_adapter(
+    mutation_id: str,
+    *,
+    inplace: bool,
+    left: bool,
+) -> tuple[str, str, str]:
+    kind = "UnicodeAddInplace" if inplace else "UnicodeAddPlain"
+    lhs = (
+        "VUnicodeSubclass [1%nat] 99%nat"
+        if left
+        else "VExactUnicode [1%nat]"
+    )
+    rhs = (
+        "VExactUnicode [2%nat]"
+        if left
+        else "VUnicodeSubclass [2%nat] 99%nat"
+    )
+    operand_guard = (
+        "unicode_including_subclasses lhs && exact_unicode rhs"
+        if left
+        else "exact_unicode lhs && unicode_including_subclasses rhs"
+    )
+    full_guard = (
+        f"({operand_guard}) && target_aliases_left s"
+        if inplace
+        else operand_guard
+    )
+    target = lhs if inplace else "VNull"
+    alias = "true" if inplace else "false"
+    next_store = "true" if inplace else "false"
+    oparg = "OpInplaceAdd" if inplace else "OpAdd"
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_unicode_add Require Import UnicodeAdd.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonUnicodeAdd.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition unicode_including_subclasses (item : value) : bool :=
+    match item with
+    | VExactUnicode _ | VUnicodeSubclass _ _ => true
+    | _ => false
+    end.
+
+  Definition raw_unicode (item : value) : option (list nat) :=
+    match item with
+    | VExactUnicode chars | VUnicodeSubclass chars _ => Some chars
+    | _ => None
+    end.
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | rhs :: lhs :: _ => {full_guard}
+    | _ => false
+    end.
+
+  Definition mutated_fast_step (s : State) : Outcome :=
+    match stack s with
+    | rhs :: lhs :: rest =>
+        match raw_unicode lhs, raw_unicode rhs with
+        | Some lhs_chars, Some rhs_chars =>
+            finish {kind} s rest
+              (VExactUnicode (lhs_chars ++ rhs_chars))
+        | _, _ => raise_error s EInternalInvariant
+        end
+    | _ => raise_error s EInternalInvariant
+    end.
+
+  Definition witness : State :=
+    {{| stack := [{rhs}; {lhs}];
+       target_local := {target};
+       target_aliases_left := {alias};
+       next_is_store_fast := {next_store};
+       binary_oparg := {oparg};
+       ip := 10%nat;
+       exc := None;
+       concat_fails := false |}}.
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    runtime_guard {kind} witness = false /\\
+    ~ contextual_refinement
+        (mutated_fast_step witness)
+        (generic_binary_add {kind} witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _subscript_index_exactness_adapter(
+    mutation_id: str, *, kind: str
+) -> tuple[str, str, str]:
+    supported = {
+        "KListInt",
+        "KTupleInt",
+        "KStrInt",
+        "KUstrInt",
+        "KListNonnegativeInt",
+        "KUnicodeInt",
+    }
+    if kind not in supported:
+        raise GuardAnalysisError(
+            f"unknown safe subscript integer-index kind: {kind}"
+        )
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.safe_relaxation"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_subscr Require Import Subscript.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonSubscript.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem safe_relaxation : forall s,
+    relaxed_index_exactness_guard {kind} s = true ->
+    contextual_refinement
+      (relaxed_index_exactness_specialized {kind} s)
+      (generic_binary_subscr s).
+  Proof.
+    intros s Hguard.
+    apply relaxed_index_exactness_refinement; [reflexivity|exact Hguard].
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _subscript_index_noncompact_adapter(
+    mutation_id: str, *, kind: str, allow_subclass: bool
+) -> tuple[str, str, str]:
+    shapes = {
+        "KListInt": (
+            "VList items true",
+            "match items with _ :: _ => true | _ => false end",
+            "VList (result :: _) true",
+            "result",
+            "VList [VOther 1] true",
+        ),
+        "KTupleInt": (
+            "VTuple items true",
+            "match items with _ :: _ => true | _ => false end",
+            "VTuple (result :: _) true",
+            "result",
+            "VTuple [VOther 1] true",
+        ),
+        "KStrInt": (
+            "VString codepoints true",
+            "match codepoints with _ :: _ => all_ascii codepoints "
+            "| _ => false end",
+            "VString (codepoint :: _) true",
+            "singleton_character codepoint",
+            "VString [65%nat] true",
+        ),
+        "KUstrInt": (
+            "VString codepoints true",
+            "match codepoints with codepoint :: _ => "
+            "Nat.leb codepoint 127 | _ => false end",
+            "VString (codepoint :: _) true",
+            "singleton_character codepoint",
+            "VString [65%nat] true",
+        ),
+        "KListNonnegativeInt": (
+            "VList items true",
+            "match items with _ :: _ => true | _ => false end",
+            "VList (result :: _) true",
+            "result",
+            "VList [VOther 1] true",
+        ),
+        "KUnicodeInt": (
+            "VString codepoints true",
+            "match codepoints with codepoint :: _ => "
+            "Nat.leb codepoint 127 | _ => false end",
+            "VString (codepoint :: _) true",
+            "singleton_character codepoint",
+            "VString [65%nat] true",
+        ),
+    }
+    try:
+        guard_container, remaining_guard, fast_container, fast_result, witness = (
+            shapes[kind]
+        )
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown noncompact subscript integer-index kind: {kind}"
+        ) from error
+    exact_guard = "true" if allow_subclass else "index_exact"
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_subscr Require Import Subscript.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonSubscript.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | VInt _ index_exact :: {guard_container} :: _ =>
+        {exact_guard} && {remaining_guard}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VInt _ _ :: {fast_container} :: rest =>
+          finish s rest ({fast_result}) []
+      | _ => raise_without_pop s EInternalInvariant []
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {{| stack := [VInt (- compact_limit) true; {witness}];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperException EKeyError [];
+       list_slice_result :=
+         fun _ _ => HelperException EHelperError [] |}}.
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_subscript {kind} witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_binary_subscr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _subscript_container_adapter(
+    mutation_id: str, *, kind: str
+) -> tuple[str, str, str]:
+    shapes = {
+        "KListInt": (
+            "VList items _",
+            "VList items true",
+            "VInt 0 true",
+            "VList [VOther 1] false",
+        ),
+        "KListSlice": (
+            "VList items _",
+            "VList items true",
+            "VSlice 0",
+            "VList [VOther 1] false",
+        ),
+        "KTupleInt": (
+            "VTuple items _",
+            "VTuple items true",
+            "VInt 0 true",
+            "VTuple [VOther 1] false",
+        ),
+        "KStrInt": (
+            "VString codepoints _",
+            "VString codepoints true",
+            "VInt 0 true",
+            "VString [65%nat] false",
+        ),
+        "KUstrInt": (
+            "VString codepoints _",
+            "VString codepoints true",
+            "VInt 0 true",
+            "VString [65%nat] false",
+        ),
+        "KListNonnegativeInt": (
+            "VList items _",
+            "VList items true",
+            "VInt 0 true",
+            "VList [VOther 1] false",
+        ),
+        "KUnicodeInt": (
+            "VString codepoints _",
+            "VString codepoints true",
+            "VInt 0 true",
+            "VString [65%nat] false",
+        ),
+        "KExactDict": (
+            "VDict dict_id _",
+            "VDict dict_id true",
+            "VOther 1",
+            "VDict 7 false",
+        ),
+    }
+    try:
+        source_container, exact_container, subscript, witness_container = (
+            shapes[kind]
+        )
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown subscript container exactness kind: {kind}"
+        ) from error
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_subscr Require Import Subscript.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonSubscript.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition relax_container_exactness (s : State) : State :=
+    match stack s with
+    | subscript :: {source_container} :: rest =>
+        {{| stack := subscript :: {exact_container} :: rest;
+           ip := ip s; exc := exc s; events := events s;
+           dict_subscript_result := dict_subscript_result s;
+           list_slice_result := list_slice_result s |}}
+    | _ => s
+    end.
+
+  Definition mutated_guard (s : State) : bool :=
+    guard_subscript {kind} (relax_container_exactness s).
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    specialized_subscript {kind} (relax_container_exactness s).
+
+  Definition witness_state : State :=
+    {{| stack := [{subscript}; {witness_container}];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperException EKeyError [];
+       list_slice_result :=
+         fun items _ =>
+           match items with
+           | result :: _ => HelperValue result []
+           | _ => HelperException EHelperError []
+           end |}}.
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_subscript {kind} witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_binary_subscr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _subscript_guard_deletion_adapter(
+    mutation_id: str, *, kind: str, removed: str
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+
+    if removed == "slice-input-type" and kind == "KListSlice":
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: VList _ true :: _ => true
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s
+    then raise_without_pop s EInternalInvariant []
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack := [VOther 0; VList [] true];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperException EKeyError [];
+       list_slice_result :=
+         fun _ _ => HelperException EHelperError [ESliceHelper] |}.
+'''
+    elif removed == "ascii-layout" and kind == "KStrInt":
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | VInt index true :: VString codepoints true :: _ =>
+        is_compact_payload index && negb (Z.ltb index 0) &&
+        match sequence_lookup (map singleton_character codepoints) index with
+        | Some _ => true
+        | None => false
+        end
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VInt index true :: VString codepoints true :: rest =>
+          match sequence_lookup
+            (map singleton_character codepoints) index with
+          | Some (VString [codepoint] true) =>
+              if Nat.ltb codepoint 128
+              then finish s rest (singleton_character codepoint) []
+              else raise_without_pop s EInternalInvariant []
+          | _ => raise_without_pop s EInternalInvariant []
+          end
+      | _ => raise_without_pop s EInternalInvariant []
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack := [VInt 0 true; VString [233%nat] true];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperException EKeyError [];
+       list_slice_result :=
+         fun _ _ => HelperException EHelperError [] |}.
+'''
+    elif removed == "negative-index":
+        negative_shapes = {
+            "KListNonnegativeInt": (
+                "VList items true",
+                "sequence_lookup items (Z.abs index)",
+                "result",
+                "VList [VOther 1; VOther 2; VOther 3] true",
+                "true",
+            ),
+            "KTupleInt": (
+                "VTuple items true",
+                "sequence_lookup items (Z.abs index)",
+                "result",
+                "VTuple [VOther 1; VOther 2; VOther 3] true",
+                "true",
+            ),
+            "KStrInt": (
+                "VString codepoints true",
+                "sequence_lookup (map singleton_character codepoints) "
+                "(Z.abs index)",
+                "result",
+                "VString [65%nat; 66%nat; 67%nat] true",
+                "all_ascii codepoints",
+            ),
+            "KUstrInt": (
+                "VString codepoints true",
+                "nth_error codepoints (Z.to_nat (Z.abs index))",
+                "singleton_character result",
+                "VString [65%nat; 66%nat; 67%nat] true",
+                "Nat.leb result 127",
+            ),
+            "KUnicodeInt": (
+                "VString codepoints true",
+                "nth_error codepoints (Z.to_nat (Z.abs index))",
+                "singleton_character result",
+                "VString [65%nat; 66%nat; 67%nat] true",
+                "Nat.leb result 127",
+            ),
+        }
+        try:
+            container, lookup, result, witness, remaining = negative_shapes[
+                kind
+            ]
+        except KeyError as error:
+            raise GuardAnalysisError(
+                f"unknown negative-index subscript kind: {kind}"
+            ) from error
+        definitions = f'''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | VInt index true :: {container} :: _ =>
+        is_compact_payload index &&
+        match {lookup} with
+        | Some result => {remaining}
+        | None => false
+        end
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VInt index true :: {container} :: rest =>
+          match {lookup} with
+          | Some result => finish s rest ({result}) []
+          | None => raise_without_pop s EInternalInvariant []
+          end
+      | _ => raise_without_pop s EInternalInvariant []
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {{| stack := [VInt (-1) true; {witness}];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperException EKeyError [];
+       list_slice_result :=
+         fun _ _ => HelperException EHelperError [] |}}.
+'''
+    elif removed == "bounds":
+        bounds_shapes = {
+            "KListInt": (
+                "VList items true",
+                "is_compact_payload index",
+                "sequence_lookup items index",
+                "result",
+                "VList [] true",
+            ),
+            "KListNonnegativeInt": (
+                "VList items true",
+                "is_compact_payload index && negb (Z.ltb index 0)",
+                "sequence_lookup items index",
+                "result",
+                "VList [] true",
+            ),
+            "KTupleInt": (
+                "VTuple items true",
+                "is_compact_payload index && negb (Z.ltb index 0)",
+                "sequence_lookup items index",
+                "result",
+                "VTuple [] true",
+            ),
+            "KStrInt": (
+                "VString codepoints true",
+                "is_compact_payload index && negb (Z.ltb index 0) && "
+                "all_ascii codepoints",
+                "sequence_lookup (map singleton_character codepoints) index",
+                "result",
+                "VString [] true",
+            ),
+            "KUstrInt": (
+                "VString codepoints true",
+                "is_compact_payload index && negb (Z.ltb index 0)",
+                "nth_error codepoints (Z.to_nat index)",
+                "singleton_character result",
+                "VString [] true",
+            ),
+            "KUnicodeInt": (
+                "VString codepoints true",
+                "is_compact_payload index && negb (Z.ltb index 0)",
+                "nth_error codepoints (Z.to_nat index)",
+                "singleton_character result",
+                "VString [] true",
+            ),
+        }
+        try:
+            container, remaining, lookup, result, witness = bounds_shapes[kind]
+        except KeyError as error:
+            raise GuardAnalysisError(
+                f"unknown bounds-check subscript kind: {kind}"
+            ) from error
+        definitions = f'''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | VInt index true :: {container} :: _ => {remaining}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VInt index true :: {container} :: rest =>
+          match {lookup} with
+          | Some result => finish s rest ({result}) []
+          | None => raise_without_pop s EInternalInvariant []
+          end
+      | _ => raise_without_pop s EInternalInvariant []
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {{| stack := [VInt 0 true; {witness}];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperException EKeyError [];
+       list_slice_result :=
+         fun _ _ => HelperException EHelperError [] |}}.
+'''
+    elif removed == "ascii-singleton-bounds" and kind in {
+        "KUstrInt",
+        "KUnicodeInt",
+    }:
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | VInt index true :: VString codepoints true :: _ =>
+        is_compact_payload index && negb (Z.ltb index 0) &&
+        match nth_error codepoints (Z.to_nat index) with
+        | Some _ => true
+        | None => false
+        end
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VInt index true :: VString codepoints true :: rest =>
+          match nth_error codepoints (Z.to_nat index) with
+          | Some codepoint =>
+              if Nat.leb codepoint 127
+              then finish s rest (singleton_character codepoint) []
+              else raise_without_pop s EInternalInvariant []
+          | None => raise_without_pop s EInternalInvariant []
+          end
+      | _ => raise_without_pop s EInternalInvariant []
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack := [VInt 0 true; VString [233%nat] true];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperException EKeyError [];
+       list_slice_result :=
+         fun _ _ => HelperException EHelperError [] |}.
+'''
+    else:
+        raise GuardAnalysisError(
+            f"unknown subscript guard deletion: kind={kind}, removed={removed}"
+        )
+
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_subscr Require Import Subscript.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonSubscript.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+{definitions}
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_subscript {kind} witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_binary_subscr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _subscript_dict_routing_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    if removed == "mapping-presence":
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: VOther _ :: _ => true
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s
+    then raise_without_pop s EInternalInvariant []
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack := [VOther 1; VOther 77];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperValue (VOther 1) [];
+       list_slice_result :=
+         fun _ _ => HelperException EHelperError [] |}.
+'''
+    elif removed == "mapping-function":
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: VDict _ _ :: _ => true
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | subscript :: VDict dict_id _ :: rest =>
+          apply_helper s rest (dict_subscript_result s dict_id subscript)
+      | _ => raise_without_pop s EInternalInvariant []
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack := [VOther 1; VDict 7 false];
+       ip := 0; exc := None; events := [];
+       dict_subscript_result :=
+         fun _ _ => HelperValue (VOther 1) [];
+       list_slice_result :=
+         fun _ _ => HelperException EHelperError [] |}.
+'''
+    else:
+        raise GuardAnalysisError(
+            f"unknown subscript dict routing deletion: {removed}"
+        )
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_subscr Require Import Subscript.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonSubscript.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+{definitions}
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_subscript KDict witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_binary_subscr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
 End {module}.
 
 Print Assumptions {theorem}.
@@ -438,9 +3763,1181 @@ Print Assumptions {theorem}.
     return module, theorem, source
 
 
-def _call_recursion_adapter(mutation_id: str) -> tuple[str, str, str]:
+def _load_attr_class_version_adapter(
+    mutation_id: str, *, cache_kind: str
+) -> tuple[str, str, str]:
+    if cache_kind not in {
+        "ClassImmutableMetaclass",
+        "ClassWithMetaclassCheck",
+    }:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR_CLASS cache kind: {cache_kind}"
+        )
+
     module = f"GuardMutation_{mutation_id[:20]}"
-    theorem = f"{module}.safe_relaxation"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrClass.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrClass.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_object : class_object :=
+    {{| class_version := 8;
+       metaclass_version := 11;
+       class_generic_behavior := LookupClassDynamic 99 |}}.
+  Definition witness_cache : Cache :=
+    {{| cache_kind := {cache_kind};
+       expected_class_version := 7;
+       expected_meta_version := 11;
+       cached_descriptor := 42 |}}.
+  Definition witness_state : State :=
+    {{| stack := [VClass witness_object]; ip := 0;
+       exc := None; events := [] |}}.
+
+  (** Removing only the class-version equality leaves the exact-class check
+      and, for the versioned-metaclass variant, the metaclass-version check. *)
+  Definition mutated_guard : bool :=
+    metaclass_guard witness_cache witness_object.
+  Definition mutated_specialized : Outcome :=
+    finish_cached witness_state [] (cached_descriptor witness_cache).
+
+  Theorem guard_necessary :
+    mutated_guard = true /\\
+    guard witness_cache witness_state = false /\\
+    ~ contextual_refinement mutated_specialized
+        (generic_load_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_attr_class_owner_type_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrClass.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrClass.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_cache : Cache :=
+    {{| cache_kind := ClassImmutableMetaclass;
+       expected_class_version := 7;
+       expected_meta_version := 11;
+       cached_descriptor := 42 |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOther]; ip := 0; exc := None; events := [] |}}.
+
+  (** Once [PyType_Check(owner)] is deleted, the following cache operations
+      are outside their [PyTypeObject] physical precondition.  We expose that
+      unchecked projection as an internal-invariant outcome rather than
+      executing an invalid C cast. *)
+  Definition mutated_guard : bool := true.
+  Definition mutated_specialized : Outcome :=
+    raise_without_pop witness_state EInternalInvariant.
+
+  Theorem guard_necessary :
+    mutated_guard = true /\\
+    guard witness_cache witness_state = false /\\
+    ~ contextual_refinement mutated_specialized
+        (generic_load_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_attr_module_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    if removed == "routing":
+        module_getattro = "false"
+        dict_version = 7
+        expected_version = 7
+        entries = "[(1, Some 42)]"
+        generic_behavior = "LookupUserGetattro 99"
+        queried_name = 1
+        mutated_guard = """match owner_dict object with
+        | Some dict =>
+            Nat.eqb (dict_keys_version dict)
+              (expected_keys_version cache) &&
+            indexed_present cache dict
+        | None => false
+        end"""
+    elif removed == "keys-version":
+        module_getattro = "true"
+        dict_version = 8
+        expected_version = 7
+        entries = "[(1, Some 42); (2, Some 99)]"
+        generic_behavior = "LookupModuleDict"
+        queried_name = 2
+        mutated_guard = (
+            "owner_module_getattro object && indexed_present cache dict"
+        )
+    elif removed == "nonnull":
+        module_getattro = "true"
+        dict_version = 7
+        expected_version = 7
+        entries = "[(1, None)]"
+        generic_behavior = "LookupModuleGetattr 99"
+        queried_name = 1
+        mutated_guard = """owner_module_getattro object &&
+        Nat.eqb (dict_keys_version dict) (expected_keys_version cache)"""
+    else:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR_MODULE guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrModule.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrModule.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_dict : module_dict :=
+    {{| dict_keys_version := {dict_version};
+       dict_entries := {entries} |}}.
+  Definition witness_owner : owner :=
+    {{| owner_module_getattro := {module_getattro};
+       owner_dict := Some witness_dict;
+       owner_generic_behavior := {generic_behavior} |}}.
+  Definition witness_cache : Cache :=
+    {{| expected_keys_version := {expected_version}; cached_index := 0 |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOwner witness_owner]; ip := 0; exc := None; events := [];
+       queried_name := {queried_name} |}}.
+
+  Definition indexed_present (cache : Cache) (dict : module_dict) : bool :=
+    match indexed_result (cached_index cache) (dict_entries dict) with
+    | Some _ => true
+    | None => false
+    end.
+
+  Definition mutated_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ =>
+        match owner_dict object with
+        | Some dict => {mutated_guard}
+        | None => false
+        end
+    | _ => false
+    end.
+
+  Definition mutated_specialized (cache : Cache) (s : State) : Outcome :=
+    if mutated_guard cache s then
+      match stack s with
+      | VOwner object :: rest =>
+          match owner_dict object with
+          | Some dict =>
+              match indexed_result (cached_index cache) (dict_entries dict) with
+              | Some (_, result) => finish s rest result
+              | None => raise_without_pop s EInternalInvariant
+              end
+          | None => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_cache witness_state = true /\\
+    guard witness_cache witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_cache witness_state)
+        (generic_load_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_attr_with_hint_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    dict_keys_unicode = "true"
+    mutated_none_guard = "false"
+    if removed == "version":
+        owner_version = 8
+        expected_version = 7
+        entries = "[(1, Some 42)]"
+        generic_behavior = "LookupDescriptor 99"
+        queried_name = 1
+        mutated_lookup = """hint_result (queried_name s)
+              (cached_hint cache) entries"""
+        mutated_guard = """Nat.ltb (cached_hint cache) (List.length entries) &&
+        (owner_dict_keys_unicode object &&
+         match mutated_lookup cache s object entries with
+         | Some _ => true
+         | None => false
+         end)"""
+    elif removed == "key-identity":
+        owner_version = 7
+        expected_version = 7
+        entries = "[(2, Some 42); (1, Some 99)]"
+        generic_behavior = "LookupInstanceDict"
+        queried_name = 1
+        mutated_lookup = """match nth_error entries (cached_hint cache) with
+    | Some (_, Some result) => Some result
+    | _ => None
+    end"""
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache) &&
+        (Nat.ltb (cached_hint cache) (List.length entries) &&
+         (owner_dict_keys_unicode object &&
+          match mutated_lookup cache s object entries with
+          | Some _ => true
+          | None => false
+          end))"""
+    elif removed == "nonnull":
+        owner_version = 7
+        expected_version = 7
+        entries = "[(1, None)]"
+        generic_behavior = "LookupUserCode 99"
+        queried_name = 1
+        mutated_lookup = """match nth_error entries (cached_hint cache) with
+    | Some (_, Some result) => Some result
+    | _ => None
+    end"""
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache) &&
+        (Nat.ltb (cached_hint cache) (List.length entries) &&
+         (owner_dict_keys_unicode object &&
+          match nth_error entries (cached_hint cache) with
+          | Some (key, _) => Nat.eqb key (queried_name s)
+          | None => false
+          end))"""
+    elif removed == "dict-null":
+        owner_version = 7
+        expected_version = 7
+        entries = "[]"
+        generic_behavior = "LookupUserCode 99"
+        queried_name = 1
+        mutated_lookup = """hint_result (queried_name s)
+              (cached_hint cache) entries"""
+        mutated_guard = "false"
+        mutated_none_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache)"""
+    elif removed == "bounds":
+        owner_version = 7
+        expected_version = 7
+        entries = "[]"
+        generic_behavior = "LookupMissing"
+        queried_name = 1
+        mutated_lookup = """match nth_error entries (cached_hint cache) with
+    | Some (key, Some result) =>
+        if Nat.eqb key (queried_name s) then Some result else None
+    | _ => Some 42
+    end"""
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache) &&
+        (owner_dict_keys_unicode object &&
+         match mutated_lookup cache s object entries with
+         | Some _ => true
+         | None => false
+         end)"""
+    elif removed == "unicode-kind":
+        owner_version = 7
+        expected_version = 7
+        entries = "[(1, Some 99)]"
+        generic_behavior = "LookupInstanceDict"
+        queried_name = 1
+        dict_keys_unicode = "false"
+        mutated_lookup = """if owner_dict_keys_unicode object then
+      hint_result (queried_name s) (cached_hint cache) entries
+    else Some 42"""
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache) &&
+        (Nat.ltb (cached_hint cache) (List.length entries) &&
+         match mutated_lookup cache s object entries with
+         | Some _ => true
+         | None => false
+         end)"""
+    else:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR_WITH_HINT guard removal: {removed}"
+        )
+
+    managed_dict = "None" if removed == "dict-null" else f"Some {entries}"
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrWithHint.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrWithHint.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_owner : owner :=
+    {{| owner_type_version := {owner_version};
+       owner_managed_dict := {managed_dict};
+       owner_dict_keys_unicode := {dict_keys_unicode};
+       owner_generic_behavior := {generic_behavior} |}}.
+  Definition witness_cache : Cache :=
+    {{| expected_type_version := {expected_version}; cached_hint := 0 |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOwner witness_owner]; ip := 0; exc := None; events := [];
+       queried_name := {queried_name} |}}.
+
+  Definition mutated_lookup
+      (cache : Cache) (s : State) (object : owner)
+      (entries : list dict_entry) : option nat :=
+    {mutated_lookup}.
+
+  Definition mutated_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ =>
+        match owner_managed_dict object with
+        | Some entries => {mutated_guard}
+        | None => {mutated_none_guard}
+        end
+    | _ => false
+    end.
+
+  Definition mutated_specialized (cache : Cache) (s : State) : Outcome :=
+    if mutated_guard cache s then
+      match stack s with
+      | VOwner object :: rest =>
+          match owner_managed_dict object with
+          | Some entries =>
+              match mutated_lookup cache s object entries with
+              | Some result => finish s rest result
+              | None => raise_without_pop s EInternalInvariant
+              end
+          | None => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_cache witness_state = true /\\
+    guard witness_cache witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_cache witness_state)
+        (generic_load_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_attr_method_adapter(
+    mutation_id: str, *, cache_kind: str, removed: str
+) -> tuple[str, str, str]:
+    supported_kinds = {
+        "MethodWithValues",
+        "MethodNoDict",
+        "MethodLazyDict",
+        "NondescriptorWithValues",
+        "NondescriptorNoDict",
+    }
+    if cache_kind not in supported_kinds:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR method cache kind: {cache_kind}"
+        )
+
+    if removed == "type-version":
+        owner_version = 8
+        expected_version = 7
+        inline_valid = "true"
+        owner_keys_version = 7
+        expected_keys_version = 7
+        dict_present_at = "fun _ => false"
+        generic_behavior = "LookupDescriptor 99"
+        mutated_guard = "profile_guard cache object"
+    elif removed == "inline-valid":
+        owner_version = 7
+        expected_version = 7
+        inline_valid = "false"
+        owner_keys_version = 7
+        expected_keys_version = 7
+        dict_present_at = "fun _ => false"
+        generic_behavior = "LookupInstance 99"
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache) &&
+        Nat.eqb (owner_keys_version object) (expected_keys_version cache)"""
+    elif removed == "keys-version":
+        owner_version = 7
+        expected_version = 7
+        inline_valid = "true"
+        owner_keys_version = 8
+        expected_keys_version = 7
+        dict_present_at = "fun _ => false"
+        generic_behavior = "LookupInstance 99"
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache) && owner_inline_values_valid object"""
+    elif removed == "dict-absence":
+        owner_version = 7
+        expected_version = 7
+        inline_valid = "true"
+        owner_keys_version = 7
+        expected_keys_version = 7
+        dict_present_at = "fun offset => Nat.eqb offset 3"
+        generic_behavior = "LookupInstance 99"
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache)"""
+    else:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR method guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrMethod.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrMethod.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_owner : owner :=
+    {{| owner_type_version := {owner_version};
+       owner_inline_values_valid := {inline_valid};
+       owner_keys_version := {owner_keys_version};
+       owner_dict_present_at := {dict_present_at};
+       owner_generic_behavior := {generic_behavior} |}}.
+  Definition witness_cache : Cache :=
+    {{| cache_kind := {cache_kind};
+       expected_type_version := {expected_version};
+       expected_keys_version := {expected_keys_version};
+       cached_dict_offset := 3;
+       cached_descriptor := 42 |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOwner witness_owner]; ip := 0;
+       exc := None; events := [] |}}.
+
+  Definition mutated_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ => {mutated_guard}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (cache : Cache) (s : State) : Outcome :=
+    if mutated_guard cache s then
+      match stack s with
+      | VOwner object :: rest =>
+          finish_cached (cache_kind cache) s object rest
+            (trusted_cached_descriptor cache)
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_cache witness_state = true /\\
+    guard witness_cache witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_cache witness_state)
+        (generic_load_attr (cache_kind witness_cache) witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_attr_callable_adapter(
+    mutation_id: str, *, call_kind: str, removed: str
+) -> tuple[str, str, str]:
+    if call_kind == "KProperty":
+        generic_constructor = "LookupProperty"
+        arity = 1
+    elif call_kind == "KGetAttribute":
+        generic_constructor = "LookupGetAttribute"
+        arity = 2
+    else:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR callable kind: {call_kind}"
+        )
+
+    cached_function_version = 7
+    cached_function_arity = arity
+
+    if removed == "type-version":
+        owner_version = 8
+        expected_version = 7
+        generic_function = (
+            f"{{| function_id := 99; function_version := 8; "
+            f"function_arity := {arity}; function_result := 99 |}}"
+        )
+        owner_behavior = f"{generic_constructor} generic_function"
+        pep_hooked = "false"
+        stack_space = "true"
+        mutated_guard = """negb (pep523_hooked s) &&
+        (Nat.eqb (function_version (cached_function cache))
+          (cached_func_version cache) && frame_stack_space s)"""
+        fast_body = "trusted_callable_fast kind cache s rest object"
+    elif removed == "stack-space":
+        owner_version = 7
+        expected_version = 7
+        generic_function = "cached_function_value"
+        owner_behavior = f"{generic_constructor} generic_function"
+        pep_hooked = "false"
+        stack_space = "false"
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (cached_type_version cache) &&
+        (negb (pep523_hooked s) &&
+         Nat.eqb (function_version (cached_function cache))
+           (cached_func_version cache))"""
+        fast_body = """if frame_stack_space s then
+            trusted_callable_fast kind cache s rest object
+          else raise_without_pop s EInternalInvariant"""
+    elif removed == "pep523":
+        owner_version = 7
+        expected_version = 7
+        generic_function = "cached_function_value"
+        owner_behavior = f"{generic_constructor} generic_function"
+        pep_hooked = "true"
+        stack_space = "true"
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (cached_type_version cache) &&
+        (Nat.eqb (function_version (cached_function cache))
+           (cached_func_version cache) && frame_stack_space s)"""
+        fast_body = "trusted_callable_fast kind cache s rest object"
+    elif removed == "function-version":
+        owner_version = 7
+        expected_version = 7
+        cached_function_version = 8
+        cached_function_arity = 2 if arity == 1 else 1
+        generic_function = "cached_function_value"
+        owner_behavior = f"{generic_constructor} generic_function"
+        pep_hooked = "false"
+        stack_space = "true"
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (cached_type_version cache) &&
+        (negb (pep523_hooked s) && frame_stack_space s)"""
+        fast_body = "trusted_callable_fast kind cache s rest object"
+    else:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR callable guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrCallable.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition kind : call_kind := {call_kind}.
+  Definition cached_function_value : py_function :=
+    {{| function_id := 42; function_version := {cached_function_version};
+       function_arity := {cached_function_arity}; function_result := 42 |}}.
+  Definition generic_function : py_function := {generic_function}.
+  Definition witness_owner : owner :=
+    {{| owner_id := 5; owner_type_version := {owner_version};
+       owner_lookup_behavior := {owner_behavior} |}}.
+  Definition witness_cache : Cache :=
+    {{| cached_type_version := {expected_version}; cached_func_version := 7;
+       cached_function := cached_function_value |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOwner witness_owner]; ip := 0; exc := None; events := [];
+       pep523_hooked := {pep_hooked}; frame_stack_space := {stack_space};
+       attribute_name := 3; property_code_flags_valid := true;
+       property_kwonly_zero := true |}}.
+
+  Definition mutated_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ => {mutated_guard}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (cache : Cache) (s : State) : Outcome :=
+    if mutated_guard cache s then
+      match stack s with
+      | VOwner object :: rest => {fast_body}
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_cache witness_state = true /\\
+    guard_callable witness_cache witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_cache witness_state)
+        (generic_load_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_attr_property_code_shape_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    """Refute one CPython 3.14 live property-code-shape guard removal.
+
+    This is intentionally separate from [_load_attr_callable_adapter]: the
+    3.14 property route has no function-version cache guard and instead
+    checks live code flags, keyword-only arity, and positional arity before
+    entering the frame.
+    """
+
+    owner_version = 7
+    expected_version = 7
+    pep_hooked = "false"
+    code_flags_valid = "true"
+    kwonly_zero = "true"
+    stack_space = "true"
+    cached_arity = 1
+    owner_behavior = "LookupProperty cached_function_value"
+    fast_body = (
+        "trusted_property_code_shape_fast cache s rest object"
+    )
+
+    type_guard = """Nat.eqb (owner_type_version object)
+          (property_cached_type_version cache)"""
+    pep_guard = "negb (pep523_hooked s)"
+    flags_guard = "property_code_flags_valid s"
+    kwonly_guard = "property_kwonly_zero s"
+    arity_guard = (
+        "property_frame_shape (property_cached_function cache)"
+    )
+    stack_guard = "frame_stack_space s"
+
+    guards = [
+        ("type-version", type_guard),
+        ("pep523", pep_guard),
+        ("code-flags", flags_guard),
+        ("kwonly-arity", kwonly_guard),
+        ("positional-arity", arity_guard),
+        ("stack-space", stack_guard),
+    ]
+
+    if removed == "type-version":
+        owner_version = 8
+        owner_behavior = "LookupProperty generic_function"
+    elif removed == "pep523":
+        pep_hooked = "true"
+    elif removed == "code-flags":
+        code_flags_valid = "false"
+        fast_body = """if property_code_flags_valid s then
+            trusted_property_code_shape_fast cache s rest object
+          else raise_without_pop s EInternalInvariant"""
+    elif removed == "kwonly-arity":
+        kwonly_zero = "false"
+        fast_body = """if property_kwonly_zero s then
+            trusted_property_code_shape_fast cache s rest object
+          else raise_without_pop s EInternalInvariant"""
+    elif removed == "positional-arity":
+        cached_arity = 2
+        fast_body = """if property_frame_shape
+              (property_cached_function cache) then
+            trusted_property_code_shape_fast cache s rest object
+          else raise_without_pop s EInternalInvariant"""
+    elif removed == "stack-space":
+        stack_space = "false"
+        fast_body = """if frame_stack_space s then
+            trusted_property_code_shape_fast cache s rest object
+          else raise_without_pop s EInternalInvariant"""
+    else:
+        raise GuardAnalysisError(
+            "unknown LOAD_ATTR property code-shape guard removal: "
+            f"{removed}"
+        )
+
+    remaining_guards = [guard for role, guard in guards if role != removed]
+    mutated_guard = remaining_guards[-1]
+    for guard in reversed(remaining_guards[:-1]):
+        mutated_guard = f"{guard} &&\n        ({mutated_guard})"
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrCallable.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition cached_function_value : py_function :=
+    {{| function_id := 42; function_version := 7;
+       function_arity := {cached_arity}; function_result := 42 |}}.
+  Definition generic_function : py_function :=
+    {{| function_id := 99; function_version := 8;
+       function_arity := 1; function_result := 99 |}}.
+  Definition witness_owner : owner :=
+    {{| owner_id := 5; owner_type_version := {owner_version};
+       owner_lookup_behavior := {owner_behavior} |}}.
+  Definition witness_cache : PropertyCodeShapeCache :=
+    {{| property_cached_type_version := {expected_version};
+       property_cached_function := cached_function_value |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOwner witness_owner]; ip := 0; exc := None; events := [];
+       pep523_hooked := {pep_hooked}; frame_stack_space := {stack_space};
+       attribute_name := 3;
+       property_code_flags_valid := {code_flags_valid};
+       property_kwonly_zero := {kwonly_zero} |}}.
+
+  Definition mutated_guard
+      (cache : PropertyCodeShapeCache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ => {mutated_guard}
+    | _ => false
+    end.
+
+  Definition mutated_specialized
+      (cache : PropertyCodeShapeCache) (s : State) : Outcome :=
+    if mutated_guard cache s then
+      match stack s with
+      | VOwner object :: rest => {fast_body}
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_cache witness_state = true /\\
+    guard_property_code_shape witness_cache witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_cache witness_state)
+        (generic_load_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_attr_instance_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    if removed == "version":
+        mutated_guard = """owner_inline_values_valid object &&
+        slot_present (owner_slot object (cached_offset cache))"""
+        owner_version = 8
+        expected_version = 7
+        inline_valid = "true"
+        slot_result = "Some 11"
+        generic_behavior = "LookupDescriptor 29"
+    elif removed == "inline-valid":
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache) &&
+        slot_present (owner_slot object (cached_offset cache))"""
+        owner_version = 7
+        expected_version = 7
+        inline_valid = "false"
+        slot_result = "Some 11"
+        generic_behavior = "LookupDescriptor 29"
+    elif removed == "nonnull":
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache) &&
+        owner_inline_values_valid object"""
+        owner_version = 7
+        expected_version = 7
+        inline_valid = "true"
+        slot_result = "None"
+        generic_behavior = "LookupMissing"
+    else:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR_INSTANCE_VALUE guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrInstanceValue.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttr.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_owner : owner :=
+    {{| owner_type_version := {owner_version};
+       owner_inline_values_valid := {inline_valid};
+       owner_slot := fun offset =>
+         if Nat.eqb offset 3 then {slot_result} else None;
+       owner_generic_behavior := {generic_behavior} |}}.
+  Definition witness_cache : Cache :=
+    {{| expected_type_version := {expected_version}; cached_offset := 3 |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOwner witness_owner]; ip := 0;
+       exc := None; events := [] |}}.
+
+  Definition mutated_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ =>
+        {mutated_guard}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (cache : Cache) (s : State) : Outcome :=
+    if mutated_guard cache s then
+      match stack s with
+      | VOwner object :: rest =>
+          match trusted_load_instance_value cache object with
+          | Some result => finish s rest result
+          | None => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_cache witness_state = true /\\
+    guard_load_attr witness_cache witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_cache witness_state)
+        (generic_load_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_attr_slot_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    if removed == "version":
+        mutated_guard = (
+            "present (owner_memory object (cached_offset cache))"
+        )
+        owner_version = 8
+        expected_version = 7
+        memory_result = "Some 11"
+        generic_behavior = "LookupDescriptor 29"
+    elif removed == "nonnull":
+        mutated_guard = """Nat.eqb (owner_type_version object)
+          (expected_type_version cache)"""
+        owner_version = 7
+        expected_version = 7
+        memory_result = "None"
+        generic_behavior = "LookupMissing"
+    else:
+        raise GuardAnalysisError(
+            f"unknown LOAD_ATTR_SLOT guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_attr Require Import LoadAttrSlot.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrSlot.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_owner : owner :=
+    {{| owner_type_version := {owner_version};
+       owner_memory := fun offset =>
+         if Nat.eqb offset 3 then {memory_result} else None;
+       owner_generic_behavior := {generic_behavior} |}}.
+  Definition witness_cache : Cache :=
+    {{| expected_type_version := {expected_version}; cached_offset := 3 |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOwner witness_owner]; ip := 0;
+       exc := None; events := [] |}}.
+
+  Definition mutated_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwner object :: _ => {mutated_guard}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (cache : Cache) (s : State) : Outcome :=
+    if mutated_guard cache s then
+      match stack s with
+      | VOwner object :: rest =>
+          match trusted_slot_read cache object with
+          | Some result => finish s rest result
+          | None => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_cache witness_state = true /\\
+    guard witness_cache witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_cache witness_state)
+        (generic_load_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_frame_adapter(
+    mutation_id: str, *, variant: str, removed: str
+) -> tuple[str, str, str]:
+    variants = {
+        "direct-exact": {
+            "bound": False,
+            "exact": True,
+            "guard": "guard_call_py_exact_args",
+            "roles": {
+                "pep523",
+                "callable-shape",
+                "function-version",
+                "arity",
+                "stack-space",
+                "recursion",
+            },
+        },
+        "bound-exact": {
+            "bound": True,
+            "exact": True,
+            "guard": "guard_call_bound_method_exact_args",
+            "roles": {
+                "pep523",
+                "self-null",
+                "method-shape",
+                "method-function-shape",
+                "function-version",
+                "arity",
+                "stack-space",
+                "recursion",
+            },
+        },
+        "direct-general": {
+            "bound": False,
+            "exact": False,
+            "guard": "guard_call_py_general",
+            "roles": {
+                "pep523",
+                "callable-shape",
+                "function-version",
+                "recursion",
+            },
+        },
+        "bound-general": {
+            "bound": True,
+            "exact": False,
+            "guard": "guard_call_bound_method_general",
+            "roles": {
+                "pep523",
+                "self-null",
+                "method-shape",
+                "method-function-shape",
+                "function-version",
+                "recursion",
+            },
+        },
+    }
+    if variant not in variants:
+        raise GuardAnalysisError(f"unknown CALL frame variant: {variant}")
+    config = variants[variant]
+    if removed not in config["roles"]:
+        raise GuardAnalysisError(
+            f"unsupported {variant} CALL frame guard removal: {removed}"
+        )
+
+    bound = bool(config["bound"])
+    exact = bool(config["exact"])
+    original_guard = str(config["guard"])
+    function_exact = "false" if removed == "method-function-shape" else "true"
+    function_version = 8 if removed == "function-version" else 7
+    cached_version = 7
+    expected_arity = 2 if bound else 1
+    function_arity = expected_arity + 1 if removed == "arity" else expected_arity
+    frame_result = 20 if removed == "function-version" else 10
+    pep523_hooked = "true" if removed == "pep523" else "false"
+    frame_stack_space = "false" if removed == "stack-space" else "true"
+    recursion_remaining = 0 if removed == "recursion" else 2
+    witness_self = "VArgument 88" if removed == "self-null" else "VNull"
+    if removed in {"callable-shape", "method-shape"}:
+        witness_callable = "VOther 99"
+    elif bound:
+        witness_callable = "VExactBoundMethod witness_function 23"
+    else:
+        witness_callable = "VExactFunction witness_function"
+
+    def retained(role: str, expression: str) -> str:
+        return "true" if removed == role else expression
+
+    pep_condition = retained("pep523", "negb (pep523_hooked s)")
+    version_condition = retained(
+        "function-version",
+        "Nat.eqb (function_version function) (cached_function_version s)",
+    )
+    recursion_condition = retained(
+        "recursion", "Nat.ltb 1 (recursion_remaining s)"
+    )
+
+    if bound:
+        raw_projection = '''
+  Definition raw_callable_projection (callable : value)
+      : option (py_function * nat) :=
+    match callable with
+    | VExactBoundMethod function receiver_payload =>
+        Some (function, receiver_payload)
+    | VOther 99 => Some (witness_function, 23)
+    | _ => None
+    end.
+'''
+        conditions = [
+            retained("self-null", "is_null (view_self view)"),
+            pep_condition,
+            retained("method-function-shape", "function_exact function"),
+            version_condition,
+        ]
+        if exact:
+            conditions.extend(
+                [
+                    retained(
+                        "arity",
+                        "Nat.eqb (function_arity function) (oparg s + 1)",
+                    ),
+                    retained("stack-space", "frame_stack_space s"),
+                ]
+            )
+        conditions.append(recursion_condition)
+        condition = " &&\n              ".join(f"({item})" for item in conditions)
+        mutated_guard = f'''match decode_call s with
+    | Some view =>
+        match raw_callable_projection (view_callable view) with
+        | Some (function, _) =>
+            {condition}
+        | None => false
+        end
+    | None => false
+    end'''
+        frame_call = (
+            "trusted_exact_args_frame"
+            if exact
+            else "trusted_general_frame"
+        )
+        physical_conditions = [
+            "function_exact function",
+        ]
+        if exact:
+            physical_conditions.extend(
+                [
+                    "Nat.eqb (function_arity function) (oparg s + 1)",
+                    "frame_stack_space s",
+                ]
+            )
+        physical_condition = " && ".join(
+            f"({item})" for item in physical_conditions
+        )
+        fast_projection = f'''match decode_call s with
+    | Some view =>
+        match view_self view, view_callable view with
+        | VNull, VExactBoundMethod function receiver_payload =>
+            if {physical_condition} then
+              {frame_call} s
+                (expand_bound_method_view view function receiver_payload)
+                function
+            else raise_without_pop s EInternalInvariant
+        | _, _ => raise_without_pop s EInternalInvariant
+        end
+    | None => raise_without_pop s EInternalInvariant
+    end'''
+    else:
+        raw_projection = '''
+  Definition raw_callable_projection (callable : value)
+      : option py_function :=
+    match callable with
+    | VExactFunction function => Some function
+    | VOther 99 => Some witness_function
+    | _ => None
+    end.
+'''
+        conditions = [pep_condition, version_condition]
+        if exact:
+            conditions.extend(
+                [
+                    retained(
+                        "arity",
+                        "Nat.eqb (function_arity function)\n"
+                        "                  (oparg s + has_self (view_self view))",
+                    ),
+                    retained("stack-space", "frame_stack_space s"),
+                ]
+            )
+        conditions.append(recursion_condition)
+        condition = " &&\n              ".join(f"({item})" for item in conditions)
+        mutated_guard = f'''match decode_call s with
+    | Some view =>
+        match raw_callable_projection (view_callable view) with
+        | Some function =>
+            {condition}
+        | None => false
+        end
+    | None => false
+    end'''
+        frame_call = (
+            "trusted_exact_args_frame"
+            if exact
+            else "trusted_general_frame"
+        )
+        if exact:
+            physical_condition = (
+                "(Nat.eqb (function_arity function)\n"
+                "               (oparg s + has_self (view_self view))) &&\n"
+                "             (frame_stack_space s)"
+            )
+            projected_result = f'''if {physical_condition} then
+              {frame_call} s view function
+            else raise_without_pop s EInternalInvariant'''
+        else:
+            projected_result = f"{frame_call} s view function"
+        fast_projection = f'''match decode_call s with
+    | Some view =>
+        match view_callable view with
+        | VExactFunction function =>
+            {projected_result}
+        | _ => raise_without_pop s EInternalInvariant
+        end
+    | None => raise_without_pop s EInternalInvariant
+    end'''
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
     source = f'''From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_call Require Import CallPyExactArgs.
 
@@ -452,60 +4949,2865 @@ Module {module}.
 
   Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
 
+  Definition witness_function : py_function :=
+    {{| function_id := 17;
+       function_exact := {function_exact};
+       function_version := {function_version};
+       function_arity := {function_arity};
+       function_generic_completion := CallReturned 10;
+       function_frame_completion := CallReturned {frame_result};
+       function_default_vectorcall := true |}}.
+
+  Definition witness_state : State :=
+    {{| stack := [VArgument 5; {witness_self}; {witness_callable}];
+       ip := 3;
+       exc := None;
+       events := [];
+       oparg := 1;
+       cached_function_version := {cached_version};
+       pep523_hooked := {pep523_hooked};
+       frame_stack_space := {frame_stack_space};
+       recursion_remaining := {recursion_remaining} |}}.
+
+  Definition is_null (value : value) : bool :=
+    match value with VNull => true | _ => false end.
+{raw_projection}
+
   Definition mutated_guard (s : State) : bool :=
-    match decode_call s with
+    {mutated_guard}.
+
+  Definition fast_projection (s : State) : Outcome :=
+    {fast_projection}.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      fast_projection s
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    {original_guard} witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_call witness_state).
+  Proof.
+    split; [reflexivity|]. split; [reflexivity|]. discriminate.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_method_descriptor_adapter(
+    mutation_id: str, *, variant: str, removed: str
+) -> tuple[str, str, str]:
+    variants = {
+        "descriptor-fastcall": {
+            "kind": "MethodDescriptorFast",
+            "convention": "DescriptorFastcall",
+            "default_stack": "[VOther 8; VNull; VOther 7]",
+            "default_oparg": 1,
+            "bad_arity_stack": "[VNull; VOther 7]",
+            "bad_arity_oparg": 0,
+            "roles": {
+                "descriptor-shape",
+                "convention",
+                "arity",
+                "receiver-subtype",
+            },
+        },
+        "descriptor-fastcall-keywords": {
+            "kind": "MethodDescriptorFastWithKeywords",
+            "convention": "DescriptorFastcallKeywords",
+            "default_stack": "[VOther 8; VNull; VOther 7]",
+            "default_oparg": 1,
+            "bad_arity_stack": "[VNull; VOther 7]",
+            "bad_arity_oparg": 0,
+            "roles": {
+                "descriptor-shape",
+                "convention",
+                "arity",
+                "receiver-subtype",
+            },
+        },
+        "descriptor-noargs": {
+            "kind": "MethodDescriptorNoArgs",
+            "convention": "DescriptorNoArgs",
+            "default_stack": "[VOther 8; VNull; VOther 7]",
+            "default_oparg": 1,
+            "bad_arity_stack": (
+                "[VOther 8; VArgument 9; VNull; VOther 7]"
+            ),
+            "bad_arity_oparg": 2,
+            "roles": {
+                "descriptor-shape",
+                "convention",
+                "arity",
+                "receiver-subtype",
+                "recursion",
+            },
+        },
+        "descriptor-one-arg": {
+            "kind": "MethodDescriptorO",
+            "convention": "DescriptorOneArg",
+            "default_stack": (
+                "[VOther 8; VArgument 9; VNull; VOther 7]"
+            ),
+            "default_oparg": 2,
+            "bad_arity_stack": "[VOther 8; VNull; VOther 7]",
+            "bad_arity_oparg": 1,
+            "roles": {
+                "descriptor-shape",
+                "convention",
+                "arity",
+                "receiver-subtype",
+                "recursion",
+            },
+        },
+    }
+    if variant not in variants:
+        raise GuardAnalysisError(
+            f"unknown method-descriptor CALL variant: {variant}"
+        )
+    config = variants[variant]
+    if removed not in config["roles"]:
+        raise GuardAnalysisError(
+            f"unsupported {variant} method-descriptor guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    if removed == "receiver-subtype":
+        theorem = f"{module}.safe_relaxation"
+        source = f'''From Stdlib Require Import List String Bool.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallMethodDescriptor.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral
+    CPythonCallMethodDescriptor.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem safe_relaxation : forall input,
+    method_descriptor_direct_contract input ->
+    descriptor_receiver_subtype_guard {config["kind"]} input = true ->
+    contextual_refinement
+      (specialized_method_descriptor_receiver_subtype
+        {config["kind"]} input)
+      (generic_method_descriptor_call input).
+  Proof. exact (descriptor_receiver_subtype_refinement {config["kind"]}). Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+        return module, theorem, source
+
+    theorem = f"{module}.guard_necessary"
+    stack = (
+        str(config["bad_arity_stack"])
+        if removed == "arity"
+        else str(config["default_stack"])
+    )
+    oparg = (
+        int(config["bad_arity_oparg"])
+        if removed == "arity"
+        else int(config["default_oparg"])
+    )
+    exact = "false" if removed == "descriptor-shape" else "true"
+    convention = (
+        "DescriptorOther" if removed == "convention" else config["convention"]
+    )
+    recursion_ok = "false" if removed == "recursion" else "true"
+
+    def retained(role: str, expression: str) -> str:
+        return "true" if removed == role else expression
+
+    conditions = [
+        "Nat.eqb callable_tag (descriptor_callable_tag input)",
+        retained("descriptor-shape", "descriptor_exact_type input"),
+        retained(
+            "convention",
+            "descriptor_convention_eqb (descriptor_convention input)\n"
+            "                (expected_descriptor_convention "
+            f"{config['kind']})",
+        ),
+        retained(
+            "arity",
+            f"descriptor_arity_guard {config['kind']}\n"
+            "                (oparg (descriptor_machine_state input) +\n"
+            "                 has_self (view_self view))",
+        ),
+        "Nat.eqb receiver_tag (descriptor_receiver_tag input)",
+        "descriptor_receiver_exact_type input",
+        (
+            f"if descriptor_requires_recursion_guard {config['kind']} then\n"
+            f"                 {retained('recursion', 'descriptor_recursion_ok input')}\n"
+            "               else true"
+        ),
+    ]
+    condition = " &&\n              ".join(f"({item})" for item in conditions)
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallMethodDescriptor.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral
+    CPythonCallMethodDescriptor.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition witness_machine_state : State :=
+    {{| stack := {stack};
+       ip := 3;
+       exc := None;
+       events := [];
+       oparg := {oparg};
+       cached_function_version := 0;
+       pep523_hooked := false;
+       frame_stack_space := true;
+       recursion_remaining := 2 |}}.
+
+  Definition witness : MethodDescriptorState :=
+    {{| descriptor_non_py_state :=
+         {{| machine_state := witness_machine_state;
+            generic_vectorcall_completion := CallReturned 10;
+            raw_vectorcall_completion := CallReturned 10;
+            periodic_exception := None |}};
+       descriptor_callable_tag := 7;
+       descriptor_exact_type := {exact};
+       descriptor_convention := {convention};
+       descriptor_receiver_tag := 8;
+       descriptor_receiver_exact_type := true;
+       descriptor_receiver_compatible_type := true;
+       descriptor_recursion_ok := {recursion_ok};
+       descriptor_direct_completion := CallReturned 20 |}}.
+
+  Definition raw_receiver_tag
+      (input : MethodDescriptorState) (view : call_view) : option nat :=
+    match effective_arguments view with
+    | VOther receiver_tag :: _ => Some receiver_tag
+    | [] => Some (descriptor_receiver_tag input)
+    | _ => None
+    end.
+
+  Definition mutated_guard (input : MethodDescriptorState) : bool :=
+    match decode_call (descriptor_machine_state input) with
+    | Some view =>
+        match view_callable view, raw_receiver_tag input view with
+        | VOther callable_tag, Some receiver_tag =>
+            {condition}
+        | _, _ => false
+        end
+    | None => false
+    end.
+
+  Definition mutated_fast (input : MethodDescriptorState) : Outcome :=
+    match decode_call (descriptor_machine_state input) with
+    | Some view =>
+        match effective_arguments view with
+        | _ :: _ =>
+            apply_periodic
+              (periodic_exception (descriptor_non_py_state input))
+              (complete_external_call (descriptor_machine_state input) view
+                (descriptor_direct_completion input))
+        | [] =>
+            raise_without_pop
+              (descriptor_machine_state input) EInternalInvariant
+        end
+    | None =>
+        raise_without_pop (descriptor_machine_state input) EInternalInvariant
+    end.
+
+  Definition mutated_specialized (input : MethodDescriptorState) : Outcome :=
+    if mutated_guard input then mutated_fast input
+    else Deoptimized (descriptor_machine_state input).
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    descriptor_guard {config["kind"]} witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_method_descriptor_call witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_one_arg_adapter(
+    mutation_id: str, *, kind: str, removed: str
+) -> tuple[str, str, str]:
+    configs = {
+        "str": ("CallStrOne", 2),
+        "tuple": ("CallTupleOne", 3),
+        "type": ("CallTypeOne", 1),
+    }
+    if kind not in configs:
+        raise GuardAnalysisError(f"unknown one-arg builtin class: {kind}")
+    if removed not in {"self-null", "callable-identity"}:
+        raise GuardAnalysisError(
+            f"unsupported one-arg builtin guard removal: {removed}"
+        )
+    one_arg_kind, expected_tag = configs[kind]
+    callable_tag = 99 if removed == "callable-identity" else expected_tag
+    self_value = "VArgument 6" if removed == "self-null" else "VNull"
+    generic_completion = (
+        "CallRaised ETypeError"
+        if removed == "self-null"
+        else "CallReturned 10"
+    )
+    retained_condition = (
+        f"Nat.eqb tag {expected_tag}"
+        if removed == "self-null"
+        else "match view_self view with VNull => true | _ => false end"
+    )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallOneArg.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral CPythonCallOneArg.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition witness_machine_state : State :=
+    {{| stack := [VArgument 5; {self_value}; VOther {callable_tag}];
+       ip := 3;
+       exc := None;
+       events := [];
+       oparg := 1;
+       cached_function_version := 0;
+       pep523_hooked := false;
+       frame_stack_space := true;
+       recursion_remaining := 2 |}}.
+
+  Definition witness : OneArgState :=
+    {{| one_arg_non_py_state :=
+         {{| machine_state := witness_machine_state;
+            generic_vectorcall_completion := {generic_completion};
+            raw_vectorcall_completion := {generic_completion};
+            periodic_exception := None |}};
+       one_arg_direct_completion := CallReturned 20 |}}.
+
+  Definition mutated_guard (input : OneArgState) : bool :=
+    match decode_call (one_arg_machine_state input) with
     | Some view =>
         match view_callable view with
-        | VExactFunction function =>
-            negb (pep523_hooked s) &&
-            (Nat.eqb (function_version function) (cached_function_version s) &&
-             (Nat.eqb (function_arity function)
-                (oparg s + has_self (view_self view)) &&
-              frame_stack_space s))
+        | VOther tag => {retained_condition}
         | _ => false
         end
     | None => false
     end.
 
-  Definition mutated_specialized (s : State) : Outcome :=
-    if mutated_guard s then
-      match decode_call s with
+  Definition mutated_specialized (input : OneArgState) : Outcome :=
+    if mutated_guard input then
+      match decode_call (one_arg_machine_state input) with
+      | Some view => complete_one_arg_direct {one_arg_kind} input view
+      | None => raise_without_pop
+          (one_arg_machine_state input) EInternalInvariant
+      end
+    else Deoptimized (one_arg_machine_state input).
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_one_arg {one_arg_kind} witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_one_arg_call witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_fixed_purpose_adapter(
+    mutation_id: str, *, variant: str, removed: str
+) -> tuple[str, str, str]:
+    if variant == "builtin-o" and removed == "exactness-equivalence":
+        module = f"GuardMutation_{mutation_id[:20]}"
+        theorem = f"{module}.guard_equivalent"
+        source = f'''From Stdlib Require Import String Bool.
+
+Open Scope string_scope.
+
+Module {module}.
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition source_contract_id : string :=
+    "cpython.guard-domain.PyCFunction_Type.METH_O.632721a7.v1".
+
+  Inductive CandidateCFunctionType : Type :=
+  | ExactPyCFunction
+  | PyCMethodSubtype.
+
+  Inductive CallingConvention : Type :=
+  | MethO
+  | MethMethodFastKeywords.
+
+  (** Logical image of the reviewed constructor/type-layout contract.  The
+      sole source-reachable proper subtype uses [METH_METHOD | METH_FASTCALL |
+      METH_KEYWORDS], so it cannot inhabit the retained [METH_O] region. *)
+  Definition source_admissible
+      (candidate : CandidateCFunctionType)
+      (convention : CallingConvention) : Prop :=
+    match candidate, convention with
+    | ExactPyCFunction, _ => True
+    | PyCMethodSubtype, MethMethodFastKeywords => True
+    | PyCMethodSubtype, MethO => False
+    end.
+
+  Definition exact_guard (candidate : CandidateCFunctionType) : bool :=
+    match candidate with
+    | ExactPyCFunction => true
+    | PyCMethodSubtype => false
+    end.
+
+  Definition compatible_guard (_ : CandidateCFunctionType) : bool := true.
+
+  Definition meth_o_guard (convention : CallingConvention) : bool :=
+    match convention with MethO => true | _ => false end.
+
+  Definition original_guard candidate convention :=
+    exact_guard candidate && meth_o_guard convention.
+
+  Definition relaxed_guard candidate convention :=
+    compatible_guard candidate && meth_o_guard convention.
+
+  Theorem guard_equivalent : forall candidate convention,
+    source_admissible candidate convention ->
+    original_guard candidate convention = relaxed_guard candidate convention.
+  Proof.
+    intros [] [] Hadmissible; try reflexivity; contradiction.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+        return module, theorem, source
+
+    supported = {
+        ("builtin-o", "convention"),
+        ("builtin-o", "arity"),
+        ("builtin-o", "recursion"),
+        ("len", "self-null"),
+        ("len", "callable-identity"),
+    }
+    if (variant, removed) not in supported:
+        raise GuardAnalysisError(
+            f"unsupported fixed-purpose one-arg guard removal: "
+            f"{(variant, removed)}"
+        )
+
+    if variant == "builtin-o":
+        kind = "CallBuiltinO"
+        stack = (
+            "[VArgument 6; VArgument 5; VNull; VOther 7]"
+            if removed == "arity"
+            else "[VArgument 5; VNull; VOther 7]"
+        )
+        oparg = 2 if removed == "arity" else 1
+        exact = "true"
+        meth_o = "false" if removed == "convention" else "true"
+        recursion = "false" if removed == "recursion" else "true"
+        generic_completion = {
+            "arity": "CallRaised ETypeError",
+            "recursion": "CallRaised ERecursionError",
+        }.get(removed, "CallReturned 10")
+        exact_condition = "fixed_exact_cfunction input"
+        meth_condition = (
+            "true" if removed == "convention" else "fixed_meth_o input"
+        )
+        arity_condition = (
+            "true"
+            if removed == "arity"
+            else "Nat.eqb (oparg (fixed_machine_state input) + "
+            "has_self (view_self view)) 1"
+        )
+        recursion_condition = (
+            "true"
+            if removed == "recursion"
+            else "fixed_recursion_ok input"
+        )
+        mutated_guard = f'''match decode_call (fixed_machine_state input) with
+    | Some view =>
+        match view_callable view with
+        | VOther tag =>
+            Nat.eqb tag (fixed_callable_tag input) &&
+            ({exact_condition} &&
+             ({meth_condition} &&
+              ({arity_condition} && {recursion_condition})))
+        | _ => false
+        end
+    | None => false
+    end'''
+        decoded = "decode_call (fixed_machine_state input)"
+    else:
+        kind = "CallLen"
+        stack = (
+            "[VArgument 5; VArgument 6; VOther 7]"
+            if removed == "self-null"
+            else "[VArgument 5; VNull; VOther 99]"
+        )
+        oparg = 1
+        exact = "true"
+        meth_o = "true"
+        recursion = "true"
+        generic_completion = (
+            "CallRaised ETypeError"
+            if removed == "self-null"
+            else "CallReturned 10"
+        )
+        null_condition = (
+            "true"
+            if removed == "self-null"
+            else "match view_self view with VNull => true | _ => false end"
+        )
+        identity_condition = (
+            "true"
+            if removed == "callable-identity"
+            else "Nat.eqb tag (fixed_callable_tag input)"
+        )
+        mutated_guard = f'''match decode_physical_one_arg
+      (fixed_machine_state input) with
+    | Some view =>
+        match view_callable view with
+        | VOther tag => ({null_condition}) && ({identity_condition})
+        | _ => false
+        end
+    | None => false
+    end'''
+        decoded = "decode_physical_one_arg (fixed_machine_state input)"
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallFixedPurpose.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral
+    CPythonCallFixedPurpose.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition witness_machine_state : State :=
+    {{| stack := {stack};
+       ip := 3; exc := None; events := []; oparg := {oparg};
+       cached_function_version := 0; pep523_hooked := false;
+       frame_stack_space := true; recursion_remaining := 2 |}}.
+
+  Definition witness : FixedPurposeState :=
+    {{| fixed_non_py_state :=
+         {{| machine_state := witness_machine_state;
+            generic_vectorcall_completion := {generic_completion};
+            raw_vectorcall_completion := {generic_completion};
+            periodic_exception := None |}};
+       fixed_callable_tag := 7;
+       fixed_exact_cfunction := {exact};
+       fixed_meth_o := {meth_o};
+       fixed_cfunction_nonnull := true;
+       fixed_recursion_ok := {recursion};
+       fixed_direct_completion := CallReturned 20 |}}.
+
+  Definition mutated_guard (input : FixedPurposeState) : bool :=
+    {mutated_guard}.
+
+  Definition mutated_specialized (input : FixedPurposeState) : Outcome :=
+    if mutated_guard input then
+      match {decoded} with
+      | Some view => complete_fixed_direct {kind} input view
+      | None => raise_without_pop
+          (fixed_machine_state input) EInternalInvariant
+      end
+    else Deoptimized (fixed_machine_state input).
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_fixed_purpose {kind} witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_fixed_call witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_alloc_init_adapter(
+    mutation_id: str, *, protocol: str, removed: str
+) -> tuple[str, str, str]:
+    components = {
+        "pep523": ("GuardPep523", "pep523_guard_necessary"),
+        "self-null": ("GuardSelfNull", "self_null_guard_necessary"),
+        "callable-type": (
+            "GuardCallableType",
+            "callable_type_guard_necessary",
+        ),
+        "type-version": (
+            "GuardTypeVersion",
+            "type_version_guard_necessary",
+        ),
+        "recursion": ("GuardRecursion", "recursion_guard_necessary"),
+        "stack-space": (
+            "GuardStackSpace",
+            "stack_space_guard_necessary",
+        ),
+    }
+    try:
+        component, base_theorem = components[removed]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown alloc/init guard removal: {removed}"
+        ) from error
+    if protocol not in {"direct", "consuming"}:
+        raise GuardAnalysisError(
+            f"unknown alloc/init guard protocol: {protocol}"
+        )
+    if protocol == "consuming" and removed == "recursion":
+        raise GuardAnalysisError(
+            "consuming alloc/init protocol has no recursion guard"
+        )
+    if protocol == "direct":
+        statement = f"direct_guard_necessary {component}"
+    else:
+        statement = f"consuming_guard_necessary {component}"
+        base_theorem += "_consuming"
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import CallAllocInit.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallAllocInit.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary : {statement}.
+  Proof. exact {base_theorem}. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_builtin_fast_guard_adapter(
+    mutation_id: str, *, keyword: bool, equivalent: bool
+) -> tuple[str, str, str]:
+    slug = "METH_FASTCALL_KEYWORDS" if keyword else "METH_FASTCALL"
+    if equivalent:
+        module = f"GuardMutation_{mutation_id[:20]}"
+        theorem = f"{module}.guard_equivalent"
+        source = f'''From Stdlib Require Import String Bool.
+
+Open Scope string_scope.
+
+Module {module}.
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition source_contract_id : string :=
+    "cpython.guard-domain.PyCFunction_Type.{slug}.632721a7.v1".
+
+  Inductive CandidateCFunctionType : Type :=
+  | ExactPyCFunction
+  | PyCMethodSubtype.
+
+  Inductive CandidateConvention : Type :=
+  | RetainedConvention
+  | MethMethodFastKeywords
+  | OtherConvention.
+
+  Definition source_admissible
+      (candidate : CandidateCFunctionType)
+      (convention : CandidateConvention) : Prop :=
+    match candidate, convention with
+    | ExactPyCFunction, _ => True
+    | PyCMethodSubtype, MethMethodFastKeywords => True
+    | PyCMethodSubtype, _ => False
+    end.
+
+  Definition exact_guard (candidate : CandidateCFunctionType) : bool :=
+    match candidate with ExactPyCFunction => true | _ => false end.
+  Definition compatible_guard (_ : CandidateCFunctionType) : bool := true.
+  Definition convention_guard (convention : CandidateConvention) : bool :=
+    match convention with RetainedConvention => true | _ => false end.
+  Definition original_guard candidate convention :=
+    exact_guard candidate && convention_guard convention.
+  Definition relaxed_guard candidate convention :=
+    compatible_guard candidate && convention_guard convention.
+
+  Theorem guard_equivalent : forall candidate convention,
+    source_admissible candidate convention ->
+    original_guard candidate convention = relaxed_guard candidate convention.
+  Proof. intros [] [] Hadmissible; try reflexivity; contradiction. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+        return module, theorem, source
+
+    kind = "BuiltinFastWithKeywords" if keyword else "BuiltinFast"
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallBuiltinFast.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral
+    CPythonCallBuiltinFast.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_machine_state : State :=
+    {{| stack := [VArgument 5; VNull; VOther 7];
+       ip := 3; exc := None; events := []; oparg := 1;
+       cached_function_version := 0; pep523_hooked := false;
+       frame_stack_space := true; recursion_remaining := 2 |}}.
+  Definition witness : BuiltinState :=
+    {{| builtin_non_py_state :=
+         {{| machine_state := witness_machine_state;
+            generic_vectorcall_completion := CallReturned 10;
+            raw_vectorcall_completion := CallReturned 10;
+            periodic_exception := None |}};
+       builtin_callable_tag := 7;
+       builtin_exact_cfunction := true;
+       builtin_convention := MethOther;
+       builtin_direct_completion := CallReturned 20 |}}.
+
+  Definition mutated_guard (input : BuiltinState) : bool :=
+    match decode_call (builtin_machine_state input) with
+    | Some view =>
+        match view_callable view with
+        | VOther tag =>
+            Nat.eqb tag (builtin_callable_tag input) &&
+            builtin_exact_cfunction input
+        | _ => false
+        end
+    | None => false
+    end.
+
+  Definition mutated_specialized (input : BuiltinState) : Outcome :=
+    if mutated_guard input then
+      match decode_call (builtin_machine_state input) with
       | Some view =>
-          match view_callable view with
-          | VExactFunction function => trusted_exact_args_frame s view function
-          | _ => raise_without_pop s EInternalInvariant
+          apply_periodic
+            (periodic_exception (builtin_non_py_state input))
+            (complete_external_call (builtin_machine_state input) view
+              (builtin_direct_completion input))
+      | None => raise_without_pop
+          (builtin_machine_state input) EInternalInvariant
+      end
+    else Deoptimized (builtin_machine_state input).
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_builtin {kind} witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_builtin_call witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_purpose_adapter(
+    mutation_id: str, *, variant: str, removed: str
+) -> tuple[str, str, str]:
+    variants = {
+        "observable-builtin-class": {
+            "kind": "CallBuiltinClass",
+            "roles": {"callable-type", "vectorcall"},
+        },
+        "observable-isinstance": {
+            "kind": "CallIsInstance",
+            "roles": {"call-layout", "callable-identity"},
+        },
+        "observable-list-append": {
+            "kind": "CallListAppend",
+            "roles": {
+                "callable-identity",
+                "self-presence",
+                "receiver-layout",
+                "receiver-subtype",
+            },
+        },
+    }
+    if variant not in variants:
+        raise GuardAnalysisError(
+            f"unknown fixed-purpose CALL variant: {variant}"
+        )
+    if removed not in variants[variant]["roles"]:
+        raise GuardAnalysisError(
+            f"unsupported {variant} fixed-purpose guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    if removed == "receiver-subtype":
+        theorem = f"{module}.safe_relaxation"
+        source = f'''From Stdlib Require Import List String Bool.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallPurpose.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral CPythonCallPurpose.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem safe_relaxation : forall input,
+    list_append_subtype_contract input ->
+    guard_list_append_subtype input = true ->
+    contextual_refinement
+      (specialized_list_append_subtype input)
+      (generic_purpose_call CallListAppend
+        (list_append_purpose_input input)).
+  Proof. exact list_append_subtype_refinement. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+        return module, theorem, source
+
+    theorem = f"{module}.guard_necessary"
+    if variant == "observable-builtin-class":
+        callable_is_type = "false" if removed == "callable-type" else "true"
+        vectorcall = "false" if removed == "vectorcall" else "true"
+        mutated_condition = (
+            "purpose_type_vectorcall input"
+            if removed == "callable-type"
+            else "purpose_callable_is_type input"
+        )
+        source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallPurpose.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral CPythonCallPurpose.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [VArgument 1; VNull; VOther 9];
+       ip := 3; exc := None; events := []; oparg := 1;
+       cached_function_version := 0; pep523_hooked := false;
+       frame_stack_space := true; recursion_remaining := 2 |}}.
+  Definition witness : PurposeState :=
+    {{| purpose_machine_state := witness_state;
+       purpose_callable_cache_tag := 9;
+       purpose_callable_is_type := {callable_is_type};
+       purpose_type_vectorcall := {vectorcall};
+       purpose_type_immutable := true;
+       purpose_self_list_compatible := false;
+       purpose_lock_acquired := true;
+       purpose_heap := [];
+       purpose_generic_completion := PurposeReturned 10 [];
+       purpose_fast_completion := PurposeReturned 10 [];
+       purpose_periodic_exception := None |}}.
+
+  Definition mutated_guard (input : PurposeState) : bool :=
+    match decode_call (purpose_machine_state input) with
+    | Some view =>
+        match view_callable view with
+        | VOther _ => {mutated_condition}
+        | _ => false
+        end
+    | None => false
+    end.
+
+  Definition raw_fast (input : PurposeState) : PurposeOutcome :=
+    if purpose_callable_is_type input && purpose_type_vectorcall input then
+      match decode_call (purpose_machine_state input) with
+      | Some view =>
+          apply_purpose_periodic (purpose_periodic_exception input)
+            (complete_purpose (purpose_machine_state input) view
+              (purpose_fast_completion input))
+      | None => malformed_purpose input
+      end
+    else malformed_purpose input.
+
+  Definition mutated_specialized (input : PurposeState) : PurposeOutcome :=
+    if mutated_guard input then raw_fast input
+    else PurposeDeoptimized (purpose_machine_state input) (purpose_heap input).
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_purpose CallBuiltinClass witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_purpose_call CallBuiltinClass witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+        return module, theorem, source
+
+    if variant == "observable-isinstance":
+        bad_layout = removed == "call-layout"
+        stack = (
+            "[VArgument 2; VArgument 1; VOther 88; VOther 9]"
+            if bad_layout
+            else "[VArgument 2; VArgument 1; VNull; VOther 99]"
+        )
+        fast_completion = 10 if bad_layout else 20
+        layout_condition = (
+            "true" if bad_layout else "is_null_value marker"
+        )
+        identity_condition = (
+            "true"
+            if removed == "callable-identity"
+            else "Nat.eqb callable_tag (purpose_callable_cache_tag input)"
+        )
+        source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallPurpose.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral CPythonCallPurpose.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition is_null_value (value : value) : bool :=
+    match value with VNull => true | _ => false end.
+  Definition witness_state : State :=
+    {{| stack := {stack};
+       ip := 3; exc := None; events := []; oparg := 2;
+       cached_function_version := 0; pep523_hooked := false;
+       frame_stack_space := true; recursion_remaining := 2 |}}.
+  Definition witness : PurposeState :=
+    {{| purpose_machine_state := witness_state;
+       purpose_callable_cache_tag := 9;
+       purpose_callable_is_type := false;
+       purpose_type_vectorcall := false;
+       purpose_type_immutable := false;
+       purpose_self_list_compatible := false;
+       purpose_lock_acquired := true;
+       purpose_heap := [];
+       purpose_generic_completion := PurposeReturned 10 [];
+       purpose_fast_completion := PurposeReturned {fast_completion} [];
+       purpose_periodic_exception := None |}}.
+
+  Definition raw_isinstance_view (s : State) : option call_view :=
+    match stack s with
+    | cls :: instance :: _ :: callable :: rest =>
+        Some {{| view_args := [cls; instance]; view_self := VNull;
+                view_callable := callable; view_rest := rest |}}
+    | _ => None
+    end.
+
+  Definition mutated_guard (input : PurposeState) : bool :=
+    match stack (purpose_machine_state input) with
+    | _ :: _ :: marker :: VOther callable_tag :: _ =>
+        ({layout_condition}) && ({identity_condition})
+    | _ => false
+    end.
+
+  Definition mutated_specialized (input : PurposeState) : PurposeOutcome :=
+    if mutated_guard input then
+      match raw_isinstance_view (purpose_machine_state input) with
+      | Some view =>
+          complete_purpose (purpose_machine_state input) view
+            (purpose_fast_completion input)
+      | None => malformed_purpose input
+      end
+    else PurposeDeoptimized (purpose_machine_state input) (purpose_heap input).
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_purpose CallIsInstance witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_purpose_call CallIsInstance witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+        return module, theorem, source
+
+    if variant != "observable-list-append":
+        raise GuardAnalysisError(
+            f"missing fixed-purpose adapter implementation: {variant}"
+        )
+    if removed == "callable-identity":
+        stack = "[VArgument 1; VOther 4; VOther 99]"
+        compatible = "true"
+        fast_completion = 20
+        callable_condition = "true"
+        self_condition = "is_other (view_self view)"
+        compatible_condition = "purpose_self_list_compatible input"
+    elif removed == "self-presence":
+        stack = "[VArgument 1; VNull; VOther 9]"
+        compatible = "true"
+        fast_completion = 10
+        callable_condition = (
+            "Nat.eqb callable_tag (purpose_callable_cache_tag input)"
+        )
+        self_condition = "true"
+        compatible_condition = "purpose_self_list_compatible input"
+    elif removed == "receiver-layout":
+        stack = "[VArgument 1; VOther 4; VOther 9]"
+        compatible = "false"
+        fast_completion = 10
+        callable_condition = (
+            "Nat.eqb callable_tag (purpose_callable_cache_tag input)"
+        )
+        self_condition = "is_other (view_self view)"
+        compatible_condition = "true"
+    else:
+        raise GuardAnalysisError(
+            f"unknown list-append guard removal: {removed}"
+        )
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_call Require Import
+  CallPyExactArgs CallNonPyGeneral CallPurpose.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs CPythonCallNonPyGeneral CPythonCallPurpose.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition is_other (value : value) : bool :=
+    match value with VOther _ => true | _ => false end.
+  Definition witness_state : State :=
+    {{| stack := {stack};
+       ip := 3; exc := None; events := []; oparg := 1;
+       cached_function_version := 0; pep523_hooked := false;
+       frame_stack_space := true; recursion_remaining := 2 |}}.
+  Definition witness : PurposeState :=
+    {{| purpose_machine_state := witness_state;
+       purpose_callable_cache_tag := 9;
+       purpose_callable_is_type := false;
+       purpose_type_vectorcall := false;
+       purpose_type_immutable := false;
+       purpose_self_list_compatible := {compatible};
+       purpose_lock_acquired := true;
+       purpose_heap := [];
+       purpose_generic_completion := PurposeReturned 10 [];
+       purpose_fast_completion := PurposeReturned {fast_completion} [];
+       purpose_periodic_exception := None |}}.
+
+  Definition mutated_guard (input : PurposeState) : bool :=
+    match physical_list_append_view (purpose_machine_state input) with
+    | Some view =>
+        match view_callable view with
+        | VOther callable_tag =>
+            ({callable_condition}) &&
+            (({self_condition}) &&
+             (({compatible_condition}) && purpose_lock_acquired input))
+        | _ => false
+        end
+    | None => false
+    end.
+
+  Definition raw_fast (input : PurposeState) : PurposeOutcome :=
+    match physical_list_append_view (purpose_machine_state input) with
+    | Some view =>
+        if is_other (view_self view) &&
+           (purpose_self_list_compatible input &&
+            purpose_lock_acquired input) then
+          complete_purpose (purpose_machine_state input) view
+            (purpose_fast_completion input)
+        else malformed_purpose input
+    | None => malformed_purpose input
+    end.
+
+  Definition mutated_specialized (input : PurposeState) : PurposeOutcome :=
+    if mutated_guard input then raw_fast input
+    else PurposeDeoptimized (purpose_machine_state input) (purpose_heap input).
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\\
+    guard_purpose CallListAppend witness = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness)
+        (generic_purpose_call CallListAppend witness).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_non_python_guard_adapter(
+    mutation_id: str, *, keyword: bool, removed: str
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.safe_relaxation"
+    if keyword:
+        import_module = "CallKw"
+        model_module = "CPythonCallKw"
+        state_type = "KwState"
+        component = {
+            "python-function": "ExcludeKwPyFunction",
+            "bound-method": "ExcludeKwBoundMethod",
+        }[removed]
+        contract = "kw_external_vectorcall_contract"
+        guard = "guard_call_kw_non_py_without"
+        specialized = "specialized_call_kw_non_py_without"
+        generic = "generic_call_kw"
+        base_theorem = "call_kw_non_py_without_refinement"
+    else:
+        import_module = "CallPyExactArgs CallNonPyGeneral"
+        model_module = (
+            "CPythonCallPyExactArgs CPythonCallNonPyGeneral"
+        )
+        state_type = "NonPyState"
+        component = {
+            "python-function": "ExcludePyFunction",
+            "bound-method": "ExcludeBoundMethod",
+        }[removed]
+        contract = "external_vectorcall_contract"
+        guard = "guard_call_non_py_general_without"
+        specialized = "specialized_call_non_py_general_without"
+        generic = "generic_non_py_call"
+        base_theorem = "call_non_py_general_without_refinement"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import {import_module}.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import {model_module}.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem safe_relaxation :
+    forall input : {state_type},
+      {contract} input ->
+      {guard} {component} input = true ->
+      contextual_refinement
+        ({specialized} {component} input)
+        ({generic} input).
+  Proof. intros input. exact ({base_theorem} input {component}). Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_keyword_frame_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    component = {
+        "pep523": "KwPyPep523",
+        "callable-shape": "KwPyCallableShape",
+        "function-version": "KwPyFunctionVersion",
+        "recursion": "KwPyRecursion",
+    }.get(removed)
+    if component is None:
+        raise GuardAnalysisError(
+            f"unsupported keyword Python frame guard removal: {removed}"
+        )
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import CallKw.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallKw.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary :
+    guard_call_kw_py_without {component} (kw_py_guard_witness {component}) = true /\\
+    guard_call_kw_py (kw_py_guard_witness {component}) = false /\\
+    ~ contextual_refinement
+        (specialized_call_kw_py_without {component}
+          (kw_py_guard_witness {component}))
+        (generic_call_kw (kw_py_guard_witness {component})).
+  Proof. exact (call_kw_py_guard_necessary {component}). Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_extended_non_python_guard_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.safe_relaxation"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import CallEx.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallEx.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem safe_relaxation :
+    forall input : ExState,
+      ex_external_call_contract input ->
+      guard_call_ex_non_py_without_python_exclusion input = true ->
+      contextual_refinement
+        (specialized_call_ex_non_py_without_python_exclusion input)
+        (generic_call_ex input).
+  Proof.
+    intros input. exact
+      (call_ex_non_py_without_python_exclusion_refinement input).
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _unpack_adapter(
+    mutation_id: str, *, container: str, arity_mode: str, removed: str
+) -> tuple[str, str, str]:
+    if container not in {"list", "tuple"}:
+        raise GuardAnalysisError(f"unknown unpack container: {container}")
+    if arity_mode not in {"dynamic", "two"}:
+        raise GuardAnalysisError(f"unknown unpack arity mode: {arity_mode}")
+    if removed not in {"exactness", "arity"}:
+        raise GuardAnalysisError(f"unknown unpack guard removal: {removed}")
+
+    statements = {
+        ("list", "dynamic", "exactness"): '''
+    guard_list_weakened 1 list_subclass_counterexample = true /\\
+    guard_unpack_list 1 list_subclass_counterexample = false /\\
+    ~ contextual_refinement
+        (specialized_unpack_list_weakened 1 list_subclass_counterexample)
+        (generic_unpack 1 list_subclass_counterexample)''',
+        ("tuple", "dynamic", "exactness"): '''
+    guard_tuple_weakened 1 subclass_counterexample = true /\\
+    guard_unpack_tuple 1 subclass_counterexample = false /\\
+    ~ contextual_refinement
+        (specialized_unpack_weakened 1 subclass_counterexample)
+        (generic_unpack 1 subclass_counterexample)''',
+        ("tuple", "two", "exactness"): '''
+    guard_two_tuple_weakened two_tuple_subclass_counterexample = true /\\
+    guard_unpack_two_tuple two_tuple_subclass_counterexample = false /\\
+    ~ contextual_refinement
+        (specialized_unpack_two_tuple_weakened
+           two_tuple_subclass_counterexample)
+        (generic_unpack 2 two_tuple_subclass_counterexample)''',
+        ("list", "dynamic", "arity"): '''
+    guard_list_without_arity list_arity_counterexample = true /\\
+    guard_unpack_list 1 list_arity_counterexample = false /\\
+    ~ contextual_refinement
+        (specialized_unpack_list_without_arity list_arity_counterexample)
+        (generic_unpack 1 list_arity_counterexample)''',
+        ("tuple", "dynamic", "arity"): '''
+    guard_tuple_without_arity tuple_arity_counterexample = true /\\
+    guard_unpack_tuple 1 tuple_arity_counterexample = false /\\
+    ~ contextual_refinement
+        (specialized_unpack_tuple_without_arity tuple_arity_counterexample)
+        (generic_unpack 1 tuple_arity_counterexample)''',
+        ("tuple", "two", "arity"): '''
+    guard_tuple_without_arity two_tuple_arity_counterexample = true /\\
+    guard_unpack_two_tuple two_tuple_arity_counterexample = false /\\
+    ~ contextual_refinement
+        (specialized_unpack_two_tuple_without_arity
+           two_tuple_arity_counterexample)
+        (generic_unpack 2 two_tuple_arity_counterexample)''',
+    }
+    base_theorems = {
+        ("list", "dynamic", "exactness"): "weakened_list_guard_is_unsound",
+        ("tuple", "dynamic", "exactness"): "weakened_tuple_guard_is_unsound",
+        ("tuple", "two", "exactness"): "weakened_two_tuple_guard_is_unsound",
+        ("list", "dynamic", "arity"): "list_arity_guard_is_necessary",
+        ("tuple", "dynamic", "arity"): "tuple_arity_guard_is_necessary",
+        ("tuple", "two", "arity"): "two_tuple_arity_guard_is_necessary",
+    }
+    key = (container, arity_mode, removed)
+    if key not in statements:
+        raise GuardAnalysisError(f"unsupported unpack guard adapter: {key}")
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    statement = statements[key]
+    base_theorem = base_theorems[key]
+    source = f'''From Stdlib Require Import List String.
+From CRIS.cpython_unpack_tuple Require Import UnpackSequenceTuple.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonUnpackTuple.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary :{statement}.
+  Proof. exact {base_theorem}. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_global_adapter(
+    mutation_id: str, *, kind: str, removed: str
+) -> tuple[str, str, str]:
+    configurations = {
+        ("LoadModule", "globals-exactness"): (
+            "RemoveGlobalsExactness",
+            "module_subclass_cache",
+            "module_subclass_state",
+            "module_exactness_guard_is_necessary",
+        ),
+        ("LoadBuiltin", "globals-exactness"): (
+            "RemoveGlobalsExactness",
+            "builtin_globals_subclass_cache",
+            "builtin_globals_subclass_state",
+            "builtin_globals_exactness_guard_is_necessary",
+        ),
+        ("LoadBuiltin", "builtins-exactness"): (
+            "RemoveBuiltinsExactness",
+            "builtin_builtins_subclass_cache",
+            "builtin_builtins_subclass_state",
+            "builtin_builtins_exactness_guard_is_necessary",
+        ),
+        ("LoadModule", "globals-version"): (
+            "RemoveGlobalsVersion",
+            "module_stale_version_cache",
+            "module_stale_version_state",
+            "module_version_guard_is_necessary",
+        ),
+        ("LoadBuiltin", "globals-version"): (
+            "RemoveGlobalsVersion",
+            "builtin_stale_globals_cache",
+            "builtin_stale_globals_state",
+            "builtin_globals_version_guard_is_necessary",
+        ),
+        ("LoadBuiltin", "builtins-version"): (
+            "RemoveBuiltinsVersion",
+            "builtin_stale_builtins_cache",
+            "builtin_stale_builtins_state",
+            "builtin_builtins_version_guard_is_necessary",
+        ),
+        ("LoadModule", "nonnull"): (
+            "RemoveIndexedNonNull",
+            "module_null_cache",
+            "module_null_state",
+            "module_nonnull_guard_is_necessary",
+        ),
+        ("LoadBuiltin", "nonnull"): (
+            "RemoveIndexedNonNull",
+            "builtin_null_cache",
+            "builtin_null_state",
+            "builtin_nonnull_guard_is_necessary",
+        ),
+    }
+    configuration = configurations.get((kind, removed))
+    if configuration is None:
+        raise GuardAnalysisError(
+            f"unsupported LOAD_GLOBAL guard adapter: {(kind, removed)}"
+        )
+    removal, cache, state, base_theorem = configuration
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String.
+From CRIS.cpython_load_global Require Import LoadGlobal.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadGlobal.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary :
+    guard_load_global_weakened {removal} {kind} {cache} {state} = true /\\
+    guard_load_global {kind} {cache} {state} = false /\\
+    ~ contextual_refinement
+        (specialized_load_global_weakened {removal} {kind} {cache} {state})
+        (generic_load_global {state}).
+  Proof.
+    pose proof {base_theorem} as
+      (_ & Horiginal & Hmutated & Hrefinement).
+    repeat split; assumption.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _to_bool_always_true_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String.
+From CRIS.cpython_to_bool Require Import ToBool.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonToBool.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary :
+    guard_always_true_without_version stale_truth_state = true /\\
+    guard_always_true stale_truth_cache stale_truth_state = false /\\
+    ~ contextual_refinement
+        (specialized_always_true_without_version stale_truth_state)
+        (generic_to_bool stale_truth_state).
+  Proof.
+    pose proof always_true_version_guard_is_necessary as
+      (_ & Horiginal & Hmutated & Hrefinement).
+    repeat split; assumption.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _binary_extend_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String.
+From CRIS.cpython_binary_extend Require Import BinaryOpExtend.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonBinaryOpExtend.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary :
+    guard_extend_without_match descriptor_mismatch_state = true /\\
+    guard_extend descriptor_mismatch_state = false /\\
+    ~ contextual_refinement
+        (specialized_extend_without_match descriptor_mismatch_state)
+        (generic_binary_op descriptor_mismatch_state).
+  Proof. exact descriptor_match_guard_is_necessary. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _store_attr_adapter(
+    mutation_id: str, *, variant: str, removed: str
+) -> tuple[str, str, str]:
+    owner_version = 7
+    expected_version = 7
+    owner_behavior = "StoreDescriptor"
+    owner_memory = (
+        "fun offset => if Nat.eqb offset 3 "
+        "then Some (VData 1) else None"
+    )
+    dict_materialized = "false"
+    inline_valid = "true"
+    hint_usable = "fun _ => true"
+    hint_name_matches = "fun _ => true"
+    fast_body: str
+
+    if variant == "ManagedInline":
+        original_guard = "guard_instance_value"
+        fast_body = """trusted_instance_value_write
+                cache s rest owner_id object new_value"""
+        if removed == "version":
+            owner_version = 8
+            mutated_guard = """owner_lock_available object &&
+            (negb (owner_dict_materialized object) &&
+             owner_inline_values_valid object)"""
+        elif removed == "layout":
+            dict_materialized = "true"
+            owner_behavior = "StoreManagedDict 4"
+            mutated_guard = """owner_lock_available object &&
+            Nat.eqb (owner_type_version object)
+              (expected_type_version cache)"""
+        else:
+            raise GuardAnalysisError(
+                f"unknown managed-inline STORE_ATTR removal: {removed}"
+            )
+    elif variant == "ObjectSlot":
+        if removed != "version":
+            raise GuardAnalysisError(
+                f"unknown object-slot STORE_ATTR removal: {removed}"
+            )
+        original_guard = "guard"
+        owner_version = 8
+        mutated_guard = "owner_lock_available object"
+        fast_body = """trusted_slot_write
+                cache s rest owner_id object new_value"""
+    elif variant == "MaterializedDictHint":
+        original_guard = "guard_with_hint"
+        dict_materialized = "true"
+        fast_body = """trusted_with_hint_write
+                cache s rest owner_id object new_value"""
+        if removed == "version":
+            owner_version = 8
+            mutated_guard = """owner_dict_materialized object &&
+            (owner_dict_lock_available object &&
+             (owner_hint_usable object (cached_offset cache) &&
+              (owner_hint_name_matches object (cached_offset cache) &&
+               cached_dict_value_present cache object)))"""
+        elif removed == "dict":
+            dict_materialized = "false"
+            owner_behavior = "StoreManagedInline 4"
+            mutated_guard = """Nat.eqb (owner_type_version object)
+              (expected_type_version cache) &&
+            (owner_dict_lock_available object &&
+             (owner_hint_usable object (cached_offset cache) &&
+              (owner_hint_name_matches object (cached_offset cache) &&
+               cached_dict_value_present cache object)))"""
+        elif removed == "layout":
+            hint_usable = "fun _ => false"
+            mutated_guard = """Nat.eqb (owner_type_version object)
+              (expected_type_version cache) &&
+            (owner_dict_materialized object &&
+             (owner_dict_lock_available object &&
+              (owner_hint_name_matches object (cached_offset cache) &&
+               cached_dict_value_present cache object)))"""
+        elif removed == "key-identity":
+            owner_behavior = "StoreDescriptor"
+            hint_name_matches = "fun _ => false"
+            mutated_guard = """Nat.eqb (owner_type_version object)
+              (expected_type_version cache) &&
+            (owner_dict_materialized object &&
+             (owner_dict_lock_available object &&
+              (owner_hint_usable object (cached_offset cache) &&
+               cached_dict_value_present cache object)))"""
+        elif removed == "nonnull":
+            owner_behavior = "StoreManagedDict 3"
+            owner_memory = "fun _ => None"
+            mutated_guard = """Nat.eqb (owner_type_version object)
+              (expected_type_version cache) &&
+            (owner_dict_materialized object &&
+             (owner_dict_lock_available object &&
+              (owner_hint_usable object (cached_offset cache) &&
+               owner_hint_name_matches object (cached_offset cache))))"""
+            fast_body = """match owner_memory object (cached_offset cache) with
+              | Some _ => trusted_with_hint_write
+                  cache s rest owner_id object new_value
+              | None => raise_without_pop s EInternalInvariant
+              end"""
+        else:
+            raise GuardAnalysisError(
+                f"unknown dict-hint STORE_ATTR removal: {removed}"
+            )
+    else:
+        raise GuardAnalysisError(f"unknown STORE_ATTR variant: {variant}")
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_store_attr Require Import StoreAttr.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonStoreAttr.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_owner : owner :=
+    {{| owner_type_version := {owner_version};
+       owner_memory := {owner_memory};
+       owner_store_behavior := {owner_behavior};
+       owner_lock_available := true;
+       owner_dict_materialized := {dict_materialized};
+       owner_inline_values_valid := {inline_valid};
+       owner_dict_lock_available := true;
+       owner_hint_usable := {hint_usable};
+       owner_hint_name_matches := {hint_name_matches} |}}.
+  Definition witness_cache : Cache :=
+    {{| expected_type_version := {expected_version}; cached_offset := 3 |}}.
+  Definition witness_state : State :=
+    {{| stack := [VOwnerRef 1; VData 42]; ip := 0; exc := None;
+       heap := fun owner_id =>
+         if Nat.eqb owner_id 1 then Some witness_owner else None;
+       events := [] |}}.
+
+  Definition mutated_guard (cache : Cache) (s : State) : bool :=
+    match stack s with
+    | VOwnerRef owner_id :: _ :: _ =>
+        match heap s owner_id with
+        | Some object => {mutated_guard}
+        | None => false
+        end
+    | _ => false
+    end.
+
+  Definition mutated_specialized (cache : Cache) (s : State) : Outcome :=
+    if mutated_guard cache s then
+      match stack s with
+      | VOwnerRef owner_id :: new_value :: rest =>
+          match heap s owner_id with
+          | Some object => {fast_body}
+          | None => raise_without_pop s EInternalInvariant
           end
-      | None => raise_without_pop s EInternalInvariant
+      | _ => raise_without_pop s EInternalInvariant
       end
     else Deoptimized (deopt s).
 
+  Theorem guard_necessary :
+    mutated_guard witness_cache witness_state = true /\\
+    {original_guard} witness_cache witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_cache witness_state)
+        (generic_store_attr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _store_subscr_index_exactness_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.safe_relaxation"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_store_subscr Require Import StoreSubscr.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonStoreSubscr.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
   Theorem safe_relaxation : forall s,
-    call_cache_sound s ->
-    mutated_guard s = true ->
-    contextual_refinement (mutated_specialized s) (generic_call s).
+    weakened_list_guard s = true ->
+    contextual_refinement
+      (specialized_store_list_weakened s)
+      (generic_store_subscr s).
+  Proof. exact weakened_list_refinement. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _store_subscr_adapter(
+    mutation_id: str, *, variant: str, removed: str
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+
+    if variant == "StoreDict" and removed == "mapping-presence":
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: VOther _ :: _ :: _ => true
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s
+    then raised s (stack s) EInternalInvariant
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack := [VDictKey 1; VOther 7; VData 99];
+       ip := 4; exc := None; lock_available := true |}.
+'''
+        original_kind = "StoreDict"
+    elif variant == "StoreDict" and removed == "mapping-function":
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: VMapping _ _ :: _ :: _ => true
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s
+    then raised s (stack s) EInternalInvariant
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack := [VDictKey 1; VMapping 7 (MappingStores 42); VData 99];
+       ip := 4; exc := None; lock_available := true |}.
+'''
+        original_kind = "StoreDict"
+    elif variant == "StoreListInt" and removed in {
+        "noncompact-exact",
+        "noncompact-unbounded",
+    }:
+        index_pattern = (
+            "VExactInt index _"
+            if removed == "noncompact-exact"
+            else "(VExactInt index _ | VIntSubclass index)"
+        )
+        definitions = f'''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | {index_pattern} :: VList _ items :: _ :: _ =>
+        lock_available s &&
+        match normalized_index index (List.length items) with
+        | Some _ => true
+        | None => false
+        end
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VExactInt index compact :: VList identity items :: assigned :: rest =>
+          if compact
+          then list_store s rest identity items index assigned
+          else raised s (stack s) EInternalInvariant
+      | VIntSubclass _ :: _ => raised s (stack s) EInternalInvariant
+      | _ => raised s (stack s) EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {{| stack := [VExactInt 0 false; VList 7 [10]; VData 99];
+       ip := 4; exc := None; lock_available := true |}}.
+'''
+        original_kind = "StoreListInt"
+    elif variant == "StoreListInt" and removed == "container-subclass":
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | VExactInt index true :: VListSubclass _ items _ :: _ :: _ =>
+        lock_available s &&
+        match normalized_index index (List.length items) with
+        | Some _ => true
+        | None => false
+        end
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VExactInt index true ::
+          VListSubclass identity items behavior :: assigned :: rest =>
+          match normalized_index index (List.length items) with
+          | Some physical =>
+              stored s rest
+                (VListSubclass identity
+                  (replace_nth items physical (value_payload assigned))
+                  behavior)
+          | None => raised s (stack s) EInternalInvariant
+          end
+      | _ => raised s (stack s) EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack :=
+         [VExactInt 0 true;
+          VListSubclass 7 [10] (MappingStores 42);
+          VData 99];
+       ip := 4; exc := None; lock_available := true |}.
+'''
+        original_kind = "StoreListInt"
+    elif variant == "StoreListInt" and removed == "bounds":
+        definitions = '''
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | VExactInt _ true :: VList _ _ :: _ :: _ => lock_available s
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VExactInt index true :: VList identity items :: assigned :: rest =>
+          match normalized_index index (List.length items) with
+          | Some _ => list_store s rest identity items index assigned
+          | None => raised s (stack s) EInternalInvariant
+          end
+      | _ => raised s (stack s) EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness_state : State :=
+    {| stack := [VExactInt 0 true; VList 7 []; VData 99];
+       ip := 4; exc := None; lock_available := true |}.
+'''
+        original_kind = "StoreListInt"
+    else:
+        raise GuardAnalysisError(
+            f"unknown STORE_SUBSCR adapter: variant={variant}, removed={removed}"
+        )
+
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_store_subscr Require Import StoreSubscr.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonStoreSubscr.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+{definitions}
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_store_subscr {original_kind} witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_store_subscr witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _subscript_getitem_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    cached_version = 7
+    cached_arity = 2
+    cached_result = 42
+    generic_version = 7
+    generic_result = 42
+    heap_is_heap = "true"
+    cached_getitem = "Some cached_function"
+    pep_hooked = "false"
+    stack_space = "true"
+    fast_body = "trusted_getitem_frame_fast s rest container subscript getitem"
+
+    if removed == "pep523":
+        pep_hooked = "true"
+        mutated_guard = """heap_type_is_heap (object_type container) &&
+        match heap_cached_getitem (object_type container) with
+        | Some getitem =>
+            Nat.eqb (function_version getitem)
+              (heap_cached_getitem_version (object_type container)) &&
+            frame_stack_space s
+        | None => false
+        end"""
+    elif removed == "heap-type":
+        heap_is_heap = "false"
+        mutated_guard = """negb (pep523_hooked s) &&
+        match heap_cached_getitem (object_type container) with
+        | Some getitem =>
+            Nat.eqb (function_version getitem)
+              (heap_cached_getitem_version (object_type container)) &&
+            frame_stack_space s
+        | None => false
+        end"""
+        fast_body = """if heap_type_is_heap (object_type container)
+          then trusted_getitem_frame_fast s rest container subscript getitem
+          else raise_without_pop s EInternalInvariant"""
+    elif removed == "cached-null":
+        cached_getitem = "None"
+        mutated_guard = """negb (pep523_hooked s) &&
+        (heap_type_is_heap (object_type container) && frame_stack_space s)"""
+    elif removed == "function-version":
+        cached_version = 8
+        generic_result = 99
+        mutated_guard = """negb (pep523_hooked s) &&
+        (heap_type_is_heap (object_type container) &&
+         match heap_cached_getitem (object_type container) with
+         | Some _ => frame_stack_space s
+         | None => false
+         end)"""
+    elif removed == "stack-space":
+        stack_space = "false"
+        mutated_guard = """negb (pep523_hooked s) &&
+        (heap_type_is_heap (object_type container) &&
+         match heap_cached_getitem (object_type container) with
+         | Some getitem =>
+             Nat.eqb (function_version getitem)
+               (heap_cached_getitem_version (object_type container))
+         | None => false
+         end)"""
+        fast_body = """if frame_stack_space s
+          then trusted_getitem_frame_fast s rest container subscript getitem
+          else raise_without_pop s EInternalInvariant"""
+    else:
+        raise GuardAnalysisError(
+            f"unknown BINARY_OP_SUBSCR_GETITEM guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_subscr Require Import SubscriptGetitem.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonSubscriptGetitem.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition cached_function : py_function :=
+    {{| function_id := 42; function_version := {cached_version};
+       function_arity := {cached_arity}; function_result := {cached_result} |}}.
+  Definition generic_function : py_function :=
+    {{| function_id := 99; function_version := {generic_version};
+       function_arity := 2; function_result := {generic_result} |}}.
+  Definition witness_type : heap_type_snapshot :=
+    {{| heap_type_id := 7;
+       heap_type_is_heap := {heap_is_heap};
+       heap_lookup_getitem := Some generic_function;
+       heap_cached_getitem := {cached_getitem};
+       heap_cached_getitem_version := 7 |}}.
+  Definition witness_object : object :=
+    {{| object_id := 5; object_type := witness_type |}}.
+  Definition witness_state : State :=
+    {{| stack := [VIndex 3; VObject witness_object];
+       ip := 4; exc := None; events := [];
+       pep523_hooked := {pep_hooked};
+       frame_stack_space := {stack_space} |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: VObject container :: _ => {mutated_guard}
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | subscript :: VObject container :: rest =>
+          match heap_cached_getitem (object_type container) with
+          | Some getitem => {fast_body}
+          | None => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_getitem witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_binary_subscr_getitem witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _get_iter_adapter(
+    mutation_id: str, *, kind: str
+) -> tuple[str, str, str]:
+    if kind == "IterSelf":
+        has_virtual = "false"
+        has_self_iter = "false"
+        marker = "VNull"
+    elif kind == "IterVirtual":
+        has_virtual = "false"
+        has_self_iter = "true"
+        marker = "(VTaggedIndex 0)"
+    else:
+        raise GuardAnalysisError(f"unknown GET_ITER kind: {kind}")
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool.
+From CRIS.cpython_get_iter Require Import GetIter.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonGetIter.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [VIterable 7 {has_virtual} {has_self_iter}];
+       ip := 4; exc := None |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | VIterable _ _ _ :: _ => true
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VIterable tag has_virtual self_iter :: rest =>
+          finish s rest (VIterable tag has_virtual self_iter) {marker}
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_get_iter {kind} witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_get_iter witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _for_iter_virtual_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_for_iter Require Import ForIter.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonForIter.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [VNull; VVirtual 7 [11] None];
+       ip := 4; exc := None; oparg := 2; pep523_hooked := false |}}.
+
+  Definition mutated_guard (_ : State) : bool := true.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s
+    then fast_step IterVirtual s
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_for_iter IterVirtual witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_for_iter witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _for_iter_gen_executing_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_for_iter Require Import ForIter.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonForIter.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [VNull; VGenerator 7 [11] false];
+       ip := 4; exc := None; oparg := 2; pep523_hooked := false |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: VGenerator _ _ _ :: _ => negb (pep523_hooked s)
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | VNull :: VGenerator tag items _ :: rest =>
+          generator_step s rest tag items true
+      | _ => raised s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_for_iter IterGen witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_for_iter witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _for_iter_subclass_marker_adapter(
+    mutation_id: str, *, kind: str
+) -> tuple[str, str, str]:
+    if kind == "IterList":
+        subtype = "VListSubclass"
+    elif kind == "IterTuple":
+        subtype = "VTupleSubclass"
+    else:
+        raise GuardAnalysisError(f"unknown FOR_ITER subtype kind: {kind}")
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_for_iter Require Import ForIter.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonForIter.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [VNull; {subtype} 7 [11]];
+       ip := 4; exc := None; oparg := 2; pep523_hooked := false |}}.
+
+  (** The relaxed type check accepts the layout-compatible subtype, but its
+      ordinary self-iterator producer supplies NULL rather than the tagged
+      index required by the exact-builtin fast path. *)
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: {subtype} _ _ :: _ => true
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then fast_step {kind} s
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_for_iter {kind} witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_for_iter witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _for_iter_gen_pep523_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_for_iter Require Import ForIter.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonForIter.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [VNull; VGenerator 7 [11] true];
+       ip := 4; exc := None; oparg := 2; pep523_hooked := true |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: VGenerator _ _ ready :: _ => ready
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then fast_step IterGen s
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_for_iter IterGen witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_for_iter witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _for_iter_final_type_adapter(
+    mutation_id: str, *, kind: str
+) -> tuple[str, str, str]:
+    configs = {
+        "IterGen": (
+            "PyGen_Type",
+            "cpython.type-finality.PyGen_Type.98c7ca7b.v1",
+        ),
+        "IterRange": (
+            "PyRangeIter_Type",
+            "cpython.type-finality.PyRangeIter_Type.3b617974.v1",
+        ),
+    }
+    try:
+        type_symbol, contract_id = configs[kind]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown final FOR_ITER runtime type: {kind}"
+        ) from error
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_equivalent"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_for_iter Require Import ForIter.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonForIter.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition source_type_symbol : string := "{type_symbol}".
+  Definition source_contract_id : string := "{contract_id}".
+
+  Inductive CandidateRuntimeType : Type :=
+  | ExactRuntimeType
+  | ProperSubtypeRuntimeType.
+
+  (** This predicate is the logical image of the reviewed C type-finality
+      contract: absence of [Py_TPFLAGS_BASETYPE] makes the second constructor
+      unreachable in the source runtime. *)
+  Definition source_admissible (candidate : CandidateRuntimeType) : Prop :=
+    match candidate with
+    | ExactRuntimeType => True
+    | ProperSubtypeRuntimeType => False
+    end.
+
+  Definition original_type_guard (candidate : CandidateRuntimeType) : bool :=
+    match candidate with
+    | ExactRuntimeType => true
+    | ProperSubtypeRuntimeType => false
+    end.
+
+  Definition relaxed_type_guard (_ : CandidateRuntimeType) : bool := true.
+
+  Definition original_mutation_guard
+      (candidate : CandidateRuntimeType) (s : State) : bool :=
+    andb (original_type_guard candidate) (guard_for_iter {kind} s).
+
+  Definition relaxed_mutation_guard
+      (candidate : CandidateRuntimeType) (s : State) : bool :=
+    andb (relaxed_type_guard candidate) (guard_for_iter {kind} s).
+
+  Theorem guard_equivalent : forall candidate s,
+    source_admissible candidate ->
+    original_mutation_guard candidate s =
+      relaxed_mutation_guard candidate s.
+  Proof. intros [] s Hadmissible; [reflexivity|contradiction]. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _send_virtual_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    if removed == "none-value":
+        sent = "VPayload 9"
+        marker = "VTaggedIndex 0"
+        mutated_guard = """match stack s with
+    | _ :: VNull :: _ :: _ => false
+    | _ :: _ :: _ :: _ => true
+    | _ => false
+    end"""
+    elif removed == "marker":
+        sent = "VNone"
+        marker = "VNull"
+        mutated_guard = """match stack s with
+    | VNone :: _ :: _ :: _ => true
+    | _ => false
+    end"""
+    else:
+        raise GuardAnalysisError(
+            f"unknown SEND_VIRTUAL guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_send Require Import Send.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonSend.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [{sent}; {marker}; VVirtual 7 [11] None];
+       ip := 5; exc := None; oparg := 3; pep523_hooked := false |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    {mutated_guard}.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s
+    then fast_step SendVirtual s
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_send SendVirtual witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_send witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _send_gen_executing_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool ZArith.
+From CRIS.cpython_send Require Import Send.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module}.
+  Import CPythonSend.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [VNone; VNull;
+                    VGenerator 7 false (BehaviorYield 11) false];
+       ip := 5; exc := None; oparg := 3; pep523_hooked := false |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | _ :: _ :: VGenerator _ _ _ _ :: _ => negb (pep523_hooked s)
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s
+    then fast_step SendGen s
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_send SendGen witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_send witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _send_gen_pep523_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_send Require Import Send.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonSend.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary :
+    guard_send_gen_without_pep523 send_gen_pep523_witness = true /\\
+    guard_send SendGen send_gen_pep523_witness = false /\\
+    ~ contextual_refinement
+        (specialized_send_gen_without_pep523 send_gen_pep523_witness)
+        (generic_send send_gen_pep523_witness).
+  Proof. exact send_gen_pep523_guard_necessary. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _send_final_type_adapter(
+    mutation_id: str, *, union: bool
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_equivalent"
+    if union:
+        constructors = """| ExactGenerator
+  | ExactCoroutine
+  | ProperGeneratorSubtype
+  | ProperCoroutineSubtype"""
+        admissible = """| ExactGenerator | ExactCoroutine => True
+    | ProperGeneratorSubtype | ProperCoroutineSubtype => False"""
+        original = """| ExactGenerator | ExactCoroutine => true
+    | ProperGeneratorSubtype | ProperCoroutineSubtype => false"""
+    else:
+        constructors = """| ExactAsyncGenASend
+  | ProperAsyncGenASendSubtype"""
+        admissible = """| ExactAsyncGenASend => True
+    | ProperAsyncGenASendSubtype => False"""
+        original = """| ExactAsyncGenASend => true
+    | ProperAsyncGenASendSubtype => false"""
+    source = f'''From Stdlib Require Import String Bool.
+
+Open Scope string_scope.
+
+Module {module}.
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Inductive CandidateRuntimeType : Type :=
+  {constructors}.
+
+  Definition source_admissible (candidate : CandidateRuntimeType) : Prop :=
+    match candidate with
+    {admissible}
+    end.
+
+  Definition original_type_guard
+      (candidate : CandidateRuntimeType) : bool :=
+    match candidate with
+    {original}
+    end.
+
+  Definition relaxed_type_guard (_ : CandidateRuntimeType) : bool := true.
+
+  Theorem guard_equivalent : forall candidate,
+    source_admissible candidate ->
+    original_type_guard candidate = relaxed_type_guard candidate.
+  Proof. intros [] Hadmissible; try reflexivity; contradiction. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _load_super_attr_adapter(
+    mutation_id: str, *, kind: str, removed: str
+) -> tuple[str, str, str]:
+    if kind == "SuperAttrPlain":
+        requested_method = "false"
+        followed_by_call = "false"
+        behavior = "LookupValue 7"
+        fast_body = "trusted_direct_lookup kind false s rest object"
+    elif kind == "SuperAttrMethod":
+        requested_method = "true"
+        followed_by_call = "true"
+        behavior = "LookupMethodDescriptor 30 40"
+        fast_body = """trusted_direct_lookup kind
+            (self_uses_generic_getattro object) s rest object"""
+    else:
+        raise GuardAnalysisError(f"unknown LOAD_SUPER_ATTR kind: {kind}")
+
+    if removed == "global":
+        global_value = "VShadowSuper"
+        class_value = "VType 10"
+        mutated_guard = """match stack s with
+    | _ :: VType _ :: VSelf _ :: _ => true
+    | _ => false
+    end"""
+    elif removed == "class":
+        global_value = "VExactSuper"
+        class_value = "VNonType"
+        mutated_guard = """match stack s with
+    | VExactSuper :: _ :: VSelf _ :: _ => true
+    | _ => false
+    end"""
+    else:
+        raise GuardAnalysisError(
+            f"unknown LOAD_SUPER_ATTR guard removal: {removed}"
+        )
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_load_super_attr Require Import LoadSuperAttr.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadSuperAttr.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition kind : SuperAttrKind := {kind}.
+  Definition witness_self : self_object :=
+    {{| self_id := 20; self_uses_generic_getattro := true |}}.
+  Definition witness_state : State :=
+    {{| stack := [{global_value}; {class_value}; VSelf witness_self];
+       ip := 0; exc := None; events := [];
+       requested_method := {requested_method};
+       name_is_dunder_class := false;
+       super_lookup_behavior := {behavior};
+       method_followed_by_call := {followed_by_call} |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    {mutated_guard}.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | _ :: _ :: VSelf object :: rest => {fast_body}
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    guard_super_attr kind witness_state = false /\\
+    ~ contextual_refinement kind
+        (mutated_specialized witness_state)
+        (generic_load_super_attr kind witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _resume_check_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    """Refute deletion of RESUME's eval-breaker/version guard.
+
+    The two RESUME_CHECK variants share [_RESUME_CHECK].  Tier-2/JIT effects
+    are outside the current proof profile, so the mutated fast projection is
+    the observationally silent tier-1 resume step.  A stale instrumentation
+    version must instead enter the generic maintenance path.
+    """
+
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_control_flow Require Import ControlFlow.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonControlFlow.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition witness_state : State :=
+    {{| stack := [VToken 7];
+       ip := 4;
+       oparg := 0;
+       exc := None;
+       periodic_error := false;
+       emscripten_clock_ready := true;
+       eval_breaker := 1;
+       instrumentation_version := 0;
+       frame_tlbc_index := 3;
+       thread_tlbc_index := 3 |}}.
+
+  Definition mutated_guard (s : State) : bool :=
+    emscripten_clock_ready s &&
+    Nat.eqb (frame_tlbc_index s) (thread_tlbc_index s).
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s
+    then Normal (with_ip s (S (ip s)))
+    else Deoptimized (deopt s).
+
+  Theorem guard_necessary :
+    mutated_guard witness_state = true /\\
+    resume_guard witness_state = false /\\
+    ~ contextual_refinement
+        (mutated_specialized witness_state)
+        (generic_resume witness_state).
+  Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _guard_strengthening_adapter(
+    repair_id: str, *, adapter_kind: str
+) -> tuple[str, str, str]:
+    module = f"GuardRepair_{repair_id[:20]}"
+    theorem = f"{module}.repaired_guard_refinement"
+    if adapter_kind == "call-ex-python-recursion-guard-strengthening":
+        import_module = "CallEx"
+        namespace = "CPythonCallEx"
+        statement = '''forall s,
+    ex_frame_contract s ->
+    guard_call_ex_py_guarded s = true ->
+    contextual_refinement (specialized_call_ex_py s) (generic_call_ex s)'''
+        proof = "intros s Hcontract Hguard; apply call_ex_py_guarded_refinement; assumption."
+        exclusion = '''
+  Theorem repair_excludes_known_failure :
+    guard_call_ex_py_guarded ex_recursion_counterexample = false.
+  Proof. reflexivity. Qed.
+'''
+    elif (
+        adapter_kind
+        == "call-kw-bound-method-recursion-guard-strengthening"
+    ):
+        import_module = "CallKw"
+        namespace = "CPythonCallKw"
+        statement = '''forall s,
+    kw_cache_sound s ->
+    guard_call_kw_bound_method_guarded s = true ->
+    contextual_refinement
+      (specialized_call_kw_bound_method s) (generic_call_kw s)'''
+        proof = "intros s Hsound Hguard; apply call_kw_bound_method_guarded_refinement; assumption."
+        exclusion = '''
+  Theorem repair_excludes_known_failure :
+    guard_call_kw_bound_method_guarded
+      bound_method_recursion_counterexample = false.
+  Proof. reflexivity. Qed.
+'''
+    else:
+        raise GuardAnalysisError(
+            f"unknown guard-strengthening adapter: {adapter_kind}"
+        )
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import {import_module}.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import {namespace}.
+
+  Definition repair_identity : string := "{_rocq_escape(repair_id)}".
+
+  Theorem repaired_guard_refinement : {statement}.
+  Proof. {proof} Qed.
+{exclusion}End {module}.
+
+Print Assumptions {theorem}.
+Print Assumptions {module}.repair_excludes_known_failure.
+'''
+    return module, theorem, source
+
+
+def _guard_repair_mutation_adapter(
+    mutation_id: str, *, adapter_kind: str
+) -> tuple[str, str, str]:
+    module = f"GuardRepairMutation_{mutation_id[:20]}"
+    if adapter_kind == "call-ex-python-recursion-guard-deletion-refutation":
+        import_module = "CallEx"
+        namespace = "CPythonCallEx"
+        theorem_name = "repaired_guard_necessary"
+        body = '''  Theorem repaired_guard_necessary :
+    guard_call_ex_py ex_recursion_counterexample = true /\\
+    guard_call_ex_py_guarded ex_recursion_counterexample = false /\\
+    ~ contextual_refinement
+        (specialized_call_ex_py ex_recursion_counterexample)
+        (generic_call_ex ex_recursion_counterexample).
+  Proof.
+    split.
+    - apply ex_extracted_guard_allows_recursion_counterexample.
+    - split; [reflexivity|].
+      apply call_ex_py_extracted_guard_not_sufficient_for_refinement.
+  Qed.
+'''
+    elif (
+        adapter_kind
+        == "call-kw-bound-method-recursion-guard-deletion-refutation"
+    ):
+        import_module = "CallKw"
+        namespace = "CPythonCallKw"
+        theorem_name = "repaired_guard_necessary"
+        body = '''  Theorem repaired_guard_necessary :
+    guard_call_kw_bound_method bound_method_recursion_counterexample = true /\\
+    guard_call_kw_bound_method_guarded
+      bound_method_recursion_counterexample = false /\\
+    ~ contextual_refinement
+        (specialized_call_kw_bound_method
+          bound_method_recursion_counterexample)
+        (generic_call_kw bound_method_recursion_counterexample).
+  Proof.
+    split.
+    - apply bound_method_extracted_guard_allows_recursion_counterexample.
+    - split; [reflexivity|].
+      apply
+        call_kw_bound_method_extracted_guard_not_sufficient_for_refinement.
+  Qed.
+'''
+    elif (
+        adapter_kind
+        == "call-ex-python-recursion-threshold-safe-relaxation"
+    ):
+        import_module = "CallEx"
+        namespace = "CPythonCallEx"
+        theorem_name = "repaired_guard_safe_relaxation"
+        body = '''  Definition relaxed_guard (s : ExState) : bool :=
+    guard_call_ex_py s && Nat.ltb 0 (ex_recursion_remaining s).
+
+  Theorem repaired_guard_safe_relaxation :
+    forall s,
+      ex_frame_contract s ->
+      relaxed_guard s = true ->
+      contextual_refinement
+        (specialized_call_ex_py s) (generic_call_ex s).
+  Proof.
+    intros s Hcontract Hguard.
+    unfold relaxed_guard in Hguard.
+    apply andb_true_iff in Hguard as [Hcall Hrecursion].
+    apply call_ex_py_refinement_in_safe_region; assumption.
+  Qed.
+
+  Definition strict_extension_witness : ExState :=
+    {| ex_stack :=
+         [VNull; VOther 4; VNull;
+          VExactFunction ex_recursion_counterexample_function];
+       ex_ip := 11;
+       ex_exc := None;
+       ex_events := [];
+       ex_arguments := [];
+       ex_callargs_exact_tuple := true;
+       ex_tuple_conversion_error := None;
+       ex_kwargs_exact_dict := true;
+       ex_pep523_hooked := false;
+       ex_recursion_remaining := 1;
+       ex_generic_external_completion := CallReturned 29;
+       ex_direct_external_completion := CallReturned 29;
+       ex_periodic_exception := None |}.
+
+  Theorem relaxation_strictly_extends_repaired_guard :
+    relaxed_guard strict_extension_witness = true /\\
+    guard_call_ex_py_guarded strict_extension_witness = false.
+  Proof. split; reflexivity. Qed.
+'''
+    elif (
+        adapter_kind
+        == "call-kw-bound-method-recursion-threshold-safe-relaxation"
+    ):
+        import_module = "CallKw"
+        namespace = "CPythonCallKw"
+        theorem_name = "repaired_guard_safe_relaxation"
+        body = '''  Definition relaxed_guard (s : KwState) : bool :=
+    guard_call_kw_bound_method s &&
+    Nat.ltb 0 (kw_recursion_remaining s).
+
+  Theorem repaired_guard_safe_relaxation :
+    forall s,
+      kw_cache_sound s ->
+      relaxed_guard s = true ->
+      contextual_refinement
+        (specialized_call_kw_bound_method s) (generic_call_kw s).
   Proof.
     intros s Hsound Hguard.
-    pose proof Hguard as Hmutated.
-    unfold mutated_guard in Hguard.
-    destruct (decode_call s) as [view|] eqn:Hdecode; try discriminate.
-    destruct (view_callable view) as
-      [function|method_function receiver_payload|argument| |result|tag]
-      eqn:Hcallable; try discriminate.
-    apply andb_true_iff in Hguard as [Hpep Hrest].
-    apply negb_true_iff in Hpep.
-    apply andb_true_iff in Hrest as [Hversion Hrest].
-    apply andb_true_iff in Hrest as [Harity Hspace].
-    pose proof
-      (Hsound view view function Hdecode ltac:(
-        unfold normalize_call_view; rewrite Hcallable; reflexivity) Hversion)
-      as [Hvectorcall Hresult].
-    unfold contextual_refinement, mutated_specialized.
-    rewrite Hmutated, Hdecode, Hcallable.
-    unfold generic_call. rewrite Hdecode.
-    unfold normalize_call_view. rewrite Hcallable.
-    unfold trusted_exact_args_frame. rewrite Hresult. reflexivity.
+    unfold relaxed_guard in Hguard.
+    apply andb_true_iff in Hguard as [Hbound Hrecursion].
+    apply call_kw_bound_method_refinement_in_safe_region; assumption.
   Qed.
-End {module}.
+
+  Definition strict_extension_witness : KwState :=
+    {| kw_stack :=
+         [VNull; VExactBoundMethod recursion_counterexample_function 23];
+       kw_ip := 5;
+       kw_exc := None;
+       kw_events := [];
+       kw_oparg := 0;
+       kw_names := [];
+       kw_cached_function_version := 7;
+       kw_pep523_hooked := false;
+       kw_recursion_remaining := 1;
+       kw_generic_external_completion := CallReturned 19;
+       kw_raw_external_completion := CallReturned 19;
+       kw_periodic_exception := None |}.
+
+  Theorem relaxation_strictly_extends_repaired_guard :
+    relaxed_guard strict_extension_witness = true /\\
+    guard_call_kw_bound_method_guarded strict_extension_witness = false.
+  Proof. split; reflexivity. Qed.
+'''
+    else:
+        raise GuardAnalysisError(
+            f"unknown repaired-guard mutation adapter: {adapter_kind}"
+        )
+    theorem = f"{module}.{theorem_name}"
+    source = f'''From Stdlib Require Import List String Bool Arith Lia.
+From CRIS.cpython_call Require Import CallPyExactArgs {import_module}.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallPyExactArgs.
+  Import {namespace}.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+{body}End {module}.
 
 Print Assumptions {theorem}.
 '''
@@ -515,14 +7817,563 @@ Print Assumptions {theorem}.
 def _adapter_source(
     adapter_kind: str, mutation_id: str
 ) -> tuple[str, str, str]:
-    if adapter_kind == "add-int-left-subclass-refutation":
-        return _add_int_adapter(mutation_id, left=True)
-    if adapter_kind == "add-int-right-subclass-refutation":
-        return _add_int_adapter(mutation_id, left=False)
+    if adapter_kind in {
+        "call-ex-python-recursion-guard-deletion-refutation",
+        "call-kw-bound-method-recursion-guard-deletion-refutation",
+        "call-ex-python-recursion-threshold-safe-relaxation",
+        "call-kw-bound-method-recursion-threshold-safe-relaxation",
+    }:
+        return _guard_repair_mutation_adapter(
+            mutation_id, adapter_kind=adapter_kind
+        )
+    if adapter_kind in {
+        "call-ex-python-recursion-guard-strengthening",
+        "call-kw-bound-method-recursion-guard-strengthening",
+    }:
+        return _guard_strengthening_adapter(
+            mutation_id, adapter_kind=adapter_kind
+        )
+    for container in ("list", "tuple"):
+        for arity_mode in ("dynamic", "two"):
+            for removed in ("exactness", "arity"):
+                if adapter_kind == (
+                    f"unpack-{container}-{arity_mode}-{removed}-refutation"
+                ):
+                    return _unpack_adapter(
+                        mutation_id,
+                        container=container,
+                        arity_mode=arity_mode,
+                        removed=removed,
+                    )
+    load_global_adapters = {
+        "load-global-module-globals-exactness-refutation": (
+            "LoadModule",
+            "globals-exactness",
+        ),
+        "load-global-builtin-globals-exactness-refutation": (
+            "LoadBuiltin",
+            "globals-exactness",
+        ),
+        "load-global-builtin-builtins-exactness-refutation": (
+            "LoadBuiltin",
+            "builtins-exactness",
+        ),
+        "load-global-module-globals-version-refutation": (
+            "LoadModule",
+            "globals-version",
+        ),
+        "load-global-builtin-globals-version-refutation": (
+            "LoadBuiltin",
+            "globals-version",
+        ),
+        "load-global-builtin-builtins-version-refutation": (
+            "LoadBuiltin",
+            "builtins-version",
+        ),
+        "load-global-module-nonnull-refutation": (
+            "LoadModule",
+            "nonnull",
+        ),
+        "load-global-builtin-nonnull-refutation": (
+            "LoadBuiltin",
+            "nonnull",
+        ),
+    }
+    if adapter_kind in load_global_adapters:
+        kind, removed = load_global_adapters[adapter_kind]
+        return _load_global_adapter(
+            mutation_id, kind=kind, removed=removed
+        )
+    if adapter_kind == "to-bool-always-true-version-refutation":
+        return _to_bool_always_true_adapter(mutation_id)
+    if adapter_kind == "binary-extend-descriptor-match-refutation":
+        return _binary_extend_adapter(mutation_id)
+    store_attr_adapters = {
+        "store-attr-managed-inline-version-refutation": (
+            "ManagedInline",
+            "version",
+        ),
+        "store-attr-managed-inline-layout-refutation": (
+            "ManagedInline",
+            "layout",
+        ),
+        "store-attr-object-slot-version-refutation": (
+            "ObjectSlot",
+            "version",
+        ),
+        "store-attr-dict-hint-version-refutation": (
+            "MaterializedDictHint",
+            "version",
+        ),
+        "store-attr-dict-hint-dict-refutation": (
+            "MaterializedDictHint",
+            "dict",
+        ),
+        "store-attr-dict-hint-layout-refutation": (
+            "MaterializedDictHint",
+            "layout",
+        ),
+        "store-attr-dict-hint-key-identity-refutation": (
+            "MaterializedDictHint",
+            "key-identity",
+        ),
+        "store-attr-dict-hint-nonnull-refutation": (
+            "MaterializedDictHint",
+            "nonnull",
+        ),
+    }
+    if adapter_kind in store_attr_adapters:
+        variant, removed = store_attr_adapters[adapter_kind]
+        return _store_attr_adapter(
+            mutation_id, variant=variant, removed=removed
+        )
+    get_iter_adapters = {
+        "get-iter-self-slot-refutation": "IterSelf",
+        "get-iter-virtual-slot-refutation": "IterVirtual",
+    }
+    if adapter_kind in get_iter_adapters:
+        return _get_iter_adapter(
+            mutation_id, kind=get_iter_adapters[adapter_kind]
+        )
+    if adapter_kind == "for-iter-virtual-marker-refutation":
+        return _for_iter_virtual_adapter(mutation_id)
+    if adapter_kind == "for-iter-gen-executing-refutation":
+        return _for_iter_gen_executing_adapter(mutation_id)
+    if adapter_kind == "for-iter-gen-pep523-refutation":
+        return _for_iter_gen_pep523_adapter(mutation_id)
+    for_iter_subclass_adapters = {
+        "for-iter-list-subclass-marker-refutation": "IterList",
+        "for-iter-tuple-subclass-marker-refutation": "IterTuple",
+    }
+    if adapter_kind in for_iter_subclass_adapters:
+        return _for_iter_subclass_marker_adapter(
+            mutation_id, kind=for_iter_subclass_adapters[adapter_kind]
+        )
+    for_iter_final_type_adapters = {
+        "for-iter-gen-final-type-guard-equivalence": "IterGen",
+        "for-iter-range-final-type-guard-equivalence": "IterRange",
+    }
+    if adapter_kind in for_iter_final_type_adapters:
+        return _for_iter_final_type_adapter(
+            mutation_id, kind=for_iter_final_type_adapters[adapter_kind]
+        )
+    send_virtual_adapters = {
+        "send-virtual-none-value-refutation": "none-value",
+        "send-virtual-marker-refutation": "marker",
+    }
+    if adapter_kind in send_virtual_adapters:
+        return _send_virtual_adapter(
+            mutation_id, removed=send_virtual_adapters[adapter_kind]
+        )
+    if adapter_kind == "send-gen-executing-refutation":
+        return _send_gen_executing_adapter(mutation_id)
+    if adapter_kind == "send-gen-pep523-refutation":
+        return _send_gen_pep523_adapter(mutation_id)
+    if adapter_kind == "send-gen-final-types-guard-equivalence":
+        return _send_final_type_adapter(mutation_id, union=True)
+    if adapter_kind == "send-async-gen-final-type-guard-equivalence":
+        return _send_final_type_adapter(mutation_id, union=False)
+    load_super_attr_adapters = {
+        "load-super-attr-plain-global-refutation": (
+            "SuperAttrPlain",
+            "global",
+        ),
+        "load-super-attr-plain-class-refutation": (
+            "SuperAttrPlain",
+            "class",
+        ),
+        "load-super-attr-method-global-refutation": (
+            "SuperAttrMethod",
+            "global",
+        ),
+        "load-super-attr-method-class-refutation": (
+            "SuperAttrMethod",
+            "class",
+        ),
+    }
+    if adapter_kind in load_super_attr_adapters:
+        kind, removed = load_super_attr_adapters[adapter_kind]
+        return _load_super_attr_adapter(
+            mutation_id, kind=kind, removed=removed
+        )
+    if adapter_kind == "resume-check-eval-breaker-refutation":
+        return _resume_check_adapter(mutation_id)
+    if adapter_kind == "store-subscr-list-index-subclass-safe-relaxation":
+        return _store_subscr_index_exactness_adapter(mutation_id)
+    store_subscr_adapters = {
+        "store-subscr-dict-mapping-presence-refutation": (
+            "StoreDict",
+            "mapping-presence",
+        ),
+        "store-subscr-dict-mapping-function-refutation": (
+            "StoreDict",
+            "mapping-function",
+        ),
+        "store-subscr-list-index-noncompact-exact-refutation": (
+            "StoreListInt",
+            "noncompact-exact",
+        ),
+        "store-subscr-list-index-noncompact-unbounded-refutation": (
+            "StoreListInt",
+            "noncompact-unbounded",
+        ),
+        "store-subscr-list-container-subclass-refutation": (
+            "StoreListInt",
+            "container-subclass",
+        ),
+        "store-subscr-list-bounds-refutation": (
+            "StoreListInt",
+            "bounds",
+        ),
+    }
+    if adapter_kind in store_subscr_adapters:
+        variant, removed = store_subscr_adapters[adapter_kind]
+        return _store_subscr_adapter(
+            mutation_id, variant=variant, removed=removed
+        )
+    subscript_getitem_adapters = {
+        "subscript-getitem-pep523-refutation": "pep523",
+        "subscript-getitem-heap-type-refutation": "heap-type",
+        "subscript-getitem-cached-null-refutation": "cached-null",
+        "subscript-getitem-function-version-refutation": "function-version",
+        "subscript-getitem-stack-space-refutation": "stack-space",
+    }
+    if adapter_kind in subscript_getitem_adapters:
+        return _subscript_getitem_adapter(
+            mutation_id, removed=subscript_getitem_adapters[adapter_kind]
+        )
+    for operation in ("add", "multiply", "subtract"):
+        for side, left in (("left", True), ("right", False)):
+            if adapter_kind == (
+                f"{operation}-int-{side}-noncompact-refutation"
+            ):
+                return _int_compactness_adapter(
+                    mutation_id,
+                    operation=operation,
+                    left=left,
+                )
+            for scope, unbounded in (
+                ("subclass", False),
+                ("unbounded-subclass", True),
+            ):
+                if adapter_kind == (
+                    f"{operation}-int-{side}-{scope}-refutation"
+                ):
+                    return _int_binary_adapter(
+                        mutation_id,
+                        operation=operation,
+                        left=left,
+                        unbounded=unbounded,
+                    )
+            if adapter_kind == (
+                f"{operation}-float-{side}-subclass-refutation"
+            ):
+                return _float_binary_adapter(
+                    mutation_id,
+                    operation=operation,
+                    left=left,
+                )
+    for domain in ("int", "float", "string"):
+        for side, left in (("left", True), ("right", False)):
+            for mode in (
+                "subclass",
+                "unbounded-subclass",
+                "noncompact",
+            ):
+                if adapter_kind == (
+                    f"compare-{domain}-{side}-{mode}-refutation"
+                ):
+                    return _compare_adapter(
+                        mutation_id,
+                        domain=domain,
+                        left=left,
+                        mode=mode,
+                    )
+    if adapter_kind == "to-bool-int-noncompact-safe-relaxation":
+        return _to_bool_adapter(
+            mutation_id, domain="int", mode="noncompact-safe"
+        )
+    for domain in (
+        "bool",
+        "int",
+        "int-exact",
+        "list",
+        "none",
+        "string",
+    ):
+        for mode in ("singleton", "subclass", "unbounded-subclass"):
+            if adapter_kind == f"to-bool-{domain}-{mode}-refutation":
+                return _to_bool_adapter(
+                    mutation_id,
+                    domain=domain,
+                    mode=mode,
+                )
+    for domain in ("dict", "set"):
+        if adapter_kind == f"contains-{domain}-subclass-refutation":
+            return _contains_adapter(mutation_id, domain=domain)
+    for mode, inplace in (("plain", False), ("inplace", True)):
+        for side, left in (("left", True), ("right", False)):
+            if adapter_kind == (
+                f"unicode-add-{mode}-{side}-subclass-refutation"
+            ):
+                return _unicode_add_adapter(
+                    mutation_id,
+                    inplace=inplace,
+                    left=left,
+                )
+    subscript_kinds = {
+        "list-int": "KListInt",
+        "tuple-int": "KTupleInt",
+        "str-int": "KStrInt",
+        "ustr-int": "KUstrInt",
+        "list-slice": "KListSlice",
+        "list-nonnegative-int": "KListNonnegativeInt",
+        "unicode-int": "KUnicodeInt",
+        "exact-dict": "KExactDict",
+    }
+    if adapter_kind == "subscript-dict-mapping-presence-refutation":
+        return _subscript_dict_routing_adapter(
+            mutation_id, removed="mapping-presence"
+        )
+    if adapter_kind == "subscript-dict-mapping-function-refutation":
+        return _subscript_dict_routing_adapter(
+            mutation_id, removed="mapping-function"
+        )
+    for slug, kind in subscript_kinds.items():
+        if adapter_kind == (
+            f"subscript-{slug}-index-subclass-safe-relaxation"
+        ):
+            return _subscript_index_exactness_adapter(
+                mutation_id, kind=kind
+            )
+        if adapter_kind == (
+            f"subscript-{slug}-index-noncompact-exact-refutation"
+        ):
+            return _subscript_index_noncompact_adapter(
+                mutation_id, kind=kind, allow_subclass=False
+            )
+        if adapter_kind == (
+            f"subscript-{slug}-index-noncompact-unbounded-refutation"
+        ):
+            return _subscript_index_noncompact_adapter(
+                mutation_id, kind=kind, allow_subclass=True
+            )
+        if adapter_kind == (
+            f"subscript-{slug}-container-subclass-refutation"
+        ):
+            return _subscript_container_adapter(mutation_id, kind=kind)
+        for suffix, removed in (
+            ("negative-index-refutation", "negative-index"),
+            ("bounds-refutation", "bounds"),
+            ("ascii-layout-refutation", "ascii-layout"),
+            (
+                "ascii-singleton-bounds-refutation",
+                "ascii-singleton-bounds",
+            ),
+            ("input-type-refutation", "slice-input-type"),
+        ):
+            if adapter_kind == f"subscript-{slug}-{suffix}":
+                return _subscript_guard_deletion_adapter(
+                    mutation_id, kind=kind, removed=removed
+                )
     if adapter_kind == "load-attr-metaclass-version-refutation":
         return _load_attr_adapter(mutation_id)
-    if adapter_kind == "call-py-recursion-safe-relaxation":
-        return _call_recursion_adapter(mutation_id)
+    if adapter_kind == "load-attr-class-owner-type-refutation":
+        return _load_attr_class_owner_type_adapter(mutation_id)
+    if adapter_kind == "load-attr-class-version-immutable-refutation":
+        return _load_attr_class_version_adapter(
+            mutation_id, cache_kind="ClassImmutableMetaclass"
+        )
+    if (
+        adapter_kind
+        == "load-attr-class-version-versioned-metaclass-refutation"
+    ):
+        return _load_attr_class_version_adapter(
+            mutation_id, cache_kind="ClassWithMetaclassCheck"
+        )
+    if adapter_kind == "load-attr-module-routing-refutation":
+        return _load_attr_module_adapter(mutation_id, removed="routing")
+    if adapter_kind == "load-attr-module-keys-version-refutation":
+        return _load_attr_module_adapter(
+            mutation_id, removed="keys-version"
+        )
+    if adapter_kind == "load-attr-module-nonnull-refutation":
+        return _load_attr_module_adapter(mutation_id, removed="nonnull")
+    if adapter_kind == "load-attr-with-hint-version-refutation":
+        return _load_attr_with_hint_adapter(mutation_id, removed="version")
+    if adapter_kind == "load-attr-with-hint-key-identity-refutation":
+        return _load_attr_with_hint_adapter(
+            mutation_id, removed="key-identity"
+        )
+    if adapter_kind == "load-attr-with-hint-nonnull-refutation":
+        return _load_attr_with_hint_adapter(mutation_id, removed="nonnull")
+    if adapter_kind == "load-attr-with-hint-dict-null-refutation":
+        return _load_attr_with_hint_adapter(mutation_id, removed="dict-null")
+    if adapter_kind == "load-attr-with-hint-bounds-refutation":
+        return _load_attr_with_hint_adapter(mutation_id, removed="bounds")
+    if adapter_kind == "load-attr-with-hint-unicode-kind-refutation":
+        return _load_attr_with_hint_adapter(
+            mutation_id, removed="unicode-kind"
+        )
+    method_kinds = {
+        "method-with-values": "MethodWithValues",
+        "method-no-dict": "MethodNoDict",
+        "method-lazy-dict": "MethodLazyDict",
+        "nondescriptor-with-values": "NondescriptorWithValues",
+        "nondescriptor-no-dict": "NondescriptorNoDict",
+    }
+    for slug, cache_kind in method_kinds.items():
+        for suffix, removed in (
+            ("type-version-refutation", "type-version"),
+            ("inline-valid-refutation", "inline-valid"),
+            ("keys-version-refutation", "keys-version"),
+            ("dict-absence-refutation", "dict-absence"),
+        ):
+            if adapter_kind == f"load-attr-{slug}-{suffix}":
+                return _load_attr_method_adapter(
+                    mutation_id, cache_kind=cache_kind, removed=removed
+                )
+    for slug, call_kind in (
+        ("property", "KProperty"),
+        ("getattribute", "KGetAttribute"),
+    ):
+        for suffix, removed in (
+            ("type-version-refutation", "type-version"),
+            ("stack-space-refutation", "stack-space"),
+            ("pep523-refutation", "pep523"),
+            ("function-version-refutation", "function-version"),
+        ):
+            if adapter_kind == f"load-attr-{slug}-{suffix}":
+                return _load_attr_callable_adapter(
+                    mutation_id, call_kind=call_kind, removed=removed
+                )
+    for suffix, removed in (
+        ("type-version-refutation", "type-version"),
+        ("pep523-refutation", "pep523"),
+        ("code-flags-refutation", "code-flags"),
+        ("kwonly-arity-refutation", "kwonly-arity"),
+        ("positional-arity-refutation", "positional-arity"),
+        ("stack-space-refutation", "stack-space"),
+    ):
+        if adapter_kind == f"load-attr-property-code-shape-{suffix}":
+            return _load_attr_property_code_shape_adapter(
+                mutation_id, removed=removed
+            )
+    if adapter_kind == "load-attr-instance-version-refutation":
+        return _load_attr_instance_adapter(mutation_id, removed="version")
+    if adapter_kind == "load-attr-instance-inline-valid-refutation":
+        return _load_attr_instance_adapter(
+            mutation_id, removed="inline-valid"
+        )
+    if adapter_kind == "load-attr-instance-nonnull-refutation":
+        return _load_attr_instance_adapter(mutation_id, removed="nonnull")
+    if adapter_kind == "load-attr-slot-version-refutation":
+        return _load_attr_slot_adapter(mutation_id, removed="version")
+    if adapter_kind == "load-attr-slot-nonnull-refutation":
+        return _load_attr_slot_adapter(mutation_id, removed="nonnull")
+    match = re.fullmatch(
+        r"call-frame-(direct-exact|bound-exact|direct-general|bound-general)-"
+        r"(pep523|callable-shape|method-shape|method-function-shape|"
+        r"function-version|self-null|arity|stack-space|recursion)-refutation",
+        adapter_kind,
+    )
+    if match:
+        return _call_frame_adapter(
+            mutation_id, variant=match.group(1), removed=match.group(2)
+        )
+    match = re.fullmatch(
+        r"call-one-arg-(str|tuple|type)-"
+        r"(self-null|callable-identity)-refutation",
+        adapter_kind,
+    )
+    if match:
+        return _call_one_arg_adapter(
+            mutation_id, kind=match.group(1), removed=match.group(2)
+        )
+    if adapter_kind == "call-fixed-builtin-o-meth-o-guard-equivalence":
+        return _call_fixed_purpose_adapter(
+            mutation_id,
+            variant="builtin-o",
+            removed="exactness-equivalence",
+        )
+    match = re.fullmatch(
+        r"call-fixed-(builtin-o|len)-"
+        r"(convention|arity|recursion|self-null|callable-identity)-"
+        r"refutation",
+        adapter_kind,
+    )
+    if match:
+        return _call_fixed_purpose_adapter(
+            mutation_id, variant=match.group(1), removed=match.group(2)
+        )
+    match = re.fullmatch(
+        r"call-alloc-init-(direct|consuming)-"
+        r"(pep523|self-null|callable-type|type-version|recursion|"
+        r"stack-space)-refutation",
+        adapter_kind,
+    )
+    if match:
+        return _call_alloc_init_adapter(
+            mutation_id, protocol=match.group(1), removed=match.group(2)
+        )
+    match = re.fullmatch(
+        r"call-builtin-(fast|fast-keywords)-"
+        r"(exactness-guard-equivalence|convention-refutation)",
+        adapter_kind,
+    )
+    if match:
+        return _call_builtin_fast_guard_adapter(
+            mutation_id,
+            keyword=match.group(1) == "fast-keywords",
+            equivalent=match.group(2) == "exactness-guard-equivalence",
+        )
+    match = re.fullmatch(
+        r"call-(keyword-non-python|non-python-general)-"
+        r"(python-function|bound-method)-safe-relaxation",
+        adapter_kind,
+    )
+    if match:
+        return _call_non_python_guard_adapter(
+            mutation_id,
+            keyword=match.group(1) == "keyword-non-python",
+            removed=match.group(2),
+        )
+    match = re.fullmatch(
+        r"call-keyword-frame-"
+        r"(pep523|callable-shape|function-version|recursion)-refutation",
+        adapter_kind,
+    )
+    if match:
+        return _call_keyword_frame_adapter(
+            mutation_id, removed=match.group(1)
+        )
+    if (
+        adapter_kind
+        == "call-extended-non-python-python-function-safe-relaxation"
+    ):
+        return _call_extended_non_python_guard_adapter(mutation_id)
+    match = re.fullmatch(
+        r"call-method-descriptor-(descriptor-fastcall|"
+        r"descriptor-fastcall-keywords|descriptor-noargs|descriptor-one-arg)-"
+        r"(descriptor-shape|convention|arity|receiver-subtype|recursion)-"
+        r"(?:refutation|safe-relaxation)",
+        adapter_kind,
+    )
+    if match:
+        return _call_method_descriptor_adapter(
+            mutation_id, variant=match.group(1), removed=match.group(2)
+        )
+    match = re.fullmatch(
+        r"call-purpose-(observable-builtin-class|observable-isinstance|"
+        r"observable-list-append)-(callable-type|vectorcall|call-layout|"
+        r"callable-identity|self-presence|receiver-layout|receiver-subtype)-"
+        r"(?:refutation|safe-relaxation)",
+        adapter_kind,
+    )
+    if match:
+        return _call_purpose_adapter(
+            mutation_id, variant=match.group(1), removed=match.group(2)
+        )
     raise GuardAnalysisError(f"unknown guard adapter: {adapter_kind}")
 
 
@@ -550,11 +8401,62 @@ def _coqc_arguments(project_root: Path, artifact_root: Path) -> list[str]:
         "sequential/cpython_add_int",
         "CRIS.cpython_add_int",
         "-Q",
+        "sequential/cpython_float_binary",
+        "CRIS.cpython_float_binary",
+        "-Q",
+        "sequential/cpython_compare_op",
+        "CRIS.cpython_compare_op",
+        "-Q",
+        "sequential/cpython_to_bool",
+        "CRIS.cpython_to_bool",
+        "-Q",
+        "sequential/cpython_contains_op",
+        "CRIS.cpython_contains_op",
+        "-Q",
+        "sequential/cpython_unicode_add",
+        "CRIS.cpython_unicode_add",
+        "-Q",
+        "sequential/cpython_subscr",
+        "CRIS.cpython_subscr",
+        "-Q",
         "sequential/cpython_call",
         "CRIS.cpython_call",
         "-Q",
         "sequential/cpython_load_attr",
         "CRIS.cpython_load_attr",
+        "-Q",
+        "sequential/cpython_load_attr_callable",
+        "CRIS.cpython_load_attr_callable",
+        "-Q",
+        "sequential/cpython_unpack_tuple",
+        "CRIS.cpython_unpack_tuple",
+        "-Q",
+        "sequential/cpython_load_global",
+        "CRIS.cpython_load_global",
+        "-Q",
+        "sequential/cpython_store_attr",
+        "CRIS.cpython_store_attr",
+        "-Q",
+        "sequential/cpython_get_iter",
+        "CRIS.cpython_get_iter",
+        "-Q",
+        "sequential/cpython_for_iter",
+        "CRIS.cpython_for_iter",
+        "-Q",
+        "sequential/cpython_send",
+        "CRIS.cpython_send",
+        "-Q",
+        "sequential/cpython_load_super_attr",
+        "CRIS.cpython_load_super_attr",
+        "-Q",
+        "sequential/cpython_control_flow",
+        "CRIS.cpython_control_flow",
+        "-Q",
+        "sequential/cpython_store_subscr",
+        "CRIS.cpython_store_subscr",
+        "-Q",
+        "sequential/cpython_binary_extend",
+        "CRIS.cpython_binary_extend",
         "-Q",
         str(artifact_root / "sequential/cpython_guard_analysis"),
         "CRIS.cpython_guard_analysis",
@@ -610,27 +8512,608 @@ def _compile_adapter(
     }
 
 
-_RUNTIME_SCRIPTS: dict[str, str] = {
-    "add-int-left-subclass-refutation": '''import json
-class L(int):
+def _int_binary_runtime_script(operation: str, *, left: bool) -> str:
+    methods = {
+        "add": ("__add__", "__radd__", "+"),
+        "multiply": ("__mul__", "__rmul__", "*"),
+        "subtract": ("__sub__", "__rsub__", "-"),
+    }
+    direct, reflected, symbol = methods[operation]
+    method = direct if left else reflected
+    generic = f"x {symbol} 2" if left else f"40 {symbol} x"
+    projected = (
+        f"int(x) {symbol} 2" if left else f"40 {symbol} int(x)"
+    )
+    payload = 40 if left else 2
+    side = "left" if left else "right"
+    return f'''import json
+class Operand(int):
+    def {method}(self, other):
+        return "{operation}-{side}-override"
+x = Operand({payload})
+generic = {generic}
+fast_projection = {projected}
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic}}, sort_keys=True))
+'''
+
+
+def _float_binary_runtime_script(operation: str, *, left: bool) -> str:
+    methods = {
+        "add": ("__add__", "__radd__", "+"),
+        "multiply": ("__mul__", "__rmul__", "*"),
+        "subtract": ("__sub__", "__rsub__", "-"),
+    }
+    direct, reflected, symbol = methods[operation]
+    method = direct if left else reflected
+    generic = f"x {symbol} 2.0" if left else f"40.0 {symbol} x"
+    projected = (
+        f"float(x) {symbol} 2.0"
+        if left
+        else f"40.0 {symbol} float(x)"
+    )
+    payload = 40.0 if left else 2.0
+    side = "left" if left else "right"
+    return f'''import json
+class Operand(float):
+    def {method}(self, other):
+        return "{operation}-{side}-override"
+x = Operand({payload!r})
+generic = {generic}
+fast_projection = {projected}
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic}}, sort_keys=True))
+'''
+
+
+def _compare_runtime_script(domain: str, *, left: bool) -> str:
+    domain_values = {
+        "int": ("int", "40", "2"),
+        "float": ("float", "40.0", "2.0"),
+        "string": ("str", repr("forty"), repr("two")),
+    }
+    try:
+        base, left_payload, right_payload = domain_values[domain]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown comparison runtime domain: {domain}"
+        ) from error
+    subclass_payload = left_payload if left else right_payload
+    generic = "x == base_operand" if left else "base_operand == x"
+    projected = (
+        f"{base}(x) == base_operand"
+        if left
+        else f"base_operand == {base}(x)"
+    )
+    base_operand = right_payload if left else left_payload
+    side = "left" if left else "right"
+    return f'''import json
+class Operand({base}):
+    def __eq__(self, other):
+        return True
+x = Operand({subclass_payload})
+base_operand = {base_operand}
+generic = {generic}
+fast_projection = {projected}
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "domain": "{domain}",
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "side": "{side}"}}, sort_keys=True))
+'''
+
+
+def _to_bool_runtime_script(domain: str) -> str:
+    if domain == "bool":
+        setup = "x = object()"
+        projected = "'non-bool:' + type(x).__name__"
+    elif domain == "none":
+        setup = "x = object()"
+        projected = "False"
+    elif domain == "int":
+        setup = '''class Operand(int):
+    def __bool__(self):
+        return False
+x = Operand(1)'''
+        projected = "int(x) != 0"
+    elif domain == "list":
+        setup = '''class Operand(list):
+    def __bool__(self):
+        return False
+x = Operand([1])'''
+        projected = "list.__len__(x) != 0"
+    elif domain == "string":
+        setup = '''class Operand(str):
+    def __bool__(self):
+        return False
+x = Operand("nonempty")'''
+        projected = "str.__len__(x) != 0"
+    else:
+        raise GuardAnalysisError(
+            f"unknown truthiness runtime domain: {domain}"
+        )
+    return f'''import json
+{setup}
+generic = bool(x)
+fast_projection = {projected}
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "domain": "{domain}",
+                  "fast_projection": fast_projection,
+                  "generic": generic}}, sort_keys=True))
+'''
+
+
+def _contains_runtime_script(domain: str) -> str:
+    bases = {
+        "dict": ("dict", "{7: 'present'}"),
+        "set": ("set", "{7}"),
+    }
+    try:
+        base, payload = bases[domain]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown membership runtime domain: {domain}"
+        ) from error
+    return f'''import json
+class Container({base}):
+    def __contains__(self, item):
+        return False
+container = Container({payload})
+generic = 7 in container
+fast_projection = {base}.__contains__(container, 7)
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "domain": "{domain}",
+                  "fast_projection": fast_projection,
+                  "generic": generic}}, sort_keys=True))
+'''
+
+
+def _unicode_add_runtime_script(*, inplace: bool, left: bool) -> str:
+    mode = "inplace" if inplace else "plain"
+    side = "left" if left else "right"
+    payload = "left" if left else "right"
+    if inplace:
+        owner = "x" if left else repr("left")
+        other = repr("right") if left else "x"
+        generic = f"owner = {owner}\nowner += {other}\ngeneric = owner"
+    else:
+        expression = "x + 'right'" if left else "'left' + x"
+        generic = f"generic = {expression}"
+    projected = (
+        "str(x) + 'right'" if left else "'left' + str(x)"
+    )
+    return f'''import json
+class Operand(str):
     def __add__(self, other):
-        return "left-override"
-x = L(40)
-generic = x + 2
-fast_projection = int(x) + 2
+        return "plain-left-override"
+    def __radd__(self, other):
+        return "reflected-right-override"
+    def __iadd__(self, other):
+        return "inplace-left-override"
+x = Operand({payload!r})
+{generic}
+fast_projection = {projected}
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "mode": "{mode}",
+                  "side": "{side}"}}, sort_keys=True))
+'''
+
+
+def _unpack_runtime_script(container: str) -> str:
+    if container == "list":
+        base = "list"
+        payload = '["physical-list-item"]'
+    elif container == "tuple":
+        base = "tuple"
+        payload = '("physical-tuple-item",)'
+    else:
+        raise GuardAnalysisError(f"unknown unpack runtime container: {container}")
+    return f'''import json
+class Operand({base}):
+    def __iter__(self):
+        return iter(["generic-iteration-item"])
+operand = Operand({payload})
+generic = list(operand)
+fast_projection = list({base}.__iter__(operand))
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic}}, sort_keys=True))
+'''
+
+
+def _for_iter_subclass_runtime_script(container: str) -> str:
+    if container == "list":
+        base = "list"
+        payload = '["physical-list-item"]'
+    elif container == "tuple":
+        base = "tuple"
+        payload = '("physical-tuple-item",)'
+    else:
+        raise GuardAnalysisError(
+            f"unknown FOR_ITER subtype container: {container}"
+        )
+    return f'''import json
+class Operand({base}):
+    def __iter__(self):
+        return self
+    def __next__(self):
+        return "generic-subtype-next"
+operand = Operand({payload})
+generic = next(iter(operand))
+fast_projection = {base}.__getitem__(operand, 0)
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "kind": "{container}"}}, sort_keys=True))
+'''
+
+
+def _call_one_arg_runtime_script(kind: str, *, removed: str) -> str:
+    if kind not in {"str", "tuple", "type"}:
+        raise GuardAnalysisError(f"unknown one-arg builtin class: {kind}")
+    if removed == "self-null":
+        setup = f'''builtin = {kind}
+self_value = object()
+argument = [7]
+generic_thunk = lambda: builtin(self_value, argument)
+fast_thunk = lambda: builtin(argument)'''
+    elif removed == "callable-identity":
+        setup = f'''builtin = {kind}
+argument = [7]
+def replacement(value):
+    return "replacement-callable-result"
+generic_thunk = lambda: replacement(argument)
+fast_thunk = lambda: builtin(argument)'''
+    else:
+        raise GuardAnalysisError(
+            f"unknown one-arg builtin guard removal: {removed}"
+        )
+    return f'''import json
+{setup}
+def observe(thunk):
+    try:
+        return ["returned", repr(thunk())]
+    except Exception as error:
+        return ["raised", type(error).__name__]
+generic = observe(generic_thunk)
+fast_projection = observe(fast_thunk)
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "kind": "{kind}",
+                  "removed": "{removed}"}}, sort_keys=True))
+'''
+
+
+def _call_fixed_purpose_runtime_script(
+    variant: str, *, removed: str
+) -> str:
+    if (variant, removed) == ("builtin-o", "arity"):
+        setup = '''builtin = abs
+arguments = (-7, 9)
+generic_thunk = lambda: builtin(*arguments)
+fast_thunk = lambda: builtin(arguments[0])'''
+    elif (variant, removed) == ("builtin-o", "recursion"):
+        setup = '''builtin = abs
+argument = -7
+def exhausted_generic_call():
+    raise RecursionError("modeled exhausted C-call recursion budget")
+generic_thunk = exhausted_generic_call
+fast_thunk = lambda: builtin(argument)'''
+    elif (variant, removed) == ("len", "self-null"):
+        setup = '''builtin = len
+self_value = object()
+argument = [7]
+generic_thunk = lambda: builtin(self_value, argument)
+fast_thunk = lambda: builtin(argument)'''
+    elif (variant, removed) == ("len", "callable-identity"):
+        setup = '''builtin = len
+argument = [7]
+def replacement(value):
+    return "replacement-callable-result"
+generic_thunk = lambda: replacement(argument)
+fast_thunk = lambda: builtin(argument)'''
+    else:
+        raise GuardAnalysisError(
+            f"unsupported fixed-purpose runtime projection: "
+            f"{(variant, removed)}"
+        )
+    return f'''import json
+{setup}
+def observe(thunk):
+    try:
+        return ["returned", repr(thunk())]
+    except Exception as error:
+        return ["raised", type(error).__name__]
+generic = observe(generic_thunk)
+fast_projection = observe(fast_thunk)
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "variant": "{variant}",
+                  "removed": "{removed}"}}, sort_keys=True))
+'''
+
+
+def _call_alloc_init_runtime_script(removed: str) -> str:
+    if removed == "self-null":
+        setup = '''class Target:
+    def __init__(self, argument):
+        self.value = argument
+self_value = object()
+argument = "argument"
+generic_thunk = lambda: Target(self_value, argument).value
+fast_thunk = lambda: Target(argument).value'''
+    elif removed == "callable-type":
+        setup = '''class CachedTarget:
+    def __init__(self, argument):
+        self.value = "cached-init:" + argument
+def replacement(argument):
+    return "replacement-callable:" + argument
+argument = "argument"
+generic_thunk = lambda: replacement(argument)
+fast_thunk = lambda: CachedTarget(argument).value'''
+    elif removed == "type-version":
+        setup = '''class Target:
+    def __init__(self):
+        self.value = "cached-init"
+cached_init = Target.__init__
+def updated_init(self):
+    self.value = "updated-init"
+Target.__init__ = updated_init
+generic_thunk = lambda: Target().value
+def cached_projection():
+    instance = Target.__new__(Target)
+    cached_init(instance)
+    return instance.value
+fast_thunk = cached_projection'''
+    elif removed == "recursion":
+        setup = '''class CachedTarget:
+    pass
+def exhausted_generic_call():
+    raise RecursionError("modeled exhausted two-frame recursion budget")
+generic_thunk = exhausted_generic_call
+fast_thunk = lambda: type(CachedTarget()).__name__'''
+    else:
+        raise GuardAnalysisError(
+            f"unsupported alloc/init runtime projection: {removed}"
+        )
+    return f'''import json
+{setup}
+def observe(thunk):
+    try:
+        return ["returned", repr(thunk())]
+    except Exception as error:
+        return ["raised", type(error).__name__]
+generic = observe(generic_thunk)
+fast_projection = observe(fast_thunk)
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "removed": "{removed}"}}, sort_keys=True))
+'''
+
+
+def _subscript_container_runtime_script(kind: str) -> str:
+    shapes = {
+        "list-int": ("list", "[7]", "0"),
+        "list-slice": ("list", "[7]", "slice(0, 1)"),
+        "tuple-int": ("tuple", "(7,)", "0"),
+        "str-int": ("str", repr("a"), "0"),
+        "ustr-int": ("str", repr("a"), "0"),
+        "exact-dict": ("dict", "{1: 7}", "1"),
+    }
+    try:
+        base, payload, key = shapes[kind]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown subscript container runtime kind: {kind}"
+        ) from error
+    return f'''import json
+class Container({base}):
+    def __getitem__(self, key):
+        return "subclass-getitem-override"
+container = Container({payload})
+key = {key}
+generic = container[key]
+fast_projection = {base}.__getitem__(container, key)
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "kind": "{kind}"}}, sort_keys=True))
+'''
+
+
+def _subscript_index_runtime_script(kind: str) -> str:
+    shapes = {
+        "list-int": ("list", "[7]"),
+        "tuple-int": ("tuple", "(7,)"),
+        "str-int": ("str", repr("a")),
+        "ustr-int": ("str", repr("a")),
+    }
+    try:
+        base, payload = shapes[kind]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown subscript index runtime kind: {kind}"
+        ) from error
+    return f'''import json
+class Index(int):
+    index_called = False
+    def __index__(self):
+        type(self).index_called = True
+        return 99
+container = {payload}
+index = Index(0)
+generic = container[index]
+fast_projection = {base}.__getitem__(container, int(index))
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "index_called": Index.index_called,
+                  "kind": "{kind}"}}, sort_keys=True))
+'''
+
+
+def _subscript_negative_index_runtime_script(kind: str) -> str:
+    shapes = {
+        "tuple-int": ("tuple", "(10, 20, 30)"),
+        "str-int": ("str", repr("abc")),
+        "ustr-int": ("str", repr("abc")),
+    }
+    try:
+        base, payload = shapes[kind]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown negative-index runtime kind: {kind}"
+        ) from error
+    return f'''import json
+container = {payload}
+index = -1
+generic = container[index]
+raw_compact_digit = abs(index)
+fast_projection = {base}.__getitem__(container, raw_compact_digit)
+print(json.dumps({{"diverges": generic != fast_projection,
+                  "fast_projection": fast_projection,
+                  "generic": generic,
+                  "kind": "{kind}",
+                  "raw_compact_digit": raw_compact_digit}}, sort_keys=True))
+'''
+
+
+def _subscript_dict_routing_runtime_script() -> str:
+    return '''import json
+class Container(dict):
+    def __getitem__(self, key):
+        return "custom-mp-subscript"
+container = Container({"key": "base-dict-subscript"})
+generic = container["key"]
+fast_projection = dict.__getitem__(container, "key")
 print(json.dumps({"diverges": generic != fast_projection,
                   "fast_projection": fast_projection,
                   "generic": generic}, sort_keys=True))
+'''
+
+
+def _load_attr_method_runtime_script(
+    *, is_method: bool, removed: str
+) -> str:
+    if is_method:
+        class_body = '''class C:
+    def answer(self):
+        return "cached-class-descriptor"
+owner = C()
+cached_projection = C.__dict__["answer"](owner)'''
+    else:
+        class_body = '''class C:
+    answer = "cached-class-descriptor"
+owner = C()
+cached_projection = C.__dict__["answer"]'''
+    if removed == "type-version":
+        mutation = '''C.answer = property(lambda self: "updated-descriptor-result")
+generic = owner.answer'''
+    else:
+        mutation = '''owner.answer = "instance-dict-result"
+generic = owner.answer'''
+    return f'''import json
+{class_body}
+{mutation}
+print(json.dumps({{"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}}, sort_keys=True))
+'''
+
+
+_RUNTIME_SCRIPTS: dict[str, str] = {
+    "binary-extend-descriptor-match-refutation": '''import json
+class Operand:
+    def __add__(self, other):
+        return "current-generic-dispatch"
+generic = Operand() + Operand()
+cached_projection = "stale-descriptor-action"
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
 ''',
-    "add-int-right-subclass-refutation": '''import json
-class R(int):
-    def __radd__(self, other):
-        return "right-override"
-x = R(2)
-generic = 40 + x
-fast_projection = 40 + int(x)
-print(json.dumps({"diverges": generic != fast_projection,
-                  "fast_projection": fast_projection,
+    "to-bool-always-true-version-refutation": '''import json
+class Operand:
+    def __bool__(self):
+        return False
+operand = Operand()
+generic = bool(operand)
+cached_projection = True
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-global-module-globals-version-refutation": '''import json
+namespace = {"answer": "current-global-value"}
+cached_projection = "stale-global-value"
+generic = namespace["answer"]
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-global-module-globals-exactness-refutation": '''import json
+class Globals(dict):
+    def __getitem__(self, name):
+        if name == "answer":
+            return "mapping-global-value"
+        return super().__getitem__(name)
+namespace = Globals(answer="raw-global-value")
+generic = eval("answer", namespace)
+cached_projection = dict.__getitem__(namespace, "answer")
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-global-builtin-globals-exactness-refutation": '''import json
+class Globals(dict):
+    def __getitem__(self, name):
+        if name == "answer":
+            return "mapping-global-shadow"
+        return super().__getitem__(name)
+namespace = Globals(__builtins__={"answer": "raw-builtin-value"})
+generic = eval("answer", namespace)
+cached_projection = dict.__getitem__(namespace, "__builtins__")["answer"]
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-global-builtin-builtins-exactness-refutation": '''import json
+class Builtins(dict):
+    def __getitem__(self, name):
+        if name == "answer":
+            return "mapping-builtin-value"
+        return super().__getitem__(name)
+builtins_namespace = Builtins(answer="raw-builtin-value")
+namespace = {"__builtins__": builtins_namespace}
+generic = eval("answer", namespace)
+cached_projection = dict.__getitem__(builtins_namespace, "answer")
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-global-builtin-globals-version-refutation": '''import json
+globals_namespace = {"answer": "new-global-shadow"}
+builtins_namespace = {"answer": "cached-builtin-value"}
+cached_projection = builtins_namespace["answer"]
+generic = globals_namespace.get("answer", builtins_namespace["answer"])
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-global-builtin-builtins-version-refutation": '''import json
+globals_namespace = {}
+builtins_namespace = {"answer": "updated-builtin-value"}
+cached_projection = "stale-builtin-value"
+generic = globals_namespace.get("answer", builtins_namespace["answer"])
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
                   "generic": generic}, sort_keys=True))
 ''',
     "load-attr-metaclass-version-refutation": '''import json
@@ -647,7 +9130,261 @@ print(json.dumps({"diverges": generic != cached_projection,
                   "cached_projection": cached_projection,
                   "generic": generic}, sort_keys=True))
 ''',
+    "load-attr-class-version-immutable-refutation": '''import json
+class C:
+    answer = "cached-class-value"
+cached_projection = C.__dict__["answer"]
+C.answer = "dynamic-class-value"
+generic = C.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-class-version-versioned-metaclass-refutation": '''import json
+class Meta(type):
+    pass
+class C(metaclass=Meta):
+    answer = "cached-class-value"
+cached_projection = C.__dict__["answer"]
+C.answer = "dynamic-class-value"
+generic = C.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-module-routing-refutation": '''import json
+import types
+class CustomModule(types.ModuleType):
+    def __getattribute__(self, name):
+        if name == "answer":
+            return "user-getattro-result"
+        return super().__getattribute__(name)
+module = CustomModule("guard_projection")
+module.__dict__["answer"] = "cached-module-value"
+cached_projection = module.__dict__["answer"]
+generic = module.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-module-keys-version-refutation": '''import json
+import types
+module = types.ModuleType("guard_projection")
+module.answer = "cached-module-value"
+cached_projection = module.__dict__["answer"]
+module.answer = "updated-module-value"
+generic = module.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-module-nonnull-refutation": '''import json
+import types
+module = types.ModuleType("guard_projection")
+module.__getattr__ = lambda name: "module-getattr-result"
+cached_projection = None
+generic = module.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-with-hint-version-refutation": '''import json
+class C:
+    pass
+owner = C()
+owner.answer = "cached-instance-value"
+cached_projection = owner.__dict__["answer"]
+C.answer = property(lambda self: "descriptor-result")
+generic = owner.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-with-hint-key-identity-refutation": '''import json
+class C:
+    pass
+owner = C()
+owner.other = "stale-hint-value"
+owner.answer = "generic-answer-value"
+cached_projection = list(owner.__dict__.values())[0]
+generic = owner.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-with-hint-nonnull-refutation": '''import json
+class C:
+    def __getattr__(self, name):
+        return "user-getattribute-result"
+owner = C()
+owner.answer = "cached-instance-value"
+del owner.answer
+cached_projection = None
+generic = owner.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-property-type-version-refutation": '''import json
+class C:
+    @property
+    def answer(self):
+        return "cached-property-result"
+owner = C()
+cached_getter = C.__dict__["answer"].fget
+C.answer = property(lambda self: "updated-property-result")
+cached_projection = cached_getter(owner)
+generic = owner.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
+    "load-attr-getattribute-type-version-refutation": '''import json
+class C:
+    def __getattribute__(self, name):
+        if name == "answer":
+            return "cached-getattribute-result"
+        return super().__getattribute__(name)
+owner = C()
+cached_getattribute = C.__dict__["__getattribute__"]
+def updated_getattribute(self, name):
+    if name == "answer":
+        return "updated-getattribute-result"
+    return object.__getattribute__(self, name)
+C.__getattribute__ = updated_getattribute
+cached_projection = cached_getattribute(owner, "answer")
+generic = owner.answer
+print(json.dumps({"diverges": generic != cached_projection,
+                  "cached_projection": cached_projection,
+                  "generic": generic}, sort_keys=True))
+''',
 }
+
+for _operation in ("add", "multiply", "subtract"):
+    for _side, _left in (("left", True), ("right", False)):
+        for _scope in ("subclass", "unbounded-subclass"):
+            _RUNTIME_SCRIPTS[
+                f"{_operation}-int-{_side}-{_scope}-refutation"
+            ] = _int_binary_runtime_script(_operation, left=_left)
+        _RUNTIME_SCRIPTS[
+            f"{_operation}-float-{_side}-subclass-refutation"
+        ] = _float_binary_runtime_script(_operation, left=_left)
+
+for _domain in ("int", "float", "string"):
+    for _side, _left in (("left", True), ("right", False)):
+        _RUNTIME_SCRIPTS[
+            f"compare-{_domain}-{_side}-subclass-refutation"
+        ] = _compare_runtime_script(_domain, left=_left)
+        if _domain == "int":
+            _RUNTIME_SCRIPTS[
+                f"compare-int-{_side}-unbounded-subclass-refutation"
+            ] = _compare_runtime_script("int", left=_left)
+
+for _domain, _mode in (
+    ("bool", "singleton"),
+    ("none", "singleton"),
+    ("int", "subclass"),
+    ("int", "unbounded-subclass"),
+    ("list", "subclass"),
+    ("string", "subclass"),
+):
+    _RUNTIME_SCRIPTS[
+        f"to-bool-{_domain}-{_mode}-refutation"
+    ] = _to_bool_runtime_script(_domain)
+
+_RUNTIME_SCRIPTS[
+    "to-bool-int-exact-subclass-refutation"
+] = _to_bool_runtime_script("int")
+
+for _domain in ("dict", "set"):
+    _RUNTIME_SCRIPTS[
+        f"contains-{_domain}-subclass-refutation"
+    ] = _contains_runtime_script(_domain)
+
+for _mode, _inplace in (("plain", False), ("inplace", True)):
+    for _side, _left in (("left", True), ("right", False)):
+        _RUNTIME_SCRIPTS[
+            f"unicode-add-{_mode}-{_side}-subclass-refutation"
+        ] = _unicode_add_runtime_script(inplace=_inplace, left=_left)
+
+for _container in ("list", "tuple"):
+    for _arity_mode in ("dynamic", "two"):
+        _RUNTIME_SCRIPTS[
+            f"unpack-{_container}-{_arity_mode}-exactness-refutation"
+        ] = _unpack_runtime_script(_container)
+    _RUNTIME_SCRIPTS[
+        f"for-iter-{_container}-subclass-marker-refutation"
+    ] = _for_iter_subclass_runtime_script(_container)
+
+for _one_arg_kind in ("str", "tuple", "type"):
+    for _one_arg_removed in ("self-null", "callable-identity"):
+        _RUNTIME_SCRIPTS[
+            f"call-one-arg-{_one_arg_kind}-{_one_arg_removed}-refutation"
+        ] = _call_one_arg_runtime_script(
+            _one_arg_kind, removed=_one_arg_removed
+        )
+
+for _fixed_variant, _fixed_removed in (
+    ("builtin-o", "arity"),
+    ("builtin-o", "recursion"),
+    ("len", "self-null"),
+    ("len", "callable-identity"),
+):
+    _RUNTIME_SCRIPTS[
+        f"call-fixed-{_fixed_variant}-{_fixed_removed}-refutation"
+    ] = _call_fixed_purpose_runtime_script(
+        _fixed_variant, removed=_fixed_removed
+    )
+
+for _alloc_protocol in ("direct", "consuming"):
+    for _alloc_removed in ("self-null", "callable-type", "type-version"):
+        _RUNTIME_SCRIPTS[
+            f"call-alloc-init-{_alloc_protocol}-{_alloc_removed}-refutation"
+        ] = _call_alloc_init_runtime_script(_alloc_removed)
+_RUNTIME_SCRIPTS[
+    "call-alloc-init-direct-recursion-refutation"
+] = _call_alloc_init_runtime_script("recursion")
+
+for _subscript_kind in (
+    "list-int",
+    "list-slice",
+    "tuple-int",
+    "str-int",
+    "ustr-int",
+    "exact-dict",
+):
+    _RUNTIME_SCRIPTS[
+        f"subscript-{_subscript_kind}-container-subclass-refutation"
+    ] = _subscript_container_runtime_script(_subscript_kind)
+
+for _subscript_kind in ("tuple-int", "str-int", "ustr-int"):
+    _RUNTIME_SCRIPTS[
+        f"subscript-{_subscript_kind}-negative-index-refutation"
+    ] = _subscript_negative_index_runtime_script(_subscript_kind)
+
+_RUNTIME_SCRIPTS[
+    "subscript-dict-mapping-function-refutation"
+] = _subscript_dict_routing_runtime_script()
+
+for _method_slug in (
+    "method-with-values",
+    "method-no-dict",
+    "method-lazy-dict",
+    "nondescriptor-with-values",
+    "nondescriptor-no-dict",
+):
+    for _method_removed in (
+        "type-version",
+        "inline-valid",
+        "keys-version",
+        "dict-absence",
+    ):
+        _RUNTIME_SCRIPTS[
+            f"load-attr-{_method_slug}-{_method_removed}-refutation"
+        ] = _load_attr_method_runtime_script(
+            is_method=_method_slug.startswith("method-"),
+            removed=_method_removed,
+        )
 
 
 def _run_runtime_projection(
@@ -834,6 +9571,287 @@ def _original_guard_result(
     return result
 
 
+def _guard_strengthening_kind(plan: dict[str, Any]) -> str | None:
+    """Select a source-level repair by semantic protocol, never opcode name."""
+
+    bindings = dict(plan.get("template_bindings", []))
+    protocol = (
+        bindings.get("family"),
+        bindings.get("value_domain"),
+        bindings.get("generic_operation"),
+        bindings.get("call_extended_variant"),
+        bindings.get("call_extended_kind"),
+        bindings.get("installation_invariant"),
+        bindings.get("cache_protocol"),
+        bindings.get("stability_protocol"),
+        bindings.get("execution_protocol"),
+        bindings.get("part_protocol"),
+    )
+    call_ex = (
+        "CALL_FUNCTION_EX",
+        "python-frame-entry-recursion-observation",
+        "python-frame-entry-recursion-observation",
+        "extended-python-missing-recursion",
+        "ExtendedPythonMissingRecursion",
+        "exact-python-function+default-vectorcall+extended-call-selector",
+        "exact-python-selector-no-cache",
+        "default-vectorcall-selector+source-stack-precondition",
+        "tuple-normalization+extended-binding+unchecked-recursion-frame-transfer",
+        "extended-tuple+missing-recursion-guard+unchecked-frame",
+    )
+    call_kw_direct = (
+        "CALL_KW",
+        "python-frame-entry-recursion-observation",
+        "python-frame-entry-recursion-observation",
+        "keyword-bound-missing-recursion",
+        "KeywordBoundMissingRecursion",
+        "exact-bound-method+python-function+keyword-frame-selector",
+        "function-version-cache-writer-reader-join",
+        "function-version-invalidation+default-vectorcall",
+        "bound-method-keyword-binding+unchecked-recursion-frame-transfer",
+        "keyword-bound+missing-recursion-guard+unchecked-frame",
+    )
+    call_kw_implicit = (
+        "CALL_KW",
+        "python-frame-entry-recursion-observation",
+        "python-frame-entry-recursion-observation",
+        "keyword-bound-missing-recursion-implicit-stack",
+        "KeywordBoundMissingRecursion",
+        "exact-bound-method+python-function+keyword-frame-selector",
+        "function-version-cache-writer-reader-join",
+        "function-version-invalidation+default-vectorcall",
+        "bound-method-keyword-binding+unchecked-recursion-frame-transfer+implicit-macro-stack-boundary",
+        "keyword-bound+missing-recursion-guard+unchecked-frame+implicit-macro-stack-boundary",
+    )
+    if protocol == call_ex:
+        return "call-ex-python-recursion-guard-strengthening"
+    if protocol in {call_kw_direct, call_kw_implicit}:
+        return "call-kw-bound-method-recursion-guard-strengthening"
+    return None
+
+
+def _guard_strengthening_identity_payload(
+    plan: dict[str, Any], adapter_kind: str
+) -> dict[str, Any]:
+    binding = plan.get("failure_witness_binding") or {}
+    return {
+        "schema_version": 1,
+        "source_commit": plan.get("source_commit"),
+        "source_rule_sha256": _source_rule_sha256(plan, binding),
+        "nsir_fingerprint": plan.get("nsir_fingerprint"),
+        "opcode": plan.get("opcode"),
+        "template_id": plan.get("template_id"),
+        "template_bindings_sha256": _digest(plan.get("template_bindings", [])),
+        "adapter_kind": adapter_kind,
+        "added_source_guard": {
+            "uop": "_CHECK_RECURSION_REMAINING",
+            "exit_condition": "tstate -> py_recursion_remaining <= 1",
+            "success_predicate": "1 < py_recursion_remaining",
+            "placement": "before-python-frame-transfer",
+        },
+        "repair_relation": "original_guard && recursion_budget_guard",
+    }
+
+
+def _build_guard_strengthening(
+    *,
+    plan: dict[str, Any],
+    project_root: Path,
+    artifact_root: Path,
+    kernel_check: bool,
+) -> dict[str, Any] | None:
+    adapter_kind = _guard_strengthening_kind(plan)
+    if adapter_kind is None:
+        return None
+    identity = _guard_strengthening_identity_payload(plan, adapter_kind)
+    repair_id = _digest(identity)
+    evidence: dict[str, Any] | None = None
+    diagnostic: str | None = None
+    if kernel_check:
+        compiled = _compile_adapter(
+            project_root=project_root,
+            artifact_root=artifact_root,
+            mutation_id=repair_id,
+            adapter_kind=adapter_kind,
+        )
+        if compiled.get("kernel_status") == "passed":
+            status = "proved"
+            evidence = {
+                "schema_version": GUARD_EVIDENCE_SCHEMA_VERSION,
+                "claim_kind": "guard-strengthening-refinement",
+                "repair_id": repair_id,
+                **compiled,
+            }
+            evidence["evidence_id"] = _digest(evidence)
+        else:
+            status = "open-obligation"
+            diagnostic = str(
+                compiled.get("kernel_stderr") or compiled.get("kernel_stdout")
+            ).strip()
+    else:
+        status = "open-obligation"
+        diagnostic = "kernel-check-not-requested"
+    result = {
+        **identity,
+        "repair_id": repair_id,
+        "status": status,
+        "evidence": evidence,
+        "kernel_diagnostic": diagnostic,
+        "source_patch_required": True,
+        "upstream_ready": False,
+    }
+    return result
+
+
+def _guard_repair_mutation_specs(
+    strengthening_adapter_kind: str,
+) -> tuple[dict[str, Any], ...]:
+    if strengthening_adapter_kind == (
+        "call-ex-python-recursion-guard-strengthening"
+    ):
+        prefix = "call-ex-python-recursion"
+    elif strengthening_adapter_kind == (
+        "call-kw-bound-method-recursion-guard-strengthening"
+    ):
+        prefix = "call-kw-bound-method-recursion"
+    else:
+        return ()
+    return (
+        {
+            "mutation_kind": "added-guard-deletion",
+            "adapter_kind": f"{prefix}-guard-deletion-refutation",
+            "mutated_source_guard": None,
+            "generalization_atoms_removed": [
+                "recursion-budget-guard",
+                "recursion-threshold-one",
+            ],
+            "generalization_rank": 2,
+        },
+        {
+            "mutation_kind": "recursion-threshold-relaxation",
+            "adapter_kind": f"{prefix}-threshold-safe-relaxation",
+            "mutated_source_guard": {
+                "uop": "_CHECK_RECURSION_REMAINING",
+                "exit_condition": "tstate -> py_recursion_remaining <= 0",
+                "success_predicate": "0 < py_recursion_remaining",
+                "placement": "before-python-frame-transfer",
+            },
+            "generalization_atoms_removed": ["recursion-threshold-one"],
+            "generalization_rank": 1,
+        },
+    )
+
+
+def _guard_repair_mutation_identity_payload(
+    plan: dict[str, Any],
+    strengthening: dict[str, Any],
+    spec: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "source_commit": strengthening.get("source_commit"),
+        "source_rule_sha256": strengthening.get("source_rule_sha256"),
+        "nsir_fingerprint": strengthening.get("nsir_fingerprint"),
+        "opcode": strengthening.get("opcode"),
+        "template_id": strengthening.get("template_id"),
+        "template_bindings_sha256": strengthening.get(
+            "template_bindings_sha256"
+        ),
+        "repair_id": strengthening.get("repair_id"),
+        "strengthening_adapter_kind": strengthening.get("adapter_kind"),
+        "mutation_kind": spec["mutation_kind"],
+        "adapter_kind": spec["adapter_kind"],
+        "original_source_guard": strengthening.get("added_source_guard"),
+        "mutated_source_guard": spec["mutated_source_guard"],
+        "generalization_atoms_removed": spec[
+            "generalization_atoms_removed"
+        ],
+        "generalization_rank": spec["generalization_rank"],
+    }
+
+
+def _build_guard_repair_mutations(
+    *,
+    plan: dict[str, Any],
+    strengthening: dict[str, Any],
+    project_root: Path,
+    artifact_root: Path,
+    kernel_check: bool,
+) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+    for spec in _guard_repair_mutation_specs(
+        str(strengthening.get("adapter_kind"))
+    ):
+        identity = _guard_repair_mutation_identity_payload(
+            plan, strengthening, spec
+        )
+        mutation_id = _digest(identity)
+        evidence: dict[str, Any] | None = None
+        diagnostic: str | None = None
+        open_reason: str | None = None
+        if not kernel_check:
+            status = "open-obligation"
+            open_reason = "kernel-check-not-requested"
+            diagnostic = open_reason
+        elif strengthening.get("status") != "proved":
+            status = "open-obligation"
+            open_reason = "guard-strengthening-unproved"
+            diagnostic = open_reason
+        else:
+            compiled = _compile_adapter(
+                project_root=project_root,
+                artifact_root=artifact_root,
+                mutation_id=mutation_id,
+                adapter_kind=str(spec["adapter_kind"]),
+            )
+            if compiled.get("kernel_status") == "passed":
+                if str(spec["adapter_kind"]).endswith("safe-relaxation"):
+                    status = "safe-relaxation"
+                    claim_kind = "repaired-guard-refinement"
+                else:
+                    status = "guard-necessary"
+                    claim_kind = "repaired-guard-refinement-refutation"
+                evidence = {
+                    "schema_version": GUARD_EVIDENCE_SCHEMA_VERSION,
+                    "claim_kind": claim_kind,
+                    "repair_id": strengthening.get("repair_id"),
+                    "repair_mutation_id": mutation_id,
+                    **compiled,
+                }
+                if status == "safe-relaxation":
+                    evidence["domain_extension_theorem"] = (
+                        str(compiled["theorem"]).rsplit(".", 1)[0]
+                        + ".relaxation_strictly_extends_repaired_guard"
+                    )
+                evidence["evidence_id"] = _digest(evidence)
+            else:
+                status = "open-obligation"
+                open_reason = "solver-gap"
+                diagnostic = str(
+                    compiled.get("kernel_stderr")
+                    or compiled.get("kernel_stdout")
+                ).strip()
+        results.append(
+            {
+                **identity,
+                "repair_mutation_id": mutation_id,
+                "status": status,
+                "optimization_candidate": status == "safe-relaxation",
+                "source_domain_extension": (
+                    "nonempty-kernel-witness"
+                    if status == "safe-relaxation"
+                    else None
+                ),
+                "evidence": evidence,
+                "open_obligation_reason": open_reason,
+                "kernel_diagnostic": diagnostic,
+                "source_patch_required": True,
+                "upstream_ready": False,
+            }
+        )
+    return results
+
+
 def _build_mutation(
     *,
     plan: dict[str, Any],
@@ -842,16 +9860,31 @@ def _build_mutation(
     artifact_root: Path,
     kernel_check: bool,
     runtime_python: Path | None,
+    original_guard_status: str,
+    mutation_kind: str | None = None,
+    mutated_predicate: str | None = None,
 ) -> dict[str, Any]:
-    kind = _mutation_kind(conjunct)
-    mutated = _mutated_predicate(conjunct, kind)
+    kind = mutation_kind or _mutation_kind(conjunct)
+    mutated = (
+        mutated_predicate
+        if mutated_predicate is not None
+        else _mutated_predicate(conjunct, kind)
+    )
     positive, negative = _obligations(plan, conjunct, mutated)
     identity_payload = _mutation_identity_payload(plan, conjunct, kind, mutated)
     mutation_id = _digest(identity_payload)
-    adapter_kind = _adapter_kind(plan, conjunct, kind)
+    adapter_kind = (
+        None
+        if original_guard_status == "insufficient-guard"
+        else _adapter_kind(plan, conjunct, kind)
+    )
     evidence: dict[str, Any] | None = None
     kernel_diagnostic: str | None = None
-    if adapter_kind is not None and kernel_check:
+    open_reason: str | None = None
+    if original_guard_status == "insufficient-guard":
+        status = "open-obligation"
+        open_reason = "original-guard-insufficient"
+    elif adapter_kind is not None and kernel_check:
         compiled = _compile_adapter(
             project_root=project_root,
             artifact_root=artifact_root,
@@ -859,33 +9892,56 @@ def _build_mutation(
             adapter_kind=adapter_kind,
         )
         if compiled.get("kernel_status") == "passed":
-            status = (
-                "safe-relaxation"
-                if adapter_kind.endswith("safe-relaxation")
-                else "guard-necessary"
-            )
+            status, claim_kind = _adapter_conclusion(adapter_kind)
+            source_contract = _adapter_source_contract(plan, adapter_kind)
+            if status == "guard-equivalent":
+                if source_contract is None:
+                    raise GuardAnalysisError(
+                        f"{adapter_kind} lacks a source-bound finality contract"
+                    )
+            if source_contract is not None:
+                compiled["source_contract"] = source_contract
             evidence = {
                 "schema_version": GUARD_EVIDENCE_SCHEMA_VERSION,
-                "claim_kind": (
-                    "mutated-guard-refinement"
-                    if status == "safe-relaxation"
-                    else "mutated-guard-refinement-refutation"
-                ),
+                "claim_kind": claim_kind,
                 "mutation_id": mutation_id,
                 **compiled,
             }
             evidence["evidence_id"] = _digest(evidence)
         else:
             status = "open-obligation"
+            open_reason = _open_obligation_reason(
+                plan=plan,
+                conjunct=conjunct,
+                mutation_kind=kind,
+                adapter_kind=adapter_kind,
+                kernel_check=kernel_check,
+                kernel_status=str(compiled.get("kernel_status")),
+            )
             kernel_diagnostic = (
                 str(compiled.get("kernel_stderr") or compiled.get("kernel_stdout"))
             ).strip()
     elif adapter_kind is not None:
         status = "open-obligation"
+        open_reason = _open_obligation_reason(
+            plan=plan,
+            conjunct=conjunct,
+            mutation_kind=kind,
+            adapter_kind=adapter_kind,
+            kernel_check=kernel_check,
+        )
     elif not conjunct.get("predicate"):
         status = "unsupported-mutation"
+        open_reason = "mutation-grammar-gap"
     else:
         status = "open-obligation"
+        open_reason = _open_obligation_reason(
+            plan=plan,
+            conjunct=conjunct,
+            mutation_kind=kind,
+            adapter_kind=None,
+            kernel_check=kernel_check,
+        )
 
     runtime = _run_runtime_projection(
         artifact_root=artifact_root,
@@ -898,12 +9954,17 @@ def _build_mutation(
         "mutation_id": mutation_id,
         "guard_model_id": GUARD_MODEL_ID,
         "mutation_grammar_id": GUARD_MUTATION_GRAMMAR_ID,
+        "generalization_atoms_removed": list(
+            _generalization_atoms_removed(kind)
+        ),
+        "generalization_rank": len(_generalization_atoms_removed(kind)),
         "conjunct": conjunct,
         "positive_obligation": positive,
         "positive_obligation_sha256": sha256_text(positive),
         "negative_obligation": negative,
         "negative_obligation_sha256": sha256_text(negative),
         "status": status,
+        "open_obligation_reason": open_reason,
         "evidence": evidence,
         "kernel_diagnostic": kernel_diagnostic,
         "runtime_status": runtime["status"],
@@ -911,6 +9972,9 @@ def _build_mutation(
         "runtime_artifact_sha256": runtime["artifact_sha256"],
         "bug_classification": False,
         "optimization_candidate": status == "safe-relaxation",
+        "source_domain_extension": (
+            "empty" if status == "guard-equivalent" else None
+        ),
         "upstream_ready": False,
     }
     return mutation
@@ -918,6 +9982,173 @@ def _build_mutation(
 
 def _report_counts(items: Iterable[dict[str, Any]], key: str) -> dict[str, int]:
     return dict(sorted(Counter(str(item[key]) for item in items).items()))
+
+
+def _open_reason_by_template(
+    mutations: Iterable[dict[str, Any]],
+) -> dict[str, dict[str, int]]:
+    grouped: dict[str, Counter[str]] = {}
+    for mutation in mutations:
+        reason = mutation.get("open_obligation_reason")
+        if reason is None:
+            continue
+        template_id = str(mutation.get("template_id"))
+        grouped.setdefault(template_id, Counter())[str(reason)] += 1
+    return {
+        template_id: dict(sorted(counts.items()))
+        for template_id, counts in sorted(grouped.items())
+    }
+
+
+def _safe_generalization_recommendations(
+    mutations: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Return maximal kernel-proved relaxations without composing candidates.
+
+    Two independently safe one-atom relaxations do not imply that their join
+    is safe.  A candidate is removed only when another proved candidate for
+    the same conjunct removes a strict superset of its generalization atoms.
+    """
+
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for mutation in mutations:
+        if mutation.get("status") != "safe-relaxation":
+            continue
+        key = (
+            str(mutation.get("opcode")),
+            str(mutation.get("conjunct", {}).get("conjunct_id")),
+        )
+        grouped.setdefault(key, []).append(mutation)
+
+    recommendations: list[dict[str, Any]] = []
+    for (opcode, conjunct_id), candidates in sorted(grouped.items()):
+        maximal: list[dict[str, Any]] = []
+        for candidate in candidates:
+            atoms = set(candidate.get("generalization_atoms_removed", []))
+            if any(
+                atoms
+                < set(other.get("generalization_atoms_removed", []))
+                for other in candidates
+            ):
+                continue
+            evidence = candidate.get("evidence") or {}
+            maximal.append(
+                {
+                    "mutation_id": candidate.get("mutation_id"),
+                    "mutation_kind": candidate.get("mutation_kind"),
+                    "mutated_predicate": candidate.get("mutated_predicate"),
+                    "generalization_atoms_removed": candidate.get(
+                        "generalization_atoms_removed"
+                    ),
+                    "generalization_rank": candidate.get("generalization_rank"),
+                    "theorem": evidence.get("theorem"),
+                    "kernel_artifact": evidence.get("kernel_artifact"),
+                    "kernel_artifact_sha256": evidence.get(
+                        "kernel_artifact_sha256"
+                    ),
+                }
+            )
+        recommendations.append(
+            {
+                "opcode": opcode,
+                "conjunct_id": conjunct_id,
+                "original_predicate": candidates[0].get(
+                    "original_predicate"
+                ),
+                "maximal_proven_relaxations": sorted(
+                    maximal, key=lambda item: str(item["mutation_id"])
+                ),
+            }
+        )
+    return recommendations
+
+
+def _guard_strengthening_recommendations(
+    candidates: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    recommendations: list[dict[str, Any]] = []
+    for candidate in candidates:
+        if candidate.get("status") != "proved":
+            continue
+        evidence = candidate.get("evidence") or {}
+        recommendations.append(
+            {
+                "repair_id": candidate.get("repair_id"),
+                "opcode": candidate.get("opcode"),
+                "added_source_guard": candidate.get("added_source_guard"),
+                "repair_relation": candidate.get("repair_relation"),
+                "theorem": evidence.get("theorem"),
+                "kernel_artifact": evidence.get("kernel_artifact"),
+                "kernel_artifact_sha256": evidence.get(
+                    "kernel_artifact_sha256"
+                ),
+                "source_patch_required": True,
+                "upstream_ready": False,
+            }
+        )
+    return sorted(recommendations, key=lambda item: str(item["repair_id"]))
+
+
+def _guard_repair_safe_generalization_recommendations(
+    mutations: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for mutation in mutations:
+        if mutation.get("status") != "safe-relaxation":
+            continue
+        grouped.setdefault(str(mutation.get("repair_id")), []).append(mutation)
+    recommendations: list[dict[str, Any]] = []
+    for repair_id, candidates in sorted(grouped.items()):
+        maximal: list[dict[str, Any]] = []
+        for candidate in candidates:
+            atoms = set(candidate.get("generalization_atoms_removed", []))
+            if any(
+                atoms < set(other.get("generalization_atoms_removed", []))
+                for other in candidates
+            ):
+                continue
+            evidence = candidate.get("evidence") or {}
+            maximal.append(
+                {
+                    "repair_mutation_id": candidate.get(
+                        "repair_mutation_id"
+                    ),
+                    "mutation_kind": candidate.get("mutation_kind"),
+                    "mutated_source_guard": candidate.get(
+                        "mutated_source_guard"
+                    ),
+                    "generalization_atoms_removed": candidate.get(
+                        "generalization_atoms_removed"
+                    ),
+                    "generalization_rank": candidate.get(
+                        "generalization_rank"
+                    ),
+                    "theorem": evidence.get("theorem"),
+                    "domain_extension_theorem": evidence.get(
+                        "domain_extension_theorem"
+                    ),
+                    "kernel_artifact": evidence.get("kernel_artifact"),
+                    "kernel_artifact_sha256": evidence.get(
+                        "kernel_artifact_sha256"
+                    ),
+                    "source_patch_required": True,
+                    "upstream_ready": False,
+                }
+            )
+        recommendations.append(
+            {
+                "repair_id": repair_id,
+                "opcode": candidates[0].get("opcode"),
+                "original_source_guard": candidates[0].get(
+                    "original_source_guard"
+                ),
+                "maximal_proven_relaxations": sorted(
+                    maximal,
+                    key=lambda item: str(item["repair_mutation_id"]),
+                ),
+            }
+        )
+    return recommendations
 
 
 def build_guard_analysis_report(
@@ -945,15 +10176,34 @@ def build_guard_analysis_report(
     )
     originals: list[dict[str, Any]] = []
     mutations: list[dict[str, Any]] = []
+    strengthening_candidates: list[dict[str, Any]] = []
+    repair_mutations: list[dict[str, Any]] = []
     unavailable: list[dict[str, Any]] = []
     total_conjuncts = 0
     for plan in plans:
         conjuncts = _conjuncts(plan)
-        originals.append(
-            _original_guard_result(
-                plan, input_hash, original_runtime.get(str(plan.get("opcode")))
-            )
+        original = _original_guard_result(
+            plan, input_hash, original_runtime.get(str(plan.get("opcode")))
         )
+        originals.append(original)
+        if original["status"] == "insufficient-guard":
+            strengthening = _build_guard_strengthening(
+                plan=plan,
+                project_root=project_root,
+                artifact_root=artifact_root,
+                kernel_check=kernel_check,
+            )
+            if strengthening is not None:
+                strengthening_candidates.append(strengthening)
+                repair_mutations.extend(
+                    _build_guard_repair_mutations(
+                        plan=plan,
+                        strengthening=strengthening,
+                        project_root=project_root,
+                        artifact_root=artifact_root,
+                        kernel_check=kernel_check,
+                    )
+                )
         if not conjuncts:
             unavailable.append(
                 {
@@ -966,16 +10216,22 @@ def build_guard_analysis_report(
             continue
         total_conjuncts += len(conjuncts)
         for conjunct in conjuncts:
-            mutations.append(
-                _build_mutation(
-                    plan=plan,
-                    conjunct=conjunct,
-                    project_root=project_root,
-                    artifact_root=artifact_root,
-                    kernel_check=kernel_check,
-                    runtime_python=runtime_python,
+            for mutation_kind, mutated_predicate in _generalization_candidates(
+                conjunct
+            ):
+                mutations.append(
+                    _build_mutation(
+                        plan=plan,
+                        conjunct=conjunct,
+                        project_root=project_root,
+                        artifact_root=artifact_root,
+                        kernel_check=kernel_check,
+                        runtime_python=runtime_python,
+                        original_guard_status=str(original["status"]),
+                        mutation_kind=mutation_kind,
+                        mutated_predicate=mutated_predicate,
+                    )
                 )
-            )
     report: dict[str, Any] = {
         "schema_version": GUARD_ANALYSIS_SCHEMA_VERSION,
         "report_id": "",
@@ -1000,16 +10256,75 @@ def build_guard_analysis_report(
         "rules_without_guard_nsir": len(unavailable),
         "guard_conjunct_count": total_conjuncts,
         "mutation_count": len(mutations),
-        "mutation_coverage": 1.0 if total_conjuncts == len(mutations) else 0.0,
+        "mutation_coverage": (
+            1.0
+            if total_conjuncts
+            == len({mutation["conjunct"]["conjunct_id"] for mutation in mutations})
+            else 0.0
+        ),
         "original_guard_status": _report_counts(originals, "status"),
         "original_runtime_status": _report_counts(originals, "runtime_status"),
         "mutation_status": _report_counts(mutations, "status"),
+        "open_obligation_reasons": _report_counts(
+            (
+                mutation
+                for mutation in mutations
+                if mutation["open_obligation_reason"] is not None
+            ),
+            "open_obligation_reason",
+        ),
+        "open_obligation_by_template": _open_reason_by_template(mutations),
+        "safe_generalization_count": sum(
+            1
+            for mutation in mutations
+            if mutation["status"] == "safe-relaxation"
+        ),
+        "safe_generalization_recommendations": (
+            _safe_generalization_recommendations(mutations)
+        ),
+        "guard_strengthening_candidate_count": len(
+            strengthening_candidates
+        ),
+        "guard_strengthening_status": _report_counts(
+            strengthening_candidates, "status"
+        ),
+        "guard_strengthening_count": sum(
+            1
+            for candidate in strengthening_candidates
+            if candidate["status"] == "proved"
+        ),
+        "guard_strengthening_recommendations": (
+            _guard_strengthening_recommendations(
+                strengthening_candidates
+            )
+        ),
+        "guard_repair_mutation_count": len(repair_mutations),
+        "guard_repair_mutation_status": _report_counts(
+            repair_mutations, "status"
+        ),
+        "guard_repair_safe_generalization_count": sum(
+            1
+            for mutation in repair_mutations
+            if mutation["status"] == "safe-relaxation"
+        ),
+        "guard_repair_safe_generalization_recommendations": (
+            _guard_repair_safe_generalization_recommendations(
+                repair_mutations
+            )
+        ),
+        "guard_equivalent_count": sum(
+            1
+            for mutation in mutations
+            if mutation["status"] == "guard-equivalent"
+        ),
         "runtime_status": _report_counts(mutations, "runtime_status"),
         "runtime_confirmed_bug_count": sum(
             1 for original in originals if original["bug_classification"] is True
         ),
         "false_acceptance_count": 0,
         "original_guards": originals,
+        "guard_strengthening_candidates": strengthening_candidates,
+        "guard_repair_mutations": repair_mutations,
         "mutations": mutations,
         "unavailable_rules": unavailable,
     }
@@ -1065,8 +10380,16 @@ def validate_guard_analysis_report(
         errors.append("guard analysis input report path is missing")
 
     originals = report.get("original_guards", [])
+    strengthening_candidates = report.get("guard_strengthening_candidates", [])
+    repair_mutations = report.get("guard_repair_mutations", [])
     mutations = report.get("mutations", [])
     unavailable = report.get("unavailable_rules", [])
+    if not isinstance(strengthening_candidates, list):
+        errors.append("guard strengthening candidate list is malformed")
+        strengthening_candidates = []
+    if not isinstance(repair_mutations, list):
+        errors.append("guard repair mutation list is malformed")
+        repair_mutations = []
     if report.get("rules_total") != len(originals):
         errors.append("original guard denominator mismatch")
     if report.get("rules_without_guard_nsir") != len(unavailable):
@@ -1088,6 +10411,76 @@ def validate_guard_analysis_report(
         errors.append("original runtime status counts mismatch")
     if report.get("mutation_status") != _report_counts(mutations, "status"):
         errors.append("guard mutation status counts mismatch")
+    expected_open_reasons = _report_counts(
+        (
+            mutation
+            for mutation in mutations
+            if mutation.get("open_obligation_reason") is not None
+        ),
+        "open_obligation_reason",
+    )
+    if report.get("open_obligation_reasons") != expected_open_reasons:
+        errors.append("guard open-obligation reason counts mismatch")
+    if report.get("open_obligation_by_template") != _open_reason_by_template(
+        mutations
+    ):
+        errors.append("guard open-obligation template/reason matrix mismatch")
+    expected_safe_count = sum(
+        1
+        for mutation in mutations
+        if mutation.get("status") == "safe-relaxation"
+    )
+    if report.get("safe_generalization_count") != expected_safe_count:
+        errors.append("safe guard generalization count mismatch")
+    if report.get(
+        "safe_generalization_recommendations"
+    ) != _safe_generalization_recommendations(mutations):
+        errors.append("safe guard generalization recommendations mismatch")
+    if report.get("guard_strengthening_candidate_count") != len(
+        strengthening_candidates
+    ):
+        errors.append("guard strengthening candidate count mismatch")
+    if report.get("guard_strengthening_status") != _report_counts(
+        strengthening_candidates, "status"
+    ):
+        errors.append("guard strengthening status counts mismatch")
+    expected_strengthening_count = sum(
+        1
+        for candidate in strengthening_candidates
+        if candidate.get("status") == "proved"
+    )
+    if report.get("guard_strengthening_count") != expected_strengthening_count:
+        errors.append("proved guard strengthening count mismatch")
+    if report.get(
+        "guard_strengthening_recommendations"
+    ) != _guard_strengthening_recommendations(strengthening_candidates):
+        errors.append("guard strengthening recommendations mismatch")
+    if report.get("guard_repair_mutation_count") != len(repair_mutations):
+        errors.append("guard repair mutation count mismatch")
+    if report.get("guard_repair_mutation_status") != _report_counts(
+        repair_mutations, "status"
+    ):
+        errors.append("guard repair mutation status counts mismatch")
+    expected_repair_safe_count = sum(
+        1
+        for mutation in repair_mutations
+        if mutation.get("status") == "safe-relaxation"
+    )
+    if report.get(
+        "guard_repair_safe_generalization_count"
+    ) != expected_repair_safe_count:
+        errors.append("safe guard repair generalization count mismatch")
+    if report.get(
+        "guard_repair_safe_generalization_recommendations"
+    ) != _guard_repair_safe_generalization_recommendations(repair_mutations):
+        errors.append("safe guard repair recommendations mismatch")
+    expected_equivalent_count = sum(
+        1
+        for mutation in mutations
+        if mutation.get("status") == "guard-equivalent"
+    )
+    if report.get("guard_equivalent_count") != expected_equivalent_count:
+        errors.append("guard-equivalent count mismatch")
     if report.get("runtime_status") != _report_counts(mutations, "runtime_status"):
         errors.append("guard runtime status counts mismatch")
     if report.get("false_acceptance_count") != 0:
@@ -1098,11 +10491,18 @@ def validate_guard_analysis_report(
         errors.append("runtime-confirmed bug count mismatch")
 
     expected_mutations: dict[str, dict[str, Any]] = {}
+    expected_strengthenings: dict[str, dict[str, Any]] = {}
+    expected_repair_mutations: dict[str, dict[str, Any]] = {}
+    expected_original_status_by_opcode: dict[str, str] = {}
     if input_plans is not None:
         expected_originals = [
             _original_guard_result(plan, str(report.get("input_report_sha256")))
             for plan in input_plans
         ]
+        expected_original_status_by_opcode = {
+            str(original.get("opcode")): str(original.get("status"))
+            for original in expected_originals
+        }
         runtime_fields = {
             "analysis_id",
             "bug_classification",
@@ -1123,22 +10523,70 @@ def validate_guard_analysis_report(
         expected_unavailable = 0
         for plan in input_plans:
             conjuncts = _conjuncts(plan)
+            if (
+                expected_original_status_by_opcode.get(str(plan.get("opcode")))
+                == "insufficient-guard"
+            ):
+                strengthening_kind = _guard_strengthening_kind(plan)
+                if strengthening_kind is not None:
+                    strengthening_identity = (
+                        _guard_strengthening_identity_payload(
+                            plan, strengthening_kind
+                        )
+                    )
+                    repair_id = _digest(strengthening_identity)
+                    expected_strengthenings[repair_id] = {
+                        "identity_payload": strengthening_identity,
+                        "adapter_kind": strengthening_kind,
+                    }
+                    strengthening_stub = {
+                        **strengthening_identity,
+                        "repair_id": repair_id,
+                    }
+                    for spec in _guard_repair_mutation_specs(
+                        strengthening_kind
+                    ):
+                        repair_mutation_identity = (
+                            _guard_repair_mutation_identity_payload(
+                                plan, strengthening_stub, spec
+                            )
+                        )
+                        repair_mutation_id = _digest(
+                            repair_mutation_identity
+                        )
+                        expected_repair_mutations[repair_mutation_id] = {
+                            "identity_payload": repair_mutation_identity,
+                            "adapter_kind": spec["adapter_kind"],
+                        }
             if not conjuncts:
                 expected_unavailable += 1
             for conjunct in conjuncts:
-                kind = _mutation_kind(conjunct)
-                mutated = _mutated_predicate(conjunct, kind)
-                identity_payload = _mutation_identity_payload(
-                    plan, conjunct, kind, mutated
-                )
-                mutation_id = _digest(identity_payload)
-                positive, negative = _obligations(plan, conjunct, mutated)
-                expected_mutations[mutation_id] = {
-                    "identity_payload": identity_payload,
-                    "conjunct": conjunct,
-                    "positive_obligation": positive,
-                    "negative_obligation": negative,
-                }
+                for kind, mutated in _generalization_candidates(conjunct):
+                    identity_payload = _mutation_identity_payload(
+                        plan, conjunct, kind, mutated
+                    )
+                    mutation_id = _digest(identity_payload)
+                    positive, negative = _obligations(plan, conjunct, mutated)
+                    adapter_kind = (
+                        None
+                        if expected_original_status_by_opcode.get(
+                            str(plan.get("opcode"))
+                        )
+                        == "insufficient-guard"
+                        else _adapter_kind(plan, conjunct, kind)
+                    )
+                    expected_mutations[mutation_id] = {
+                        "identity_payload": identity_payload,
+                        "conjunct": conjunct,
+                        "adapter_kind": adapter_kind,
+                        "source_contract": (
+                            _adapter_source_contract(plan, adapter_kind)
+                            if adapter_kind is not None
+                            else None
+                        ),
+                        "positive_obligation": positive,
+                        "negative_obligation": negative,
+                    }
         if report.get("rules_total") != len(input_plans):
             errors.append("guard analysis rule denominator does not match input")
         if report.get("rules_without_guard_nsir") != expected_unavailable:
@@ -1147,6 +10595,327 @@ def validate_guard_analysis_report(
             mutation.get("mutation_id") for mutation in mutations
         }:
             errors.append("guard mutation set does not match extracted conjuncts")
+        if set(expected_strengthenings) != {
+            candidate.get("repair_id")
+            for candidate in strengthening_candidates
+        }:
+            errors.append(
+                "guard strengthening set does not match insufficient guards"
+            )
+        if set(expected_repair_mutations) != {
+            mutation.get("repair_mutation_id")
+            for mutation in repair_mutations
+        }:
+            errors.append(
+                "guard repair mutation set does not match proved repair grammar"
+            )
+
+    seen_repairs: set[str] = set()
+    for candidate in strengthening_candidates:
+        repair_id = candidate.get("repair_id")
+        _validate_sha(repair_id, "guard strengthening identity", errors)
+        _validate_sha(
+            candidate.get("source_rule_sha256"),
+            "guard strengthening source rule",
+            errors,
+        )
+        if repair_id in seen_repairs:
+            errors.append(f"duplicate guard strengthening identity: {repair_id}")
+        seen_repairs.add(str(repair_id))
+        if candidate.get("status") not in GUARD_STRENGTHENING_STATUSES:
+            errors.append(f"unknown guard strengthening status for {repair_id}")
+        if candidate.get("source_patch_required") is not True:
+            errors.append(f"{repair_id} strengthening does not require a source patch")
+        if candidate.get("upstream_ready") is not False:
+            errors.append(f"{repair_id} strengthening is upstream-ready without review")
+
+        expected_strengthening = expected_strengthenings.get(str(repair_id))
+        if expected_strengthening is None:
+            errors.append(
+                f"{repair_id} has no structurally registered strengthening adapter"
+            )
+            expected_adapter = None
+        else:
+            expected_adapter = expected_strengthening["adapter_kind"]
+            for key, value in expected_strengthening["identity_payload"].items():
+                if candidate.get(key) != value:
+                    errors.append(
+                        f"{repair_id} strengthening identity field changed: {key}"
+                    )
+            if repair_id != _digest(
+                expected_strengthening["identity_payload"]
+            ):
+                errors.append(f"{repair_id} strengthening identity digest mismatch")
+
+        evidence = candidate.get("evidence")
+        if candidate.get("status") == "proved":
+            if not isinstance(evidence, dict):
+                errors.append(
+                    f"{repair_id} has a strengthening conclusion without kernel evidence"
+                )
+            if candidate.get("kernel_diagnostic") is not None:
+                errors.append(
+                    f"{repair_id} proved strengthening retains a kernel diagnostic"
+                )
+        elif evidence is not None:
+            errors.append(
+                f"{repair_id} open strengthening carries kernel evidence"
+            )
+
+        if isinstance(evidence, dict):
+            if evidence.get("repair_id") != repair_id:
+                errors.append(f"{repair_id} strengthening evidence identity mismatch")
+            if evidence.get("claim_kind") != "guard-strengthening-refinement":
+                errors.append(f"{repair_id} strengthening claim kind mismatch")
+            if evidence.get("kernel_status") != "passed":
+                errors.append(f"{repair_id} strengthening was not kernel-checked")
+            if evidence.get("evidence_id") != _identity(evidence, "evidence_id"):
+                errors.append(f"{repair_id} strengthening evidence digest mismatch")
+            if expected_adapter is None:
+                errors.append(
+                    f"{repair_id} has strengthening evidence without a registered adapter"
+                )
+            else:
+                if evidence.get("adapter_kind") != expected_adapter:
+                    errors.append(f"{repair_id} strengthening adapter binding mismatch")
+                expected_module, expected_theorem, expected_source = (
+                    _adapter_source(str(expected_adapter), str(repair_id))
+                )
+                expected_relative = (
+                    "sequential/cpython_guard_analysis/generated/"
+                    f"{expected_module}.v"
+                )
+                if evidence.get("theorem") != expected_theorem:
+                    errors.append(f"{repair_id} strengthening theorem binding mismatch")
+                if evidence.get("source") != expected_relative:
+                    errors.append(f"{repair_id} strengthening source binding mismatch")
+                if evidence.get("source_sha256") != sha256_text(expected_source):
+                    errors.append(
+                        f"{repair_id} generated strengthening source mismatch"
+                    )
+            for path_key, hash_key in (
+                ("source", "source_sha256"),
+                ("kernel_artifact", "kernel_artifact_sha256"),
+            ):
+                relative = evidence.get(path_key)
+                expected_hash = evidence.get(hash_key)
+                if not isinstance(relative, str):
+                    errors.append(f"{repair_id} strengthening lacks {path_key}")
+                    continue
+                path = project_root / relative
+                if not path.is_file():
+                    errors.append(
+                        f"{repair_id} strengthening evidence file is missing: {relative}"
+                    )
+                elif sha256_file(path) != expected_hash:
+                    errors.append(
+                        f"{repair_id} strengthening evidence file hash mismatch: {relative}"
+                    )
+            source_value = evidence.get("source")
+            if isinstance(source_value, str):
+                source_path = project_root / source_value
+                if source_path.is_file():
+                    source = source_path.read_text()
+                    if (
+                        str(repair_id) not in source
+                        or str(evidence.get("theorem")) not in source
+                    ):
+                        errors.append(
+                            f"{repair_id} strengthening adapter is not identity/theorem bound"
+                        )
+
+    seen_repair_mutations: set[str] = set()
+    for mutation in repair_mutations:
+        mutation_id = mutation.get("repair_mutation_id")
+        _validate_sha(mutation_id, "guard repair mutation identity", errors)
+        _validate_sha(
+            mutation.get("source_rule_sha256"),
+            "guard repair mutation source rule",
+            errors,
+        )
+        if mutation_id in seen_repair_mutations:
+            errors.append(f"duplicate guard repair mutation: {mutation_id}")
+        seen_repair_mutations.add(str(mutation_id))
+        status = mutation.get("status")
+        if status not in GUARD_REPAIR_MUTATION_STATUSES:
+            errors.append(f"unknown guard repair mutation status for {mutation_id}")
+        if mutation.get("optimization_candidate") is not (
+            status == "safe-relaxation"
+        ):
+            errors.append(
+                f"{mutation_id} guard repair optimization/status mismatch"
+            )
+        expected_domain_extension = (
+            "nonempty-kernel-witness"
+            if status == "safe-relaxation"
+            else None
+        )
+        if mutation.get("source_domain_extension") != expected_domain_extension:
+            errors.append(
+                f"{mutation_id} guard repair source-domain extension mismatch"
+            )
+        if mutation.get("source_patch_required") is not True:
+            errors.append(f"{mutation_id} guard repair lacks source-patch marker")
+        if mutation.get("upstream_ready") is not False:
+            errors.append(
+                f"{mutation_id} guard repair is upstream-ready without review"
+            )
+        atoms = mutation.get("generalization_atoms_removed")
+        if not isinstance(atoms, list) or mutation.get(
+            "generalization_rank"
+        ) != len(atoms):
+            errors.append(f"{mutation_id} guard repair generalization rank mismatch")
+
+        expected_repair_mutation = expected_repair_mutations.get(
+            str(mutation_id)
+        )
+        if expected_repair_mutation is None:
+            errors.append(
+                f"{mutation_id} has no structurally registered repair mutation"
+            )
+            expected_adapter = None
+        else:
+            expected_adapter = expected_repair_mutation["adapter_kind"]
+            for key, value in expected_repair_mutation[
+                "identity_payload"
+            ].items():
+                if mutation.get(key) != value:
+                    errors.append(
+                        f"{mutation_id} repair mutation identity field changed: {key}"
+                    )
+            if mutation_id != _digest(
+                expected_repair_mutation["identity_payload"]
+            ):
+                errors.append(f"{mutation_id} repair mutation digest mismatch")
+
+        open_reason = mutation.get("open_obligation_reason")
+        if status == "open-obligation":
+            if open_reason not in OPEN_OBLIGATION_REASONS:
+                errors.append(
+                    f"{mutation_id} repair mutation lacks an open reason"
+                )
+        elif open_reason is not None:
+            errors.append(
+                f"{mutation_id} concluded repair mutation retains an open reason"
+            )
+
+        evidence = mutation.get("evidence")
+        conclusive = status in {"safe-relaxation", "guard-necessary"}
+        if conclusive:
+            if not isinstance(evidence, dict):
+                errors.append(
+                    f"{mutation_id} repair mutation concludes without kernel evidence"
+                )
+            if mutation.get("kernel_diagnostic") is not None:
+                errors.append(
+                    f"{mutation_id} concluded repair mutation retains a diagnostic"
+                )
+        elif evidence is not None:
+            errors.append(
+                f"{mutation_id} open repair mutation carries kernel evidence"
+            )
+
+        if isinstance(evidence, dict):
+            if evidence.get("repair_mutation_id") != mutation_id:
+                errors.append(
+                    f"{mutation_id} repair mutation evidence identity mismatch"
+                )
+            if evidence.get("repair_id") != mutation.get("repair_id"):
+                errors.append(
+                    f"{mutation_id} repair mutation parent identity mismatch"
+                )
+            expected_claim = (
+                "repaired-guard-refinement"
+                if status == "safe-relaxation"
+                else "repaired-guard-refinement-refutation"
+            )
+            if evidence.get("claim_kind") != expected_claim:
+                errors.append(f"{mutation_id} repair mutation claim mismatch")
+            if evidence.get("kernel_status") != "passed":
+                errors.append(f"{mutation_id} repair mutation was not kernel-checked")
+            if evidence.get("evidence_id") != _identity(evidence, "evidence_id"):
+                errors.append(f"{mutation_id} repair mutation evidence digest mismatch")
+            if expected_adapter is None:
+                errors.append(
+                    f"{mutation_id} repair evidence lacks a registered adapter"
+                )
+            else:
+                expected_status = (
+                    "safe-relaxation"
+                    if str(expected_adapter).endswith("safe-relaxation")
+                    else "guard-necessary"
+                )
+                if status != expected_status:
+                    errors.append(
+                        f"{mutation_id} repair adapter/status binding mismatch"
+                    )
+                if evidence.get("adapter_kind") != expected_adapter:
+                    errors.append(
+                        f"{mutation_id} repair evidence adapter mismatch"
+                    )
+                expected_module, expected_theorem, expected_source = (
+                    _adapter_source(str(expected_adapter), str(mutation_id))
+                )
+                expected_relative = (
+                    "sequential/cpython_guard_analysis/generated/"
+                    f"{expected_module}.v"
+                )
+                if evidence.get("theorem") != expected_theorem:
+                    errors.append(
+                        f"{mutation_id} repair mutation theorem binding mismatch"
+                    )
+                expected_domain_theorem = (
+                    f"{expected_module}."
+                    "relaxation_strictly_extends_repaired_guard"
+                    if status == "safe-relaxation"
+                    else None
+                )
+                if evidence.get(
+                    "domain_extension_theorem"
+                ) != expected_domain_theorem:
+                    errors.append(
+                        f"{mutation_id} repair domain-extension theorem mismatch"
+                    )
+                if evidence.get("source") != expected_relative:
+                    errors.append(
+                        f"{mutation_id} repair mutation source binding mismatch"
+                    )
+                if evidence.get("source_sha256") != sha256_text(expected_source):
+                    errors.append(
+                        f"{mutation_id} generated repair mutation source mismatch"
+                    )
+            for path_key, hash_key in (
+                ("source", "source_sha256"),
+                ("kernel_artifact", "kernel_artifact_sha256"),
+            ):
+                relative = evidence.get(path_key)
+                expected_hash = evidence.get(hash_key)
+                if not isinstance(relative, str):
+                    errors.append(
+                        f"{mutation_id} repair mutation lacks {path_key}"
+                    )
+                    continue
+                path = project_root / relative
+                if not path.is_file():
+                    errors.append(
+                        f"{mutation_id} repair evidence file is missing: {relative}"
+                    )
+                elif sha256_file(path) != expected_hash:
+                    errors.append(
+                        f"{mutation_id} repair evidence file hash mismatch: {relative}"
+                    )
+            source_value = evidence.get("source")
+            if isinstance(source_value, str):
+                source_path = project_root / source_value
+                if source_path.is_file():
+                    source = source_path.read_text()
+                    if (
+                        str(mutation_id) not in source
+                        or str(evidence.get("theorem")) not in source
+                    ):
+                        errors.append(
+                            f"{mutation_id} repair adapter is not identity/theorem bound"
+                        )
 
     seen: set[str] = set()
     for mutation in mutations:
@@ -1160,6 +10929,46 @@ def validate_guard_analysis_report(
         seen.add(mid)
         if mutation.get("status") not in MUTATION_STATUSES:
             errors.append(f"unknown mutation status for {mid}")
+        if mutation.get("optimization_candidate") is not (
+            mutation.get("status") == "safe-relaxation"
+        ):
+            errors.append(f"{mid} optimization-candidate/status mismatch")
+        expected_domain_extension = (
+            "empty"
+            if mutation.get("status") == "guard-equivalent"
+            else None
+        )
+        if mutation.get("source_domain_extension") != expected_domain_extension:
+            errors.append(f"{mid} source-domain extension mismatch")
+        expected_atoms = list(
+            _generalization_atoms_removed(str(mutation.get("mutation_kind")))
+        )
+        if mutation.get("generalization_atoms_removed") != expected_atoms:
+            errors.append(f"{mid} generalization atom set mismatch")
+        if mutation.get("generalization_rank") != len(expected_atoms):
+            errors.append(f"{mid} generalization rank mismatch")
+        open_reason = mutation.get("open_obligation_reason")
+        original_status = expected_original_status_by_opcode.get(
+            str(mutation.get("opcode"))
+        )
+        if original_status == "insufficient-guard":
+            if mutation.get("status") != "open-obligation":
+                errors.append(
+                    f"{mid} concludes a mutation under an insufficient original guard"
+                )
+            if open_reason != "original-guard-insufficient":
+                errors.append(
+                    f"{mid} does not preserve insufficient-original dominance"
+                )
+            if mutation.get("evidence") is not None:
+                errors.append(
+                    f"{mid} carries mutation evidence under an insufficient original guard"
+                )
+        if mutation.get("status") in {"open-obligation", "unsupported-mutation"}:
+            if open_reason not in OPEN_OBLIGATION_REASONS:
+                errors.append(f"{mid} lacks a recognized open-obligation reason")
+        elif open_reason is not None:
+            errors.append(f"{mid} concluded while retaining an open-obligation reason")
         if mutation.get("runtime_status") not in RUNTIME_STATUSES:
             errors.append(f"unknown runtime status for {mid}")
         if mutation.get("bug_classification") is not False:
@@ -1207,6 +11016,7 @@ def validate_guard_analysis_report(
         evidence = mutation.get("evidence")
         conclusive = mutation.get("status") in {
             "safe-relaxation",
+            "guard-equivalent",
             "guard-necessary",
             "insufficient-guard",
         }
@@ -1219,6 +11029,41 @@ def validate_guard_analysis_report(
                 errors.append(f"{mid} evidence was not kernel-checked")
             if evidence.get("evidence_id") != _identity(evidence, "evidence_id"):
                 errors.append(f"{mid} evidence digest mismatch")
+            expected_adapter = (
+                expected.get("adapter_kind")
+                if expected is not None
+                else None
+            )
+            if expected_adapter is None:
+                errors.append(f"{mid} has evidence without a registered adapter")
+            else:
+                expected_status, expected_claim = _adapter_conclusion(
+                    str(expected_adapter)
+                )
+                if mutation.get("status") != expected_status:
+                    errors.append(f"{mid} adapter/status binding mismatch")
+                if evidence.get("claim_kind") != expected_claim:
+                    errors.append(f"{mid} adapter/claim binding mismatch")
+                if evidence.get("adapter_kind") != expected_adapter:
+                    errors.append(f"{mid} evidence adapter binding mismatch")
+                expected_source_contract = expected.get("source_contract")
+                if evidence.get("source_contract") != expected_source_contract:
+                    errors.append(f"{mid} source contract mismatch")
+                expected_module, expected_theorem, expected_source = (
+                    _adapter_source(str(expected_adapter), str(mid))
+                )
+                expected_relative = (
+                    "sequential/cpython_guard_analysis/generated/"
+                    f"{expected_module}.v"
+                )
+                if evidence.get("theorem") != expected_theorem:
+                    errors.append(f"{mid} evidence theorem binding mismatch")
+                if evidence.get("source") != expected_relative:
+                    errors.append(f"{mid} evidence source binding mismatch")
+                if evidence.get("source_sha256") != sha256_text(
+                    expected_source
+                ):
+                    errors.append(f"{mid} generated adapter source mismatch")
             for path_key, hash_key in (
                 ("source", "source_sha256"),
                 ("kernel_artifact", "kernel_artifact_sha256"),
@@ -1388,6 +11233,7 @@ def replay_guard_analysis_report(
                 "source",
                 "source_sha256",
                 "kernel_artifact",
+                "source_contract",
             )
             if any(
                 evidence.get(key) != stored_evidence.get(key)
@@ -1400,6 +11246,97 @@ def replay_guard_analysis_report(
                 "kernel_artifact_sha256"
             ]
             evidence["evidence_id"] = _identity(evidence, "evidence_id")
+        expected_repairs_by_id = {
+            candidate["repair_id"]: candidate
+            for candidate in expected["guard_strengthening_candidates"]
+        }
+        for candidate in actual["guard_strengthening_candidates"]:
+            stored_candidate = expected_repairs_by_id.get(candidate["repair_id"])
+            evidence = candidate.get("evidence")
+            stored_evidence = (
+                stored_candidate.get("evidence") if stored_candidate else None
+            )
+            if not isinstance(evidence, dict) or not isinstance(
+                stored_evidence, dict
+            ):
+                continue
+            stable_keys = (
+                "kernel_status",
+                "kernel_checker",
+                "adapter_kind",
+                "theorem",
+                "source",
+                "source_sha256",
+                "kernel_artifact",
+                "claim_kind",
+                "repair_id",
+            )
+            if any(
+                evidence.get(key) != stored_evidence.get(key)
+                for key in stable_keys
+            ):
+                raise GuardAnalysisError(
+                    "strict replay strengthening binding differs for "
+                    f"{candidate['repair_id']}"
+                )
+            evidence["kernel_artifact_sha256"] = stored_evidence[
+                "kernel_artifact_sha256"
+            ]
+            evidence["evidence_id"] = _identity(evidence, "evidence_id")
+        expected_repair_mutations_by_id = {
+            mutation["repair_mutation_id"]: mutation
+            for mutation in expected["guard_repair_mutations"]
+        }
+        for mutation in actual["guard_repair_mutations"]:
+            stored_mutation = expected_repair_mutations_by_id.get(
+                mutation["repair_mutation_id"]
+            )
+            evidence = mutation.get("evidence")
+            stored_evidence = (
+                stored_mutation.get("evidence") if stored_mutation else None
+            )
+            if not isinstance(evidence, dict) or not isinstance(
+                stored_evidence, dict
+            ):
+                continue
+            stable_keys = (
+                "kernel_status",
+                "kernel_checker",
+                "adapter_kind",
+                "theorem",
+                "source",
+                "source_sha256",
+                "kernel_artifact",
+                "claim_kind",
+                "repair_id",
+                "repair_mutation_id",
+                "domain_extension_theorem",
+            )
+            if any(
+                evidence.get(key) != stored_evidence.get(key)
+                for key in stable_keys
+            ):
+                raise GuardAnalysisError(
+                    "strict replay repair-mutation binding differs for "
+                    f"{mutation['repair_mutation_id']}"
+                )
+            evidence["kernel_artifact_sha256"] = stored_evidence[
+                "kernel_artifact_sha256"
+            ]
+            evidence["evidence_id"] = _identity(evidence, "evidence_id")
+        actual["safe_generalization_recommendations"] = (
+            _safe_generalization_recommendations(actual["mutations"])
+        )
+        actual["guard_strengthening_recommendations"] = (
+            _guard_strengthening_recommendations(
+                actual["guard_strengthening_candidates"]
+            )
+        )
+        actual["guard_repair_safe_generalization_recommendations"] = (
+            _guard_repair_safe_generalization_recommendations(
+                actual["guard_repair_mutations"]
+            )
+        )
         actual["report_id"] = _identity(actual, "report_id")
         if canonical_json(actual) != canonical_json(expected):
             raise GuardAnalysisError("strict replay report differs byte-for-byte")

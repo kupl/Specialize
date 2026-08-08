@@ -504,7 +504,10 @@ def send_construction_evidence(
         or not generic.iter_send_is_virtual_else
         or not generic.distinguishes_send_error_from_return
         or marker.get_iter_function != "_PyEval_GetIter"
-        or marker.await_codegen_function != "codegen_visit_expr"
+        or marker.await_codegen_function not in {
+            "codegen_visit_expr",
+            "codegen_visit_expr_impl",
+        }
         or "PUSH_NULL" not in marker.await_sequence
     ):
         raise ValueError("SEND generic/marker evidence changed")
@@ -1643,7 +1646,10 @@ def always_true_construction_evidence(
     invalidation = report.invalidation
     if (
         invalidation.source_file != "Objects/typeobject.c"
-        or invalidation.invalidator_function != "type_modified_unlocked"
+        or invalidation.invalidator_function not in {
+            "type_modified_unlocked",
+            "_PyType_Modified_Unlocked",
+        }
         or not invalidation.recursive_invalidation_lines
         or not invalidation.version_clear_lines
         or any(line <= 0 for line in invalidation.recursive_invalidation_lines)
@@ -2981,6 +2987,10 @@ def load_attr_method_construction_evidence(
     )
     common_type = (1, 2, "type_version", "tp_version", "type_version")
     descriptor = (5, 4, "descr", "descr", "descr")
+    type_version_only_with_values = binding_shape == (
+        common_type,
+        descriptor,
+    )
     variants = {
         ("WITH_VALUES", True): (
             "method-with-values",
@@ -3053,17 +3063,44 @@ def load_attr_method_construction_evidence(
             (0, 1, 2),
         ),
     }
-    try:
-        (
-            variant,
-            installation,
-            expected_bindings,
-            expected_branch,
-            execution,
-            contract_indexes,
-        ) = variants[(item.profile, item.is_method)]
-    except KeyError as error:
-        raise ValueError("unsupported method LOAD_ATTR routing profile") from error
+    if item.profile == "WITH_VALUES" and type_version_only_with_values:
+        if item.is_method:
+            variant = "method-with-values-type-version-only"
+            installation = (
+                "inline-values+shared-keys-owner-type-version+method-descriptor"
+            )
+            execution = (
+                "cached-method-self+descriptor-with-inline-values-"
+                "type-version-only"
+            )
+        else:
+            variant = "nondescriptor-with-values-type-version-only"
+            installation = (
+                "inline-values+shared-keys-owner-type-version+nondescriptor"
+            )
+            execution = (
+                "cached-nondescriptor-with-inline-values-type-version-only"
+            )
+        expected_bindings = (common_type, descriptor)
+        expected_branch = (
+            ("tp_flags & Py_TPFLAGS_INLINE_VALUES", True),
+            ("is_method", item.is_method),
+        )
+        contract_indexes = (0, 1, 2)
+    else:
+        try:
+            (
+                variant,
+                installation,
+                expected_bindings,
+                expected_branch,
+                execution,
+                contract_indexes,
+            ) = variants[(item.profile, item.is_method)]
+        except KeyError as error:
+            raise ValueError(
+                "unsupported method LOAD_ATTR routing profile"
+            ) from error
     if binding_shape != expected_bindings:
         raise ValueError("method LOAD_ATTR cache writer/reader join changed")
     if branch != expected_branch:
@@ -3082,7 +3119,11 @@ def load_attr_method_construction_evidence(
     ):
         raise ValueError("method LOAD_ATTR free-threaded exclusion changed")
     required_guard_fragments = {
-        "WITH_VALUES": ("tp_version_tag", "ivs -> valid", "dk_version"),
+        "WITH_VALUES": (
+            ("tp_version_tag", "-> valid")
+            if type_version_only_with_values
+            else ("tp_version_tag", "ivs -> valid", "dk_version")
+        ),
         "NO_DICT": ("tp_version_tag",),
         "LAZY_DICT": ("tp_version_tag", "dict != NULL"),
     }[item.profile]
@@ -3124,12 +3165,37 @@ def load_attr_method_construction_evidence(
         != {"entry_version", "version_tag"}
     ):
         raise ValueError("method LOAD_ATTR type invalidation evidence is incomplete")
+    shared_keys_protocol = item.profile == "WITH_VALUES" and (
+        type_version_only_with_values
+    )
+    if shared_keys_protocol:
+        calls = type_evidence.shared_keys_owner_invalidation_calls
+        if (
+            type_evidence.shared_keys_mutator_function != "insert_split_key"
+            or len(calls) != 1
+            or calls[0].function != "insert_split_key"
+            or calls[0].callee != type_evidence.invalidator_function
+            or calls[0].arguments != ("type",)
+        ):
+            raise ValueError(
+                "method LOAD_ATTR lacks shared-keys owning-type invalidation"
+            )
     if len(report.remaining_trusted_contracts) != 3:
         raise ValueError("method LOAD_ATTR hybrid contract boundary changed")
     contracts = tuple(
         report.remaining_trusted_contracts[index]
         for index in contract_indexes
     )
+    if shared_keys_protocol:
+        contracts = tuple(
+            (
+                "instance-dict-layout+shared-keys-owner-type-invalidation"
+                if contract
+                == "instance-dict-layout+keys-version-invalidation"
+                else contract
+            )
+            for contract in contracts
+        )
     return ConstructionEvidence(
         evidence_kind="cache-version-method-descriptor-routing",
         variant_id=variant,
@@ -3138,7 +3204,15 @@ def load_attr_method_construction_evidence(
             "load-method-union-cache+descriptor-pointer"
         ),
         stability_protocol=(
-            "recursive-type-version+borrowed-descriptor-lifetime+profile-layout"
+            (
+                "recursive-type-version+shared-keys-owner-invalidation+"
+                "borrowed-descriptor-lifetime+profile-layout"
+            )
+            if shared_keys_protocol
+            else (
+                "recursive-type-version+borrowed-descriptor-lifetime+"
+                "profile-layout"
+            )
         ),
         execution_protocol=execution,
         installation_locations=(
@@ -3163,6 +3237,12 @@ def load_attr_method_construction_evidence(
                 "recursive-type-invalidation"
                 for call in type_evidence.recursive_calls
                 if call.arguments == ("subclass",)
+            ),
+            *(
+                f"{type_evidence.shared_keys_source_file}:{call.source_line}:"
+                "shared-keys-owner-type-invalidation"
+                for call in type_evidence.shared_keys_owner_invalidation_calls
+                if shared_keys_protocol
             ),
         ),
         remaining_contracts=contracts,

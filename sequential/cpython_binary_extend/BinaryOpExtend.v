@@ -77,4 +77,33 @@ Module CPythonBinaryOpExtend.
     guard_extend s = false ->
     contextual_refinement (generic_binary_op (deopt s)) (generic_binary_op s).
   Proof. intros; reflexivity. Qed.
+
+  (** RQ2 mutation semantics for deleting [_GUARD_BINARY_OP_EXTEND]'s
+      descriptor/type match.  The action contract is intentionally scoped by
+      that match: outside it, the cached descriptor action may implement a
+      different operation than current generic dispatch. *)
+  Definition guard_extend_without_match (_s : State) : bool := true.
+
+  Definition specialized_extend_without_match (s : State) : Outcome :=
+    if guard_extend_without_match s
+    then run s (action_completion s)
+    else Deoptimized s.
+
+  Definition descriptor_mismatch_state : State :=
+    {| stack := [VObject 2; VObject 1];
+       ip := 0;
+       exc := None;
+       descriptor_guard := false;
+       generic_completion := Returned (VObject 30);
+       action_completion := Returned (VObject 40) |}.
+
+  Example descriptor_match_guard_is_necessary :
+    guard_extend_without_match descriptor_mismatch_state = true /\
+    guard_extend descriptor_mismatch_state = false /\
+    ~ contextual_refinement
+        (specialized_extend_without_match descriptor_mismatch_state)
+        (generic_binary_op descriptor_mismatch_state).
+  Proof. repeat split; discriminate. Qed.
 End CPythonBinaryOpExtend.
+
+Print Assumptions CPythonBinaryOpExtend.descriptor_match_guard_is_necessary.

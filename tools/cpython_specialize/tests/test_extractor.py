@@ -172,6 +172,7 @@ from tools.cpython_specialize.legacy_rocq_codegen import (
     registered_legacy_backends,
 )
 from tools.cpython_specialize.send_construction import (
+    _marker_origin as _send_marker_origin,
     build_send_construction_report,
 )
 from tools.cpython_specialize.send_construction_rocq_codegen import (
@@ -2506,6 +2507,36 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertIn("Definition remaining_invalidation_contract", generated)
         self.assertIn("Theorem remaining_boundary_is_explicit", generated)
 
+    def test_exported_recursive_type_invalidator_is_structurally_accepted(
+        self,
+    ) -> None:
+        source_path = self.cpython_root / "Objects" / "typeobject.c"
+        source = source_path.read_text()
+        self.assertIn("type_modified_unlocked", source)
+        changed = source.replace(
+            "type_modified_unlocked", "_PyType_Modified_Unlocked"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            override = Path(directory) / "typeobject.c"
+            override.write_text(changed)
+            report = build_type_invalidation_report(
+                self.cpython_root,
+                type_source=override,
+            )
+        evidence = report.type_invalidation
+        self.assertEqual(
+            evidence.invalidator_function,
+            "_PyType_Modified_Unlocked",
+        )
+        self.assertEqual(
+            [call.callee for call in evidence.recursive_calls],
+            ["_PyType_Modified_Unlocked"],
+        )
+        self.assertEqual(
+            [call.arguments for call in evidence.version_clear_calls],
+            [("type", "0")],
+        )
+
     def test_cli_supports_extraction_without_a_rocq_backend(self) -> None:
         repository = Path(__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory() as directory:
@@ -2731,7 +2762,7 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self,
     ) -> None:
         report = build_send_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 1)
+        self.assertEqual(report.schema_version, 2)
         self.assertEqual(report.installation_function, "_Py_Specialize_Send")
         self.assertEqual(report.generic_send.op, "_SEND")
         self.assertEqual(
@@ -2763,6 +2794,28 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertIn("source_async_gen_path", certificate)
         self.assertNotIn("Axiom ", certificate)
         self.assertNotIn("Parameter ", certificate)
+
+    def test_send_marker_follows_split_codegen_implementation(self) -> None:
+        source_path = self.cpython_root / "Python" / "codegen.c"
+        source = source_path.read_text()
+        original = "codegen_visit_expr(compiler *c, expr_ty e)"
+        replacement = (
+            "codegen_visit_expr_impl(compiler *c, expr_ty e, "
+            "bool result_is_unused)"
+        )
+        self.assertEqual(source.count(original), 1)
+        changed = source.replace(original, replacement)
+        lexer = self.session.analyzer.lexer
+        tokens = _significant(
+            lexer.tokenize(changed, filename=str(source_path)),
+            lexer,
+        )
+        marker = _send_marker_origin(self.cpython_root, tokens)
+        self.assertEqual(
+            marker.await_codegen_function,
+            "codegen_visit_expr_impl",
+        )
+        self.assertIn("PUSH_NULL", marker.await_sequence)
 
     def test_send_backends_are_source_linked(self) -> None:
         installations = build_installation_report(self.cpython_root)

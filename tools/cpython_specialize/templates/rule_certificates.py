@@ -365,7 +365,9 @@ def render_rule_certificate(
         kind = _bindings(plan).get("load_attr_method_kind")
         if kind not in {
             "MethodWithValues",
+            "MethodWithValuesTypeVersionOnly",
             "NondescriptorWithValues",
+            "NondescriptorWithValuesTypeVersionOnly",
             "MethodNoDict",
             "NondescriptorNoDict",
             "MethodLazyDict",

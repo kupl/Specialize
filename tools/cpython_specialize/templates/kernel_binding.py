@@ -7,6 +7,10 @@ import json
 from pathlib import Path
 
 from .schema import ProofPlan
+from .template_soundness import (
+    TemplateSoundnessError,
+    validate_template_soundness_entry,
+)
 
 
 DEPENDENCY_FILE = ".Makefile.coq.d"
@@ -143,6 +147,31 @@ def _validate_rule_certificate_closure(
         )
 
 
+def _validate_template_soundness_dependency(
+    *,
+    plan: ProofPlan,
+    graph: dict[str, tuple[str, ...]],
+    generated_kernel: str,
+    project_root: Path,
+) -> None:
+    if plan.template_id is None:
+        raise KernelBindingError("kernel-bound plan has no template identity")
+    try:
+        entry = validate_template_soundness_entry(
+            plan.template_id, project_root
+        )
+    except TemplateSoundnessError as error:
+        raise KernelBindingError(f"template soundness inventory failed: {error}") from error
+    target = entry.dependency_kernel_artifact
+    if target is None:
+        return
+    path = find_dependency_path(graph, generated_kernel, target)
+    if path is None:
+        raise KernelBindingError(
+            f"{generated_kernel} does not depend on template theorem artifact {target}"
+        )
+
+
 def kernel_dependency_evidence(
     *,
     generated_rocq: str,
@@ -199,6 +228,14 @@ def mark_kernel_binding_validated(
         kernel_artifact=plan.kernel_artifact,
         project_root=project_root,
     )
+    dependency_file = project_root / DEPENDENCY_FILE
+    graph = parse_dependency_graph(dependency_file.read_text())
+    _validate_template_soundness_dependency(
+        plan=plan,
+        graph=graph,
+        generated_kernel=evidence.generated_kernel_artifact,
+        project_root=project_root,
+    )
     return replace(
         plan,
         generated_kernel_artifact=evidence.generated_kernel_artifact,
@@ -221,6 +258,13 @@ def validate_recorded_kernel_binding(
     evidence = kernel_dependency_evidence(
         generated_rocq=plan.generated_rocq,
         kernel_artifact=plan.kernel_artifact,
+        project_root=project_root,
+    )
+    graph = parse_dependency_graph((project_root / DEPENDENCY_FILE).read_text())
+    _validate_template_soundness_dependency(
+        plan=plan,
+        graph=graph,
+        generated_kernel=evidence.generated_kernel_artifact,
         project_root=project_root,
     )
     recorded = (

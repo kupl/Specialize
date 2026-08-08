@@ -48,7 +48,8 @@ Module CPythonSubscriptGetitem.
   | EInternalInvariant.
 
   Inductive event : Type :=
-  | EGetitemCall (function object : nat) (subscript : value).
+  | EGetitemCall (function object : nat) (subscript : value)
+  | EPep523Hook (function object : nat) (subscript : value).
 
   Record State : Type := {
     stack : list value;
@@ -86,6 +87,21 @@ Module CPythonSubscriptGetitem.
          pep523_hooked := pep523_hooked s;
          frame_stack_space := frame_stack_space s |}.
 
+  Definition finish_hooked_call
+      (s : State) (rest : list value) (container : object)
+      (subscript : value) (getitem : py_function) : Outcome :=
+    Normal
+      {| stack := VResult (function_result getitem) :: rest;
+         ip := S (ip s);
+         exc := None;
+         events := events s ++
+           [EPep523Hook
+              (function_id getitem) (object_id container) subscript;
+            EGetitemCall
+              (function_id getitem) (object_id container) subscript];
+         pep523_hooked := pep523_hooked s;
+         frame_stack_space := frame_stack_space s |}.
+
   (** [PyObject_GetItem] eventually selects the current type's
       [__getitem__] descriptor.  The supported installation case is an exact
       Python function with two positional parameters. *)
@@ -93,7 +109,12 @@ Module CPythonSubscriptGetitem.
     match stack s with
     | subscript :: VObject container :: rest =>
         match heap_lookup_getitem (object_type container) with
-        | Some getitem => finish_call s rest container subscript getitem
+        | Some getitem =>
+            if Nat.eqb (function_arity getitem) 2 then
+              if pep523_hooked s
+              then finish_hooked_call s rest container subscript getitem
+              else finish_call s rest container subscript getitem
+            else raise_without_pop s ETypeError
         | None => raise_without_pop s ETypeError
         end
     | _ :: _ :: _ => raise_without_pop s ETypeError
@@ -219,7 +240,7 @@ Module CPythonSubscriptGetitem.
     rewrite Hguard, Hstack, Hcached.
     unfold generic_binary_subscr_getitem.
     rewrite Hstack, Hlookup.
-    reflexivity.
+    rewrite Harity, Hpep. reflexivity.
   Qed.
 
   Theorem getitem_deopt_preservation :
@@ -251,7 +272,9 @@ Module CPythonSubscriptGetitem.
       destruct (stack s) as [|subscript stk]; try reflexivity.
       destruct stk as [|container rest]; try reflexivity.
       destruct container as [object|index|result|tag]; try reflexivity.
-      destruct (heap_lookup_getitem (object_type object)); reflexivity.
+      destruct (heap_lookup_getitem (object_type object)); try reflexivity.
+      destruct (Nat.eqb (function_arity p) 2); try reflexivity.
+      destruct (pep523_hooked s); reflexivity.
     - unfold dispatch_getitem, specialized_getitem.
       rewrite Hguard. reflexivity.
   Qed.

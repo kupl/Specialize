@@ -29,7 +29,8 @@ Module CPythonLoadAttrCallable.
 
   Inductive event : Type :=
   | EPropertyCall (function owner : nat)
-  | EGetAttributeCall (function owner name : nat).
+  | EGetAttributeCall (function owner name : nat)
+  | EPep523Hook (function owner : nat).
 
   Inductive lookup_behavior : Type :=
   | LookupProperty (fget : py_function)
@@ -49,6 +50,7 @@ Module CPythonLoadAttrCallable.
 
   Inductive exception : Type :=
   | EAttributeError
+  | ETypeError
   | EStackUnderflow
   | EInternalInvariant.
 
@@ -66,6 +68,11 @@ Module CPythonLoadAttrCallable.
     pep523_hooked : bool;
     frame_stack_space : bool;
     attribute_name : nat;
+    (** CPython 3.14's property fast frame entry reads the live code object.
+        Keep the two shape facts which are independent of positional arity
+        explicit, so guard-minimality analysis can remove them separately. *)
+    property_code_flags_valid : bool;
+    property_kwonly_zero : bool;
   }.
 
   Inductive Outcome : Type :=
@@ -92,7 +99,28 @@ Module CPythonLoadAttrCallable.
               events := events s ++ [call_event kind s object f];
               pep523_hooked := pep523_hooked s;
               frame_stack_space := frame_stack_space s;
-              attribute_name := attribute_name s |}.
+              attribute_name := attribute_name s;
+              property_code_flags_valid := property_code_flags_valid s;
+              property_kwonly_zero := property_kwonly_zero s |}.
+
+  (** Generic Python frame evaluation is observable through PEP 523.  The
+      specialized unchecked frame-entry path is allowed only when the hook is
+      disabled, so [trusted_callable_fast] below deliberately uses
+      [finish_call] rather than this hooked wrapper. *)
+  Definition finish_hooked_call
+      (kind : call_kind) (s : State) (rest : list value)
+      (object : owner) (f : py_function) : Outcome :=
+    Normal {| stack := VResult (function_result f) :: rest;
+              ip := S (ip s);
+              exc := None;
+              events := events s ++
+                [EPep523Hook (function_id f) (owner_id object);
+                 call_event kind s object f];
+              pep523_hooked := pep523_hooked s;
+              frame_stack_space := frame_stack_space s;
+              attribute_name := attribute_name s;
+              property_code_flags_valid := property_code_flags_valid s;
+              property_kwonly_zero := property_kwonly_zero s |}.
 
   Definition finish_direct
       (s : State) (rest : list value) (result : nat) : Outcome :=
@@ -102,7 +130,9 @@ Module CPythonLoadAttrCallable.
               events := events s;
               pep523_hooked := pep523_hooked s;
               frame_stack_space := frame_stack_space s;
-              attribute_name := attribute_name s |}.
+              attribute_name := attribute_name s;
+              property_code_flags_valid := property_code_flags_valid s;
+              property_kwonly_zero := property_kwonly_zero s |}.
 
   Definition raise_without_pop (s : State) (e : exception) : Outcome :=
     Raised {| stack := stack s;
@@ -111,7 +141,18 @@ Module CPythonLoadAttrCallable.
               events := events s;
               pep523_hooked := pep523_hooked s;
               frame_stack_space := frame_stack_space s;
-              attribute_name := attribute_name s |}.
+              attribute_name := attribute_name s;
+              property_code_flags_valid := property_code_flags_valid s;
+              property_kwonly_zero := property_kwonly_zero s |}.
+
+  Definition finish_generic_call
+      (kind : call_kind) (s : State) (rest : list value)
+      (object : owner) (f : py_function) : Outcome :=
+    if Nat.eqb (function_arity f) (expected_arity kind) then
+      if pep523_hooked s
+      then finish_hooked_call kind s rest object f
+      else finish_call kind s rest object f
+    else raise_without_pop s ETypeError.
 
   (** The generic route visibly invokes the property descriptor or custom
       [__getattribute__] function. *)
@@ -119,9 +160,10 @@ Module CPythonLoadAttrCallable.
     match stack s with
     | VOwner object :: rest =>
         match owner_lookup_behavior object with
-        | LookupProperty fget => finish_call KProperty s rest object fget
+        | LookupProperty fget =>
+            finish_generic_call KProperty s rest object fget
         | LookupGetAttribute getattribute =>
-            finish_call KGetAttribute s rest object getattribute
+            finish_generic_call KGetAttribute s rest object getattribute
         | LookupDirect result => finish_direct s rest result
         | LookupMissing => raise_without_pop s EAttributeError
         end
@@ -161,12 +203,13 @@ Module CPythonLoadAttrCallable.
 
   Definition callable_cache_sound
       (kind : call_kind) (cache : Cache) (s : State) : Prop :=
-    forall object rest,
-      stack s = VOwner object :: rest ->
-      Nat.eqb
-        (owner_type_version object) (cached_type_version cache) = true ->
-      owner_lookup_behavior object =
-        behavior_for kind (cached_function cache).
+    (forall object rest,
+       stack s = VOwner object :: rest ->
+       Nat.eqb
+         (owner_type_version object) (cached_type_version cache) = true ->
+       owner_lookup_behavior object =
+         behavior_for kind (cached_function cache)) /\
+    function_arity (cached_function cache) = expected_arity kind.
 
   (** The entire successful frame-push/call sequence is the imaginary
       direct-uop contract.  PEP 523 and stack exhaustion are guarded out. *)
@@ -196,7 +239,7 @@ Module CPythonLoadAttrCallable.
       guard_callable cache s = true ->
       fast_path_precondition cache s.
   Proof.
-    intros cache [stk pc pending trace pep space name] Hguard.
+    intros cache [stk pc pending trace pep space name flags kwonly] Hguard.
     destruct stk as [|v rest]; first discriminate.
     destruct v as [object|result]; try discriminate.
     simpl in Hguard.
@@ -216,7 +259,7 @@ Module CPythonLoadAttrCallable.
         (specialized_callable kind cache s)
         (generic_load_attr s).
   Proof.
-    intros kind cache s Hsound Hguard.
+    intros kind cache s [Hsound Harity] Hguard.
     destruct (callable_guard_sufficient cache s Hguard)
       as (object & rest & Hstack & Htype & Hpep & Hversion & Hspace).
     pose proof (Hsound object rest Hstack Htype) as Hbehavior.
@@ -224,7 +267,12 @@ Module CPythonLoadAttrCallable.
     rewrite Hguard. rewrite Hstack.
     unfold generic_load_attr.
     rewrite Hstack. rewrite Hbehavior.
-    destruct kind; reflexivity.
+    destruct kind; simpl in Harity |- *;
+      unfold finish_generic_call;
+      rewrite Harity;
+      rewrite Nat.eqb_refl;
+      rewrite Hpep;
+      reflexivity.
   Qed.
 
   Theorem callable_deopt_preservation :
@@ -256,7 +304,10 @@ Module CPythonLoadAttrCallable.
       unfold generic_load_attr.
       destruct (stack s) as [|v rest]; first reflexivity.
       destruct v as [object|result]; try reflexivity.
-      destruct (owner_lookup_behavior object); reflexivity.
+      destruct (owner_lookup_behavior object); try reflexivity;
+        unfold finish_generic_call;
+        destruct (Nat.eqb _ _); try reflexivity;
+        destruct (pep523_hooked s); reflexivity.
     - unfold dispatch, specialized_callable.
       rewrite Hguard. reflexivity.
   Qed.
@@ -282,8 +333,10 @@ Module CPythonLoadAttrCallable.
           (owner_type_version object)
           (property_cached_type_version cache) &&
         (negb (pep523_hooked s) &&
-         (property_frame_shape (property_cached_function cache) &&
-          frame_stack_space s))
+         (property_code_flags_valid s &&
+          (property_kwonly_zero s &&
+           (property_frame_shape (property_cached_function cache) &&
+            frame_stack_space s))))
     | _ => false
     end.
 
@@ -295,6 +348,8 @@ Module CPythonLoadAttrCallable.
         (owner_type_version object)
         (property_cached_type_version cache) = true /\
       pep523_hooked s = false /\
+      property_code_flags_valid s = true /\
+      property_kwonly_zero s = true /\
       property_frame_shape (property_cached_function cache) = true /\
       frame_stack_space s = true.
 
@@ -328,12 +383,14 @@ Module CPythonLoadAttrCallable.
       guard_property_code_shape cache s = true ->
       property_code_shape_fast_path_precondition cache s.
   Proof.
-    intros cache [stk pc pending trace pep space name] Hguard.
+    intros cache [stk pc pending trace pep space name flags kwonly] Hguard.
     destruct stk as [|v rest]; first discriminate.
     destruct v as [object|result]; try discriminate.
     simpl in Hguard.
     apply andb_true_iff in Hguard as [Htype Hremaining].
-    apply andb_true_iff in Hremaining as [Hpep Hshape_space].
+    apply andb_true_iff in Hremaining as [Hpep Hflags_remaining].
+    apply andb_true_iff in Hflags_remaining as [Hflags Hkw_remaining].
+    apply andb_true_iff in Hkw_remaining as [Hkw Hshape_space].
     apply andb_true_iff in Hshape_space as [Hshape Hspace].
     apply negb_true_iff in Hpep.
     exists object, rest.
@@ -350,12 +407,15 @@ Module CPythonLoadAttrCallable.
   Proof.
     intros cache s Hsound Hguard.
     destruct (property_code_shape_guard_sufficient cache s Hguard)
-      as (object & rest & Hstack & Htype & Hpep & Hshape & Hspace).
+      as (object & rest & Hstack & Htype & Hpep & Hflags & Hkw &
+          Hshape & Hspace).
     pose proof (Hsound object rest Hstack Htype) as Hbehavior.
     unfold contextual_refinement, specialized_property_code_shape.
     rewrite Hguard. rewrite Hstack.
     unfold generic_load_attr. rewrite Hstack. rewrite Hbehavior.
-    reflexivity.
+    unfold finish_generic_call. simpl.
+    unfold property_frame_shape in Hshape.
+    rewrite Hshape. rewrite Hpep. reflexivity.
   Qed.
 
   Definition dispatch_property_code_shape
@@ -379,7 +439,10 @@ Module CPythonLoadAttrCallable.
       unfold generic_load_attr.
       destruct (stack s) as [|v rest]; first reflexivity.
       destruct v as [object|result]; try reflexivity.
-      destruct (owner_lookup_behavior object); reflexivity.
+      destruct (owner_lookup_behavior object); try reflexivity;
+        unfold finish_generic_call;
+        destruct (Nat.eqb _ _); try reflexivity;
+        destruct (pep523_hooked s); reflexivity.
     - unfold dispatch_property_code_shape, specialized_property_code_shape.
       rewrite Hguard. reflexivity.
   Qed.
@@ -502,12 +565,14 @@ Module CPythonLoadAttrCallable.
       forall s,
         callable_cache_sound kind (install_callable_cache construction) s.
   Proof.
-    intros kind construction analysis Hinvalidation
-      s object rest Hstack Hversion.
-    apply Nat.eqb_eq in Hversion.
-    pose proof (Hinvalidation object Hversion) as Hbehavior.
-    rewrite (analyzed_case_sound kind construction analysis) in Hbehavior.
-    exact Hbehavior.
+    intros kind construction analysis Hinvalidation s.
+    split.
+    - intros object rest Hstack Hversion.
+      apply Nat.eqb_eq in Hversion.
+      pose proof (Hinvalidation object Hversion) as Hbehavior.
+      rewrite (analyzed_case_sound kind construction analysis) in Hbehavior.
+      exact Hbehavior.
+    - exact (captured_function_arity kind construction).
   Qed.
 
   Record CertifiedInput (kind : call_kind) : Type := {

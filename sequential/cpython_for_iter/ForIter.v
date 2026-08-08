@@ -21,6 +21,12 @@ Module CPythonForIter.
   | VItem (payload : Z)
   | VList (tag : nat) (items : list Z)
   | VTuple (tag : nat) (items : list Z)
+  (** A list/tuple subtype may implement the ordinary iterator protocol and
+      return itself from [__iter__].  Unlike the exact builtins, that path
+      carries a NULL marker rather than the tagged index consumed by the
+      specialized list/tuple fast paths. *)
+  | VListSubclass (tag : nat) (items : list Z)
+  | VTupleSubclass (tag : nat) (items : list Z)
   | VRange (current step : Z) (remaining : nat)
   | VGenerator (tag : nat) (items : list Z) (ready : bool)
   | VVirtual (tag : nat) (items : list Z) (error_at : option nat)
@@ -30,6 +36,7 @@ Module CPythonForIter.
 
   Inductive exception : Type :=
   | EIteratorError
+  | EFrameHookObserved
   | EStackUnderflow
   | EInternalInvariant.
 
@@ -112,6 +119,21 @@ Module CPythonForIter.
       end
     else raised s EIteratorError.
 
+  Definition subclass_iterator_step
+      (s : State) (rest : list value) (iter : value)
+      (items : list Z) : Outcome :=
+    match items with
+    | [] => exhausted s rest
+    | item :: items' =>
+        let iter' :=
+          match iter with
+          | VListSubclass tag _ => VListSubclass tag items'
+          | VTupleSubclass tag _ => VTupleSubclass tag items'
+          | _ => iter
+          end in
+        yielded s rest iter' VNull (VItem item)
+    end.
+
   (** This follows [_PyForIter_VirtualIteratorNext]: a tagged marker selects
       [_tp_iteritem], while NULL selects [tp_iternext]. *)
   Definition generic_for_iter (s : State) : Outcome :=
@@ -127,7 +149,16 @@ Module CPythonForIter.
     | VNull :: VRange current step remaining :: rest =>
         range_step s rest current step remaining
     | VNull :: VGenerator tag items ready :: rest =>
-        generator_step s rest tag items ready
+        (** A PEP 523 evaluator may observably replace generator frame
+            evaluation.  [EFrameHookObserved] is one explicit behavior of
+            that external hook, used as a trusted existential witness; the
+            direct-frame specialization is sound only when the hook is off. *)
+        if pep523_hooked s then raised s EFrameHookObserved
+        else generator_step s rest tag items ready
+    | VNull :: VListSubclass tag items :: rest =>
+        subclass_iterator_step s rest (VListSubclass tag items) items
+    | VNull :: VTupleSubclass tag items :: rest =>
+        subclass_iterator_step s rest (VTupleSubclass tag items) items
     | VNull :: _ :: _ => raised s EIteratorError
     | _ :: _ :: _ => raised s EIteratorError
     | _ => raised s EStackUnderflow
@@ -227,8 +258,8 @@ Module CPythonForIter.
       subst stk. reflexivity.
     - destruct Hpre as (current & step & remaining & rest & Hstack).
       subst stk. reflexivity.
-    - destruct Hpre as (tag & items & rest & Hstack & _).
-      subst stk. reflexivity.
+    - destruct Hpre as (tag & items & rest & Hstack & Hpep).
+      subst stk. subst pep. reflexivity.
     - destruct Hpre as (index & tag & items & error_at & rest & Hstack).
       subst stk. reflexivity.
   Qed.

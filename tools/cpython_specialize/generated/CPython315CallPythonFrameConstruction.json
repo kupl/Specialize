@@ -94,7 +94,7 @@
     "opcode_number": 145,
     "runtime_effects": [],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4677,
+    "source_line": 4685,
     "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_EXACT_ARGS"
   },
   "bound_method_general_execution": {
@@ -156,12 +156,12 @@
         "classification": "python_exception",
         "condition": null,
         "primitive": "ERROR_NO_POP",
-        "source_line": 4493,
+        "source_line": 4501,
         "uop": "_PY_FRAME_GENERAL"
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4562,
+    "source_line": 4570,
     "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_GENERAL"
   },
   "cache_layout": [
@@ -184,8 +184,8 @@
   ],
   "cache_layout_source": "Include/internal/pycore_code.h",
   "cache_size": 3,
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "cpython_version": "3.15.0rc1+dev",
   "dispatcher": {
     "callable_binding": {
       "expression": "PyStackRef_AsPyObjectBorrow ( callable_st )",
@@ -261,7 +261,7 @@
     "opcode_number": 164,
     "runtime_effects": [],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4692,
+    "source_line": 4700,
     "trusted_contract": "trusted:macro:CALL_PY_EXACT_ARGS"
   },
   "general_execution": {
@@ -309,12 +309,12 @@
         "classification": "python_exception",
         "condition": null,
         "primitive": "ERROR_NO_POP",
-        "source_line": 4493,
+        "source_line": 4501,
         "uop": "_PY_FRAME_GENERAL"
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4531,
+    "source_line": 4539,
     "trusted_contract": "trusted:macro:CALL_PY_GENERAL"
   },
   "installation": {
@@ -464,13 +464,14 @@
     "clear_function": "func_clear_version",
     "clear_line": 349,
     "mutator_clear_lines": [
-      453,
-      462,
-      495,
-      528,
-      688,
-      775,
-      818
+      441,
+      455,
+      491,
+      530,
+      700,
+      852,
+      900,
+      1184
     ],
     "mutators": [
       "PyFunction_SetDefaults",
@@ -479,7 +480,8 @@
       "PyFunction_SetClosure",
       "func_set_code",
       "func_set_defaults",
-      "func_set_kwdefaults"
+      "func_set_kwdefaults",
+      "func_clear"
     ],
     "relevant_fields": [
       "func_closure",

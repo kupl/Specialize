@@ -9,6 +9,9 @@ Module CPythonUnpackTuple.
   | VExactTuple (items : list value)
   | VTupleSubclass (physical_items iter_override : list value)
   | VExactList (items : list value) (lock_available : bool)
+  | VListSubclass
+      (physical_items iter_override : list value)
+      (lock_available : bool)
   | VIterable (yielded : list value)
   | VAtom (tag : nat).
 
@@ -52,6 +55,8 @@ Module CPythonUnpackTuple.
         | VTupleSubclass _ iter_override =>
             finish_if_arity oparg s rest iter_override
         | VExactList items _ => finish_if_arity oparg s rest items
+        | VListSubclass _ iter_override _ =>
+            finish_if_arity oparg s rest iter_override
         | VIterable yielded => finish_if_arity oparg s rest yielded
         | VAtom _ => raise_without_pop s ETypeError
         end
@@ -96,7 +101,8 @@ Module CPythonUnpackTuple.
   Proof.
     intros oparg [stk pc pending] Hguard.
     destruct stk as [|seq rest]; first discriminate.
-    destruct seq as [items|physical override|items lock|yielded|tag];
+    destruct seq as
+      [items|physical override|items lock|physical override lock|yielded|tag];
       simpl in Hguard; try discriminate.
     exists items, rest. split; first reflexivity. exact Hguard.
   Qed.
@@ -162,7 +168,8 @@ Module CPythonUnpackTuple.
   Proof.
     intros oparg [stk pc pending] Hguard.
     destruct stk as [|seq rest]; first discriminate.
-    destruct seq as [items|physical override|items lock|yielded|tag];
+    destruct seq as
+      [items|physical override|items lock|physical override lock|yielded|tag];
       simpl in Hguard; try discriminate.
     apply andb_true_iff in Hguard as [Hlock Harity].
     destruct lock; simpl in Hlock; try discriminate.
@@ -222,7 +229,8 @@ Module CPythonUnpackTuple.
   Proof.
     intros [stk pc pending] Hguard.
     destruct stk as [|seq rest]; first discriminate.
-    destruct seq as [items|physical override|items lock|yielded|tag];
+    destruct seq as
+      [items|physical override|items lock|physical override lock|yielded|tag];
       simpl in Hguard; try discriminate.
     destruct items as [|item0 tail]; simpl in Hguard; try discriminate.
     destruct tail as [|item1 tail]; simpl in Hguard; try discriminate.
@@ -275,10 +283,147 @@ Module CPythonUnpackTuple.
        exc := None |}.
 
   Theorem weakened_tuple_guard_is_unsound :
+    guard_tuple_weakened 1 subclass_counterexample = true /\
+    guard_unpack_tuple 1 subclass_counterexample = false /\
     ~ contextual_refinement
         (specialized_unpack_weakened 1 subclass_counterexample)
         (generic_unpack 1 subclass_counterexample).
-  Proof. discriminate. Qed.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+
+  (** The list exactness guard has the same protocol-dispatch role as the
+      tuple guard.  A list subclass may override iteration even though the
+      inherited physical list payload remains directly readable. *)
+  Definition guard_list_weakened (oparg : nat) (s : State) : bool :=
+    match stack s with
+    | VExactList items lock_available :: _
+    | VListSubclass items _ lock_available :: _ =>
+        lock_available && Nat.eqb (length items) oparg
+    | _ => false
+    end.
+
+  Definition specialized_unpack_list_weakened
+      (oparg : nat) (s : State) : Outcome :=
+    if guard_list_weakened oparg s then
+      match stack s with
+      | VExactList items _ :: rest
+      | VListSubclass items _ _ :: rest => finish s rest items
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition list_subclass_counterexample : State :=
+    {| stack := [VListSubclass [VAtom 0] [VAtom 1] true];
+       ip := 5;
+       exc := None |}.
+
+  Theorem weakened_list_guard_is_unsound :
+    guard_list_weakened 1 list_subclass_counterexample = true /\
+    guard_unpack_list 1 list_subclass_counterexample = false /\
+    ~ contextual_refinement
+        (specialized_unpack_list_weakened 1 list_subclass_counterexample)
+        (generic_unpack 1 list_subclass_counterexample).
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+
+  Definition guard_two_tuple_weakened (s : State) : bool :=
+    match stack s with
+    | VExactTuple items :: _
+    | VTupleSubclass items _ :: _ => Nat.eqb (length items) 2
+    | _ => false
+    end.
+
+  Definition specialized_unpack_two_tuple_weakened (s : State) : Outcome :=
+    if guard_two_tuple_weakened s then
+      match stack s with
+      | VExactTuple items :: rest
+      | VTupleSubclass items _ :: rest => finish s rest items
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition two_tuple_subclass_counterexample : State :=
+    {| stack :=
+         [VTupleSubclass [VAtom 0; VAtom 1] [VAtom 2; VAtom 3]];
+       ip := 5;
+       exc := None |}.
+
+  Theorem weakened_two_tuple_guard_is_unsound :
+    guard_two_tuple_weakened two_tuple_subclass_counterexample = true /\
+    guard_unpack_two_tuple two_tuple_subclass_counterexample = false /\
+    ~ contextual_refinement
+        (specialized_unpack_two_tuple_weakened
+           two_tuple_subclass_counterexample)
+        (generic_unpack 2 two_tuple_subclass_counterexample).
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+
+  (** Deleting an arity guard lets a direct-payload path run outside the
+      installer's physical precondition.  The logical fast projection below
+      returns the available payload; the generic operation raises ValueError.
+      Unsafe out-of-bounds C execution itself is deliberately not run. *)
+  Definition guard_tuple_without_arity (s : State) : bool :=
+    match stack s with
+    | VExactTuple _ :: _ => true
+    | _ => false
+    end.
+
+  Definition specialized_unpack_tuple_without_arity (s : State) : Outcome :=
+    match stack s with
+    | VExactTuple items :: rest => finish s rest items
+    | _ => Deoptimized (deopt s)
+    end.
+
+  Definition tuple_arity_counterexample : State :=
+    {| stack := [VExactTuple []]; ip := 5; exc := None |}.
+
+  Theorem tuple_arity_guard_is_necessary :
+    guard_tuple_without_arity tuple_arity_counterexample = true /\
+    guard_unpack_tuple 1 tuple_arity_counterexample = false /\
+    ~ contextual_refinement
+        (specialized_unpack_tuple_without_arity tuple_arity_counterexample)
+        (generic_unpack 1 tuple_arity_counterexample).
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+
+  Definition guard_list_without_arity (s : State) : bool :=
+    match stack s with
+    | VExactList _ lock_available :: _ => lock_available
+    | _ => false
+    end.
+
+  Definition specialized_unpack_list_without_arity (s : State) : Outcome :=
+    if guard_list_without_arity s then
+      match stack s with
+      | VExactList items _ :: rest => finish s rest items
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition list_arity_counterexample : State :=
+    {| stack := [VExactList [] true]; ip := 5; exc := None |}.
+
+  Theorem list_arity_guard_is_necessary :
+    guard_list_without_arity list_arity_counterexample = true /\
+    guard_unpack_list 1 list_arity_counterexample = false /\
+    ~ contextual_refinement
+        (specialized_unpack_list_without_arity list_arity_counterexample)
+        (generic_unpack 1 list_arity_counterexample).
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+
+  Definition specialized_unpack_two_tuple_without_arity (s : State) : Outcome :=
+    match stack s with
+    | VExactTuple items :: rest => finish s rest items
+    | _ => Deoptimized (deopt s)
+    end.
+
+  Definition two_tuple_arity_counterexample : State :=
+    {| stack := [VExactTuple [VAtom 0]]; ip := 5; exc := None |}.
+
+  Theorem two_tuple_arity_guard_is_necessary :
+    guard_tuple_without_arity two_tuple_arity_counterexample = true /\
+    guard_unpack_two_tuple two_tuple_arity_counterexample = false /\
+    ~ contextual_refinement
+        (specialized_unpack_two_tuple_without_arity
+           two_tuple_arity_counterexample)
+        (generic_unpack 2 two_tuple_arity_counterexample).
+  Proof. repeat split; try reflexivity; discriminate. Qed.
 End CPythonUnpackTuple.
 
 Print Assumptions CPythonUnpackTuple.unpack_tuple_guard_sufficient.
@@ -291,3 +436,8 @@ Print Assumptions CPythonUnpackTuple.unpack_two_tuple_guard_sufficient.
 Print Assumptions CPythonUnpackTuple.unpack_two_tuple_refinement.
 Print Assumptions CPythonUnpackTuple.unpack_two_tuple_deopt_preservation.
 Print Assumptions CPythonUnpackTuple.weakened_tuple_guard_is_unsound.
+Print Assumptions CPythonUnpackTuple.weakened_list_guard_is_unsound.
+Print Assumptions CPythonUnpackTuple.weakened_two_tuple_guard_is_unsound.
+Print Assumptions CPythonUnpackTuple.tuple_arity_guard_is_necessary.
+Print Assumptions CPythonUnpackTuple.list_arity_guard_is_necessary.
+Print Assumptions CPythonUnpackTuple.two_tuple_arity_guard_is_necessary.

@@ -11,8 +11,8 @@
   ],
   "cache_layout_source": "Include/internal/pycore_code.h",
   "cache_size": 1,
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "cpython_version": "3.15.0rc1+dev",
   "execution": [
     {
       "callargs_conversion_before_callable_guard": true,
@@ -56,26 +56,26 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5650,
+          "source_line": 5658,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5650,
+          "source_line": 5658,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5770,
+          "source_line": 5778,
           "uop": "_PY_FRAME_EX"
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5793,
+      "source_line": 5801,
       "target": "CALL_EX_PY",
       "trusted_contract": "trusted:macro:CALL_EX_PY",
       "variant_id": "extended-python"
@@ -107,21 +107,21 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5650,
+          "source_line": 5658,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5650,
+          "source_line": 5658,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": "result_o == NULL",
           "primitive": "ERROR_IF",
-          "source_line": 5808,
+          "source_line": 5816,
           "uop": "_CALL_FUNCTION_EX_NON_PY_GENERAL"
         },
         {
@@ -133,7 +133,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5824,
+      "source_line": 5832,
       "target": "CALL_EX_NON_PY_GENERAL",
       "trusted_contract": "trusted:macro:CALL_EX_NON_PY_GENERAL",
       "variant_id": "extended-non-python"
@@ -143,14 +143,14 @@
     "bytecode_source_file": "Python/bytecodes.c",
     "ceval_macro_source_file": "Python/ceval_macros.h",
     "enter_recursive_line": 406,
-    "generic_call_line": 5667,
+    "generic_call_line": 5675,
     "generic_entry_checks_recursion": true,
     "generic_uses_inline_frame_entry": true,
-    "make_tuple_line": 5650,
-    "push_frame_line": 4661,
-    "python_frame_line": 5770,
+    "make_tuple_line": 5658,
+    "push_frame_line": 4669,
+    "python_frame_line": 5778,
     "specialized_push_decrements_without_check": true,
-    "start_frame_line": 6605,
+    "start_frame_line": 6613,
     "tuple_conversion_argument_preservation_contract_required": true
   },
   "installer": {

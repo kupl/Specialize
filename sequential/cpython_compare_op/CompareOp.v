@@ -19,8 +19,14 @@ Module CPythonCompareOp.
 
   Inductive value : Type :=
   | VInt (payload : Z) (compact : bool)
+  | VIntSubclass
+      (payload : Z) (compact : bool) (comparison_override : bool)
   | VFloat (payload : float_value)
+  | VFloatSubclass
+      (payload : float_value) (comparison_override : bool)
   | VString (codepoints : list nat)
+  | VStringSubclass
+      (codepoints : list nat) (comparison_override : bool)
   | VBool (result : bool)
   | VSubclass (payload : nat)
   | VOther (payload : nat).
@@ -75,10 +81,27 @@ Module CPythonCompareOp.
   Definition generic_value_compare
       (op : comparison) (left right : value) : bool :=
     match left, right with
+    | VIntSubclass _ _ result, _ => result
+    | _, VIntSubclass _ _ result => result
+    | VFloatSubclass _ result, _ => result
+    | _, VFloatSubclass _ result => result
+    | VStringSubclass _ result, _ => result
+    | _, VStringSubclass _ result => result
     | VInt x _, VInt y _ => z_compare op x y
     | VFloat x, VFloat y => float_compare op x y
     | VString x, VString y => string_compare op x y
     | _, _ => false
+    end.
+
+  (** Base-payload projection performed by a specialized comparison after a
+      hypothetical exact-type-to-subclass guard relaxation.  It deliberately
+      erases user-defined rich-comparison dispatch. *)
+  Definition erase_comparison_override (item : value) : value :=
+    match item with
+    | VIntSubclass payload compact _ => VInt payload compact
+    | VFloatSubclass payload _ => VFloat payload
+    | VStringSubclass codepoints _ => VString codepoints
+    | _ => item
     end.
 
   Definition finish_compare
@@ -116,6 +139,25 @@ Module CPythonCompareOp.
   Definition is_fast_value (kind : compare_kind) (item : value) : bool :=
     match kind, item with
     | CInt, VInt _ compact => compact
+    | CFloat, VFloat _ => true
+    | CString, VString _ => true
+    | _, _ => false
+    end.
+
+  Definition is_fast_value_including_subclasses
+      (kind : compare_kind) (item : value) : bool :=
+    match kind, item with
+    | CInt, VInt _ compact => compact
+    | CInt, VIntSubclass _ compact _ => compact
+    | CFloat, VFloat _ | CFloat, VFloatSubclass _ _ => true
+    | CString, VString _ | CString, VStringSubclass _ _ => true
+    | _, _ => false
+    end.
+
+  Definition is_exact_value_ignoring_compactness
+      (kind : compare_kind) (item : value) : bool :=
+    match kind, item with
+    | CInt, VInt _ _ => true
     | CFloat, VFloat _ => true
     | CString, VString _ => true
     | _, _ => false

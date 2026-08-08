@@ -114,25 +114,33 @@ Module CPythonSubscript.
   Definition generic_subscript_result
       (s : State) (container subscript : value) : helper_result :=
     match container, subscript with
-    | VList items _, VInt index _ =>
+    | VList _ false, _ =>
+        HelperValue (VOther 999) [ECustomLookup]
+    | VList items true, VInt index _ =>
         match sequence_lookup items index with
         | Some result => HelperValue result []
         | None => HelperException EIndexError []
         end
-    | VList items _, VSlice slice_id =>
+    | VList items true, VSlice slice_id =>
         list_slice_result s items slice_id
-    | VTuple items _, VInt index _ =>
+    | VTuple _ false, _ =>
+        HelperValue (VOther 999) [ECustomLookup]
+    | VTuple items true, VInt index _ =>
         match sequence_lookup items index with
         | Some result => HelperValue result []
         | None => HelperException EIndexError []
         end
-    | VString codepoints _, VInt index _ =>
+    | VString _ false, _ =>
+        HelperValue (VOther 999) [ECustomLookup]
+    | VString codepoints true, VInt index _ =>
         match sequence_lookup
           (map singleton_character codepoints) index with
         | Some result => HelperValue result []
         | None => HelperException EIndexError []
         end
-    | VDict dict_id _, _ => dict_subscript_result s dict_id subscript
+    | VDict _ false, _ =>
+        HelperValue (VOther 999) [ECustomLookup]
+    | VDict dict_id true, _ => dict_subscript_result s dict_id subscript
     | _, _ => HelperException ETypeError []
     end.
 
@@ -402,6 +410,97 @@ Module CPythonSubscript.
       (implementation specification : Outcome) : Prop :=
     implementation = specification.
 
+  (** The direct integer-index helpers only read the inherited [PyLong]
+      payload after checking compactness.  CPython's generic list/tuple/string
+      indexing likewise consumes an int subclass's inherited payload rather
+      than dispatching its overridden [__index__].  This state transformer is
+      therefore the semantic candidate for deleting exactness while retaining
+      the compact-payload guard. *)
+  Definition relax_top_int_exactness (s : State) : State :=
+    match stack s with
+    | VInt payload _ :: rest =>
+        {| stack := VInt payload true :: rest;
+           ip := ip s; exc := exc s; events := events s;
+           dict_subscript_result := dict_subscript_result s;
+           list_slice_result := list_slice_result s |}
+    | _ => s
+    end.
+
+  Definition relaxed_index_exactness_guard
+      (kind : subscript_kind) (s : State) : bool :=
+    guard_subscript kind (relax_top_int_exactness s).
+
+  Definition relaxed_index_exactness_specialized
+      (kind : subscript_kind) (s : State) : Outcome :=
+    specialized_subscript kind (relax_top_int_exactness s).
+
+  Definition relaxed_index_exactness_supported
+      (kind : subscript_kind) : bool :=
+    match kind with
+    | KListInt | KTupleInt | KStrInt | KUstrInt
+    | KListNonnegativeInt | KUnicodeInt => true
+    | _ => false
+    end.
+
+  Lemma relax_top_int_exactness_VInt :
+    forall payload exact rest pc pending trace dict_result slice_result,
+      relax_top_int_exactness
+        {| stack := VInt payload exact :: rest;
+           ip := pc; exc := pending; events := trace;
+           dict_subscript_result := dict_result;
+           list_slice_result := slice_result |} =
+        {| stack := VInt payload true :: rest;
+           ip := pc; exc := pending; events := trace;
+           dict_subscript_result := dict_result;
+           list_slice_result := slice_result |}.
+  Proof. reflexivity. Qed.
+
+  Lemma generic_relax_top_int_exactness :
+    forall kind s,
+      relaxed_index_exactness_supported kind = true ->
+      relaxed_index_exactness_guard kind s = true ->
+      generic_binary_subscr (relax_top_int_exactness s) =
+      generic_binary_subscr s.
+  Proof.
+    intros kind [stk pc pending trace dict_result slice_result]
+      Hkind Hguard.
+    unfold relaxed_index_exactness_guard, guard_subscript in Hguard.
+    destruct kind; cbn in Hkind; try discriminate;
+      destruct stk as [|top tail]; cbn in Hguard; try discriminate;
+      destruct tail as [|container rest]; cbn in Hguard; try discriminate;
+      destruct top; cbn in Hguard; try discriminate;
+      destruct container; cbn in Hguard; try discriminate;
+      unfold fast_subscript_result in Hguard; cbn in Hguard;
+      repeat match goal with
+        | flag : bool |- _ => destruct flag
+      end; cbn in Hguard; try discriminate;
+      repeat first
+        [ match goal with
+          | hypothesis : context [if ?condition then _ else _] |- _ =>
+              destruct condition eqn:?; cbn in *; try discriminate
+          end
+        | match goal with
+          | hypothesis : context [match ?scrutinee with _ => _ end] |- _ =>
+              destruct scrutinee eqn:?; cbn in *; try discriminate
+          end ];
+      try rewrite relax_top_int_exactness_VInt;
+      cbn [generic_binary_subscr generic_subscript_result];
+      repeat match goal with
+        | equation : ?expression = _ |- context [?expression] =>
+            rewrite equation
+      end;
+      try match goal with
+        | compact : is_compact_payload ?payload &&
+              negb (Z.ltb ?payload 0) = true,
+          lookup : nth_error ?codepoints (Z.to_nat ?payload) =
+              Some ?codepoint |- _ =>
+            apply andb_true_iff in compact as [_ nonnegative];
+            apply negb_true_iff in nonnegative;
+            rewrite (ustr_lookup_agrees codepoints payload codepoint
+              nonnegative lookup)
+      end; reflexivity.
+  Qed.
+
   Theorem subscript_guard_sufficient :
     forall kind s,
       guard_subscript kind s = true ->
@@ -441,6 +540,24 @@ Module CPythonSubscript.
     reflexivity.
   Qed.
 
+  Theorem relaxed_index_exactness_refinement :
+    forall kind s,
+      relaxed_index_exactness_supported kind = true ->
+      relaxed_index_exactness_guard kind s = true ->
+      contextual_refinement
+        (relaxed_index_exactness_specialized kind s)
+        (generic_binary_subscr s).
+  Proof.
+    intros kind s Hkind Hguard.
+    unfold relaxed_index_exactness_specialized.
+    pose proof
+      (subscript_refinement kind (relax_top_int_exactness s) Hguard)
+      as Hrefinement.
+    unfold contextual_refinement in Hrefinement |- *.
+    rewrite Hrefinement.
+    apply (generic_relax_top_int_exactness kind s Hkind Hguard).
+  Qed.
+
   Theorem subscript_deopt_preservation :
     forall kind s,
       guard_subscript kind s = false ->
@@ -471,5 +588,6 @@ End CPythonSubscript.
 
 Print Assumptions CPythonSubscript.subscript_guard_sufficient.
 Print Assumptions CPythonSubscript.subscript_refinement.
+Print Assumptions CPythonSubscript.relaxed_index_exactness_refinement.
 Print Assumptions CPythonSubscript.subscript_deopt_preservation.
 Print Assumptions CPythonSubscript.dispatch_matches_generic.

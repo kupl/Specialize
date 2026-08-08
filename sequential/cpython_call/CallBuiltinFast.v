@@ -129,7 +129,7 @@ Module CPythonCallBuiltinFast.
     unfold builtin_machine_state in Hdecode |- *.
     rewrite Hdecode.
     unfold generic_builtin_call, generic_non_py_call.
-    rewrite Hdecode, Hcallable.
+    rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
     simpl. rewrite Hcontract. reflexivity.
   Qed.
 

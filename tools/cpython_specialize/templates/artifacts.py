@@ -298,7 +298,11 @@ def artifact_for_plan(plan: ProofPlan) -> ArtifactTarget | None:
         kind = bindings.get("load_attr_method_kind")
         suffixes = {
             "MethodWithValues": "MethodWithValues",
+            "MethodWithValuesTypeVersionOnly": "MethodWithValues",
             "NondescriptorWithValues": "NondescriptorWithValues",
+            "NondescriptorWithValuesTypeVersionOnly": (
+                "NondescriptorWithValues"
+            ),
             "MethodNoDict": "MethodNoDict",
             "NondescriptorNoDict": "NondescriptorNoDict",
             "MethodLazyDict": "MethodLazyDict",

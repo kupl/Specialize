@@ -23,9 +23,22 @@ Module CPythonFloatBinary.
       is_exact_float v = true ->
       exists z, v = VFloat z.
   Proof.
-    intros [z|z override|z|str] Hfloat; simpl in Hfloat; try discriminate.
+    intros [z|z override|z|z override|str] Hfloat;
+      simpl in Hfloat; try discriminate.
     exists z. reflexivity.
   Qed.
+
+  Definition is_float_including_subclasses (v : value) : bool :=
+    match v with
+    | VFloat _ | VFloatSubclass _ _ => true
+    | _ => false
+    end.
+
+  Definition float_payload (v : value) : option Z :=
+    match v with
+    | VFloat z | VFloatSubclass z _ => Some z
+    | _ => None
+    end.
 
   Definition guard_float_binary (s : State) : bool :=
     match stack s with

@@ -17,6 +17,7 @@ Module CPythonAddInt.
   | VExactInt (payload : Z)
   | VIntSubclass (payload : Z) (binary_override : value)
   | VFloat (payload : Z)
+  | VFloatSubclass (payload : Z) (binary_override : value)
   | VString (payload : string).
 
   Inductive exception : Type :=
@@ -51,6 +52,8 @@ Module CPythonAddInt.
         match lhs, rhs with
         | VIntSubclass _ result, _ => finish s rest result
         | _, VIntSubclass _ result => finish s rest result
+        | VFloatSubclass _ result, _ => finish s rest result
+        | _, VFloatSubclass _ result => finish s rest result
         | VExactInt a, VExactInt b => finish s rest (VExactInt (a + b))
         | VExactInt a, VFloat b => finish s rest (VFloat (a + b))
         | VFloat a, VExactInt b => finish s rest (VFloat (a + b))
@@ -87,7 +90,8 @@ Module CPythonAddInt.
       exists z, v = VExactInt z /\ is_compact_payload z = true.
   Proof.
     intros v Hcompact.
-    destruct v as [z|z override|f|str]; simpl in Hcompact; try discriminate.
+    destruct v as [z|z override|f|f override|str];
+      simpl in Hcompact; try discriminate.
     exists z. split; first reflexivity. exact Hcompact.
   Qed.
 
@@ -217,6 +221,8 @@ Module CPythonAddInt.
         match lhs, rhs with
         | VIntSubclass _ result, _ => finish s rest result
         | _, VIntSubclass _ result => finish s rest result
+        | VFloatSubclass _ result, _ => finish s rest result
+        | _, VFloatSubclass _ result => finish s rest result
         | VExactInt a, VExactInt b => finish s rest (VExactInt (a * b))
         | VExactInt a, VFloat b => finish s rest (VFloat (a * b))
         | VFloat a, VExactInt b => finish s rest (VFloat (a * b))
@@ -293,6 +299,8 @@ Module CPythonAddInt.
         match lhs, rhs with
         | VIntSubclass _ result, _ => finish s rest result
         | _, VIntSubclass _ result => finish s rest result
+        | VFloatSubclass _ result, _ => finish s rest result
+        | _, VFloatSubclass _ result => finish s rest result
         | VExactInt a, VExactInt b => finish s rest (VExactInt (a - b))
         | VExactInt a, VFloat b => finish s rest (VFloat (a - b))
         | VFloat a, VExactInt b => finish s rest (VFloat (a - b))
@@ -386,8 +394,10 @@ Module CPythonAddInt.
     destruct stk as [|rhs tail]; first discriminate.
     destruct tail as [|lhs rest]; first discriminate.
     apply andb_true_iff in Hguard as [Hlhs Hrhs].
-    destruct lhs as [a|a override|a|text]; simpl in Hlhs; try discriminate.
-    destruct rhs as [b|b override|b|text]; simpl in Hrhs; try discriminate.
+    destruct lhs as [a|a override|a|a override|text];
+      simpl in Hlhs; try discriminate.
+    destruct rhs as [b|b override|b|b override|text];
+      simpl in Hrhs; try discriminate.
     exists a, b, rest. reflexivity.
   Qed.
 

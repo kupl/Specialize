@@ -9,8 +9,8 @@ Open Scope string_scope.
 Module CompareOpInstallationExtracted.
   Import CPythonCompareOp.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition source_file : string := "Python/specialize.c".
   Definition install_call_line : nat := 2578.
   Definition assignment_line : nat := 2569.

@@ -103,4 +103,123 @@ Module CPythonCallAllocInit.
     guard_alloc_init_consuming s = false ->
     contextual_refinement (generic_call (deopt s)) (generic_call s).
   Proof. intros; reflexivity. Qed.
+
+  (** Guard-minimality model shared by the split 3.15 protocol and the
+      consuming 3.14 protocol.  A removed component is replaced by [true];
+      all other source guards remain live. *)
+  Inductive GuardComponent :=
+  | GuardPep523
+  | GuardSelfNull
+  | GuardCallableType
+  | GuardTypeVersion
+  | GuardRecursion
+  | GuardStackSpace.
+
+  Definition component_eqb (left right : GuardComponent) : bool :=
+    match left, right with
+    | GuardPep523, GuardPep523
+    | GuardSelfNull, GuardSelfNull
+    | GuardCallableType, GuardCallableType
+    | GuardTypeVersion, GuardTypeVersion
+    | GuardRecursion, GuardRecursion
+    | GuardStackSpace, GuardStackSpace => true
+    | _, _ => false
+    end.
+
+  Definition retained
+      (removed component : GuardComponent) (condition : bool) : bool :=
+    if component_eqb removed component then true else condition.
+
+  Definition guard_alloc_init_without
+      (removed : GuardComponent) (s : State) : bool :=
+    retained removed GuardPep523 (pep523_default s) &&
+    retained removed GuardSelfNull (self_is_null s) &&
+    retained removed GuardCallableType (callable_is_type s) &&
+    retained removed GuardTypeVersion (type_version_matches s) &&
+    retained removed GuardRecursion (recursion_has_two_frames s) &&
+    retained removed GuardStackSpace (stack_space_available s).
+
+  Definition guard_alloc_init_consuming_without
+      (removed : GuardComponent) (s : State) : bool :=
+    retained removed GuardPep523 (pep523_default s) &&
+    retained removed GuardSelfNull (self_is_null s) &&
+    retained removed GuardCallableType (callable_is_type s) &&
+    retained removed GuardTypeVersion (type_version_matches s) &&
+    retained removed GuardStackSpace (stack_space_available s).
+
+  Definition specialized_call_without
+      (removed : GuardComponent) (s : State) : Outcome :=
+    if guard_alloc_init_without removed s
+    then complete s (init_shim_completion s)
+    else Deoptimized s.
+
+  Definition specialized_call_consuming_without
+      (removed : GuardComponent) (s : State) : Outcome :=
+    if guard_alloc_init_consuming_without removed s
+    then complete s (init_shim_completion s)
+    else Deoptimized s.
+
+  Definition guard_counterexample (removed : GuardComponent) : State :=
+    {| stack := [VClass 1; VArg 2];
+       ip := 4;
+       exc := None;
+       pep523_default := negb (component_eqb removed GuardPep523);
+       self_is_null := negb (component_eqb removed GuardSelfNull);
+       callable_is_type := negb (component_eqb removed GuardCallableType);
+       type_version_matches :=
+         negb (component_eqb removed GuardTypeVersion);
+       recursion_has_two_frames :=
+         negb (component_eqb removed GuardRecursion);
+       stack_space_available :=
+         negb (component_eqb removed GuardStackSpace);
+       generic_class_completion := Returned (VResult 10);
+       init_shim_completion := Returned (VResult 20) |}.
+
+  Definition direct_guard_necessary (removed : GuardComponent) : Prop :=
+    guard_alloc_init_without removed (guard_counterexample removed) = true /\
+    guard_alloc_init (guard_counterexample removed) = false /\
+    ~ contextual_refinement
+        (specialized_call_without removed (guard_counterexample removed))
+        (generic_call (guard_counterexample removed)).
+
+  Definition consuming_guard_necessary (removed : GuardComponent) : Prop :=
+    guard_alloc_init_consuming_without removed
+      (guard_counterexample removed) = true /\
+    guard_alloc_init_consuming (guard_counterexample removed) = false /\
+    ~ contextual_refinement
+        (specialized_call_consuming_without removed
+          (guard_counterexample removed))
+        (generic_call (guard_counterexample removed)).
+
+  Theorem pep523_guard_necessary : direct_guard_necessary GuardPep523.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem self_null_guard_necessary : direct_guard_necessary GuardSelfNull.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem callable_type_guard_necessary :
+    direct_guard_necessary GuardCallableType.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem type_version_guard_necessary :
+    direct_guard_necessary GuardTypeVersion.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem recursion_guard_necessary : direct_guard_necessary GuardRecursion.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem stack_space_guard_necessary :
+    direct_guard_necessary GuardStackSpace.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+
+  Theorem pep523_guard_necessary_consuming :
+    consuming_guard_necessary GuardPep523.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem self_null_guard_necessary_consuming :
+    consuming_guard_necessary GuardSelfNull.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem callable_type_guard_necessary_consuming :
+    consuming_guard_necessary GuardCallableType.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem type_version_guard_necessary_consuming :
+    consuming_guard_necessary GuardTypeVersion.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
+  Theorem stack_space_guard_necessary_consuming :
+    consuming_guard_necessary GuardStackSpace.
+  Proof. repeat split; try reflexivity; discriminate. Qed.
 End CPythonCallAllocInit.

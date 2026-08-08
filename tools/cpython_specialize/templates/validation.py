@@ -7,6 +7,10 @@ from typing import Iterable, Mapping
 from .discovery import DiscoveryInventory
 from .manifest import RunManifest, selected_contracts_hash, sha256_file
 from .tcb import TCBInventory, validate_tcb_inventory
+from .template_soundness import (
+    TemplateSoundnessError,
+    validate_template_soundness_report,
+)
 from .schema import (
     ExtractionStatus,
     FAILURE_MODEL_BOUNDARY_SCHEMA_VERSION,
@@ -612,13 +616,17 @@ def validate_summary(
     discovery: DiscoveryInventory,
     manifest: RunManifest,
     tcb_inventory: TCBInventory,
+    template_soundness: Mapping[str, object],
     provider_statuses: tuple[EvidenceProviderStatus, ...],
+    *,
+    project_root: Path,
 ) -> None:
     plans = tuple(plans)
     expected: dict[str, object] = {
         "schema_version": REPORT_SCHEMA_VERSION,
         "run_manifest": manifest.to_dict(),
         "tcb_inventory": tcb_inventory.to_dict(),
+        "template_soundness": dict(template_soundness),
         "evidence_providers": [
             status.to_dict() for status in provider_statuses
         ],
@@ -635,6 +643,10 @@ def validate_summary(
     tcb_errors = validate_tcb_inventory(tcb_inventory, manifest)
     if tcb_errors:
         raise ReportValidationError("\n".join(tcb_errors))
+    try:
+        validate_template_soundness_report(template_soundness, project_root)
+    except TemplateSoundnessError as error:
+        raise ReportValidationError(str(error)) from error
     provider_errors = provider_status_errors(provider_statuses)
     if provider_errors:
         raise ReportValidationError("\n".join(provider_errors))

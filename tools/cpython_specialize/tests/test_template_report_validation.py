@@ -104,9 +104,21 @@ class TemplateReportValidationTests(unittest.TestCase):
         generated_kernel_path.parent.mkdir(parents=True, exist_ok=True)
         if not generated_kernel_path.exists():
             generated_kernel_path.write_bytes(b"generated theorem kernel artifact")
-        (root / ".Makefile.coq.d").write_text(
-            f"./{plan.kernel_artifact}: ./{generated_kernel}\n"
-        )
+        dependencies = f"./{plan.kernel_artifact}: ./{generated_kernel}\n"
+        if plan.claim_kind is ProofClaimKind.REFINEMENT:
+            theorem_source = root / "sequential/cpython_common/Specialization.v"
+            theorem_source.parent.mkdir(parents=True, exist_ok=True)
+            theorem_source.write_text(
+                "Theorem conditional_contextual_refinement : True. "
+                "Proof. exact I. Qed.\n"
+            )
+            theorem_kernel = theorem_source.with_suffix(".vo")
+            theorem_kernel.write_bytes(b"generic template theorem")
+            dependencies += (
+                f"./{generated_kernel}: "
+                "./sequential/cpython_common/Specialization.vo\n"
+            )
+        (root / ".Makefile.coq.d").write_text(dependencies)
         return mark_kernel_binding_validated(plan, root)
 
     def _synthetic_bound(self, plan: ProofPlan) -> ProofPlan:
@@ -135,7 +147,7 @@ class TemplateReportValidationTests(unittest.TestCase):
             source_file="Python/bytecodes.c",
             source_line=1,
             nsir_fingerprint="nsir-" + "b" * 16,
-            template_id="synthetic.template.v1",
+            template_id="pure.exact-float-binary.v1",
             template_bindings=(),
             extraction_status=ExtractionStatus.OK,
             match_status=MatchStatus.UNIQUE,
@@ -307,6 +319,7 @@ End CallKwBoundMethodFailureExtracted.
     def _validated_refutation_plan(self) -> ProofPlan:
         base = replace(
             self._plan(),
+            template_id="call.frame-entry-missing-recursion-guard.v1",
             trust_status=TrustStatus.SOURCE_DERIVED,
             claim_kind=ProofClaimKind.REFINEMENT_REFUTATION,
             generated_rocq="CallKwBoundMethodFailureExtracted.v",

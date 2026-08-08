@@ -7,11 +7,13 @@ This directory models and proves CPython 3.15.0b4's
 `PyObject_SetItem`, direct exact-list mutation, the dict assignment helper,
 guard failure/deoptimization, Python exceptions, and alias-visible container
 updates. It proves guard sufficiency, guarded refinement, deopt preservation,
-and conditional dispatch refinement. It also records an important contrast
+and conditional dispatch refinement. List subclasses carry an explicit custom
+assignment behavior so exact-container guard deletion can be observed without
+executing an unsafe C projection. It also proves an important contrast
 with `BINARY_OP_ADD_INT`: an `int` subclass index follows
 `_PyNumber_Index`'s direct `PyLong_Check` path, so the modeled weakened
-exactness guard still agrees with generic list assignment on the concrete
-subclass example.
+exactness guard, while retaining compactness, agrees with generic list
+assignment for every state accepted by the weakened guard.
 
 The construction extractor joins `_Py_Specialize_StoreSubscr` with generic
 `_STORE_SUBSCR` and both execution uops. It checks installer provenance,

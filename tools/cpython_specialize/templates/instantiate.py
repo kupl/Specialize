@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from ..ir import SpecializationRule
 from ..installations import InstallationReport
 from ..rocq_codegen import CodegenError, generate_template_rocq
@@ -15,6 +17,10 @@ from .evidence import (
 from .matcher import match_rule
 from .pipeline import template_by_id
 from .schema import MatchStatus
+from .template_soundness import (
+    TemplateSoundnessError,
+    validate_generated_template_instantiation,
+)
 
 
 def instantiate_rocq(
@@ -49,7 +55,7 @@ def instantiate_rocq(
         requirements_for(template, rule, construction_evidence)
     except ValueError as error:
         raise CodegenError(f"unresolved trusted contract: {error}") from error
-    return generate_template_rocq(
+    generated = generate_template_rocq(
         rule,
         template.proof_backend,
         installation_report,
@@ -72,3 +78,12 @@ def instantiate_rocq(
         ),
         fact_provenance_sha256=fact_provenance_sha256,
     )
+    try:
+        validate_generated_template_instantiation(
+            template.template_id,
+            generated,
+            project_root=Path(__file__).resolve().parents[3],
+        )
+    except TemplateSoundnessError as error:
+        raise CodegenError(f"unresolved template soundness: {error}") from error
+    return generated

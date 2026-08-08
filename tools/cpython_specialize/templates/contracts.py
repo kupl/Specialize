@@ -2034,6 +2034,8 @@ def requirements_for(
         variants = {
             "method-with-values",
             "nondescriptor-with-values",
+            "method-with-values-type-version-only",
+            "nondescriptor-with-values-type-version-only",
             "method-no-dict",
             "nondescriptor-no-dict",
             "method-lazy-dict",
@@ -2043,10 +2045,17 @@ def requirements_for(
         }
         if variant not in variants:
             raise ValueError(f"unknown method LOAD_ATTR contract variant {variant}")
+        shared_keys_owner_protocol = (
+            "with-values-type-version-only" in variant
+        )
         semantic_boundaries = (
             "descriptor-classification-and-type-version-stability",
             "borrowed-descriptor-lifetime",
-            "instance-dict-layout-and-keys-version-stability",
+            (
+                "instance-dict-layout-and-shared-keys-owner-invalidation"
+                if shared_keys_owner_protocol
+                else "instance-dict-layout-and-keys-version-stability"
+            ),
         )
         if len(construction_evidence.remaining_contracts) not in {2, 3}:
             raise ValueError("method LOAD_ATTR hybrid contract registry is incomplete")

@@ -1,5 +1,5 @@
 {
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
   "construction_source_file": "Python/specialize.c",
   "constructions": [
     {
@@ -69,21 +69,21 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2895,
+          "source_line": 2903,
           "uop": "_GUARD_TYPE_VERSION"
         },
         {
           "name": "func_version",
           "offset": 3,
           "size": 2,
-          "source_line": 3112,
+          "source_line": 3120,
           "uop": "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME"
         },
         {
           "name": "getattribute",
           "offset": 5,
           "size": 4,
-          "source_line": 3112,
+          "source_line": 3120,
           "uop": "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME"
         }
       ],
@@ -93,7 +93,7 @@
         "f -> func_version != func_version",
         "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )"
       ],
-      "execution_source_line": 3131,
+      "execution_source_line": 3139,
       "failure_checks": [
         {
           "condition": "! function_check_args ( descr , 2 , LOAD_ATTR )",
@@ -193,7 +193,7 @@
       "target_opcode": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN"
     }
   ],
-  "cpython_version": "3.15.0b4",
+  "cpython_version": "3.15.0rc1+dev",
   "layout_source_file": "Include/internal/pycore_code.h",
   "schema_version": 1,
   "total_constructions": 1

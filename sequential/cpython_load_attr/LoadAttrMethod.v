@@ -19,15 +19,19 @@ Module CPythonLoadAttrMethod.
 
   Inductive specialization_kind : Type :=
   | MethodWithValues
+  | MethodWithValuesTypeVersionOnly
   | MethodNoDict
   | MethodLazyDict
   | NondescriptorWithValues
+  | NondescriptorWithValuesTypeVersionOnly
   | NondescriptorNoDict.
 
   Definition is_method_kind (kind : specialization_kind) : bool :=
     match kind with
-    | MethodWithValues | MethodNoDict | MethodLazyDict => true
-    | NondescriptorWithValues | NondescriptorNoDict => false
+    | MethodWithValues | MethodWithValuesTypeVersionOnly
+    | MethodNoDict | MethodLazyDict => true
+    | NondescriptorWithValues | NondescriptorWithValuesTypeVersionOnly
+    | NondescriptorNoDict => false
     end.
 
   Inductive lookup_behavior : Type :=
@@ -127,6 +131,9 @@ Module CPythonLoadAttrMethod.
     | MethodWithValues | NondescriptorWithValues =>
         owner_inline_values_valid object &&
         Nat.eqb (owner_keys_version object) (expected_keys_version cache)
+    | MethodWithValuesTypeVersionOnly
+    | NondescriptorWithValuesTypeVersionOnly =>
+        owner_inline_values_valid object
     | MethodNoDict | NondescriptorNoDict => true
     | MethodLazyDict =>
         negb (owner_dict_present_at object (cached_dict_offset cache))

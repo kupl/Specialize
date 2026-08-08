@@ -1,0 +1,18 @@
+{
+  "evidence_scope": "model-projection-not-specialized-reachability",
+  "exit_code": 0,
+  "interpreter": "/home/wonseokoh/cpython-3.15.0b4/python",
+  "interpreter_version": "Python 3.15.0b4",
+  "mutation_id": "6a9e043f2d8d141cc53e4eaa57180e7dcd5e32cecf2d3e6416bb2b77985d17e5",
+  "observation": {
+    "cached_projection": "cached-class-value",
+    "diverges": true,
+    "generic": "metaclass-descriptor-result"
+  },
+  "schema_version": 1,
+  "script": "tools/cpython_specialize/generated/guard_analysis/runtime/6a9e043f2d8d141cc53e4eaa57180e7dcd5e32cecf2d3e6416bb2b77985d17e5.py",
+  "script_sha256": "0673c5a7311f929540a494c04f9ef5995dbf9f12fcb9c335e6f6e33482597648",
+  "status": "model-projection-observed",
+  "stderr": "",
+  "stdout": "{\"cached_projection\": \"cached-class-value\", \"diverges\": true, \"generic\": \"metaclass-descriptor-result\"}"
+}

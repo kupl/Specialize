@@ -23,6 +23,9 @@ Module CPythonCallKw.
   | EKeywordPythonCall
       (function : nat) (self : value) (args : list value)
       (names : list nat)
+  | EKeywordPep523Hook
+      (function : nat) (self : value) (args : list value)
+      (names : list nat)
   | EKeywordExternalCall
       (callable : value) (self : value) (args : list value)
       (names : list nat).
@@ -124,6 +127,25 @@ Module CPythonCallKw.
             (Some error) observed_events)
     end.
 
+  Definition complete_kw_pep523_call
+      (s : KwState) (view : kw_call_view) (function : py_function)
+      (completion : call_completion) : KwOutcome :=
+    let observed_events := kw_events s ++
+      [EKeywordPep523Hook
+         (function_id function) (kw_view_self view) (kw_view_args view)
+         (kw_names s)] in
+    match completion with
+    | CallReturned result =>
+        KwNormal
+          (with_kw_observation s
+            (VResult result :: kw_view_rest view) (S (kw_ip s)) None
+            observed_events)
+    | CallRaised error =>
+        KwRaised
+          (with_kw_observation s (kw_view_rest view) (kw_ip s)
+            (Some error) observed_events)
+    end.
+
   Definition complete_kw_external_call
       (s : KwState) (view : kw_call_view)
       (completion : call_completion) : KwOutcome :=
@@ -190,7 +212,10 @@ Module CPythonCallKw.
             (function_generic_completion function)
       end
     else
-      complete_kw_python_call s view function
+      if kw_pep523_hooked s then
+        complete_kw_pep523_call s view function
+          (function_generic_completion function)
+      else complete_kw_python_call s view function
         (function_generic_completion function).
 
   (** Imaginary specification for generic [_DO_CALL_KW]. *)
@@ -315,6 +340,114 @@ Module CPythonCallKw.
     - destruct remaining as [|remaining'].
       + simpl in Hrec. discriminate.
       + unfold trusted_kw_frame. rewrite Hcompletion. reflexivity.
+  Qed.
+
+  Inductive KwPyGuardComponent : Type :=
+  | KwPyPep523
+  | KwPyCallableShape
+  | KwPyFunctionVersion
+  | KwPyRecursion.
+
+  Definition kw_py_component_eqb
+      (left right : KwPyGuardComponent) : bool :=
+    match left, right with
+    | KwPyPep523, KwPyPep523
+    | KwPyCallableShape, KwPyCallableShape
+    | KwPyFunctionVersion, KwPyFunctionVersion
+    | KwPyRecursion, KwPyRecursion => true
+    | _, _ => false
+    end.
+
+  Definition kw_py_retained
+      (removed candidate : KwPyGuardComponent) : bool :=
+    negb (kw_py_component_eqb removed candidate).
+
+  Definition unchecked_kw_function_version_matches
+      (s : KwState) (callable : value) : bool :=
+    match callable with
+    | VExactFunction function =>
+        Nat.eqb
+          (function_version function) (kw_cached_function_version s)
+    | _ => true
+    end.
+
+  Definition guard_call_kw_py_without
+      (removed : KwPyGuardComponent) (s : KwState) : bool :=
+    match decode_kw_call s with
+    | Some view =>
+        let callable := kw_view_callable view in
+        (if kw_py_retained removed KwPyPep523
+         then negb (kw_pep523_hooked s) else true) &&
+        (if kw_py_retained removed KwPyCallableShape
+         then match callable with VExactFunction _ => true | _ => false end
+         else true) &&
+        (if kw_py_retained removed KwPyFunctionVersion
+         then unchecked_kw_function_version_matches s callable else true) &&
+        (if kw_py_retained removed KwPyRecursion
+         then Nat.ltb 1 (kw_recursion_remaining s) else true)
+    | None => false
+    end.
+
+  Definition specialized_call_kw_py_without
+      (removed : KwPyGuardComponent) (s : KwState) : KwOutcome :=
+    if guard_call_kw_py_without removed s then
+      match decode_kw_call s with
+      | Some view =>
+          match kw_view_callable view with
+          | VExactFunction function => trusted_kw_frame s view function
+          | _ => raise_kw_without_pop s EInternalInvariant
+          end
+      | None => raise_kw_without_pop s EInternalInvariant
+      end
+    else KwDeoptimized s.
+
+  Definition kw_guard_function
+      (version generic_result frame_result : nat) : py_function :=
+    {| function_id := 71;
+       function_exact := true;
+       function_version := version;
+       function_arity := 0;
+       function_generic_completion := CallReturned generic_result;
+       function_frame_completion := CallReturned frame_result;
+       function_default_vectorcall := true |}.
+
+  Definition kw_py_guard_witness
+      (removed : KwPyGuardComponent) : KwState :=
+    let function :=
+      match removed with
+      | KwPyFunctionVersion => kw_guard_function 8 10 20
+      | _ => kw_guard_function 7 10 10
+      end in
+    {| kw_stack :=
+         match removed with
+         | KwPyCallableShape => [VNull; VOther 99]
+         | _ => [VNull; VExactFunction function]
+         end;
+       kw_ip := 5;
+       kw_exc := None;
+       kw_events := [];
+       kw_oparg := 0;
+       kw_names := [];
+       kw_cached_function_version := 7;
+       kw_pep523_hooked :=
+         match removed with KwPyPep523 => true | _ => false end;
+       kw_recursion_remaining :=
+         match removed with KwPyRecursion => 0 | _ => 2 end;
+       kw_generic_external_completion := CallReturned 10;
+       kw_raw_external_completion := CallReturned 10;
+       kw_periodic_exception := None |}.
+
+  Theorem call_kw_py_guard_necessary :
+    forall removed,
+      guard_call_kw_py_without removed (kw_py_guard_witness removed) = true /\
+      guard_call_kw_py (kw_py_guard_witness removed) = false /\
+      ~ contextual_refinement
+          (specialized_call_kw_py_without removed
+            (kw_py_guard_witness removed))
+          (generic_call_kw (kw_py_guard_witness removed)).
+  Proof.
+    intros removed. destruct removed;
+      repeat split; try reflexivity; intros H; discriminate H.
   Qed.
 
   Definition deopt_kw (s : KwState) : KwState := s.
@@ -468,9 +601,40 @@ Module CPythonCallKw.
     | _ => true
     end.
 
+  Inductive KwNonPyExclusion : Type :=
+  | ExcludeKwPyFunction
+  | ExcludeKwBoundMethod.
+
+  Definition kw_non_py_exclusion_eqb
+      (left right : KwNonPyExclusion) : bool :=
+    match left, right with
+    | ExcludeKwPyFunction, ExcludeKwPyFunction
+    | ExcludeKwBoundMethod, ExcludeKwBoundMethod => true
+    | _, _ => false
+    end.
+
+  Definition is_not_python_kw_callable_without
+      (removed : KwNonPyExclusion) (callable : value) : bool :=
+    match callable with
+    | VExactFunction _ =>
+        kw_non_py_exclusion_eqb removed ExcludeKwPyFunction
+    | VExactBoundMethod _ _ =>
+        kw_non_py_exclusion_eqb removed ExcludeKwBoundMethod
+    | _ => true
+    end.
+
   Definition guard_call_kw_non_py (s : KwState) : bool :=
     match decode_kw_call s with
     | Some view => is_not_python_kw_callable (kw_view_callable view)
+    | None => false
+    end.
+
+  Definition guard_call_kw_non_py_without
+      (removed : KwNonPyExclusion) (s : KwState) : bool :=
+    match decode_kw_call s with
+    | Some view =>
+        is_not_python_kw_callable_without removed
+          (kw_view_callable view)
     | None => false
     end.
 
@@ -492,6 +656,32 @@ Module CPythonCallKw.
 
   Definition kw_external_vectorcall_contract (s : KwState) : Prop :=
     kw_raw_external_completion s = kw_generic_external_completion s.
+
+  (** [_Py_VectorCall_StackRefSteal] dispatches exact Python functions and
+      exact bound methods back through their normal vectorcall functions.
+      Consequently their user-visible call event is the same Python event as
+      generic [_DO_CALL_KW], rather than an opaque external event.  The extra
+      periodic poll is unobservable in this profile because signal handling is
+      excluded. *)
+  Definition raw_kw_vectorcall
+      (s : KwState) (view : kw_call_view) : KwOutcome :=
+    match normalize_kw_call_view view with
+    | Some (normalized_view, function) =>
+        generic_kw_python_call s normalized_view function
+    | None =>
+        apply_kw_periodic (kw_periodic_exception s)
+          (complete_kw_external_call s view
+            (kw_raw_external_completion s))
+    end.
+
+  Definition specialized_call_kw_non_py_without
+      (removed : KwNonPyExclusion) (s : KwState) : KwOutcome :=
+    if guard_call_kw_non_py_without removed s then
+      match decode_kw_call s with
+      | Some view => raw_kw_vectorcall s view
+      | None => raise_kw_without_pop s EInternalInvariant
+      end
+    else KwDeoptimized s.
 
   Theorem call_kw_non_py_guard_sufficient :
     forall s,
@@ -523,6 +713,29 @@ Module CPythonCallKw.
       rewrite Hcontract; reflexivity.
   Qed.
 
+  Theorem call_kw_non_py_without_refinement :
+    forall s removed,
+      kw_external_vectorcall_contract s ->
+      guard_call_kw_non_py_without removed s = true ->
+      contextual_refinement
+        (specialized_call_kw_non_py_without removed s)
+        (generic_call_kw s).
+  Proof.
+    intros s removed Hcontract Hguard.
+    unfold guard_call_kw_non_py_without in Hguard.
+    destruct (decode_kw_call s) as [view|] eqn:Hdecode;
+      try discriminate.
+    unfold contextual_refinement,
+      specialized_call_kw_non_py_without.
+    unfold guard_call_kw_non_py_without.
+    rewrite Hdecode, Hguard.
+    unfold generic_call_kw. rewrite Hdecode.
+    unfold raw_kw_vectorcall.
+    destruct (normalize_kw_call_view view) as [[normalized function]|]
+      eqn:Hnormalize; simpl; try reflexivity.
+    rewrite Hcontract. reflexivity.
+  Qed.
+
   Theorem call_kw_non_py_deopt_preservation :
     forall s,
       guard_call_kw_non_py s = false ->
@@ -532,6 +745,7 @@ Module CPythonCallKw.
 
   Definition recursion_counterexample_function : py_function :=
     {| function_id := 41;
+       function_exact := true;
        function_version := 7;
        function_arity := 0;
        function_generic_completion := CallReturned 19;
@@ -576,6 +790,7 @@ End CPythonCallKw.
 
 Print Assumptions CPythonCallKw.call_kw_py_guard_sufficient.
 Print Assumptions CPythonCallKw.call_kw_py_refinement.
+Print Assumptions CPythonCallKw.call_kw_py_guard_necessary.
 Print Assumptions CPythonCallKw.call_kw_py_deopt_preservation.
 Print Assumptions CPythonCallKw.call_kw_bound_method_guard_sufficient.
 Print Assumptions
@@ -586,4 +801,5 @@ Print Assumptions
   CPythonCallKw.call_kw_bound_method_extracted_guard_not_sufficient_for_refinement.
 Print Assumptions CPythonCallKw.call_kw_non_py_guard_sufficient.
 Print Assumptions CPythonCallKw.call_kw_non_py_refinement.
+Print Assumptions CPythonCallKw.call_kw_non_py_without_refinement.
 Print Assumptions CPythonCallKw.call_kw_non_py_deopt_preservation.

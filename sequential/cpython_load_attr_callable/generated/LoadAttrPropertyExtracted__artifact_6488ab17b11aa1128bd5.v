@@ -2,7 +2,8 @@
 (** Generated from CPython's callable LOAD_ATTR tier-1 protocol.
     The property route has no physical function-version cache entry; its live
     code flags, keyword-only arity, positional arity, and stack-space checks
-    are represented by [property_frame_shape] plus [frame_stack_space].
+    are represented separately by [property_code_flags_valid],
+    [property_kwonly_zero], [property_frame_shape], and [frame_stack_space].
     3.14.6+ (8ece4da730f21e7fb1bf1f14fb0c66ba7f7cec9d). Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.

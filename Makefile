@@ -4,7 +4,7 @@ ROCQ         ?= rocq
 PYTHON       ?= python3
 CPYTHON_ROOT ?= ../cpython-3.15.0b4
 COQTHEORIES  := $(shell find . \( -path "./deprecated" -o -path "./_opam" -o -path "./$(CRISMODULE)" \) -prune -o -type f -not -name '.*.v' -iname '*.v' -print)
-COQDIRS      := $(sort $(patsubst ./%,%,$(shell for f in $(COQTHEORIES); do d=$${f%/*}; while [ "$$d" != "." ]; do printf "%s\n" "$$d"; d=$${d%/*}; done; done)))
+COQDIRS      := $(sort $(patsubst ./%,%,$(shell find . \( -path "./deprecated" -o -path "./_opam" -o -path "./$(CRISMODULE)" \) -prune -o -type f -not -name '.*.v' -iname '*.v' -printf '%h\n' | while IFS= read -r d; do while [ "$$d" != "." ]; do printf "%s\n" "$$d"; d=$${d%/*}; done; done)))
 COQDIR_THEORIES = $(filter ./$@/%.v,$(COQTHEORIES))
 COQGOALS     := $(filter %.vo %.vos,$(MAKECMDGOALS))
 CRISGOAL     := $(if $(filter %.vo,$(COQGOALS)),cris,$(if $(filter %.vos,$(COQGOALS)),cris-quick))
@@ -400,6 +400,7 @@ CPYTHON_HELD_OUT_CALL_KW_PYTHON_FRAME_IMPLICIT_EVALUATION := tools/cpython_speci
 CPYTHON_HELD_OUT_CALL_KW_PYTHON_FRAME_IMPLICIT_TRIAGE := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardResearchFinalV13TriagePolicy.json
 CPYTHON_HELD_OUT_CALL_KW_PYTHON_FRAME_IMPLICIT_REPLAY_RESULT := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardResearchFinalV13Replay.json
 CPYTHON_TEMPLATE_SECOND_ZERO_TOUCH_FREEZE := tools/cpython_specialize/generated/evaluation/CPython315CurrentRegistrySecondZeroTouchFreeze.json
+CPYTHON_CURRENT_VERIFIER_FREEZE := tools/cpython_specialize/generated/evaluation/CPython315CurrentVerifierFreeze.json
 CPYTHON_SECOND_ZERO_TOUCH_REPORT := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bZeroTouch.json
 CPYTHON_SECOND_ZERO_TOUCH_PLANS := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bZeroTouchPlans.json
 CPYTHON_SECOND_ZERO_TOUCH_RUN_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bZeroTouchManifest.json
@@ -2865,6 +2866,19 @@ freeze-cpython-second-zero-touch-registry:
 		--freeze-out $(CPYTHON_TEMPLATE_SECOND_ZERO_TOUCH_FREEZE) \
 		--project-root .
 
+freeze-cpython-current-verifier:
+	$(PYTHON) -m tools.cpython_specialize.templates.evaluation_cli freeze \
+		--development-report $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
+		--freeze-out $(CPYTHON_CURRENT_VERIFIER_FREEZE) \
+		--project-root .
+
+check-cpython-current-verifier-freeze:
+	$(PYTHON) -m tools.cpython_specialize.templates.evaluation_cli freeze \
+		--development-report $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
+		--freeze-out $(CPYTHON_CURRENT_VERIFIER_FREEZE) \
+		--project-root . \
+		--check
+
 check-cpython-second-zero-touch-registry:
 	$(PYTHON) -m tools.cpython_specialize.templates.evaluation_cli freeze \
 		--development-report $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
@@ -4743,64 +4757,68 @@ $(COQDIRS): cris Makefile.coq
 
 FORCE:
 
+define COQPROJECT_PREAMBLE
+-arg -w -arg -deprecated-hint-without-locality
+-arg -w -arg -deprecated-instance-without-locality
+-arg -w -arg -notation-incompatible-prefix
+-arg -w -arg -notation-overriden
+-arg -w -arg -ambiguous-paths
+-arg -w -arg -redundant-canonical-projection
+-arg -w -arg -cannot-define-projection
+-arg -require-import -arg ExtLib.Structures.Monad
+-Q $(CRISMODULE)/itreeS ITreeS
+-Q $(CRISMODULE)/theories $(CRISMODULE)
+-Q $(CRISMODULE)/library $(CRISMODULE)
+-Q $(CRISMODULE)/extract $(CRISMODULE)
+-Q sequential/imp_system $(CRISMODULE).imp_system
+-Q sequential/cannon $(CRISMODULE).cannon
+-Q sequential/cellio $(CRISMODULE).cellio
+-Q sequential/celliocb $(CRISMODULE).celliocb
+-Q sequential/celliostk $(CRISMODULE).celliostk
+-Q sequential/hybrid_mem $(CRISMODULE).hybrid_mem
+-Q sequential/knot $(CRISMODULE).knot
+-Q sequential/map $(CRISMODULE).map
+-Q sequential/mutsum $(CRISMODULE).mutsum
+-Q sequential/repeat $(CRISMODULE).repeat
+-Q sequential/ring $(CRISMODULE).ring
+-Q sequential/single_coin $(CRISMODULE).single_coin
+-Q sequential/cpython_add_int $(CRISMODULE).cpython_add_int
+-Q sequential/cpython_load_const $(CRISMODULE).cpython_load_const
+-Q sequential/cpython_multiply_int $(CRISMODULE).cpython_multiply_int
+-Q sequential/cpython_subtract_int $(CRISMODULE).cpython_subtract_int
+-Q sequential/cpython_float_binary $(CRISMODULE).cpython_float_binary
+-Q sequential/cpython_unpack_tuple $(CRISMODULE).cpython_unpack_tuple
+-Q sequential/cpython_load_attr $(CRISMODULE).cpython_load_attr
+-Q sequential/cpython_load_attr_callable $(CRISMODULE).cpython_load_attr_callable
+-Q sequential/cpython_compare_op $(CRISMODULE).cpython_compare_op
+-Q sequential/cpython_to_bool $(CRISMODULE).cpython_to_bool
+-Q sequential/cpython_store_attr $(CRISMODULE).cpython_store_attr
+-Q sequential/cpython_subscr $(CRISMODULE).cpython_subscr
+-Q sequential/cpython_call $(CRISMODULE).cpython_call
+-Q sequential/cpython_get_iter $(CRISMODULE).cpython_get_iter
+-Q sequential/cpython_for_iter $(CRISMODULE).cpython_for_iter
+-Q sequential/cpython_send $(CRISMODULE).cpython_send
+-Q sequential/cpython_store_subscr $(CRISMODULE).cpython_store_subscr
+-Q sequential/cpython_load_global $(CRISMODULE).cpython_load_global
+-Q sequential/cpython_contains_op $(CRISMODULE).cpython_contains_op
+-Q sequential/cpython_unicode_add $(CRISMODULE).cpython_unicode_add
+-Q sequential/cpython_load_super_attr $(CRISMODULE).cpython_load_super_attr
+-Q sequential/cpython_control_flow $(CRISMODULE).cpython_control_flow
+-Q sequential/cpython_binary_extend $(CRISMODULE).cpython_binary_extend
+-Q sequential/cpython_common $(CRISMODULE).cpython_common
+-Q concurrent/promise_free $(CRISMODULE).promise_free
+-Q concurrent/scheduler $(CRISMODULE).scheduler
+-Q concurrent/incr $(CRISMODULE).incr
+-Q concurrent/spinlock $(CRISMODULE).spinlock
+-Q concurrent/IO_proxy $(CRISMODULE).IO_proxy
+-Q concurrent/priority_queue $(CRISMODULE).priority_queue
+-Q concurrent/elimination_stack $(CRISMODULE).elimination_stack
+-Q concurrent/hwqueue $(CRISMODULE).hwqueue
+endef
+
 Makefile.coq: Makefile $(COQTHEORIES)
-	(echo "-arg -w -arg -deprecated-hint-without-locality"; \
-	 echo "-arg -w -arg -deprecated-instance-without-locality"; \
-	 echo "-arg -w -arg -notation-incompatible-prefix"; \
-	 echo "-arg -w -arg -notation-overriden"; \
-	 echo "-arg -w -arg -ambiguous-paths"; \
-	 echo "-arg -w -arg -redundant-canonical-projection"; \
-	 echo "-arg -w -arg -cannot-define-projection"; \
-	 echo "-arg -require-import -arg ExtLib.Structures.Monad"; \
-	 echo "-Q $(CRISMODULE)/itreeS ITreeS"; \
-	 echo "-Q $(CRISMODULE)/theories $(CRISMODULE)"; \
-	 echo "-Q $(CRISMODULE)/library $(CRISMODULE)"; \
-	 echo "-Q $(CRISMODULE)/extract $(CRISMODULE)"; \
-	 echo "-Q sequential/imp_system $(CRISMODULE).imp_system"; \
-	 echo "-Q sequential/cannon $(CRISMODULE).cannon"; \
-	 echo "-Q sequential/cellio $(CRISMODULE).cellio"; \
-	 echo "-Q sequential/celliocb $(CRISMODULE).celliocb"; \
-	 echo "-Q sequential/celliostk $(CRISMODULE).celliostk"; \
-	 echo "-Q sequential/hybrid_mem $(CRISMODULE).hybrid_mem"; \
-	 echo "-Q sequential/knot $(CRISMODULE).knot"; \
-	 echo "-Q sequential/map $(CRISMODULE).map"; \
-	 echo "-Q sequential/mutsum $(CRISMODULE).mutsum"; \
-	 echo "-Q sequential/repeat $(CRISMODULE).repeat"; \
-	 echo "-Q sequential/ring $(CRISMODULE).ring"; \
-	 echo "-Q sequential/single_coin $(CRISMODULE).single_coin"; \
-	 echo "-Q sequential/cpython_add_int $(CRISMODULE).cpython_add_int"; \
-	 echo "-Q sequential/cpython_load_const $(CRISMODULE).cpython_load_const"; \
-	 echo "-Q sequential/cpython_multiply_int $(CRISMODULE).cpython_multiply_int"; \
-	 echo "-Q sequential/cpython_subtract_int $(CRISMODULE).cpython_subtract_int"; \
-	 echo "-Q sequential/cpython_float_binary $(CRISMODULE).cpython_float_binary"; \
-	 echo "-Q sequential/cpython_unpack_tuple $(CRISMODULE).cpython_unpack_tuple"; \
-	 echo "-Q sequential/cpython_load_attr $(CRISMODULE).cpython_load_attr"; \
-	 echo "-Q sequential/cpython_load_attr_callable $(CRISMODULE).cpython_load_attr_callable"; \
-	 echo "-Q sequential/cpython_compare_op $(CRISMODULE).cpython_compare_op"; \
-	 echo "-Q sequential/cpython_to_bool $(CRISMODULE).cpython_to_bool"; \
-	 echo "-Q sequential/cpython_store_attr $(CRISMODULE).cpython_store_attr"; \
-	 echo "-Q sequential/cpython_subscr $(CRISMODULE).cpython_subscr"; \
-	 echo "-Q sequential/cpython_call $(CRISMODULE).cpython_call"; \
-	 echo "-Q sequential/cpython_get_iter $(CRISMODULE).cpython_get_iter"; \
-	 echo "-Q sequential/cpython_for_iter $(CRISMODULE).cpython_for_iter"; \
-	 echo "-Q sequential/cpython_send $(CRISMODULE).cpython_send"; \
-	 echo "-Q sequential/cpython_store_subscr $(CRISMODULE).cpython_store_subscr"; \
-	 echo "-Q sequential/cpython_load_global $(CRISMODULE).cpython_load_global"; \
-	 echo "-Q sequential/cpython_contains_op $(CRISMODULE).cpython_contains_op"; \
-	 echo "-Q sequential/cpython_unicode_add $(CRISMODULE).cpython_unicode_add"; \
-	 echo "-Q sequential/cpython_load_super_attr $(CRISMODULE).cpython_load_super_attr"; \
-	 echo "-Q sequential/cpython_control_flow $(CRISMODULE).cpython_control_flow"; \
-	 echo "-Q sequential/cpython_binary_extend $(CRISMODULE).cpython_binary_extend"; \
-	 echo "-Q sequential/cpython_common $(CRISMODULE).cpython_common"; \
-	 echo "-Q concurrent/promise_free $(CRISMODULE).promise_free"; \
-	 echo "-Q concurrent/scheduler $(CRISMODULE).scheduler"; \
-	 echo "-Q concurrent/incr $(CRISMODULE).incr"; \
-	 echo "-Q concurrent/spinlock $(CRISMODULE).spinlock"; \
-	 echo "-Q concurrent/IO_proxy $(CRISMODULE).IO_proxy"; \
-	 echo "-Q concurrent/priority_queue $(CRISMODULE).priority_queue"; \
-	 echo "-Q concurrent/elimination_stack $(CRISMODULE).elimination_stack"; \
-	 echo "-Q concurrent/hwqueue $(CRISMODULE).hwqueue"; \
-	 echo $(COQTHEORIES)) > _CoqProject
+	$(file >_CoqProject,$(COQPROJECT_PREAMBLE))
+	$(foreach theory,$(COQTHEORIES),$(file >>_CoqProject,$(theory)))
 	$(ROCQ) makefile -f _CoqProject -o Makefile.coq
 
 clean:

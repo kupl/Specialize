@@ -29,6 +29,7 @@ Module CPythonLoadAttrWithHint.
   Record owner : Type := {
     owner_type_version : nat;
     owner_managed_dict : option (list dict_entry);
+    owner_dict_keys_unicode : bool;
     owner_generic_behavior : lookup_behavior;
   }.
 
@@ -106,10 +107,12 @@ Module CPythonLoadAttrWithHint.
         Nat.eqb (owner_type_version object) (expected_type_version cache) &&
         match owner_managed_dict object with
         | Some entries =>
-            match hint_result (queried_name s) (cached_hint cache) entries with
-            | Some _ => true
-            | None => false
-            end
+            Nat.ltb (cached_hint cache) (length entries) &&
+            (owner_dict_keys_unicode object &&
+             match hint_result (queried_name s) (cached_hint cache) entries with
+             | Some _ => true
+             | None => false
+             end)
         | None => false
         end
     | _ => false
@@ -120,6 +123,7 @@ Module CPythonLoadAttrWithHint.
       stack s = VOwner object :: rest /\
       owner_type_version object = expected_type_version cache /\
       owner_managed_dict object = Some entries /\
+      owner_dict_keys_unicode object = true /\
       nth_error entries (cached_hint cache) =
         Some (queried_name s, Some result).
 
@@ -207,12 +211,15 @@ Module CPythonLoadAttrWithHint.
     apply Nat.eqb_eq in Hversion.
     destruct (owner_managed_dict object) as [entries|] eqn:Hdict;
       try discriminate.
+    apply andb_true_iff in Hhint as [Hbounds Hkind_hint].
+    apply andb_true_iff in Hkind_hint as [Hunicode Hhint].
     destruct (hint_result name (cached_hint cache) entries)
       as [result|] eqn:Hresult.
     - exists object, rest, entries, result.
       split; [reflexivity|].
       split; [exact Hversion|].
       split; [exact Hdict|].
+      split; [exact Hunicode|].
       apply hint_result_some. exact Hresult.
     - simpl in Hhint. rewrite Hresult in Hhint. discriminate.
   Qed.
@@ -225,7 +232,8 @@ Module CPythonLoadAttrWithHint.
   Proof.
     intros cache s [Hrouting Hunique] Hguard.
     destruct (guard_sufficient cache s Hguard)
-      as (object & rest & entries & result & Hstack & Hversion & Hdict & Hnth).
+      as (object & rest & entries & result & Hstack & Hversion & Hdict &
+          Hunicode & Hnth).
     pose proof (Hrouting object rest Hstack Hversion) as Hlookup.
     pose proof (Hunique object rest entries Hstack Hdict) as Hnodup.
     pose proof (unique_hint_lookup entries (cached_hint cache)

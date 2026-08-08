@@ -24,6 +24,10 @@ Module CPythonLoadGlobal.
     dict_exact : bool;
     dict_keys_version : nat;
     dict_entries : list dict_entry;
+    (** The mapping-visible contents may differ from the raw [PyDictObject]
+        table for a dict subclass overriding [__getitem__].  It is ignored
+        for exact dictionaries. *)
+    dict_mapping_entries : list dict_entry;
   }.
 
   Inductive value : Type :=
@@ -90,12 +94,19 @@ Module CPythonLoadGlobal.
          queried_name := queried_name s;
          push_null := push_null s |}.
 
-  (** [_PyEval_LoadGlobalStackRef] performs the ordered lookup. *)
+  Definition mapping_lookup (name : nat) (dict : GlobalDict) : option nat :=
+    if dict_exact dict
+    then lookup_key name (dict_entries dict)
+    else lookup_key name (dict_mapping_entries dict).
+
+  (** [_PyEval_LoadGlobalStackRef] performs the ordered lookup.  When either
+      namespace is not exact it uses the mapping protocol; [mapping_lookup]
+      records the only observable distinction needed here. *)
   Definition generic_load_global (s : State) : Outcome :=
-    match lookup_key (queried_name s) (dict_entries (globals_dict s)) with
+    match mapping_lookup (queried_name s) (globals_dict s) with
     | Some result => finish s result
     | None =>
-        match lookup_key (queried_name s) (dict_entries (builtins_dict s)) with
+        match mapping_lookup (queried_name s) (builtins_dict s) with
         | Some result => finish s result
         | None => raise_name_error s
         end
@@ -281,8 +292,9 @@ Module CPythonLoadGlobal.
         (dict_entries (globals_dict s)) (cached_index cache)
         (queried_name s) result Hnodup Hnth) as Hlookup.
       unfold contextual_refinement, specialized_load_global.
-      rewrite Hguard. unfold fast_step, generic_load_global, indexed_result.
-      rewrite Hnth, Hlookup. reflexivity.
+      rewrite Hguard.
+      unfold fast_step, generic_load_global, mapping_lookup, indexed_result.
+      rewrite Hnth, Hexact, Hlookup. reflexivity.
     - destruct Hinstall as [Hnodup [Habsent Hname]].
       destruct Hpre as
         (key & result & Hglobals_exact & Hglobals_version &
@@ -294,8 +306,10 @@ Module CPythonLoadGlobal.
         (dict_entries (builtins_dict s)) (cached_index cache)
         (queried_name s) result Hnodup Hnth) as Hbuiltin_lookup.
       unfold contextual_refinement, specialized_load_global.
-      rewrite Hguard. unfold fast_step, generic_load_global, indexed_result.
-      rewrite Hnth, Hglobal_lookup, Hbuiltin_lookup. reflexivity.
+      rewrite Hguard.
+      unfold fast_step, generic_load_global, mapping_lookup, indexed_result.
+      rewrite Hnth, Hglobals_exact, Hglobal_lookup, Hbuiltins_exact,
+        Hbuiltin_lookup. reflexivity.
   Qed.
 
   Theorem load_global_deopt_preservation :
@@ -325,11 +339,401 @@ Module CPythonLoadGlobal.
     - eapply load_global_deopt_preservation. exact Hguard.
   Qed.
 
+  (** Guard-mutation semantics used by the RQ2 analyzer.  Exact-dict
+      relaxations remain open until the raw dict-layout contract is strong
+      enough to cover subclasses; the three removals below only expose
+      version stability and the non-null physical precondition. *)
+  Inductive LoadGlobalGuardRemoval : Type :=
+  | RemoveGlobalsExactness
+  | RemoveBuiltinsExactness
+  | RemoveGlobalsVersion
+  | RemoveBuiltinsVersion
+  | RemoveIndexedNonNull.
+
+  Definition guard_load_global_weakened
+      (removed : LoadGlobalGuardRemoval)
+      (kind : LoadGlobalKind) (cache : Cache) (s : State) : bool :=
+    match kind, removed with
+    | LoadModule, RemoveGlobalsExactness =>
+        Nat.eqb (dict_keys_version (globals_dict s))
+          (module_keys_version cache) &&
+        match indexed_result (cached_index cache)
+            (dict_entries (globals_dict s)) with
+        | Some _ => true
+        | None => false
+        end
+    | LoadModule, RemoveGlobalsVersion =>
+        dict_exact (globals_dict s) &&
+        match indexed_result (cached_index cache)
+            (dict_entries (globals_dict s)) with
+        | Some _ => true
+        | None => false
+        end
+    | LoadModule, RemoveIndexedNonNull =>
+        dict_exact (globals_dict s) &&
+        Nat.eqb (dict_keys_version (globals_dict s))
+          (module_keys_version cache)
+    | LoadBuiltin, RemoveGlobalsVersion =>
+        dict_exact (globals_dict s) &&
+        dict_exact (builtins_dict s) &&
+        Nat.eqb (dict_keys_version (builtins_dict s))
+          (builtin_keys_version cache) &&
+        match indexed_result (cached_index cache)
+            (dict_entries (builtins_dict s)) with
+        | Some _ => true
+        | None => false
+        end
+    | LoadBuiltin, RemoveGlobalsExactness =>
+        Nat.eqb (dict_keys_version (globals_dict s))
+          (module_keys_version cache) &&
+        dict_exact (builtins_dict s) &&
+        Nat.eqb (dict_keys_version (builtins_dict s))
+          (builtin_keys_version cache) &&
+        match indexed_result (cached_index cache)
+            (dict_entries (builtins_dict s)) with
+        | Some _ => true
+        | None => false
+        end
+    | LoadBuiltin, RemoveBuiltinsExactness =>
+        dict_exact (globals_dict s) &&
+        Nat.eqb (dict_keys_version (globals_dict s))
+          (module_keys_version cache) &&
+        Nat.eqb (dict_keys_version (builtins_dict s))
+          (builtin_keys_version cache) &&
+        match indexed_result (cached_index cache)
+            (dict_entries (builtins_dict s)) with
+        | Some _ => true
+        | None => false
+        end
+    | LoadBuiltin, RemoveBuiltinsVersion =>
+        dict_exact (globals_dict s) &&
+        Nat.eqb (dict_keys_version (globals_dict s))
+          (module_keys_version cache) &&
+        dict_exact (builtins_dict s) &&
+        match indexed_result (cached_index cache)
+            (dict_entries (builtins_dict s)) with
+        | Some _ => true
+        | None => false
+        end
+    | LoadBuiltin, RemoveIndexedNonNull =>
+        dict_exact (globals_dict s) &&
+        Nat.eqb (dict_keys_version (globals_dict s))
+          (module_keys_version cache) &&
+        dict_exact (builtins_dict s) &&
+        Nat.eqb (dict_keys_version (builtins_dict s))
+          (builtin_keys_version cache)
+    | _, _ => false
+    end.
+
+  Definition specialized_load_global_weakened
+      (removed : LoadGlobalGuardRemoval)
+      (kind : LoadGlobalKind) (cache : Cache) (s : State) : Outcome :=
+    if guard_load_global_weakened removed kind cache s
+    then fast_step kind cache s
+    else Deoptimized (deopt s).
+
+  Definition module_stale_version_cache : Cache :=
+    {| module_keys_version := 7; builtin_keys_version := 0;
+       cached_index := 0 |}.
+
+  Definition module_stale_version_state : State :=
+    {| stack := []; ip := 3; exc := None;
+       globals_dict :=
+         {| dict_exact := true; dict_keys_version := 8;
+            dict_entries := [(1, Some 10); (2, Some 20)];
+            dict_mapping_entries := [] |};
+       builtins_dict :=
+         {| dict_exact := true; dict_keys_version := 4;
+            dict_entries := []; dict_mapping_entries := [] |};
+       queried_name := 2; push_null := false |}.
+
+  Example module_version_guard_is_necessary :
+    installation_precondition LoadModule module_stale_version_cache
+      module_stale_version_state /\
+    guard_load_global LoadModule module_stale_version_cache
+      module_stale_version_state = false /\
+    guard_load_global_weakened RemoveGlobalsVersion LoadModule
+      module_stale_version_cache module_stale_version_state = true /\
+    ~ contextual_refinement
+        (specialized_load_global_weakened RemoveGlobalsVersion LoadModule
+          module_stale_version_cache module_stale_version_state)
+        (generic_load_global module_stale_version_state).
+  Proof.
+    split.
+    - split.
+      + repeat constructor; simpl; intuition congruence.
+      + intros key result Hversion. discriminate.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      cbv. discriminate.
+  Qed.
+
+  Definition builtin_stale_globals_cache : Cache :=
+    {| module_keys_version := 7; builtin_keys_version := 5;
+       cached_index := 0 |}.
+
+  Definition builtin_stale_globals_state : State :=
+    {| stack := []; ip := 4; exc := None;
+       globals_dict :=
+         {| dict_exact := true; dict_keys_version := 8;
+            dict_entries := [(2, Some 30)]; dict_mapping_entries := [] |};
+       builtins_dict :=
+         {| dict_exact := true; dict_keys_version := 5;
+            dict_entries := [(2, Some 20)]; dict_mapping_entries := [] |};
+       queried_name := 2; push_null := false |}.
+
+  Example builtin_globals_version_guard_is_necessary :
+    installation_precondition LoadBuiltin builtin_stale_globals_cache
+      builtin_stale_globals_state /\
+    guard_load_global LoadBuiltin builtin_stale_globals_cache
+      builtin_stale_globals_state = false /\
+    guard_load_global_weakened RemoveGlobalsVersion LoadBuiltin
+      builtin_stale_globals_cache builtin_stale_globals_state = true /\
+    ~ contextual_refinement
+        (specialized_load_global_weakened RemoveGlobalsVersion LoadBuiltin
+          builtin_stale_globals_cache builtin_stale_globals_state)
+        (generic_load_global builtin_stale_globals_state).
+  Proof.
+    split.
+    - split.
+      + repeat constructor; simpl; intuition congruence.
+      + split.
+        * intros Hversion. discriminate.
+        * intros key result Hversion Hnth.
+          cbv in Hnth. inversion Hnth. reflexivity.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      cbv. discriminate.
+  Qed.
+
+  Definition builtin_stale_builtins_cache : Cache :=
+    {| module_keys_version := 7; builtin_keys_version := 5;
+       cached_index := 0 |}.
+
+  Definition builtin_stale_builtins_state : State :=
+    {| stack := []; ip := 5; exc := None;
+       globals_dict :=
+         {| dict_exact := true; dict_keys_version := 7;
+            dict_entries := []; dict_mapping_entries := [] |};
+       builtins_dict :=
+         {| dict_exact := true; dict_keys_version := 6;
+            dict_entries := [(1, Some 10); (2, Some 20)];
+            dict_mapping_entries := [] |};
+       queried_name := 2; push_null := false |}.
+
+  Example builtin_builtins_version_guard_is_necessary :
+    installation_precondition LoadBuiltin builtin_stale_builtins_cache
+      builtin_stale_builtins_state /\
+    guard_load_global LoadBuiltin builtin_stale_builtins_cache
+      builtin_stale_builtins_state = false /\
+    guard_load_global_weakened RemoveBuiltinsVersion LoadBuiltin
+      builtin_stale_builtins_cache builtin_stale_builtins_state = true /\
+    ~ contextual_refinement
+        (specialized_load_global_weakened RemoveBuiltinsVersion LoadBuiltin
+          builtin_stale_builtins_cache builtin_stale_builtins_state)
+        (generic_load_global builtin_stale_builtins_state).
+  Proof.
+    split.
+    - split.
+      + repeat constructor; simpl; intuition congruence.
+      + split.
+        * intros Hversion. reflexivity.
+        * intros key result Hversion. discriminate.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      cbv. discriminate.
+  Qed.
+
+  Definition module_null_cache : Cache :=
+    {| module_keys_version := 7; builtin_keys_version := 0;
+       cached_index := 0 |}.
+
+  Definition module_null_state : State :=
+    {| stack := []; ip := 6; exc := None;
+       globals_dict :=
+         {| dict_exact := true; dict_keys_version := 7;
+            dict_entries := [(2, None)]; dict_mapping_entries := [] |};
+       builtins_dict :=
+         {| dict_exact := true; dict_keys_version := 4;
+            dict_entries := [(2, Some 20)]; dict_mapping_entries := [] |};
+       queried_name := 2; push_null := false |}.
+
+  Example module_nonnull_guard_is_necessary :
+    installation_precondition LoadModule module_null_cache module_null_state /\
+    guard_load_global LoadModule module_null_cache module_null_state = false /\
+    guard_load_global_weakened RemoveIndexedNonNull LoadModule
+      module_null_cache module_null_state = true /\
+    ~ contextual_refinement
+        (specialized_load_global_weakened RemoveIndexedNonNull LoadModule
+          module_null_cache module_null_state)
+        (generic_load_global module_null_state).
+  Proof.
+    split.
+    - split.
+      + repeat constructor; simpl; intuition congruence.
+      + intros key result Hversion Hnth. discriminate.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      cbv. discriminate.
+  Qed.
+
+  Definition builtin_null_cache : Cache :=
+    {| module_keys_version := 7; builtin_keys_version := 5;
+       cached_index := 0 |}.
+
+  Definition builtin_null_state : State :=
+    {| stack := []; ip := 7; exc := None;
+       globals_dict :=
+         {| dict_exact := true; dict_keys_version := 7;
+            dict_entries := []; dict_mapping_entries := [] |};
+       builtins_dict :=
+         {| dict_exact := true; dict_keys_version := 5;
+            dict_entries := [(2, None)]; dict_mapping_entries := [] |};
+       queried_name := 2; push_null := false |}.
+
+  Example builtin_nonnull_guard_is_necessary :
+    installation_precondition LoadBuiltin builtin_null_cache
+      builtin_null_state /\
+    guard_load_global LoadBuiltin builtin_null_cache builtin_null_state = false /\
+    guard_load_global_weakened RemoveIndexedNonNull LoadBuiltin
+      builtin_null_cache builtin_null_state = true /\
+    ~ contextual_refinement
+        (specialized_load_global_weakened RemoveIndexedNonNull LoadBuiltin
+          builtin_null_cache builtin_null_state)
+        (generic_load_global builtin_null_state).
+  Proof.
+    split.
+    - split.
+      + repeat constructor; simpl; intuition congruence.
+      + split.
+        * intros Hversion. reflexivity.
+        * intros key result Hversion Hnth. discriminate.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      cbv. discriminate.
+  Qed.
+
+  Definition module_subclass_cache : Cache :=
+    {| module_keys_version := 7; builtin_keys_version := 0;
+       cached_index := 0 |}.
+
+  Definition module_subclass_state : State :=
+    {| stack := []; ip := 8; exc := None;
+       globals_dict :=
+         {| dict_exact := false; dict_keys_version := 7;
+            dict_entries := [(2, Some 20)];
+            dict_mapping_entries := [(2, Some 30)] |};
+       builtins_dict :=
+         {| dict_exact := true; dict_keys_version := 4;
+            dict_entries := []; dict_mapping_entries := [] |};
+       queried_name := 2; push_null := false |}.
+
+  Example module_exactness_guard_is_necessary :
+    installation_precondition LoadModule module_subclass_cache
+      module_subclass_state /\
+    guard_load_global LoadModule module_subclass_cache
+      module_subclass_state = false /\
+    guard_load_global_weakened RemoveGlobalsExactness LoadModule
+      module_subclass_cache module_subclass_state = true /\
+    ~ contextual_refinement
+        (specialized_load_global_weakened RemoveGlobalsExactness LoadModule
+          module_subclass_cache module_subclass_state)
+        (generic_load_global module_subclass_state).
+  Proof.
+    split.
+    - split.
+      + repeat constructor; simpl; intuition congruence.
+      + intros key result Hversion Hnth.
+        cbv in Hnth. inversion Hnth. reflexivity.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      cbv. discriminate.
+  Qed.
+
+  Definition builtin_globals_subclass_cache : Cache :=
+    {| module_keys_version := 7; builtin_keys_version := 5;
+       cached_index := 0 |}.
+
+  Definition builtin_globals_subclass_state : State :=
+    {| stack := []; ip := 9; exc := None;
+       globals_dict :=
+         {| dict_exact := false; dict_keys_version := 7;
+            dict_entries := [];
+            dict_mapping_entries := [(2, Some 30)] |};
+       builtins_dict :=
+         {| dict_exact := true; dict_keys_version := 5;
+            dict_entries := [(2, Some 20)]; dict_mapping_entries := [] |};
+       queried_name := 2; push_null := false |}.
+
+  Example builtin_globals_exactness_guard_is_necessary :
+    installation_precondition LoadBuiltin builtin_globals_subclass_cache
+      builtin_globals_subclass_state /\
+    guard_load_global LoadBuiltin builtin_globals_subclass_cache
+      builtin_globals_subclass_state = false /\
+    guard_load_global_weakened RemoveGlobalsExactness LoadBuiltin
+      builtin_globals_subclass_cache builtin_globals_subclass_state = true /\
+    ~ contextual_refinement
+        (specialized_load_global_weakened RemoveGlobalsExactness LoadBuiltin
+          builtin_globals_subclass_cache builtin_globals_subclass_state)
+        (generic_load_global builtin_globals_subclass_state).
+  Proof.
+    split.
+    - split.
+      + repeat constructor; simpl; intuition congruence.
+      + split.
+        * intros _. reflexivity.
+        * intros key result Hversion Hnth.
+          cbv in Hnth. inversion Hnth. reflexivity.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      cbv. discriminate.
+  Qed.
+
+  Definition builtin_builtins_subclass_cache : Cache :=
+    {| module_keys_version := 7; builtin_keys_version := 5;
+       cached_index := 0 |}.
+
+  Definition builtin_builtins_subclass_state : State :=
+    {| stack := []; ip := 10; exc := None;
+       globals_dict :=
+         {| dict_exact := true; dict_keys_version := 7;
+            dict_entries := []; dict_mapping_entries := [] |};
+       builtins_dict :=
+         {| dict_exact := false; dict_keys_version := 5;
+            dict_entries := [(2, Some 20)];
+            dict_mapping_entries := [(2, Some 30)] |};
+       queried_name := 2; push_null := false |}.
+
+  Example builtin_builtins_exactness_guard_is_necessary :
+    installation_precondition LoadBuiltin builtin_builtins_subclass_cache
+      builtin_builtins_subclass_state /\
+    guard_load_global LoadBuiltin builtin_builtins_subclass_cache
+      builtin_builtins_subclass_state = false /\
+    guard_load_global_weakened RemoveBuiltinsExactness LoadBuiltin
+      builtin_builtins_subclass_cache builtin_builtins_subclass_state = true /\
+    ~ contextual_refinement
+        (specialized_load_global_weakened RemoveBuiltinsExactness LoadBuiltin
+          builtin_builtins_subclass_cache builtin_builtins_subclass_state)
+        (generic_load_global builtin_builtins_subclass_state).
+  Proof.
+    split.
+    - split.
+      + repeat constructor; simpl; intuition congruence.
+      + split.
+        * intros _. reflexivity.
+        * intros key result Hversion Hnth.
+          cbv in Hnth. inversion Hnth. reflexivity.
+    - split; [reflexivity|].
+      split; [reflexivity|].
+      cbv. discriminate.
+  Qed.
+
   (** Matching numeric versions without construction provenance does not say
       which source name the cached index denotes. *)
   Definition provenance_counterexample_dict : GlobalDict :=
     {| dict_exact := true; dict_keys_version := 7;
-       dict_entries := [(1, Some 10); (2, Some 20)] |}.
+       dict_entries := [(1, Some 10); (2, Some 20)];
+       dict_mapping_entries := [] |}.
 
   Definition provenance_counterexample_cache : Cache :=
     {| module_keys_version := 7; builtin_keys_version := 0;
@@ -340,7 +744,7 @@ Module CPythonLoadGlobal.
        globals_dict := provenance_counterexample_dict;
        builtins_dict :=
          {| dict_exact := true; dict_keys_version := 4;
-            dict_entries := [] |};
+            dict_entries := []; dict_mapping_entries := [] |};
        queried_name := 2; push_null := false |}.
 
   Example version_without_index_provenance_is_unsound :
@@ -365,4 +769,12 @@ Print Assumptions CPythonLoadGlobal.load_global_guard_sufficient.
 Print Assumptions CPythonLoadGlobal.load_global_refinement.
 Print Assumptions CPythonLoadGlobal.load_global_deopt_preservation.
 Print Assumptions CPythonLoadGlobal.dispatch_load_global_matches_generic.
+Print Assumptions CPythonLoadGlobal.module_version_guard_is_necessary.
+Print Assumptions CPythonLoadGlobal.builtin_globals_version_guard_is_necessary.
+Print Assumptions CPythonLoadGlobal.builtin_builtins_version_guard_is_necessary.
+Print Assumptions CPythonLoadGlobal.module_nonnull_guard_is_necessary.
+Print Assumptions CPythonLoadGlobal.builtin_nonnull_guard_is_necessary.
+Print Assumptions CPythonLoadGlobal.module_exactness_guard_is_necessary.
+Print Assumptions CPythonLoadGlobal.builtin_globals_exactness_guard_is_necessary.
+Print Assumptions CPythonLoadGlobal.builtin_builtins_exactness_guard_is_necessary.
 Print Assumptions CPythonLoadGlobal.version_without_index_provenance_is_unsound.

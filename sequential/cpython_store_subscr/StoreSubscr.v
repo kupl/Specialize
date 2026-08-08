@@ -25,6 +25,8 @@ Module CPythonStoreSubscr.
   | VDictKey (payload : Z)
   | VUnhashableKey
   | VList (identity : nat) (items : list Z)
+  | VListSubclass
+      (identity : nat) (items : list Z) (behavior : MappingBehavior)
   | VDict (identity : nat) (exact : bool) (entries : list (Z * Z))
   | VMapping (identity : nat) (behavior : MappingBehavior)
   | VOther (identity : nat).
@@ -52,7 +54,7 @@ Module CPythonStoreSubscr.
     match v with
     | VData z | VExactInt z _ | VIntSubclass z | VDictKey z => z
     | VUnhashableKey => 0
-    | VList identity _ | VDict identity _ _ |
+    | VList identity _ | VListSubclass identity _ _ | VDict identity _ _ |
       VMapping identity _ | VOther identity => Z.of_nat identity
     end.
 
@@ -111,7 +113,7 @@ Module CPythonStoreSubscr.
   Definition key_payload (sub : value) : option Z :=
     match sub with
     | VExactInt key _ | VIntSubclass key | VDictKey key => Some key
-    | VUnhashableKey | VList _ _ => None
+    | VUnhashableKey | VList _ _ | VListSubclass _ _ _ => None
     | other => Some (value_payload other)
     end.
 
@@ -135,6 +137,13 @@ Module CPythonStoreSubscr.
         VList identity items :: assigned :: rest =>
         list_store s rest identity items index assigned
     | _ :: VList _ _ :: _ :: rest => raised s rest ETypeError
+    | _ :: VListSubclass identity _ (MappingStores result_tag) ::
+        _ :: rest =>
+        stored s rest
+          (VListSubclass identity [Z.of_nat result_tag]
+            (MappingStores result_tag))
+    | _ :: VListSubclass _ _ MappingRaises :: _ :: rest =>
+        raised s rest EMappingError
     | sub :: VDict identity exact entries :: assigned :: rest =>
         dict_store s rest identity exact entries sub assigned
     | _ :: VMapping identity (MappingStores result_tag) :: _ :: rest =>
@@ -214,6 +223,7 @@ Module CPythonStoreSubscr.
       { cbn in Hguard. discriminate. }
       destruct sub as
         [data | index compact | subindex | key | | list_id list_items |
+         subclass_id subclass_items subclass_behavior |
          dict_id dict_exact dict_entries | mapping_id behavior | other_id];
         try (cbn in Hguard; discriminate).
       destruct compact; try (cbn in Hguard; discriminate).
@@ -221,7 +231,8 @@ Module CPythonStoreSubscr.
       { cbn in Hguard. discriminate. }
       destruct container as
         [data | other_index other_compact | subindex | key | |
-         identity items | dict_id dict_exact dict_entries |
+         identity items | subclass_id subclass_items subclass_behavior |
+         dict_id dict_exact dict_entries |
          mapping_id behavior | other_id];
         try (cbn in Hguard; discriminate).
       destruct tail as [|assigned rest].
@@ -238,6 +249,7 @@ Module CPythonStoreSubscr.
       { cbn in Hguard. discriminate. }
       destruct container as
         [data | index compact | subindex | key | | list_id items |
+         subclass_id subclass_items subclass_behavior |
          identity exact entries | mapping_id behavior | other_id];
         try (cbn in Hguard; discriminate).
       destruct tail as [|assigned rest].
@@ -343,6 +355,33 @@ Module CPythonStoreSubscr.
     weakened_list_guard subclass_counterexample = true.
   Proof. reflexivity. Qed.
 
+  Theorem weakened_list_refinement :
+    forall s,
+      weakened_list_guard s = true ->
+      contextual_refinement
+        (specialized_store_list_weakened s)
+        (generic_store_subscr s).
+  Proof.
+    intros [stk pc pending lock] Hguard.
+    unfold contextual_refinement, specialized_store_list_weakened.
+    rewrite Hguard.
+    destruct stk as [|sub tail]; cbn in Hguard |- *; try discriminate.
+    destruct sub; cbn in Hguard |- *; try discriminate.
+    - destruct compact; cbn in Hguard |- *; try discriminate.
+      destruct tail as [|container tail]; cbn in Hguard |- *;
+        try discriminate.
+      destruct container; cbn in Hguard |- *; try discriminate.
+      destruct tail as [|assigned rest]; cbn in Hguard |- *;
+        try discriminate.
+      reflexivity.
+    - destruct tail as [|container tail]; cbn in Hguard |- *;
+        try discriminate.
+      destruct container; cbn in Hguard |- *; try discriminate.
+      destruct tail as [|assigned rest]; cbn in Hguard |- *;
+        try discriminate.
+      reflexivity.
+  Qed.
+
   Theorem weakened_list_subclass_example_matches_generic :
     contextual_refinement
         (specialized_store_list_weakened subclass_counterexample)
@@ -354,5 +393,6 @@ Print Assumptions CPythonStoreSubscr.store_subscr_guard_sufficient.
 Print Assumptions CPythonStoreSubscr.store_subscr_refinement.
 Print Assumptions CPythonStoreSubscr.store_subscr_deopt_preservation.
 Print Assumptions CPythonStoreSubscr.dispatch_store_subscr_matches_generic.
+Print Assumptions CPythonStoreSubscr.weakened_list_refinement.
 Print Assumptions
   CPythonStoreSubscr.weakened_list_subclass_example_matches_generic.

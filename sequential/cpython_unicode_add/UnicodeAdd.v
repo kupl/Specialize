@@ -61,6 +61,7 @@ Module CPythonUnicodeAdd.
         then Failed EUnicodeConcat
         else Produced (VExactUnicode (lhs ++ rhs))
     | VUnicodeSubclass _ marker, _ => Produced (VMarker marker)
+    | _, VUnicodeSubclass _ marker => Produced (VMarker marker)
     | _, _ => Failed ETypeError
     end.
 

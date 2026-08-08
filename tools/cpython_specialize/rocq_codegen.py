@@ -114,6 +114,24 @@ INT_BINARY_HELPERS_BY_OPERATION = {
     "subtract": "_PyCompactLong_Subtract",
 }
 
+INT_BINARY_ROCQ_OPERATION_BY_OPERATION = {
+    "add": "Z.add",
+    "multiply": "Z.mul",
+    "subtract": "Z.sub",
+}
+
+INT_BINARY_HELPER_CONTRACT_BY_OPERATION = {
+    "add": "trusted_PyCompactLong_Add_contract",
+    "multiply": "trusted_PyCompactLong_Multiply_contract",
+    "subtract": "trusted_PyCompactLong_Subtract_contract",
+}
+
+INT_BINARY_GENERIC_AGREEMENT_BY_OPERATION = {
+    "add": "generic_add_exact_int_agrees",
+    "multiply": "generic_multiply_exact_int_agrees",
+    "subtract": "generic_subtract_exact_int_agrees",
+}
+
 EXACT_INT_BINARY_HELPERS_BY_OPERATION = {
     "add": "_PyLong_Add",
     "multiply": "_PyLong_Multiply",
@@ -1640,14 +1658,106 @@ def _generate_int_binary(rule: SpecializationRule) -> str:
     extracted_specialized = f"extracted_specialized_{spec.operation_name}"
     extracted_refinement = f"extracted_{spec.operation_name}_refinement"
 
+    if exact_consuming:
+        try:
+            rocq_operation = INT_BINARY_ROCQ_OPERATION_BY_OPERATION[
+                operation
+            ]
+            generic_agreement = INT_BINARY_GENERIC_AGREEMENT_BY_OPERATION[
+                operation
+            ]
+        except KeyError as error:
+            raise CodegenError(
+                f"missing exact-int template metadata: {spec.operation_name}"
+            ) from error
+        template_import = "Specialization PureBinaryTemplate"
+        template_instance = f'''
+  Definition extracted_template_instance :
+      ExactIntBinaryTemplate.Instance :=
+    {{| ExactIntBinaryTemplate.operation := {rocq_operation};
+       ExactIntBinaryTemplate.generic := {spec.generic_name};
+       ExactIntBinaryTemplate.helper := {helper};
+       ExactIntBinaryTemplate.extracted_guard := extracted_guard;
+       ExactIntBinaryTemplate.extracted_specialized :=
+         {extracted_specialized};
+       ExactIntBinaryTemplate.guard_binding :=
+         extracted_guard_matches_hand_model;
+       ExactIntBinaryTemplate.specialized_binding :=
+         fun _ => eq_refl;
+       ExactIntBinaryTemplate.helper_contract :=
+         fun _ _ => eq_refl;
+       ExactIntBinaryTemplate.generic_agreement := {generic_agreement}
+    |}}.
+'''
+        refinement_proof = '''intros s Hguard.
+    exact (ExactIntBinaryTemplate.guarded_refinement
+      extracted_template_instance s Hguard).'''
+        obligations_definition = '''Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics :=
+    ExactIntBinaryTemplate.proof_obligations
+      extracted_template_instance.'''
+        dispatch_proof = '''intros s.
+    exact (ExactIntBinaryTemplate.dispatch_matches_generic
+      extracted_template_instance s).'''
+        conditional_proof = '''intros s.
+    exact (ExactIntBinaryTemplate.conditional_contextual_refinement
+      extracted_template_instance s).'''
+    else:
+        try:
+            rocq_operation = INT_BINARY_ROCQ_OPERATION_BY_OPERATION[
+                operation
+            ]
+            helper_contract = INT_BINARY_HELPER_CONTRACT_BY_OPERATION[
+                operation
+            ]
+            generic_agreement = INT_BINARY_GENERIC_AGREEMENT_BY_OPERATION[
+                operation
+            ]
+        except KeyError as error:
+            raise CodegenError(
+                f"missing compact-int template metadata: {spec.operation_name}"
+            ) from error
+        template_import = "Specialization PureBinaryTemplate"
+        template_instance = f'''
+  Definition extracted_template_instance :
+      CompactIntBinaryTemplate.Instance :=
+    {{| CompactIntBinaryTemplate.operation := {rocq_operation};
+       CompactIntBinaryTemplate.generic := {spec.generic_name};
+       CompactIntBinaryTemplate.helper := {helper};
+       CompactIntBinaryTemplate.extracted_guard := extracted_guard;
+       CompactIntBinaryTemplate.extracted_specialized :=
+         {extracted_specialized};
+       CompactIntBinaryTemplate.guard_binding :=
+         extracted_guard_matches_hand_model;
+       CompactIntBinaryTemplate.specialized_binding :=
+         fun _ => eq_refl;
+       CompactIntBinaryTemplate.helper_contract := {helper_contract};
+       CompactIntBinaryTemplate.generic_agreement := {generic_agreement}
+    |}}.
+'''
+        refinement_proof = '''intros s Hguard.
+    exact (CompactIntBinaryTemplate.guarded_refinement
+      extracted_template_instance s Hguard).'''
+        obligations_definition = '''Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics :=
+    CompactIntBinaryTemplate.proof_obligations
+      extracted_template_instance.'''
+        dispatch_proof = '''intros s.
+    exact (CompactIntBinaryTemplate.dispatch_matches_generic
+      extracted_template_instance s).'''
+        conditional_proof = '''intros s.
+    exact (CompactIntBinaryTemplate.conditional_contextual_refinement
+      extracted_template_instance s).'''
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
-From Stdlib Require Import List String.
+From Stdlib Require Import List String ZArith.
 From CRIS.cpython_add_int Require Import BinaryOpAddInt.
-From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_common Require Import {template_import}.
 
 Import ListNotations.
 Open Scope string_scope.
+Open Scope nat_scope.
 
 Module {spec.generated_module}.
   Import CPythonAddInt.
@@ -1704,6 +1814,7 @@ Module {spec.generated_module}.
   Theorem extracted_specialized_matches_hand_model :
     forall s, {extracted_specialized} s = {spec.model_specialized_name} s.
   Proof. reflexivity. Qed.
+{template_instance}
 
   Theorem {extracted_refinement} :
     forall s,
@@ -1712,10 +1823,7 @@ Module {spec.generated_module}.
         ({extracted_specialized} s)
         ({spec.generic_name} s).
   Proof.
-    intros s Hguard.
-    rewrite extracted_guard_matches_hand_model in Hguard.
-    rewrite extracted_specialized_matches_hand_model.
-    apply {spec.refinement_theorem}. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
@@ -1730,28 +1838,7 @@ Module {spec.generated_module}.
        CPythonSpecialization.contextual_refinement :=
          CPythonAddInt.contextual_refinement |}}.
 
-  Definition extracted_proof_obligations :
-      CPythonSpecialization.ProofObligations extracted_semantics.
-  Proof.
-    constructor.
-    - intros s Hguard.
-      change (extracted_guard s = true) in Hguard.
-      change ({spec.precondition_name} s).
-      rewrite extracted_guard_matches_hand_model in Hguard.
-      apply {spec.guard_theorem}. exact Hguard.
-    - intros s Hguard.
-      change (extracted_guard s = true) in Hguard.
-      change (contextual_refinement
-        ({extracted_specialized} s) ({spec.generic_name} s)).
-      apply {extracted_refinement}. exact Hguard.
-    - intros s Hguard.
-      change (extracted_guard s = false) in Hguard.
-      change (contextual_refinement
-        ({spec.generic_name} (deopt s)) ({spec.generic_name} s)).
-      apply {spec.deopt_theorem}.
-      rewrite <- extracted_guard_matches_hand_model.
-      exact Hguard.
-  Defined.
+  {obligations_definition}
 
   Theorem extracted_conditional_contextual_refinement :
     forall s,
@@ -1759,8 +1846,7 @@ Module {spec.generated_module}.
         (CPythonSpecialization.dispatch extracted_semantics s)
         ({spec.generic_name} s).
   Proof.
-    apply CPythonSpecialization.conditional_contextual_refinement.
-    exact extracted_proof_obligations.
+    {conditional_proof}
   Qed.
 
   (** This unconditional rule is consumed by the CRIS module proof.  It
@@ -1769,20 +1855,7 @@ Module {spec.generated_module}.
   Theorem extracted_dispatch_matches_generic :
     forall s, extracted_dispatch s = {spec.generic_name} s.
   Proof.
-    intros s.
-    destruct (extracted_guard s) eqn:Hguard.
-    - pose proof Hguard as Hmanual.
-      rewrite extracted_guard_matches_hand_model in Hmanual.
-      destruct ({spec.guard_theorem} s Hmanual)
-        {guard_destruct}
-      unfold extracted_dispatch, {extracted_specialized}.
-      rewrite Hguard, Hstack.
-      unfold {spec.generic_name}.
-      rewrite Hstack.
-      reflexivity.
-    - unfold extracted_dispatch, {extracted_specialized}.
-      rewrite Hguard.
-      reflexivity.
+    {dispatch_proof}
   Qed.
 End {spec.generated_module}.
 
@@ -1875,16 +1948,27 @@ def _generate_float_binary(rule: SpecializationRule) -> str:
     guard_expression = " && ".join(guard_terms)
     extracted_specialized = f"extracted_specialized_{spec.operation_name}"
     extracted_refinement = f"extracted_{spec.operation_name}_refinement"
+    operation_term = {
+        "add": "Z.add",
+        "multiply": "Z.mul",
+        "subtract": "Z.sub",
+    }[operation]
+    generic_agreement = {
+        "add": "generic_add_float_agrees",
+        "multiply": "generic_multiply_float_agrees",
+        "subtract": "generic_subtract_float_agrees",
+    }[operation]
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
-From Stdlib Require Import List String.
+From Stdlib Require Import List String ZArith.
 From CRIS.cpython_add_int Require Import BinaryOpAddInt.
 From CRIS.cpython_float_binary Require Import BinaryOpFloat.
-From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_common Require Import Specialization FloatBinaryTemplate.
 
 Import ListNotations.
 Open Scope string_scope.
+Open Scope nat_scope.
 
 Module {spec.generated_module}.
   Import CPythonAddInt CPythonFloatBinary.
@@ -1941,6 +2025,23 @@ Module {spec.generated_module}.
     forall s, {extracted_specialized} s = {spec.model_specialized_name} s.
   Proof. reflexivity. Qed.
 
+  Definition extracted_template_instance :
+      ExactFloatBinaryTemplate.Instance :=
+    {{| ExactFloatBinaryTemplate.operation := {operation_term};
+       ExactFloatBinaryTemplate.generic := {spec.generic_name};
+       ExactFloatBinaryTemplate.helper := {spec.trusted_action_name};
+       ExactFloatBinaryTemplate.extracted_guard := extracted_guard;
+       ExactFloatBinaryTemplate.extracted_specialized :=
+         {extracted_specialized};
+       ExactFloatBinaryTemplate.guard_binding :=
+         extracted_guard_matches_model;
+       ExactFloatBinaryTemplate.specialized_binding :=
+         fun _ => eq_refl;
+       ExactFloatBinaryTemplate.helper_contract :=
+         fun _ _ => eq_refl;
+       ExactFloatBinaryTemplate.generic_agreement := {generic_agreement}
+    |}}.
+
   Theorem {extracted_refinement} :
     forall s,
       extracted_guard s = true ->
@@ -1949,9 +2050,8 @@ Module {spec.generated_module}.
         ({spec.generic_name} s).
   Proof.
     intros s Hguard.
-    rewrite extracted_guard_matches_model in Hguard.
-    rewrite extracted_specialized_matches_model.
-    apply {spec.refinement_theorem}. exact Hguard.
+    exact (ExactFloatBinaryTemplate.guarded_refinement
+      extracted_template_instance s Hguard).
   Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
@@ -1967,27 +2067,9 @@ Module {spec.generated_module}.
          CPythonAddInt.contextual_refinement |}}.
 
   Definition extracted_proof_obligations :
-      CPythonSpecialization.ProofObligations extracted_semantics.
-  Proof.
-    constructor.
-    - intros s Hguard.
-      change (extracted_guard s = true) in Hguard.
-      change ({spec.precondition_name} s).
-      rewrite extracted_guard_matches_model in Hguard.
-      apply {spec.guard_theorem}. exact Hguard.
-    - intros s Hguard.
-      change (extracted_guard s = true) in Hguard.
-      change (contextual_refinement
-        ({extracted_specialized} s) ({spec.generic_name} s)).
-      apply {extracted_refinement}. exact Hguard.
-    - intros s Hguard.
-      change (extracted_guard s = false) in Hguard.
-      change (contextual_refinement
-        ({spec.generic_name} (deopt s)) ({spec.generic_name} s)).
-      apply {spec.deopt_theorem}.
-      rewrite <- extracted_guard_matches_model.
-      exact Hguard.
-  Defined.
+      CPythonSpecialization.ProofObligations extracted_semantics :=
+    ExactFloatBinaryTemplate.proof_obligations
+      extracted_template_instance.
 
   Theorem extracted_conditional_contextual_refinement :
     forall s,
@@ -1995,27 +2077,17 @@ Module {spec.generated_module}.
         (CPythonSpecialization.dispatch extracted_semantics s)
         ({spec.generic_name} s).
   Proof.
-    apply CPythonSpecialization.conditional_contextual_refinement.
-    exact extracted_proof_obligations.
+    intros s.
+    exact (ExactFloatBinaryTemplate.conditional_contextual_refinement
+      extracted_template_instance s).
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall s, extracted_dispatch s = {spec.generic_name} s.
   Proof.
     intros s.
-    destruct (extracted_guard s) eqn:Hguard.
-    - pose proof Hguard as Hmodel.
-      rewrite extracted_guard_matches_model in Hmodel.
-      destruct ({spec.guard_theorem} s Hmodel)
-        as (lhs & rhs & rest & Hstack).
-      unfold extracted_dispatch, {extracted_specialized}.
-      rewrite Hguard, Hstack.
-      unfold {spec.generic_name}.
-      rewrite Hstack.
-      reflexivity.
-    - unfold extracted_dispatch, {extracted_specialized}.
-      rewrite Hguard.
-      reflexivity.
+    exact (ExactFloatBinaryTemplate.dispatch_matches_generic
+      extracted_template_instance s).
   Qed.
 End {spec.generated_module}.
 
@@ -2846,7 +2918,8 @@ def _render_load_attr_property_code_shape_tier1(
     return f'''(** Generated from CPython's callable LOAD_ATTR tier-1 protocol.
     The property route has no physical function-version cache entry; its live
     code flags, keyword-only arity, positional arity, and stack-space checks
-    are represented by [property_frame_shape] plus [frame_stack_space].
+    are represented separately by [property_code_flags_valid],
+    [property_kwonly_zero], [property_frame_shape], and [frame_stack_space].
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
@@ -5354,6 +5427,46 @@ LOAD_ATTR_METHOD_BACKENDS = {
     ),
 }
 
+LOAD_ATTR_METHOD_TYPE_VERSION_ONLY_BACKENDS = (
+    LoadAttrMethodBackendSpec(
+        "LoadAttrMethodWithValuesExtracted",
+        "MethodWithValuesTypeVersionOnly",
+        (
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "_CHECK_MANAGED_OBJECT_HAS_VALUES",
+            "unused/2",
+            "_LOAD_ATTR_METHOD_WITH_VALUES",
+        ),
+        ("_GUARD_TYPE_VERSION", "_CHECK_MANAGED_OBJECT_HAS_VALUES"),
+        ("tp_version_tag", "-> valid"),
+        ("attr", "self"),
+        True,
+    ),
+    LoadAttrMethodBackendSpec(
+        "LoadAttrNondescriptorWithValuesExtracted",
+        "NondescriptorWithValuesTypeVersionOnly",
+        (
+            "unused/1",
+            "_RECORD_TOS_TYPE",
+            "_GUARD_TYPE_VERSION",
+            "_CHECK_MANAGED_OBJECT_HAS_VALUES",
+            "unused/2",
+            "_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+        ),
+        ("_GUARD_TYPE_VERSION", "_CHECK_MANAGED_OBJECT_HAS_VALUES"),
+        ("tp_version_tag", "-> valid"),
+        ("attr",),
+        False,
+    ),
+)
+
+LOAD_ATTR_METHOD_STRUCTURAL_BACKENDS = (
+    *LOAD_ATTR_METHOD_BACKENDS.values(),
+    *LOAD_ATTR_METHOD_TYPE_VERSION_ONLY_BACKENDS,
+)
+
 
 def _render_load_attr_method(
     rule: SpecializationRule,
@@ -5538,10 +5651,18 @@ Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
 
 
 def _generate_load_attr_method(rule: SpecializationRule) -> str:
-    try:
-        spec = LOAD_ATTR_METHOD_BACKENDS[rule.name]
-    except KeyError as error:  # pragma: no cover - registry controls callers.
-        raise CodegenError(f"unsupported LOAD_ATTR method rule: {rule.name}") from error
+    parts = tuple(part.name for part in rule.parts)
+    candidates = tuple(
+        spec
+        for spec in LOAD_ATTR_METHOD_STRUCTURAL_BACKENDS
+        if spec.expected_parts == parts
+        and spec.expected_outputs == rule.fast_action.outputs
+    )
+    if len(candidates) != 1:
+        raise CodegenError(
+            f"unsupported LOAD_ATTR method structure: {rule.name}"
+        )
+    spec = candidates[0]
     return _render_load_attr_method(rule, spec, name_independent=False)
 
 
@@ -5551,12 +5672,19 @@ def _generate_load_attr_method_template(rule: SpecializationRule) -> str:
     outputs = rule.fast_action.outputs
     method_descriptor = "Py_TPFLAGS_METHOD_DESCRIPTOR" in rule.fast_action.body
     guard_count = len(rule.guards)
+    guards = tuple(guard.condition for guard in rule.guards)
     candidates = tuple(
         spec
-        for spec in LOAD_ATTR_METHOD_BACKENDS.values()
+        for spec in LOAD_ATTR_METHOD_STRUCTURAL_BACKENDS
         if len(spec.guard_fragments) == guard_count
         and spec.expected_outputs == outputs
         and spec.method_descriptor is method_descriptor
+        and all(
+            fragment in guard
+            for fragment, guard in zip(
+                spec.guard_fragments, guards, strict=True
+            )
+        )
     )
     if len(candidates) != 1:
         raise CodegenError(

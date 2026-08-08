@@ -19,7 +19,13 @@ from .extractor import (
 from .installations import _function_spans
 
 
-VERSION_INVALIDATION_SCHEMA_VERSION = 2
+VERSION_INVALIDATION_SCHEMA_VERSION = 4
+
+
+TYPE_INVALIDATOR_FUNCTIONS = (
+    "type_modified_unlocked",
+    "_PyType_Modified_Unlocked",
+)
 
 
 @dataclass(frozen=True)
@@ -54,6 +60,9 @@ class TypeInvalidationEvidence:
     version_clear_calls: tuple[CallEvidence, ...]
     lookup_function: str
     guarded_version_returns: tuple[AssignmentEvidence, ...]
+    shared_keys_source_file: str
+    shared_keys_mutator_function: str
+    shared_keys_owner_invalidation_calls: tuple[CallEvidence, ...]
 
 
 @dataclass(frozen=True)
@@ -180,17 +189,33 @@ def _assignments(
 
 def _version_returns(body: list[Any], function: str) -> tuple[AssignmentEvidence, ...]:
     result: list[AssignmentEvidence] = []
+    rendered = _render(body)
+    cache_result_protocol = (
+        "struct _PyTypeCacheLookupResult r = "
+        "_PyTypeCache_Lookup ( type , name )" in rendered
+        and "if ( r . cache_hit )" in rendered
+    )
     for index, token in enumerate(body[:-1]):
-        if token.text != "return" or body[index + 1].text not in {
-            "entry_version",
-            "version_tag",
-        }:
+        if token.text != "return":
             continue
+        source_value = body[index + 1].text
+        value = source_value
+        if source_value not in {"entry_version", "version_tag"}:
+            if (
+                cache_result_protocol
+                and tuple(
+                    item.text for item in body[index + 1 : index + 4]
+                )
+                == ("r", ".", "version_tag")
+            ):
+                value = "entry_version"
+            else:
+                continue
         result.append(
             AssignmentEvidence(
                 function=function,
                 target="return",
-                value=body[index + 1].text,
+                value=value,
                 source_line=token.line,
             )
         )
@@ -292,8 +317,64 @@ def _validate(report: VersionInvalidationReport) -> None:
         )
 
 
+def _shared_keys_owner_invalidation(
+    *,
+    session: Any,
+    dict_source: Path | None,
+    invalidator_function: str,
+) -> tuple[str, str, tuple[CallEvidence, ...]]:
+    """Extract the optional shared-keys-to-owning-type invalidation edge.
+
+    CPython 3.16 can omit a separate keys-version execution guard because a
+    new key in a split dictionary invalidates the version of the type owning
+    those shared keys.  Merely finding a call to the type invalidator is not
+    enough: bind it to ``insert_split_key``, the shared-keys conversion, the
+    owning-type load, and the non-null branch that dominates the call.
+
+    Older revisions have the same mutator without this protocol.  They
+    intentionally produce an empty call tuple and continue to rely on their
+    explicit keys-version guard.
+    """
+
+    source_file = "Objects/dictobject.c"
+    function = "insert_split_key"
+    dict_path = (
+        session.cpython_root / "Objects" / "dictobject.c"
+        if dict_source is None
+        else dict_source.resolve()
+    )
+    if not dict_path.is_file():
+        raise ExtractionError("missing CPython shared-keys invalidation source")
+    body = _function_body(_tokens(dict_path, session.analyzer.lexer), function)
+    calls = _call_evidence(body, function, invalidator_function)
+    rendered = _render(body)
+    protocol = (
+        "struct _instancekeysobject * shared_keys = "
+        "_PyDictKeys_AsSharedKeys ( keys ) ; "
+        "PyTypeObject * type = FT_ATOMIC_LOAD_PTR_ACQUIRE ( "
+        "shared_keys -> dsk_owning_type ) ; "
+        f"if ( type ) {{ {invalidator_function} ( type ) ; }}"
+    )
+    if calls:
+        if len(calls) != 1 or calls[0].arguments != ("type",):
+            raise CacheConstructionError(
+                "shared-keys owning-type invalidation call shape changed"
+            )
+        if protocol not in rendered:
+            raise CacheConstructionError(
+                "shared-keys owning-type provenance/control flow changed"
+            )
+    elif protocol in rendered:
+        raise CacheConstructionError(
+            "shared-keys invalidation protocol exists without a unique call"
+        )
+    return source_file, function, calls
+
+
 def _type_invalidation_evidence(
-    session: Any, type_source: Path | None = None
+    session: Any,
+    type_source: Path | None = None,
+    dict_source: Path | None = None,
 ) -> TypeInvalidationEvidence:
     type_path = (
         session.cpython_root / "Objects" / "typeobject.c"
@@ -304,10 +385,30 @@ def _type_invalidation_evidence(
         raise ExtractionError("missing CPython type invalidation source")
     lexer = session.analyzer.lexer
     type_tokens = _tokens(type_path, lexer)
-    type_invalidator = "type_modified_unlocked"
-    type_body = _function_body(type_tokens, type_invalidator)
+    candidates: list[tuple[str, list[Any]]] = []
+    for function in TYPE_INVALIDATOR_FUNCTIONS:
+        try:
+            body = _function_body(type_tokens, function)
+        except CacheConstructionError:
+            continue
+        candidates.append((function, body))
+    if len(candidates) != 1:
+        raise CacheConstructionError(
+            "expected exactly one supported recursive type invalidator, "
+            f"got {[function for function, _ in candidates]}"
+        )
+    type_invalidator, type_body = candidates[0]
     lookup_function = "_PyType_LookupStackRefAndVersion"
     lookup_body = _function_body(type_tokens, lookup_function)
+    (
+        shared_keys_source_file,
+        shared_keys_mutator_function,
+        shared_keys_owner_invalidation_calls,
+    ) = _shared_keys_owner_invalidation(
+        session=session,
+        dict_source=dict_source,
+        invalidator_function=type_invalidator,
+    )
     return TypeInvalidationEvidence(
         source_file="Objects/typeobject.c",
         invalidator_function=type_invalidator,
@@ -319,6 +420,11 @@ def _type_invalidation_evidence(
         ),
         lookup_function=lookup_function,
         guarded_version_returns=_version_returns(lookup_body, lookup_function),
+        shared_keys_source_file=shared_keys_source_file,
+        shared_keys_mutator_function=shared_keys_mutator_function,
+        shared_keys_owner_invalidation_calls=(
+            shared_keys_owner_invalidation_calls
+        ),
     )
 
 
@@ -327,13 +433,16 @@ def build_type_invalidation_report(
     *,
     bytecodes_source: Path | None = None,
     type_source: Path | None = None,
+    dict_source: Path | None = None,
 ) -> TypeInvalidationReport:
     session = (
         analyze_cpython(cpython_root)
         if bytecodes_source is None
         else analyze_cpython_source_file(cpython_root, bytecodes_source)
     )
-    type_evidence = _type_invalidation_evidence(session, type_source)
+    type_evidence = _type_invalidation_evidence(
+        session, type_source, dict_source
+    )
     _validate_type(type_evidence)
     return TypeInvalidationReport(
         schema_version=VERSION_INVALIDATION_SCHEMA_VERSION,
@@ -348,6 +457,7 @@ def build_version_invalidation_report(
     *,
     bytecodes_source: Path | None = None,
     type_source: Path | None = None,
+    dict_source: Path | None = None,
     function_source: Path | None = None,
 ) -> VersionInvalidationReport:
     session = (
@@ -363,7 +473,9 @@ def build_version_invalidation_report(
     if not function_path.is_file():
         raise ExtractionError("missing CPython function invalidation source")
     function_tokens = _tokens(function_path, session.analyzer.lexer)
-    type_evidence = _type_invalidation_evidence(session, type_source)
+    type_evidence = _type_invalidation_evidence(
+        session, type_source, dict_source
+    )
 
     clear_function = "func_clear_version"
     clear_body = _function_body(function_tokens, clear_function)

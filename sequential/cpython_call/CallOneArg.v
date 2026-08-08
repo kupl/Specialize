@@ -134,7 +134,7 @@ Module CPythonCallOneArg.
       eqn:Hcallable; try discriminate.
     unfold generic_one_arg_call, generic_non_py_call.
     unfold one_arg_machine_state in Hdecode |- *.
-    rewrite Hdecode, Hcallable.
+    rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
     unfold complete_one_arg_direct.
     destruct kind; simpl in Hperiodic |- *.
     - rewrite Hcompletion, Hperiodic.
