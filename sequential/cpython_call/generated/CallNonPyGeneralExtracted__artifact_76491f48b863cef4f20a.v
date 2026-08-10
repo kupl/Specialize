@@ -16,7 +16,7 @@ Module CallNonPyGeneralExtracted__artifact_76491f48b863cef4f20a.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "5dd6f2b0021ae06866e8d7fa45a1c427d5dd7f2d4bb39da5d1267306f7ce373d".
+    "86241b88c922f6b7d3a32729b928b136764727c4e73b8def00a7e425a3f0dd68".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -31,8 +31,10 @@ Module CallNonPyGeneralExtracted__artifact_76491f48b863cef4f20a.
     "e46c2833fd880a0c7f60321dd171a5be4b45ec38adadc883cc201d9bf001dd24".
   Definition proof_binding_macro_parts_sha256 : string :=
     "356cd121bc7040e9d7f739cc36240a218357ed1834629d3d2a2b1cdadc1fc1fd".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "2facb2a2928644e60b46fa0274e428691066831407f4f10be2b3e02d08bfb295".
+    "6f5cf64ea7a437e8d1aede9da7d82532459591eec5790e1798e2335cfa3f4699".
 
   Definition source_version : string := "3.15.0rc1+dev".
   Definition source_commit : string := "f20b504b17d1b35a1404b80ff3578dc9e4762660".

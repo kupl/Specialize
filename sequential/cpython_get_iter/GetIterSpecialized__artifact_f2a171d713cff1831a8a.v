@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_get_iter Require Import GetIter GetIterHeader.
+From CRIS.cpython_get_iter Require Import GetIter GetIterHeader__artifact_f2a171d713cff1831a8a.
 From CRIS.cpython_get_iter.generated Require Import
-  GetIterConstructionExtracted GetIterSelfExtracted__artifact_f2a171d713cff1831a8a
-  GetIterVirtualExtracted.
+  GetIterConstructionExtracted__artifact_f2a171d713cff1831a8a GetIterSelfExtracted__artifact_f2a171d713cff1831a8a
+  GetIterVirtualExtracted__artifact_f2a171d713cff1831a8a.
 From CRIS.cpython_common Require Import Specialization.
 
 Module GetIterSpecialized__artifact_f2a171d713cff1831a8a. Section GetIterSpecialized__artifact_f2a171d713cff1831a8a.
-  Import CPythonGetIter GetIterConstructionExtracted.
+  Import CPythonGetIter GetIterConstructionExtracted__artifact_f2a171d713cff1831a8a.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -17,7 +17,7 @@ Module GetIterSpecialized__artifact_f2a171d713cff1831a8a. Section GetIterSpecial
   Definition run_virtual
       (input : InstalledInput IterVirtual) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      GetIterVirtualExtracted.extracted_semantics input).
+      GetIterVirtualExtracted__artifact_f2a171d713cff1831a8a.extracted_semantics input).
 
   Lemma run_self_result_matches_generic
       (input : InstalledInput IterSelf) :
@@ -31,10 +31,10 @@ Module GetIterSpecialized__artifact_f2a171d713cff1831a8a. Section GetIterSpecial
   Lemma run_virtual_result_matches_generic
       (input : InstalledInput IterVirtual) :
     CPythonSpecialization.dispatch
-        GetIterVirtualExtracted.extracted_semantics input =
+        GetIterVirtualExtracted__artifact_f2a171d713cff1831a8a.extracted_semantics input =
       generic_get_iter (installed_state IterVirtual input).
   Proof.
-    apply GetIterVirtualExtracted.extracted_dispatch_matches_generic.
+    apply GetIterVirtualExtracted__artifact_f2a171d713cff1831a8a.extracted_dispatch_matches_generic.
   Qed.
 
   Definition fnsems : fnsemmap :=

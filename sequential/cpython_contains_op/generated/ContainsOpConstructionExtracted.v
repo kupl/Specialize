@@ -1,6 +1,6 @@
 (** Generated from CPython's CONTAINS_OP installer, generic
     protocol dispatch, native container slots, and specialized uops in
-    CPython 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    CPython 3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_contains_op Require Import ContainsOp.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module ContainsOpConstructionExtracted.
   Import CPythonContainsOp.
 
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition bytecode_source_file : string :=
@@ -19,26 +19,26 @@ Module ContainsOpConstructionExtracted.
   Definition installation_function : string :=
     "_Py_Specialize_ContainsOp".
   Definition generic_op : string := "_CONTAINS_OP".
-  Definition generic_op_line : nat := 3376.
-  Definition generic_helper_line : nat := 3380.
+  Definition generic_op_line : nat := 3341.
+  Definition generic_helper_line : nat := 3345.
   Definition dict_fast_op : string := "_CONTAINS_OP_DICT".
-  Definition dict_fast_line : nat := 3440.
-  Definition dict_helper_line : nat := 3446.
+  Definition dict_fast_line : nat := 3405.
+  Definition dict_helper_line : nat := 3411.
   Definition set_fast_op : string := "_CONTAINS_OP_SET".
-  Definition set_fast_line : nat := 3421.
-  Definition set_helper_line : nat := 3428.
+  Definition set_fast_line : nat := 3386.
+  Definition set_helper_line : nat := 3393.
   Definition sequence_dispatch_line : nat :=
     2242.
   Definition dict_public_helper_line : nat :=
-    5240.
+    5291.
   Definition set_direct_helper_line : nat :=
-    2547.
-  Definition dict_install_line : nat := 2945.
+    2557.
+  Definition dict_install_line : nat := 2923.
   Definition dict_branch_conditions : list string :=
     ["PyAnyDict_CheckExact ( value )"].
   Definition dict_branch_directions : list bool :=
     [true].
-  Definition set_install_line : nat := 2949.
+  Definition set_install_line : nat := 2927.
   Definition set_branch_conditions : list string :=
     ["PyAnyDict_CheckExact ( value )"; "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )"].
   Definition set_branch_directions : list bool :=

@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_unicode_add Require Import
-  UnicodeAddHeader UnicodeAddGeneric UnicodeAddSpecialized__artifact_c5426e757ed644e4766f.
+  UnicodeAddHeader__artifact_c5426e757ed644e4766f UnicodeAddGeneric__artifact_c5426e757ed644e4766f UnicodeAddSpecialized__artifact_c5426e757ed644e4766f.
 
 Module UnicodeAddCRISProof__artifact_c5426e757ed644e4766f. Section UnicodeAddCRISProof__artifact_c5426e757ed644e4766f.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := UnicodeAddGeneric.t.
+  Local Notation Generic := UnicodeAddGeneric__artifact_c5426e757ed644e4766f.t.
   Local Notation Specialized := UnicodeAddSpecialized__artifact_c5426e757ed644e4766f.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -15,7 +15,7 @@ Module UnicodeAddCRISProof__artifact_c5426e757ed644e4766f. Section UnicodeAddCRI
         (fid UnicodeAddHdr.plain).
   Proof.
     cStartFunSim.
-    unfold UnicodeAddGeneric.run_plain,
+    unfold UnicodeAddGeneric__artifact_c5426e757ed644e4766f.run_plain,
       UnicodeAddSpecialized__artifact_c5426e757ed644e4766f.run_plain.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -28,7 +28,7 @@ Module UnicodeAddCRISProof__artifact_c5426e757ed644e4766f. Section UnicodeAddCRI
         (fid UnicodeAddHdr.inplace).
   Proof.
     cStartFunSim.
-    unfold UnicodeAddGeneric.run_inplace,
+    unfold UnicodeAddGeneric__artifact_c5426e757ed644e4766f.run_inplace,
       UnicodeAddSpecialized__artifact_c5426e757ed644e4766f.run_inplace.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.

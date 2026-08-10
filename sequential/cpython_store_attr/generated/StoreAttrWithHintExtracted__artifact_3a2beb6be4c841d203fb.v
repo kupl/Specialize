@@ -6,18 +6,18 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_store_attr Require Import StoreAttr.
 From CRIS.cpython_store_attr.generated Require Import
-  StoreAttrConstructionExtracted.
+  StoreAttrConstructionExtracted__artifact_3a2beb6be4c841d203fb.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module StoreAttrWithHintExtracted__artifact_3a2beb6be4c841d203fb.
-  Import CPythonStoreAttr StoreAttrConstructionExtracted.
+  Import CPythonStoreAttr StoreAttrConstructionExtracted__artifact_3a2beb6be4c841d203fb.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "5678b115a0c0a0aee3a8a88c749d24032699cb126c3636bcfc44532114550863".
+    "0a09c28e2c589efa7f47345de43134dbf1abfd95e1de78a16c2bbd81a20e378e".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -32,8 +32,10 @@ Module StoreAttrWithHintExtracted__artifact_3a2beb6be4c841d203fb.
     "4a2a2b41af99a9e34684945c7498db7d3fd2eb7a34bccd454505229f22b13cae".
   Definition proof_binding_macro_parts_sha256 : string :=
     "b2f1edd14848532b81c004a4021a35e9f2c31eb11235a9feb223cf58c1e96b1f".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "8845952a7c02aade0cf53f40d2cfb54d0b2642d8097a2e23a1e2b036edd812f0".
+    "76146957225dc985091f89f299b62d32587ac98ef9d1ab4ed9d8a73b894fd7c4".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

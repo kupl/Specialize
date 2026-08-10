@@ -1,23 +1,23 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_send Require Import Send SendHeader.
+From CRIS.cpython_send Require Import Send SendHeader__artifact_a1285fc914608733a8b1.
 From CRIS.cpython_send.generated Require Import
-  SendConstructionExtracted SendGenExtracted SendVirtualExtracted
+  SendConstructionExtracted__artifact_a1285fc914608733a8b1 SendGenExtracted__artifact_a1285fc914608733a8b1 SendVirtualExtracted__artifact_a1285fc914608733a8b1
   SendAsyncGenExtracted__artifact_a1285fc914608733a8b1.
 From CRIS.cpython_common Require Import Specialization.
 
 Module SendSpecialized__artifact_a1285fc914608733a8b1. Section SendSpecialized__artifact_a1285fc914608733a8b1.
-  Import CPythonSend SendConstructionExtracted.
+  Import CPythonSend SendConstructionExtracted__artifact_a1285fc914608733a8b1.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
 
   Definition run_gen (input : InstalledInput SendGen) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      SendGenExtracted.extracted_semantics input).
+      SendGenExtracted__artifact_a1285fc914608733a8b1.extracted_semantics input).
   Definition run_virtual
       (input : InstalledInput SendVirtual) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      SendVirtualExtracted.extracted_semantics input).
+      SendVirtualExtracted__artifact_a1285fc914608733a8b1.extracted_semantics input).
   Definition run_async_gen
       (input : InstalledInput SendAsyncGen) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
@@ -25,16 +25,16 @@ Module SendSpecialized__artifact_a1285fc914608733a8b1. Section SendSpecialized__
 
   Lemma run_gen_result_matches_generic (input : InstalledInput SendGen) :
     CPythonSpecialization.dispatch
-        SendGenExtracted.extracted_semantics input =
+        SendGenExtracted__artifact_a1285fc914608733a8b1.extracted_semantics input =
       generic_send (installed_state SendGen input).
-  Proof. apply SendGenExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply SendGenExtracted__artifact_a1285fc914608733a8b1.extracted_dispatch_matches_generic. Qed.
 
   Lemma run_virtual_result_matches_generic
       (input : InstalledInput SendVirtual) :
     CPythonSpecialization.dispatch
-        SendVirtualExtracted.extracted_semantics input =
+        SendVirtualExtracted__artifact_a1285fc914608733a8b1.extracted_semantics input =
       generic_send (installed_state SendVirtual input).
-  Proof. apply SendVirtualExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply SendVirtualExtracted__artifact_a1285fc914608733a8b1.extracted_dispatch_matches_generic. Qed.
 
   Lemma run_async_gen_result_matches_generic
       (input : InstalledInput SendAsyncGen) :

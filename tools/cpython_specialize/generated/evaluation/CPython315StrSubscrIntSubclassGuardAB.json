@@ -1,0 +1,202 @@
+{
+  "adapter_id": "rule-local-int-guard-variant.v2:str-subscript-int-subclass",
+  "bug_classification": false,
+  "build_realization": {
+    "baseline": {
+      "bytecodes_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+      "forbidden_markers_absent": [],
+      "generated_cases_sha256": "9d2bde47f40f622b1a34f930eb87edb6c31cab0cb299805a4dc13f5a109ce1fd",
+      "generator": "Tools/cases_generator/tier1_generator.py",
+      "guard_predicate": "_PyLong_CheckExactAndCompact(value_o)",
+      "guard_uop": "_GUARD_TOS_INT",
+      "protected_original_guards": {},
+      "required_build_step": "make regen-cases",
+      "required_marker_counts": {
+        "// _POP_TOP_INT": 1,
+        "assert(PyLong_CheckExact(sub));": 1
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+    },
+    "patched": {
+      "bytecodes_sha256": "ee89b40b2e34c4f1c4da802b4d80c3539bcb6def76265bbeaf0a7cc7def39836",
+      "forbidden_markers_absent": [
+        "assert(PyLong_CheckExact(sub));",
+        "// _POP_TOP_INT"
+      ],
+      "generated_cases_sha256": "5f832798266e758c9cbd32d3e39876b0630c33ecf8742f2751f6e9118c1af630",
+      "generator": "Tools/cases_generator/tier1_generator.py",
+      "guard_predicate": "!PyLong_Check(value_o) || !_PyLong_IsCompact((PyLongObject *)value_o)",
+      "guard_uop": "_GUARD_TOS_COMPACT_INT",
+      "protected_original_guards": {},
+      "required_build_step": "make regen-cases",
+      "required_marker_counts": {
+        "// _POP_TOP": 1,
+        "assert(PyLong_Check(sub));": 1
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+    }
+  },
+  "evaluation_id": "b1290f2120280b733238f4fa84e4a56c7e2256c2a556e898d6ea2479fda249f8",
+  "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
+  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+  "materialization_id": "d5d7a8878cce6cdf14bf232d94fa7361e6678b8249f6072d4117cde0ae5eaab8",
+  "mutation_id": "60d36bfa542b59671abe27fe26620a47d8ea30c84e3a29f66617866f26571ecc",
+  "observation_equivalence": {
+    "observations": {
+      "custom_index_calls": 0,
+      "negative_subclass": {
+        "kind": "return",
+        "value": "c"
+      },
+      "out_of_bounds_subclass": {
+        "kind": "raise",
+        "type": "IndexError"
+      },
+      "positive_subclass": {
+        "kind": "return",
+        "value": "b"
+      }
+    },
+    "status": "passed"
+  },
+  "path_evidence": {
+    "baseline": {
+      "deopt": 0,
+      "hit": 0,
+      "miss": 53
+    },
+    "evidence_kind": "family-counters",
+    "family": "BINARY_OP",
+    "iterations": 4096,
+    "new_domain": "compact-int-subclass",
+    "patched": {
+      "deopt": 0,
+      "hit": 4096,
+      "miss": 0
+    },
+    "specialized_opcode": "BINARY_OP_SUBSCR_STR_INT"
+  },
+  "performance": {
+    "baseline_median_ns": {
+      "exact_index": 15719429,
+      "subclass_index": 18332606
+    },
+    "baseline_samples_ns": {
+      "exact_index": [
+        16074852,
+        15318307,
+        15744189,
+        15369316,
+        15356736,
+        15303987,
+        15719429,
+        15770708,
+        15753658
+      ],
+      "subclass_index": [
+        18835825,
+        18458063,
+        18393925,
+        18305996,
+        18322225,
+        18332606,
+        18260647,
+        18343885,
+        18325706
+      ]
+    },
+    "interpretation": "measurement-only-no-upstream-claim",
+    "iterations_per_sample": 200000,
+    "patched_median_ns": {
+      "exact_index": 14605152,
+      "subclass_index": 14922675
+    },
+    "patched_over_baseline": {
+      "exact_index": 0.9291146644067033,
+      "subclass_index": 0.8139963843656488
+    },
+    "patched_samples_ns": {
+      "exact_index": [
+        15274638,
+        14712939,
+        14697960,
+        14572122,
+        14557203,
+        14605152,
+        14605391,
+        14554453,
+        14547263
+      ],
+      "subclass_index": [
+        14840127,
+        14760618,
+        14922675,
+        14547513,
+        14733769,
+        14977234,
+        14968875,
+        15039142,
+        15047713
+      ]
+    },
+    "sample_count": 9
+  },
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "runtimes": {
+    "baseline": {
+      "build_configuration": {
+        "config_args": "'--enable-pystats'",
+        "py_gil_disabled": 0,
+        "py_stats": 1
+      },
+      "executable_sha256": "bdf1b03e38d6e6c4d170f253631762f49b341c2af6bfb4ee7771e71c402b1456",
+      "final_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "BINARY_OP",
+        "RETURN_VALUE"
+      ],
+      "implementation_cache_tag": "cpython-315",
+      "python_version": "3.15.0b4 (tags/v3.15.0b4:0a6fa6274a, Aug  9 2026, 08:49:16) [GCC 13.3.0]",
+      "warm_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "BINARY_OP_SUBSCR_STR_INT",
+        "RETURN_VALUE"
+      ]
+    },
+    "patched": {
+      "build_configuration": {
+        "config_args": "'--enable-pystats'",
+        "py_gil_disabled": 0,
+        "py_stats": 1
+      },
+      "executable_sha256": "336a3abb73b1ff5b1913d0b4bf7ba43fb7e00ef1731709e218381827b5e7dbf1",
+      "final_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "BINARY_OP_SUBSCR_STR_INT",
+        "RETURN_VALUE"
+      ],
+      "implementation_cache_tag": "cpython-315",
+      "python_version": "3.15.0b4 (tags/v3.15.0b4-dirty:0a6fa6274a, Aug  9 2026, 10:58:23) [GCC 13.3.0]",
+      "warm_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "BINARY_OP_SUBSCR_STR_INT",
+        "RETURN_VALUE"
+      ]
+    }
+  },
+  "schema_version": 2,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "status": "behavior-preserved-fast-path-extended",
+  "upstream_ready": false
+}

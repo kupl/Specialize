@@ -15,6 +15,11 @@ from pathlib import Path
 import string
 from typing import Any
 
+from .guard_ab_evaluation import (
+    GuardABEvaluationError,
+    validate_guard_ab_evaluation,
+    validate_guard_patch_manifest,
+)
 from .guard_analysis import validate_guard_analysis_report
 from .templates.manifest import (
     _implementation_hash,
@@ -24,7 +29,7 @@ from .templates.manifest import (
 )
 
 
-RESEARCH_EVALUATION_SCHEMA_VERSION = 1
+RESEARCH_EVALUATION_SCHEMA_VERSION = 2
 
 
 class ResearchEvaluationError(RuntimeError):
@@ -62,6 +67,15 @@ def _load_bound(project_root: Path, value: str) -> tuple[dict[str, Any], str]:
         raise ResearchEvaluationError(f"cannot read {value}: {error}") from error
     if not isinstance(payload, dict):
         raise ResearchEvaluationError(f"{value} is not a JSON object")
+    return payload, sha256_file(path)
+
+
+def _load_text_bound(project_root: Path, value: str) -> tuple[str, str]:
+    path = _resolve(project_root, value)
+    try:
+        payload = path.read_text()
+    except OSError as error:
+        raise ResearchEvaluationError(f"cannot read {value}: {error}") from error
     return payload, sha256_file(path)
 
 
@@ -318,12 +332,222 @@ def _rq2_row(
     return row
 
 
+def _maximal_safe_relaxations(
+    guard: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    recommendations = guard.get("safe_generalization_recommendations")
+    if not isinstance(recommendations, list):
+        raise ResearchEvaluationError(
+            "guard report lacks maximal safe-relaxation recommendations"
+        )
+    for recommendation in recommendations:
+        variants = (
+            recommendation.get("maximal_proven_relaxations")
+            if isinstance(recommendation, dict)
+            else None
+        )
+        if not isinstance(variants, list) or not variants:
+            raise ResearchEvaluationError(
+                "safe-relaxation recommendation lacks a maximal variant"
+            )
+        for variant in variants:
+            mutation_id = variant.get("mutation_id") if isinstance(variant, dict) else None
+            if not _is_sha256(mutation_id):
+                raise ResearchEvaluationError(
+                    "maximal safe-relaxation has an invalid mutation id"
+                )
+            if mutation_id in result:
+                raise ResearchEvaluationError(
+                    f"duplicate maximal safe-relaxation {mutation_id}"
+                )
+            result[str(mutation_id)] = variant
+    if len(result) != guard.get("safe_generalization_count"):
+        raise ResearchEvaluationError(
+            "maximal safe-relaxation count differs from guard report summary"
+        )
+    return result
+
+
+def _performance_classification(ratios: dict[str, Any]) -> str:
+    values = list(ratios.values())
+    if not values or any(
+        not isinstance(value, (int, float))
+        or isinstance(value, bool)
+        or value <= 0
+        for value in values
+    ):
+        raise ResearchEvaluationError("A/B performance ratios are malformed")
+    if all(value <= 1.0 for value in values):
+        return "measurement-no-slowdown-observed"
+    if all(value > 1.0 for value in values):
+        return "measurement-slowdown-observed"
+    return "measurement-mixed"
+
+
+def _safe_relaxation_runtime_row(
+    project_root: Path, config: dict[str, Any]
+) -> dict[str, Any]:
+    guard, guard_hash = _load_bound(project_root, config["guard_report"])
+    errors = validate_guard_analysis_report(guard, project_root=project_root)
+    if errors:
+        raise ResearchEvaluationError(
+            "invalid runtime-validation guard report: " + "; ".join(errors)
+        )
+    expected = _maximal_safe_relaxations(guard)
+    guard_mutations: dict[str, dict[str, Any]] = {}
+    for mutation in guard.get("mutations", []):
+        mutation_id = mutation.get("mutation_id") if isinstance(mutation, dict) else None
+        if mutation_id in expected:
+            if mutation_id in guard_mutations:
+                raise ResearchEvaluationError(
+                    f"duplicate guard mutation {mutation_id}"
+                )
+            guard_mutations[str(mutation_id)] = mutation
+    if set(guard_mutations) != set(expected):
+        raise ResearchEvaluationError(
+            "maximal safe-relaxation is missing from the mutation inventory"
+        )
+
+    entries_config = config.get("entries")
+    if not isinstance(entries_config, list) or not entries_config:
+        raise ResearchEvaluationError("safe-relaxation runtime evidence is empty")
+    entries: list[dict[str, Any]] = []
+    observed: set[str] = set()
+    for entry_config in entries_config:
+        if not isinstance(entry_config, dict):
+            raise ResearchEvaluationError("runtime evidence entry is not an object")
+        manifest_path = entry_config.get("patch_manifest")
+        patch_path = entry_config.get("patch")
+        evaluation_path = entry_config.get("ab_evaluation")
+        if not all(isinstance(value, str) and value for value in (
+            manifest_path, patch_path, evaluation_path
+        )):
+            raise ResearchEvaluationError("runtime evidence entry has missing paths")
+        manifest, manifest_hash = _load_bound(project_root, manifest_path)
+        patch_text, patch_hash = _load_text_bound(project_root, patch_path)
+        evaluation, evaluation_hash = _load_bound(project_root, evaluation_path)
+        try:
+            validate_guard_patch_manifest(manifest, patch=patch_text)
+            validate_guard_ab_evaluation(evaluation, manifest=manifest)
+        except GuardABEvaluationError as error:
+            raise ResearchEvaluationError(
+                f"invalid safe-relaxation runtime evidence: {error}"
+            ) from error
+
+        mutation_id = manifest.get("mutation_id")
+        if mutation_id in observed:
+            raise ResearchEvaluationError(
+                f"duplicate A/B mutation coverage {mutation_id}"
+            )
+        if mutation_id not in expected:
+            raise ResearchEvaluationError(
+                f"A/B evidence is not a maximal safe relaxation: {mutation_id}"
+            )
+        mutation = guard_mutations[str(mutation_id)]
+        evidence = mutation.get("evidence")
+        proof = manifest.get("proof")
+        if (
+            manifest.get("guard_report_id") != guard.get("report_id")
+            or manifest.get("source_commit") != guard.get("source_commit")
+            or mutation.get("status") != "safe-relaxation"
+            or not isinstance(evidence, dict)
+            or evidence.get("kernel_status") != "passed"
+            or not isinstance(proof, dict)
+            or proof.get("status") != "safe-relaxation"
+            or proof.get("evidence_id") != evidence.get("evidence_id")
+            or proof.get("theorem") != evidence.get("theorem")
+            or proof.get("kernel_artifact_sha256")
+            != evidence.get("kernel_artifact_sha256")
+            or manifest.get("realized_predicate")
+            != {
+                "original": mutation.get("original_predicate"),
+                "mutated": mutation.get("mutated_predicate"),
+            }
+        ):
+            raise ResearchEvaluationError(
+                f"A/B evidence is not bound to guard proof {mutation_id}"
+            )
+        if (
+            evaluation.get("status")
+            != "behavior-preserved-fast-path-extended"
+            or evaluation.get("bug_classification") is not False
+            or evaluation.get("upstream_ready") is not False
+            or evaluation.get("observation_equivalence", {}).get("status")
+            != "passed"
+        ):
+            raise ResearchEvaluationError(
+                f"A/B guard-quality outcome is invalid for {mutation_id}"
+            )
+        ratios = evaluation.get("performance", {}).get("patched_over_baseline")
+        if not isinstance(ratios, dict):
+            raise ResearchEvaluationError("A/B performance ratios are missing")
+        observed.add(str(mutation_id))
+        row = {
+            "mutation_id": mutation_id,
+            "opcode": manifest.get("opcode"),
+            "adapter_id": manifest.get("adapter_id"),
+            "theorem": proof.get("theorem"),
+            "patch_manifest": manifest_path,
+            "patch_manifest_sha256": manifest_hash,
+            "patch": patch_path,
+            "patch_sha256": patch_hash,
+            "materialization_id": manifest.get("materialization_id"),
+            "ab_evaluation": evaluation_path,
+            "ab_evaluation_sha256": evaluation_hash,
+            "ab_evaluation_id": evaluation.get("evaluation_id"),
+            "path_evidence_kind": evaluation.get("path_evidence", {}).get(
+                "evidence_kind"
+            ),
+            "new_domain": evaluation.get("path_evidence", {}).get("new_domain"),
+            "observation_equivalence": "passed",
+            "bug_classification": False,
+            "upstream_ready": False,
+            "performance_interpretation": evaluation.get("performance", {}).get(
+                "interpretation"
+            ),
+            "performance_classification": _performance_classification(ratios),
+            "patched_over_baseline": ratios,
+        }
+        row["row_id"] = _digest(row)
+        entries.append(row)
+
+    missing = sorted(set(expected) - observed)
+    extra = sorted(observed - set(expected))
+    if missing or extra:
+        raise ResearchEvaluationError(
+            "safe-relaxation A/B coverage mismatch: "
+            f"missing={missing}, extra={extra}"
+        )
+    entries.sort(key=lambda item: str(item["mutation_id"]))
+    row = {
+        "label": config["label"],
+        "source_version": guard.get("source_version"),
+        "source_commit": guard.get("source_commit"),
+        "guard_report": config["guard_report"],
+        "guard_report_sha256": guard_hash,
+        "guard_report_id": guard.get("report_id"),
+        "maximal_safe_relaxation_count": len(expected),
+        "runtime_validated_count": len(entries),
+        "coverage": 1.0 if expected else None,
+        "semantic_safe_count": len(entries),
+        "bug_classification_count": 0,
+        "automatic_upstream_recommendation_count": 0,
+        "performance_classification": dict(
+            Counter(entry["performance_classification"] for entry in entries)
+        ),
+        "entries": entries,
+    }
+    row["row_id"] = _digest(row)
+    return row
+
+
 def build_research_evaluation(
     config_path: Path, *, project_root: Path
 ) -> dict[str, Any]:
     project_root = project_root.resolve()
     config, config_hash = _load_bound(project_root, str(config_path))
-    if config.get("schema_version") != 1:
+    if config.get("schema_version") != 2:
         raise ResearchEvaluationError("unsupported research input schema")
     development, development_hash = _load_bound(
         project_root, config["development_report"]
@@ -342,6 +566,9 @@ def build_research_evaluation(
         _rq2_row(project_root, row, implementation_hash)
         for row in config.get("rq2", [])
     ]
+    safe_relaxation_runtime = _safe_relaxation_runtime_row(
+        project_root, config["safe_relaxation_runtime_validation"]
+    )
 
     required_families = {"pure-binary", "cache-version", "descriptor-call"}
     observed_families = {
@@ -372,7 +599,12 @@ def build_research_evaluation(
             row["rules_total"] > 0
             and row["guard_conjunct_count"] > 0
             and row["mutation_coverage"] == 1.0
-            and row["mutation_count"] == row["guard_conjunct_count"]
+            # One conjunct can have several sound generalization candidates
+            # (for example, exactness relaxation and conjunct deletion).
+            # validate_guard_analysis_report has already checked that every
+            # distinct conjunct is represented and that mutation_count is the
+            # exact length of the mutation inventory.
+            and row["mutation_count"] >= row["guard_conjunct_count"]
             for row in rq2
         ),
         "rq2_kernel_evidence_three_families": required_families.issubset(
@@ -387,6 +619,23 @@ def build_research_evaluation(
             for row in rq2
         ),
         "rq2_strict_replay_preserved": all(row["strict_replay_result_id"] for row in rq2),
+        "rq2_safe_relaxation_runtime_coverage_exact": (
+            safe_relaxation_runtime["maximal_safe_relaxation_count"] > 0
+            and safe_relaxation_runtime["coverage"] == 1.0
+            and safe_relaxation_runtime["runtime_validated_count"]
+            == safe_relaxation_runtime["maximal_safe_relaxation_count"]
+        ),
+        "rq2_safe_relaxation_observations_preserved": (
+            safe_relaxation_runtime["semantic_safe_count"]
+            == safe_relaxation_runtime["runtime_validated_count"]
+        ),
+        "rq2_guard_quality_axes_separate": (
+            safe_relaxation_runtime["bug_classification_count"] == 0
+            and safe_relaxation_runtime[
+                "automatic_upstream_recommendation_count"
+            ] == 0
+            and bool(safe_relaxation_runtime["performance_classification"])
+        ),
     }
     evaluation: dict[str, Any] = {
         "schema_version": RESEARCH_EVALUATION_SCHEMA_VERSION,
@@ -398,6 +647,7 @@ def build_research_evaluation(
         "proof_implementation_sha256": implementation_hash,
         "rq1": rq1,
         "rq2": rq2,
+        "safe_relaxation_runtime_validation": safe_relaxation_runtime,
         "completion": completion,
         "all_completion_conditions_met": all(completion.values()),
     }

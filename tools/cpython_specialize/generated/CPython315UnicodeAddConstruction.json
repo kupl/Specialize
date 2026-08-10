@@ -1,10 +1,10 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "generic_protocol": {
     "abstract_source_file": "Objects/abstract.c",
     "add_dispatch_helper": "PyNumber_Add",
-    "add_dispatch_line": 327,
+    "add_dispatch_line": 318,
     "add_falls_back_to_sq_concat": true,
     "add_function_line": 1140,
     "add_tries_number_slot": true,
@@ -13,10 +13,10 @@
     "dispatch_source_file": "Python/ceval.c",
     "error_no_pop": true,
     "generic_op": "_BINARY_OP",
-    "generic_op_line": 5962,
+    "generic_op_line": 5915,
     "inplace_add_function_line": 1309,
     "inplace_dispatch_helper": "PyNumber_InPlaceAdd",
-    "inplace_dispatch_line": 340,
+    "inplace_dispatch_line": 331,
     "inplace_falls_back_to_sq_inplace_or_concat": true,
     "inplace_tries_inplace_then_add_slots": true,
     "success_cleanup_protocol": "retained-inputs+cleanup-uops"
@@ -33,7 +33,7 @@
     "output_arity": 1,
     "preserves_inputs_until_error": false,
     "requires_next_store_fast": true,
-    "source_line": 968
+    "source_line": 969
   },
   "installation_function": "_Py_Specialize_BinaryOp",
   "installation_paths": [
@@ -52,7 +52,7 @@
           "condition": "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs"
         }
       ],
-      "source_line": 2390,
+      "source_line": 2368,
       "switch_cases": [
         "NB_ADD",
         "NB_INPLACE_ADD"
@@ -74,7 +74,7 @@
           "condition": "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs"
         }
       ],
-      "source_line": 2387,
+      "source_line": 2365,
       "switch_cases": [
         "NB_ADD",
         "NB_INPLACE_ADD"
@@ -95,7 +95,7 @@
     "output_arity": 3,
     "preserves_inputs_until_error": true,
     "requires_next_store_fast": false,
-    "source_line": 945
+    "source_line": 946
   },
   "remaining_trusted_contracts": [
     "PyUnicode_Concat and PyUnicode_Append return the modeled character concatenation or the modeled Python exception",
@@ -106,10 +106,10 @@
   "unicode_helpers": {
     "append_checks_overflow_and_allocation": true,
     "append_clears_left_on_error": true,
-    "append_function_line": 11349,
+    "append_function_line": 11739,
     "append_may_resize_or_allocate": true,
     "concat_checks_overflow_and_allocation": true,
-    "concat_function_line": 11300,
+    "concat_function_line": 11690,
     "exact_type_uses_sequence_table": true,
     "modifiable_helper": "_PyUnicode_IsModifiable",
     "number_add_slot_is_null": true,

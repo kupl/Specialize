@@ -1,19 +1,19 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_get_iter Require Import GetIter GetIterHeader.
+From CRIS.cpython_get_iter Require Import GetIter GetIterHeader__artifact_bc332ee631a0f59dd283.
 From CRIS.cpython_get_iter.generated Require Import
-  GetIterConstructionExtracted GetIterSelfExtracted
+  GetIterConstructionExtracted__artifact_bc332ee631a0f59dd283 GetIterSelfExtracted__artifact_bc332ee631a0f59dd283
   GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
 From CRIS.cpython_common Require Import Specialization.
 
 Module GetIterSpecialized__artifact_bc332ee631a0f59dd283. Section GetIterSpecialized__artifact_bc332ee631a0f59dd283.
-  Import CPythonGetIter GetIterConstructionExtracted.
+  Import CPythonGetIter GetIterConstructionExtracted__artifact_bc332ee631a0f59dd283.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
 
   Definition run_self (input : InstalledInput IterSelf) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      GetIterSelfExtracted.extracted_semantics input).
+      GetIterSelfExtracted__artifact_bc332ee631a0f59dd283.extracted_semantics input).
   Definition run_virtual
       (input : InstalledInput IterVirtual) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
@@ -22,10 +22,10 @@ Module GetIterSpecialized__artifact_bc332ee631a0f59dd283. Section GetIterSpecial
   Lemma run_self_result_matches_generic
       (input : InstalledInput IterSelf) :
     CPythonSpecialization.dispatch
-        GetIterSelfExtracted.extracted_semantics input =
+        GetIterSelfExtracted__artifact_bc332ee631a0f59dd283.extracted_semantics input =
       generic_get_iter (installed_state IterSelf input).
   Proof.
-    apply GetIterSelfExtracted.extracted_dispatch_matches_generic.
+    apply GetIterSelfExtracted__artifact_bc332ee631a0f59dd283.extracted_dispatch_matches_generic.
   Qed.
 
   Lemma run_virtual_result_matches_generic

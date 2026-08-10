@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_load_global Require Import
-  LoadGlobalHeader LoadGlobalGeneric LoadGlobalSpecialized__artifact_fc9830fb558ee9144ed0.
+  LoadGlobalHeader__artifact_fc9830fb558ee9144ed0 LoadGlobalGeneric__artifact_fc9830fb558ee9144ed0 LoadGlobalSpecialized__artifact_fc9830fb558ee9144ed0.
 
 Module LoadGlobalCRISProof__artifact_fc9830fb558ee9144ed0. Section LoadGlobalCRISProof__artifact_fc9830fb558ee9144ed0.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := LoadGlobalGeneric.t.
+  Local Notation Generic := LoadGlobalGeneric__artifact_fc9830fb558ee9144ed0.t.
   Local Notation Specialized := LoadGlobalSpecialized__artifact_fc9830fb558ee9144ed0.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -15,7 +15,7 @@ Module LoadGlobalCRISProof__artifact_fc9830fb558ee9144ed0. Section LoadGlobalCRI
         (fid LoadGlobalHdr.module).
   Proof.
     cStartFunSim.
-    unfold LoadGlobalGeneric.run_module,
+    unfold LoadGlobalGeneric__artifact_fc9830fb558ee9144ed0.run_module,
       LoadGlobalSpecialized__artifact_fc9830fb558ee9144ed0.run_module.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -28,7 +28,7 @@ Module LoadGlobalCRISProof__artifact_fc9830fb558ee9144ed0. Section LoadGlobalCRI
         (fid LoadGlobalHdr.builtin).
   Proof.
     cStartFunSim.
-    unfold LoadGlobalGeneric.run_builtin,
+    unfold LoadGlobalGeneric__artifact_fc9830fb558ee9144ed0.run_builtin,
       LoadGlobalSpecialized__artifact_fc9830fb558ee9144ed0.run_builtin.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.

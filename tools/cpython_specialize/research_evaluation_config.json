@@ -1,22 +1,22 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "development_report": "tools/cpython_specialize/generated/CPython315TemplateInventory.json",
   "rq1": [
     {
-      "label": "CPython 3.14 branch 8ece4da",
-      "zero_touch_evaluation": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daZeroTouchEvaluation.json",
-      "final_freeze": "tools/cpython_specialize/generated/evaluation/CPython315GuardResearchFinalV13Freeze.json",
-      "final_report": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardResearchFinalV13.json",
-      "final_evaluation": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardResearchFinalV13Evaluation.json",
-      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardResearchFinalV13Replay.json"
+      "label": "CPython main 8ed14796 unseen after dcd5 freeze",
+      "zero_touch_evaluation": "tools/cpython_specialize/generated/evaluation/CPythonMain8ed14796Dcd5ZeroTouchEvaluation.json",
+      "final_freeze": "tools/cpython_specialize/generated/evaluation/CPythonMain8ed14796ResearchIntegrationFreeze.json",
+      "final_report": "tools/cpython_specialize/generated/evaluation/CPythonMain8ed14796ResearchIntegrationReport.json",
+      "final_evaluation": "tools/cpython_specialize/generated/evaluation/CPythonMain8ed14796ResearchIntegrationEvaluation.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPythonMain8ed14796ResearchIntegrationReplay.json"
     },
     {
-      "label": "CPython 3.15 RC1 f20b504b",
-      "zero_touch_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bZeroTouchEvaluation.json",
-      "final_freeze": "tools/cpython_specialize/generated/evaluation/CPython315F20GuardResearchFinalV5Freeze.json",
-      "final_report": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5.json",
-      "final_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5Evaluation.json",
-      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5Replay.json"
+      "label": "CPython main 998b8902 unseen after dcd5 freeze",
+      "zero_touch_evaluation": "tools/cpython_specialize/generated/evaluation/CPythonMain998b8902Dcd5ZeroTouchEvaluation.json",
+      "final_freeze": "tools/cpython_specialize/generated/evaluation/CPythonMain998b8902ResearchIntegrationFreeze.json",
+      "final_report": "tools/cpython_specialize/generated/evaluation/CPythonMain998b8902ResearchIntegrationReport.json",
+      "final_evaluation": "tools/cpython_specialize/generated/evaluation/CPythonMain998b8902ResearchIntegrationEvaluation.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPythonMain998b8902ResearchIntegrationReplay.json"
     }
   ],
   "rq2": [
@@ -26,14 +26,125 @@
       "replay_result": "tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimalityReplay.json"
     },
     {
-      "label": "CPython 3.14 branch 8ece4da",
-      "guard_report": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardAdequacyMinimality.json",
-      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardAdequacyMinimalityReplay.json"
+      "label": "CPython main 8ed14796 unseen after dcd5 freeze",
+      "guard_report": "tools/cpython_specialize/generated/evaluation/CPythonMain8ed14796ResearchIntegrationGuardAdequacyMinimality.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPythonMain8ed14796ResearchIntegrationGuardAdequacyMinimalityReplay.json"
     },
     {
-      "label": "CPython 3.15 RC1 f20b504b",
-      "guard_report": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardAdequacyMinimality.json",
-      "replay_result": "tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardAdequacyMinimalityReplay.json"
+      "label": "CPython main 998b8902 unseen after dcd5 freeze",
+      "guard_report": "tools/cpython_specialize/generated/evaluation/CPythonMain998b8902ResearchIntegrationGuardAdequacyMinimality.json",
+      "replay_result": "tools/cpython_specialize/generated/evaluation/CPythonMain998b8902ResearchIntegrationGuardAdequacyMinimalityReplay.json"
     }
-  ]
+  ],
+  "safe_relaxation_runtime_validation": {
+    "label": "CPython 3.15.0b4 maximal safe relaxations",
+    "guard_report": "tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimality.json",
+    "entries": [
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardAB.json"
+    },
+    {
+      "patch_manifest": "tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardPatch.json",
+      "patch": "tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardPatch.diff",
+      "ab_evaluation": "tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardAB.json"
+    }
+    ]
+  }
 }

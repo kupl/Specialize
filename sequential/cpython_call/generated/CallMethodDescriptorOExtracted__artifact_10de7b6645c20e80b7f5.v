@@ -17,7 +17,7 @@ Module CallMethodDescriptorOExtracted__artifact_10de7b6645c20e80b7f5.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "645736f9139c650f7600c1fa2f75cae91d29ffecbfe7d487d95834640e5e5bda".
+    "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -32,8 +32,10 @@ Module CallMethodDescriptorOExtracted__artifact_10de7b6645c20e80b7f5.
     "71ab8474939a860425b3ba19f1820def2b3a708e5692b0d503b54db3c84a0e6f".
   Definition proof_binding_macro_parts_sha256 : string :=
     "cba7b513d58f7728581b05f6992e7bba996ae224402c6d08f9421b4f9ef71be9".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "374b87893e9217e59296e6663dda7e2098ed86a88d91fd2e2c25b1c1c58c9168".
+    "a81d07c5a3c8fc8f0cb8ac0ceda697d2303fbe01d75465d370eab2d15dd7fddc".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

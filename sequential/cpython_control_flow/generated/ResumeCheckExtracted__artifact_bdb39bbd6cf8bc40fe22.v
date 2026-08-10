@@ -3,18 +3,18 @@
     3.15.0rc1+dev (f20b504b17d1b35a1404b80ff3578dc9e4762660).  Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_control_flow Require Import ControlFlow.
-From CRIS.cpython_control_flow.generated Require Import ControlFlowConstructionExtracted.
+From CRIS.cpython_control_flow.generated Require Import ControlFlowConstructionExtracted__artifact_bdb39bbd6cf8bc40fe22.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module ResumeCheckExtracted__artifact_bdb39bbd6cf8bc40fe22.
-  Import CPythonControlFlow ControlFlowConstructionExtracted.
+  Import CPythonControlFlow ControlFlowConstructionExtracted__artifact_bdb39bbd6cf8bc40fe22.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "bdeed4ba13da409bb34d3f887fe34645dd2b7655d0e505b64c52688e16b6a433".
+    "8cc1f533c7f5438bd4f7a078457f2836a79ae6823ceb86065e1813164e35d896".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -29,8 +29,10 @@ Module ResumeCheckExtracted__artifact_bdb39bbd6cf8bc40fe22.
     "7a88630e8771acd5df77d62fbe67832c7a9caf1fc448a68e28b01f6b11ab1689".
   Definition proof_binding_macro_parts_sha256 : string :=
     "267ef868e747d316bb4c4926f562fb6b2fbbdc6637faed7199b5e27b7670564a".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "f25c39373b1b320a79e94da2567411f4c50f2bff555b4fad47640f0abe672be3".
+    "d6a20d12e549341ac14b49aac45395146a3222031e7a4d89d60039d7c9defd54".
 
   Definition source_version : string := "3.15.0rc1+dev".
   Definition source_commit : string := "f20b504b17d1b35a1404b80ff3578dc9e4762660".

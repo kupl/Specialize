@@ -1,18 +1,18 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
   "constructions": [
     {
       "arity_gate": {
         "condition": "PyTuple_GET_SIZE ( seq ) != oparg",
         "failure_branch_returns": true,
-        "source_line": 2604
+        "source_line": 2582
       },
       "exact_type_branch": true,
       "exact_type_predicate": "PyTuple_CheckExact ( seq )",
       "fixed_arity": null,
       "fixed_arity_branch": false,
       "fixed_arity_condition": "PyTuple_GET_SIZE ( seq ) == 2",
-      "install_source_line": 2613,
+      "install_source_line": 2591,
       "installation_branch_facts": [
         {
           "branch_taken": true,
@@ -25,14 +25,14 @@
       "arity_gate": {
         "condition": "PyTuple_GET_SIZE ( seq ) != oparg",
         "failure_branch_returns": true,
-        "source_line": 2604
+        "source_line": 2582
       },
       "exact_type_branch": true,
       "exact_type_predicate": "PyTuple_CheckExact ( seq )",
       "fixed_arity": 2,
       "fixed_arity_branch": true,
       "fixed_arity_condition": "PyTuple_GET_SIZE ( seq ) == 2",
-      "install_source_line": 2610,
+      "install_source_line": 2588,
       "installation_branch_facts": [
         {
           "branch_taken": true,
@@ -49,14 +49,14 @@
       "arity_gate": {
         "condition": "PyList_GET_SIZE ( seq ) != oparg",
         "failure_branch_returns": true,
-        "source_line": 2617
+        "source_line": 2595
       },
       "exact_type_branch": true,
       "exact_type_predicate": "PyList_CheckExact ( seq )",
       "fixed_arity": null,
       "fixed_arity_branch": null,
       "fixed_arity_condition": null,
-      "install_source_line": 2622,
+      "install_source_line": 2600,
       "installation_branch_facts": [
         {
           "branch_taken": true,
@@ -66,7 +66,7 @@
       "target_opcode": "UNPACK_SEQUENCE_LIST"
     }
   ],
-  "cpython_version": "3.15.0rc1+dev",
+  "cpython_version": "3.16.0a0",
   "function": "_Py_Specialize_UnpackSequence",
   "schema_version": 1,
   "source_file": "Python/specialize.c"

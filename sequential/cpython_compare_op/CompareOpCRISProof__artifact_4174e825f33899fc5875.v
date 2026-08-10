@@ -1,13 +1,13 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_compare_op Require Import
-  CompareOpHeader CompareOpGeneric CompareOpSpecialized__artifact_4174e825f33899fc5875.
+  CompareOpHeader__artifact_4174e825f33899fc5875 CompareOpGeneric__artifact_4174e825f33899fc5875 CompareOpSpecialized__artifact_4174e825f33899fc5875.
 From CRIS.cpython_compare_op.generated Require Import
-  CompareOpIntExtracted CompareOpFloatExtracted CompareOpStrExtracted__artifact_4174e825f33899fc5875.
+  CompareOpIntExtracted__artifact_4174e825f33899fc5875 CompareOpFloatExtracted__artifact_4174e825f33899fc5875 CompareOpStrExtracted__artifact_4174e825f33899fc5875.
 
 Module CompareOpCRISProof__artifact_4174e825f33899fc5875. Section CompareOpCRISProof__artifact_4174e825f33899fc5875.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := CompareOpGeneric.t.
+  Local Notation Generic := CompareOpGeneric__artifact_4174e825f33899fc5875.t.
   Local Notation Specialized := CompareOpSpecialized__artifact_4174e825f33899fc5875.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -17,11 +17,11 @@ Module CompareOpCRISProof__artifact_4174e825f33899fc5875. Section CompareOpCRISP
         (fid CompareOpHdr.int).
   Proof.
     cStartFunSim.
-    unfold CompareOpGeneric.run_int, CompareOpSpecialized__artifact_4174e825f33899fc5875.run_int.
+    unfold CompareOpGeneric__artifact_4174e825f33899fc5875.run_int, CompareOpSpecialized__artifact_4174e825f33899fc5875.run_int.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite
-      CompareOpIntExtracted.extracted_installed_dispatch_matches_generic.
+      CompareOpIntExtracted__artifact_4174e825f33899fc5875.extracted_installed_dispatch_matches_generic.
     cStep. iSplit; et.
   Qed.
 
@@ -30,11 +30,11 @@ Module CompareOpCRISProof__artifact_4174e825f33899fc5875. Section CompareOpCRISP
         (fid CompareOpHdr.float).
   Proof.
     cStartFunSim.
-    unfold CompareOpGeneric.run_float, CompareOpSpecialized__artifact_4174e825f33899fc5875.run_float.
+    unfold CompareOpGeneric__artifact_4174e825f33899fc5875.run_float, CompareOpSpecialized__artifact_4174e825f33899fc5875.run_float.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite
-      CompareOpFloatExtracted.extracted_installed_dispatch_matches_generic.
+      CompareOpFloatExtracted__artifact_4174e825f33899fc5875.extracted_installed_dispatch_matches_generic.
     cStep. iSplit; et.
   Qed.
 
@@ -43,7 +43,7 @@ Module CompareOpCRISProof__artifact_4174e825f33899fc5875. Section CompareOpCRISP
         (fid CompareOpHdr.string).
   Proof.
     cStartFunSim.
-    unfold CompareOpGeneric.run_string, CompareOpSpecialized__artifact_4174e825f33899fc5875.run_string.
+    unfold CompareOpGeneric__artifact_4174e825f33899fc5875.run_string, CompareOpSpecialized__artifact_4174e825f33899fc5875.run_string.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite
@@ -54,8 +54,8 @@ Module CompareOpCRISProof__artifact_4174e825f33899fc5875. Section CompareOpCRISP
   Lemma sim : ⊢ ISim.t open Generic Specialized IstFull.
   Proof.
     cStartModSim.
-    try (unfold Generic, CompareOpGeneric.t, SMod.to_mod,
-        CompareOpGeneric.smod, CompareOpGeneric.fnsems; mod_tac).
+    try (unfold Generic, CompareOpGeneric__artifact_4174e825f33899fc5875.t, SMod.to_mod,
+        CompareOpGeneric__artifact_4174e825f33899fc5875.smod, CompareOpGeneric__artifact_4174e825f33899fc5875.fnsems; mod_tac).
     - iIntros "_". unfold IstFull, IstProd. repeat (iExists ∅). ss.
     - iApply simF_int.
     - iApply simF_float.

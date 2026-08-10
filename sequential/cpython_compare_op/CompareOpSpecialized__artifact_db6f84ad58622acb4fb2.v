@@ -1,8 +1,8 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_compare_op Require Import CompareOp CompareOpHeader.
+From CRIS.cpython_compare_op Require Import CompareOp CompareOpHeader__artifact_db6f84ad58622acb4fb2.
 From CRIS.cpython_compare_op.generated Require Import
-  CompareOpInstallationExtracted CompareOpIntExtracted
-  CompareOpFloatExtracted__artifact_db6f84ad58622acb4fb2 CompareOpStrExtracted.
+  CompareOpInstallationExtracted__artifact_db6f84ad58622acb4fb2 CompareOpIntExtracted__artifact_db6f84ad58622acb4fb2
+  CompareOpFloatExtracted__artifact_db6f84ad58622acb4fb2 CompareOpStrExtracted__artifact_db6f84ad58622acb4fb2.
 
 Module CompareOpSpecialized__artifact_db6f84ad58622acb4fb2. Section CompareOpSpecialized__artifact_db6f84ad58622acb4fb2.
   Import CPythonCompareOp.
@@ -11,13 +11,13 @@ Module CompareOpSpecialized__artifact_db6f84ad58622acb4fb2. Section CompareOpSpe
   Definition scopes : list string := [].
 
   Definition run_int (s : State) : itree crisE Outcome :=
-    Ret (CompareOpIntExtracted.extracted_installed_dispatch s).
+    Ret (CompareOpIntExtracted__artifact_db6f84ad58622acb4fb2.extracted_installed_dispatch s).
   Definition run_float (s : State) : itree crisE Outcome :=
     Ret (CompareOpFloatExtracted__artifact_db6f84ad58622acb4fb2.extracted_installed_dispatch s).
   Definition run_string
-      (input : CompareOpInstallationExtracted.InstalledStringInput)
+      (input : CompareOpInstallationExtracted__artifact_db6f84ad58622acb4fb2.InstalledStringInput)
       : itree crisE Outcome :=
-    Ret (CompareOpStrExtracted.extracted_installed_dispatch input).
+    Ret (CompareOpStrExtracted__artifact_db6f84ad58622acb4fb2.extracted_installed_dispatch input).
 
   Definition fnsems : fnsemmap :=
     {[fid CompareOpHdr.int #

@@ -3,18 +3,18 @@
     3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_send Require Import Send.
-From CRIS.cpython_send.generated Require Import SendConstructionExtracted.
+From CRIS.cpython_send.generated Require Import SendConstructionExtracted__artifact_7d26e484d91ee66a65d6.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module SendVirtualExtracted__artifact_7d26e484d91ee66a65d6.
-  Import CPythonSend SendConstructionExtracted.
+  Import CPythonSend SendConstructionExtracted__artifact_7d26e484d91ee66a65d6.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "2269d79c5e3dfa876a9e7ab86f6a51362bbdee356bf2f3a6c0138dfb13f12fd7".
+    "6ae33bc3a927c726108bf168db0bd780768ea75b55d1c6cc43b9981070a37f33".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -29,8 +29,10 @@ Module SendVirtualExtracted__artifact_7d26e484d91ee66a65d6.
     "43a720d88ed194cd1489276c6889eed727c20bb7a511de4206fa0d34497fce1e".
   Definition proof_binding_macro_parts_sha256 : string :=
     "d2ef29d56f7cfd66c0f51c059ac495cf55783c416ff02b51338edbaa29ec2032".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "d08b981030479df49b537217295383b6344d2b50bda9639075133472e702be47".
+    "ec39d19480c9679d6f41876db2ab5b2a8ea17b4b13e8db4f37becb269d4c89c5".
 
   Definition source_version : string :=
     "3.15.0b4".

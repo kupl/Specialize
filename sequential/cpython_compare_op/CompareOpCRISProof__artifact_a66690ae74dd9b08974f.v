@@ -1,13 +1,13 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_compare_op Require Import
-  CompareOpHeader CompareOpGeneric CompareOpSpecialized__artifact_a66690ae74dd9b08974f.
+  CompareOpHeader__artifact_a66690ae74dd9b08974f CompareOpGeneric__artifact_a66690ae74dd9b08974f CompareOpSpecialized__artifact_a66690ae74dd9b08974f.
 From CRIS.cpython_compare_op.generated Require Import
-  CompareOpIntExtracted__artifact_a66690ae74dd9b08974f CompareOpFloatExtracted CompareOpStrExtracted.
+  CompareOpIntExtracted__artifact_a66690ae74dd9b08974f CompareOpFloatExtracted__artifact_a66690ae74dd9b08974f CompareOpStrExtracted__artifact_a66690ae74dd9b08974f.
 
 Module CompareOpCRISProof__artifact_a66690ae74dd9b08974f. Section CompareOpCRISProof__artifact_a66690ae74dd9b08974f.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := CompareOpGeneric.t.
+  Local Notation Generic := CompareOpGeneric__artifact_a66690ae74dd9b08974f.t.
   Local Notation Specialized := CompareOpSpecialized__artifact_a66690ae74dd9b08974f.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -17,7 +17,7 @@ Module CompareOpCRISProof__artifact_a66690ae74dd9b08974f. Section CompareOpCRISP
         (fid CompareOpHdr.int).
   Proof.
     cStartFunSim.
-    unfold CompareOpGeneric.run_int, CompareOpSpecialized__artifact_a66690ae74dd9b08974f.run_int.
+    unfold CompareOpGeneric__artifact_a66690ae74dd9b08974f.run_int, CompareOpSpecialized__artifact_a66690ae74dd9b08974f.run_int.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite
@@ -30,11 +30,11 @@ Module CompareOpCRISProof__artifact_a66690ae74dd9b08974f. Section CompareOpCRISP
         (fid CompareOpHdr.float).
   Proof.
     cStartFunSim.
-    unfold CompareOpGeneric.run_float, CompareOpSpecialized__artifact_a66690ae74dd9b08974f.run_float.
+    unfold CompareOpGeneric__artifact_a66690ae74dd9b08974f.run_float, CompareOpSpecialized__artifact_a66690ae74dd9b08974f.run_float.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite
-      CompareOpFloatExtracted.extracted_installed_dispatch_matches_generic.
+      CompareOpFloatExtracted__artifact_a66690ae74dd9b08974f.extracted_installed_dispatch_matches_generic.
     cStep. iSplit; et.
   Qed.
 
@@ -43,19 +43,19 @@ Module CompareOpCRISProof__artifact_a66690ae74dd9b08974f. Section CompareOpCRISP
         (fid CompareOpHdr.string).
   Proof.
     cStartFunSim.
-    unfold CompareOpGeneric.run_string, CompareOpSpecialized__artifact_a66690ae74dd9b08974f.run_string.
+    unfold CompareOpGeneric__artifact_a66690ae74dd9b08974f.run_string, CompareOpSpecialized__artifact_a66690ae74dd9b08974f.run_string.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite
-      CompareOpStrExtracted.extracted_installed_dispatch_matches_generic.
+      CompareOpStrExtracted__artifact_a66690ae74dd9b08974f.extracted_installed_dispatch_matches_generic.
     cStep. iSplit; et.
   Qed.
 
   Lemma sim : ⊢ ISim.t open Generic Specialized IstFull.
   Proof.
     cStartModSim.
-    try (unfold Generic, CompareOpGeneric.t, SMod.to_mod,
-        CompareOpGeneric.smod, CompareOpGeneric.fnsems; mod_tac).
+    try (unfold Generic, CompareOpGeneric__artifact_a66690ae74dd9b08974f.t, SMod.to_mod,
+        CompareOpGeneric__artifact_a66690ae74dd9b08974f.smod, CompareOpGeneric__artifact_a66690ae74dd9b08974f.fnsems; mod_tac).
     - iIntros "_". unfold IstFull, IstProd. repeat (iExists ∅). ss.
     - iApply simF_int.
     - iApply simF_float.

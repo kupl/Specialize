@@ -1,0 +1,150 @@
+{
+  "families": [
+    {
+      "family_id": "compact-int-subclass.v1",
+      "members": [
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardPatch.json",
+          "mutation_id": "8a8c49601a655e56c4f9715b35f44de5d02b31bceeae76dc97d697be9ed05b5a",
+          "opcode": "BINARY_OP_SUBSCR_LIST_INT",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardPatch.json",
+          "mutation_id": "60d36bfa542b59671abe27fe26620a47d8ea30c84e3a29f66617866f26571ecc",
+          "opcode": "BINARY_OP_SUBSCR_STR_INT",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardPatch.json",
+          "mutation_id": "d518f55fc572abea20833476751bbe1a5bb199e039dc4070352b372d000c0cb5",
+          "opcode": "BINARY_OP_SUBSCR_USTR_INT",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardPatch.json",
+          "mutation_id": "46af1fd0784638c386c44b324feec4481119f7032508bd7ba2ac59373c94f3f7",
+          "opcode": "BINARY_OP_SUBSCR_TUPLE_INT",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardPatch.json",
+          "mutation_id": "42b32df8f9f6ef33750aa044af4992ee551c0ef3bb171e4cc6a417d5fe731312",
+          "opcode": "STORE_SUBSCR_LIST_INT",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardPatch.diff"
+        }
+      ]
+    },
+    {
+      "family_id": "recursion-threshold-one-frame.v1",
+      "members": [
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardPatch.json",
+          "mutation_id": "22876d34b90e6296b55ecffd430e3df86b6e24ac8787d55d66ca36aa75010b2c",
+          "opcode": "CALL_BOUND_METHOD_EXACT_ARGS",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardPatch.json",
+          "mutation_id": "eb038f5ae985d31dba23e5cbab7e1ea06bede43931012e6b3414d5e5fcf6bbe6",
+          "opcode": "CALL_BOUND_METHOD_GENERAL",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardPatch.json",
+          "mutation_id": "68d3ffba5d24b3f28830c1aff60278bc1b8eee7768d8bf0ded2db3f5bf046812",
+          "opcode": "CALL_KW_PY",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardPatch.json",
+          "mutation_id": "9755a2a48954d74861eb14b1e0e4a9a69636d1ae429fc3f47769ec5c7534cdfe",
+          "opcode": "CALL_PY_EXACT_ARGS",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardPatch.json",
+          "mutation_id": "02070219f1896caa2f17e2f0660b32526ba70adbd49336404affbbfabe2f8662",
+          "opcode": "CALL_PY_GENERAL",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardPatch.diff"
+        }
+      ]
+    },
+    {
+      "family_id": "exact-method-descriptor-to-subclass.v1",
+      "members": [
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardPatch.json",
+          "mutation_id": "f4c233aab2e231b7d1b533d7725370c35ca4b44d9cae8f1d2bb59dfa45b383bc",
+          "opcode": "CALL_METHOD_DESCRIPTOR_FAST",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardPatch.json",
+          "mutation_id": "cf33c771b056f7627c79e08b18fd47ce0b828fe6387dd5f7bf83df011da72e04",
+          "opcode": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardPatch.json",
+          "mutation_id": "bcb9808502a93fff97faa86afb7bd850e5d9f80d557636106036d633de84d3af",
+          "opcode": "CALL_METHOD_DESCRIPTOR_NOARGS",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardPatch.json",
+          "mutation_id": "80dea91d15060f59e0fd41fdfce1920c54d37d99b316ba7728ededaaba0ccd6a",
+          "opcode": "CALL_METHOD_DESCRIPTOR_O",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardPatch.diff"
+        }
+      ]
+    },
+    {
+      "family_id": "dynamic-callable-transition.v1",
+      "members": [
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardPatch.json",
+          "mutation_id": "1b2c06994bda6bf1328fa7efa0de889231ca6bb118e362b106db7f3909d5ef5e",
+          "opcode": "CALL_EX_NON_PY_GENERAL",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardPatch.json",
+          "mutation_id": "b2de344e91f87e5f0ef02c274d7e5bec06b3a3a0dd68278998c7e525636a1fbf",
+          "opcode": "CALL_KW_NON_PY",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardPatch.json",
+          "mutation_id": "4878f386d6f99be8d028d846f4123ec34368d56a378eda2d187d75f4ba67a109",
+          "opcode": "CALL_KW_NON_PY",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardPatch.json",
+          "mutation_id": "8318469d9a3c8b342f9161a5b1225f6fe54507a69626557b283799f47cba881f",
+          "opcode": "CALL_NON_PY_GENERAL",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardPatch.diff"
+        },
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardPatch.json",
+          "mutation_id": "76d6ace65ca60641a844eaaff1e3e2b74bf340e61f6d6e98eb1d37bffc697b7f",
+          "opcode": "CALL_NON_PY_GENERAL",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardPatch.diff"
+        }
+      ]
+    },
+    {
+      "family_id": "list-append-inherited-subclass.v1",
+      "members": [
+        {
+          "manifest": "tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardPatch.json",
+          "mutation_id": "b850b4ec409ac777d64f164c621d20b3ee927e1ac7a084645bc11dc4a01cd3f7",
+          "opcode": "CALL_LIST_APPEND",
+          "patch": "tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardPatch.diff"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1
+}

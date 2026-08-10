@@ -1,13 +1,13 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_common Require Import Specialization.
 From CRIS.cpython_load_super_attr Require Import
-  LoadSuperAttr LoadSuperAttrHeader.
+  LoadSuperAttr LoadSuperAttrHeader__artifact_c91254dda4a5d3eb39ae.
 From CRIS.cpython_load_super_attr.generated Require Import
-  LoadSuperAttrConstructionExtracted LoadSuperAttrAttrExtracted__artifact_c91254dda4a5d3eb39ae
-  LoadSuperAttrMethodExtracted.
+  LoadSuperAttrConstructionExtracted__artifact_c91254dda4a5d3eb39ae LoadSuperAttrAttrExtracted__artifact_c91254dda4a5d3eb39ae
+  LoadSuperAttrMethodExtracted__artifact_c91254dda4a5d3eb39ae.
 
 Module LoadSuperAttrSpecialized__artifact_c91254dda4a5d3eb39ae. Section LoadSuperAttrSpecialized__artifact_c91254dda4a5d3eb39ae.
-  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted.
+  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted__artifact_c91254dda4a5d3eb39ae.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -19,7 +19,7 @@ Module LoadSuperAttrSpecialized__artifact_c91254dda4a5d3eb39ae. Section LoadSupe
   Definition run_method
       (input : InstalledInput SuperAttrMethod) : itree crisE Outcome :=
     Ret (observe_method
-      (LoadSuperAttrMethodExtracted.extracted_dispatch input)).
+      (LoadSuperAttrMethodExtracted__artifact_c91254dda4a5d3eb39ae.extracted_dispatch input)).
 
   Lemma run_attr_result_matches_generic
       (input : InstalledInput SuperAttrPlain) :
@@ -33,11 +33,11 @@ Module LoadSuperAttrSpecialized__artifact_c91254dda4a5d3eb39ae. Section LoadSupe
 
   Lemma run_method_result_matches_generic
       (input : InstalledInput SuperAttrMethod) :
-    observe_method (LoadSuperAttrMethodExtracted.extracted_dispatch input) =
-      observe_method (LoadSuperAttrMethodExtracted.extracted_generic input).
+    observe_method (LoadSuperAttrMethodExtracted__artifact_c91254dda4a5d3eb39ae.extracted_dispatch input) =
+      observe_method (LoadSuperAttrMethodExtracted__artifact_c91254dda4a5d3eb39ae.extracted_generic input).
   Proof.
     exact
-      (LoadSuperAttrMethodExtracted.extracted_dispatch_observation_matches_generic
+      (LoadSuperAttrMethodExtracted__artifact_c91254dda4a5d3eb39ae.extracted_dispatch_observation_matches_generic
         input).
   Qed.
 

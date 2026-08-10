@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
 import sys
@@ -21,6 +22,7 @@ from .ir import (
     SourceRef,
     SpecializationRule,
     StackEffect,
+    StateCounterAccess,
     StackSlot,
     UopPart,
 )
@@ -196,6 +198,67 @@ def _enclosing_if_condition(tokens: list[str], index: int) -> list[str] | None:
             continue
         return tokens[open_paren + 1 : close_paren]
     return None
+
+
+def _statement_tokens(tokens: list[str], index: int) -> list[str]:
+    start = index
+    while start > 0 and tokens[start - 1] not in {";", "{", "}"}:
+        start -= 1
+    end = index
+    while end < len(tokens) and tokens[end] != ";":
+        end += 1
+    if end < len(tokens):
+        end += 1
+    return tokens[start:end]
+
+
+def _state_counter_accesses(uop: Any) -> tuple[StateCounterAccess, ...]:
+    """Extract every direct access to reviewed interpreter state counters."""
+
+    tokens = _token_texts(uop)
+    counters = {"py_recursion_remaining"}
+    accesses: list[StateCounterAccess] = []
+    for index, token in enumerate(tokens):
+        if token not in counters:
+            continue
+        direct_tstate = (
+            index >= 2 and tokens[index - 2 : index] == ["tstate", "->"]
+        )
+        following = tokens[index + 1] if index + 1 < len(tokens) else ""
+        if direct_tstate and following == "--":
+            access_kind = "postfix-decrement"
+            delta = -1
+        elif direct_tstate and following == "++":
+            access_kind = "postfix-increment"
+            delta = 1
+        elif direct_tstate and following in {"=", "+=", "-=", "*=", "/="}:
+            access_kind = "unsupported-write"
+            delta = 0
+        elif direct_tstate:
+            access_kind = "read"
+            delta = 0
+        else:
+            access_kind = "unsupported-reference"
+            delta = 0
+        condition_tokens = _enclosing_if_condition(tokens, index)
+        statement = " ".join(_statement_tokens(tokens, index))
+        accesses.append(
+            StateCounterAccess(
+                target=f"tstate->{token}" if direct_tstate else token,
+                access_kind=access_kind,
+                delta=delta,
+                condition=(
+                    " ".join(condition_tokens)
+                    if condition_tokens is not None
+                    else ""
+                ),
+                source_line=uop.body.open.line,
+                statement_sha256=hashlib.sha256(
+                    statement.encode("utf-8")
+                ).hexdigest(),
+            )
+        )
+    return tuple(accesses)
 
 
 def _exit_conditions(tokens: list[str], uop_name: str) -> list[tuple[str, list[str]]]:
@@ -412,10 +475,14 @@ def _uop_part(uop: Any) -> UopPart:
     return UopPart(
         kind="uop",
         name=uop.name,
+        caches=tuple(CacheEntry(cache.name, cache.size) for cache in uop.caches),
         source_line=uop.body.open.line,
         annotations=tuple(uop.annotations),
         stack=_stack_effect(uop),
-        caches=tuple(CacheEntry(cache.name, cache.size) for cache in uop.caches),
+        body_sha256=hashlib.sha256(
+            " ".join(_token_texts(uop)).encode("utf-8")
+        ).hexdigest(),
+        state_counter_accesses=_state_counter_accesses(uop),
     )
 
 

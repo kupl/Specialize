@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_control_flow Require Import
-  ControlFlowHeader ControlFlowGeneric ControlFlowSpecialized__artifact_bdb39bbd6cf8bc40fe22.
+  ControlFlowHeader__artifact_bdb39bbd6cf8bc40fe22 ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22 ControlFlowSpecialized__artifact_bdb39bbd6cf8bc40fe22.
 
 Module ControlFlowCRISProof__artifact_bdb39bbd6cf8bc40fe22. Section ControlFlowCRISProof__artifact_bdb39bbd6cf8bc40fe22.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := ControlFlowGeneric.t.
+  Local Notation Generic := ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22.t.
   Local Notation Specialized := ControlFlowSpecialized__artifact_bdb39bbd6cf8bc40fe22.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -15,7 +15,7 @@ Module ControlFlowCRISProof__artifact_bdb39bbd6cf8bc40fe22. Section ControlFlowC
       (fid ControlFlowHdr.jump_no_jit).
   Proof.
     cStartFunSim.
-    unfold ControlFlowGeneric.run_jump_no_jit,
+    unfold ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22.run_jump_no_jit,
       ControlFlowSpecialized__artifact_bdb39bbd6cf8bc40fe22.run_jump_no_jit.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -28,7 +28,7 @@ Module ControlFlowCRISProof__artifact_bdb39bbd6cf8bc40fe22. Section ControlFlowC
       (fid ControlFlowHdr.jump_jit).
   Proof.
     cStartFunSim.
-    unfold ControlFlowGeneric.run_jump_jit,
+    unfold ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22.run_jump_jit,
       ControlFlowSpecialized__artifact_bdb39bbd6cf8bc40fe22.run_jump_jit.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -41,7 +41,7 @@ Module ControlFlowCRISProof__artifact_bdb39bbd6cf8bc40fe22. Section ControlFlowC
       (fid ControlFlowHdr.resume_check).
   Proof.
     cStartFunSim.
-    unfold ControlFlowGeneric.run_resume_check,
+    unfold ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22.run_resume_check,
       ControlFlowSpecialized__artifact_bdb39bbd6cf8bc40fe22.run_resume_check.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -54,7 +54,7 @@ Module ControlFlowCRISProof__artifact_bdb39bbd6cf8bc40fe22. Section ControlFlowC
       (fid ControlFlowHdr.resume_check_jit).
   Proof.
     cStartFunSim.
-    unfold ControlFlowGeneric.run_resume_check_jit,
+    unfold ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22.run_resume_check_jit,
       ControlFlowSpecialized__artifact_bdb39bbd6cf8bc40fe22.run_resume_check_jit.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -65,8 +65,8 @@ Module ControlFlowCRISProof__artifact_bdb39bbd6cf8bc40fe22. Section ControlFlowC
   Lemma sim : ⊢ ISim.t open Generic Specialized IstFull.
   Proof.
     cStartModSim.
-    try (unfold Generic, ControlFlowGeneric.t, SMod.to_mod,
-        ControlFlowGeneric.smod, ControlFlowGeneric.fnsems; mod_tac).
+    try (unfold Generic, ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22.t, SMod.to_mod,
+        ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22.smod, ControlFlowGeneric__artifact_bdb39bbd6cf8bc40fe22.fnsems; mod_tac).
     - iIntros "_". unfold IstFull, IstProd. repeat (iExists ∅). ss.
     - iApply simF_jump_no_jit.
     - iApply simF_jump_jit.

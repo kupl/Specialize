@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_unicode_add Require Import
-  UnicodeAddHeader UnicodeAddGeneric UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900.
+  UnicodeAddHeader__artifact_922d7d46f371ef9bd900 UnicodeAddGeneric__artifact_922d7d46f371ef9bd900 UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900.
 
 Module UnicodeAddCRISProof__artifact_922d7d46f371ef9bd900. Section UnicodeAddCRISProof__artifact_922d7d46f371ef9bd900.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := UnicodeAddGeneric.t.
+  Local Notation Generic := UnicodeAddGeneric__artifact_922d7d46f371ef9bd900.t.
   Local Notation Specialized := UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -15,7 +15,7 @@ Module UnicodeAddCRISProof__artifact_922d7d46f371ef9bd900. Section UnicodeAddCRI
         (fid UnicodeAddHdr.plain).
   Proof.
     cStartFunSim.
-    unfold UnicodeAddGeneric.run_plain,
+    unfold UnicodeAddGeneric__artifact_922d7d46f371ef9bd900.run_plain,
       UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900.run_plain.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -28,7 +28,7 @@ Module UnicodeAddCRISProof__artifact_922d7d46f371ef9bd900. Section UnicodeAddCRI
         (fid UnicodeAddHdr.inplace).
   Proof.
     cStartFunSim.
-    unfold UnicodeAddGeneric.run_inplace,
+    unfold UnicodeAddGeneric__artifact_922d7d46f371ef9bd900.run_inplace,
       UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900.run_inplace.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.

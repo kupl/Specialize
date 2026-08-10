@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_store_subscr Require Import
-  StoreSubscrHeader StoreSubscrGeneric StoreSubscrSpecialized__artifact_6e2343ecc74291ef361a.
+  StoreSubscrHeader__artifact_6e2343ecc74291ef361a StoreSubscrGeneric__artifact_6e2343ecc74291ef361a StoreSubscrSpecialized__artifact_6e2343ecc74291ef361a.
 
 Module StoreSubscrCRISProof__artifact_6e2343ecc74291ef361a. Section StoreSubscrCRISProof__artifact_6e2343ecc74291ef361a.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := StoreSubscrGeneric.t.
+  Local Notation Generic := StoreSubscrGeneric__artifact_6e2343ecc74291ef361a.t.
   Local Notation Specialized := StoreSubscrSpecialized__artifact_6e2343ecc74291ef361a.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -15,7 +15,7 @@ Module StoreSubscrCRISProof__artifact_6e2343ecc74291ef361a. Section StoreSubscrC
         (fid StoreSubscrHdr.list_int).
   Proof.
     cStartFunSim.
-    unfold StoreSubscrGeneric.run_list_int,
+    unfold StoreSubscrGeneric__artifact_6e2343ecc74291ef361a.run_list_int,
       StoreSubscrSpecialized__artifact_6e2343ecc74291ef361a.run_list_int.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -28,7 +28,7 @@ Module StoreSubscrCRISProof__artifact_6e2343ecc74291ef361a. Section StoreSubscrC
         (fid StoreSubscrHdr.dict).
   Proof.
     cStartFunSim.
-    unfold StoreSubscrGeneric.run_dict,
+    unfold StoreSubscrGeneric__artifact_6e2343ecc74291ef361a.run_dict,
       StoreSubscrSpecialized__artifact_6e2343ecc74291ef361a.run_dict.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.

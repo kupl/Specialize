@@ -4,18 +4,18 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_get_iter Require Import GetIter.
 From CRIS.cpython_get_iter.generated Require Import
-  GetIterConstructionExtracted.
+  GetIterConstructionExtracted__artifact_bc332ee631a0f59dd283.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
-  Import CPythonGetIter GetIterConstructionExtracted.
+  Import CPythonGetIter GetIterConstructionExtracted__artifact_bc332ee631a0f59dd283.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "80bce25d33fd4c8b4dde663f43161c679d33e8273ecc3fd963d4f6ad514822b8".
+    "b88e7d51cb4c093a0f7bb256e3778829c09a6a0899a6cc80aca5f105c080ba80".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -30,8 +30,10 @@ Module GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
     "b9f9055be5cdfb77634a3b0bb9f4eb06aa486625fc8a394a32768a36d5168476".
   Definition proof_binding_macro_parts_sha256 : string :=
     "526105af32a02e3f89da267e895ca639bd41a6a5481827187f39fb037f3be551".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "2a267ca193f2d06785ca1c902716a5514b553e7bb33bd484b893187fff7bab4b".
+    "4957382a32f58d94355c8bafd7e1a5ecf90a494d0c3b650a11719cac8b03cb3c".
 
   Definition source_version : string :=
     "3.15.0b4".

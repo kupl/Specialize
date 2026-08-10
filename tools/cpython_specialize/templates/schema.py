@@ -6,7 +6,7 @@ from typing import Any
 
 
 TEMPLATE_SCHEMA_VERSION = 2
-PROOF_PLAN_SCHEMA_VERSION = 10
+PROOF_PLAN_SCHEMA_VERSION = 11
 
 FAILURE_MODEL_BOUNDARY_SCHEMA_VERSION = 1
 FAILURE_MODEL_ID = "cpython-specialization-extracted-nsir.v1"
@@ -193,6 +193,9 @@ class PositiveProofBinding:
     source_evidence: tuple[str, ...]
     fact_provenance: tuple[FactProvenance, ...] = ()
     fact_provenance_sha256: str = ""
+    state_counter_access_facts: tuple[
+        tuple[str, str, str, str, int, str, int, str], ...
+    ] = ()
 
 
 @dataclass(frozen=True)

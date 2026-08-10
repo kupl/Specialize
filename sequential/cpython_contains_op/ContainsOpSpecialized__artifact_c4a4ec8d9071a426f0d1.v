@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_common Require Import Specialization.
-From CRIS.cpython_contains_op Require Import ContainsOp ContainsOpHeader.
+From CRIS.cpython_contains_op Require Import ContainsOp ContainsOpHeader__artifact_c4a4ec8d9071a426f0d1.
 From CRIS.cpython_contains_op.generated Require Import
-  ContainsOpConstructionExtracted ContainsOpDictExtracted__artifact_c4a4ec8d9071a426f0d1
-  ContainsOpSetExtracted.
+  ContainsOpConstructionExtracted__artifact_c4a4ec8d9071a426f0d1 ContainsOpDictExtracted__artifact_c4a4ec8d9071a426f0d1
+  ContainsOpSetExtracted__artifact_c4a4ec8d9071a426f0d1.
 
 Module ContainsOpSpecialized__artifact_c4a4ec8d9071a426f0d1. Section ContainsOpSpecialized__artifact_c4a4ec8d9071a426f0d1.
-  Import CPythonContainsOp ContainsOpConstructionExtracted.
+  Import CPythonContainsOp ContainsOpConstructionExtracted__artifact_c4a4ec8d9071a426f0d1.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -18,7 +18,7 @@ Module ContainsOpSpecialized__artifact_c4a4ec8d9071a426f0d1. Section ContainsOpS
   Definition run_set
       (input : InstalledInput ContainsSet) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ContainsOpSetExtracted.extracted_semantics input).
+      ContainsOpSetExtracted__artifact_c4a4ec8d9071a426f0d1.extracted_semantics input).
 
   Lemma run_dict_result_matches_generic
       (input : InstalledInput ContainsDict) :
@@ -32,10 +32,10 @@ Module ContainsOpSpecialized__artifact_c4a4ec8d9071a426f0d1. Section ContainsOpS
   Lemma run_set_result_matches_generic
       (input : InstalledInput ContainsSet) :
     CPythonSpecialization.dispatch
-        ContainsOpSetExtracted.extracted_semantics input =
+        ContainsOpSetExtracted__artifact_c4a4ec8d9071a426f0d1.extracted_semantics input =
       generic_contains (installed_state ContainsSet input).
   Proof.
-    apply ContainsOpSetExtracted.extracted_dispatch_matches_generic.
+    apply ContainsOpSetExtracted__artifact_c4a4ec8d9071a426f0d1.extracted_dispatch_matches_generic.
   Qed.
 
   Definition fnsems : fnsemmap :=

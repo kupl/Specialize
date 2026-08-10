@@ -14,7 +14,7 @@ Module CallExPyFailureExtracted__artifact_0a2a3be91fc9b58113a4.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "03b80ae2c5c3ab9dde455dfcd85979e232159cf9acf87a5db509cbbe01e36c46".
+    "3efa34ef274c4f050be34900e83ea5a52763c23cb6101c5d2b6a00928d005395".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -29,8 +29,10 @@ Module CallExPyFailureExtracted__artifact_0a2a3be91fc9b58113a4.
     "d227344febf1d7be15380797ed74e64db74d5e24a8d7c4bba46fd3dde6200b68".
   Definition proof_binding_macro_parts_sha256 : string :=
     "5b3409228ce46aab66ec0c92cf7915bcdbc5de1f6c6d19dab56e85dd5f445dae".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "08bdc5c87d58b9358b4df65a4ce0a5596579a5d6075cb0ac3d3e56662fbc0b34".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "0714a7794311ba5c800fea64ba62470db20a906097a190ae36145d788346de6a".
+    "6a0504aae04f609be2d98144df309e31f8d0bd96e34cfe814bd79972f28e3b65".
 
   Definition source_version : string := "3.15.0rc1+dev".
   Definition source_commit : string := "f20b504b17d1b35a1404b80ff3578dc9e4762660".

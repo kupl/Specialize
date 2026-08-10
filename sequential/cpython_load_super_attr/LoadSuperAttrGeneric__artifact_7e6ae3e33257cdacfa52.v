@@ -1,19 +1,19 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_load_super_attr Require Import
-  LoadSuperAttr LoadSuperAttrHeader.
+  LoadSuperAttr LoadSuperAttrHeader__artifact_7e6ae3e33257cdacfa52.
 From CRIS.cpython_load_super_attr.generated Require Import
-  LoadSuperAttrConstructionExtracted LoadSuperAttrAttrExtracted
+  LoadSuperAttrConstructionExtracted__artifact_7e6ae3e33257cdacfa52 LoadSuperAttrAttrExtracted__artifact_7e6ae3e33257cdacfa52
   LoadSuperAttrMethodExtracted__artifact_7e6ae3e33257cdacfa52.
 
 Module LoadSuperAttrGeneric__artifact_7e6ae3e33257cdacfa52. Section LoadSuperAttrGeneric__artifact_7e6ae3e33257cdacfa52.
-  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted.
+  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted__artifact_7e6ae3e33257cdacfa52.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
 
   Definition run_attr
       (input : InstalledInput SuperAttrPlain) : itree crisE Outcome :=
-    Ret (LoadSuperAttrAttrExtracted.extracted_generic input).
+    Ret (LoadSuperAttrAttrExtracted__artifact_7e6ae3e33257cdacfa52.extracted_generic input).
 
   (** METHOD is exposed at its compiler-certified CALL boundary. *)
   Definition run_method

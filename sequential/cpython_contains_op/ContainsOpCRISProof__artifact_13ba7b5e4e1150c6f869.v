@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_contains_op Require Import
-  ContainsOpHeader ContainsOpGeneric ContainsOpSpecialized__artifact_13ba7b5e4e1150c6f869.
+  ContainsOpHeader__artifact_13ba7b5e4e1150c6f869 ContainsOpGeneric__artifact_13ba7b5e4e1150c6f869 ContainsOpSpecialized__artifact_13ba7b5e4e1150c6f869.
 
 Module ContainsOpCRISProof__artifact_13ba7b5e4e1150c6f869. Section ContainsOpCRISProof__artifact_13ba7b5e4e1150c6f869.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := ContainsOpGeneric.t.
+  Local Notation Generic := ContainsOpGeneric__artifact_13ba7b5e4e1150c6f869.t.
   Local Notation Specialized := ContainsOpSpecialized__artifact_13ba7b5e4e1150c6f869.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -15,7 +15,7 @@ Module ContainsOpCRISProof__artifact_13ba7b5e4e1150c6f869. Section ContainsOpCRI
         (fid ContainsOpHdr.dict).
   Proof.
     cStartFunSim.
-    unfold ContainsOpGeneric.run_dict,
+    unfold ContainsOpGeneric__artifact_13ba7b5e4e1150c6f869.run_dict,
       ContainsOpSpecialized__artifact_13ba7b5e4e1150c6f869.run_dict.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -28,7 +28,7 @@ Module ContainsOpCRISProof__artifact_13ba7b5e4e1150c6f869. Section ContainsOpCRI
         (fid ContainsOpHdr.set).
   Proof.
     cStartFunSim.
-    unfold ContainsOpGeneric.run_set,
+    unfold ContainsOpGeneric__artifact_13ba7b5e4e1150c6f869.run_set,
       ContainsOpSpecialized__artifact_13ba7b5e4e1150c6f869.run_set.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.

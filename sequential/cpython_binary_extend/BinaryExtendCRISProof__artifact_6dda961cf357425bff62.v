@@ -1,13 +1,13 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_binary_extend Require Import BinaryExtendHeader BinaryExtendGeneric BinaryExtendSpecialized__artifact_6dda961cf357425bff62.
+From CRIS.cpython_binary_extend Require Import BinaryExtendHeader__artifact_6dda961cf357425bff62 BinaryExtendGeneric__artifact_6dda961cf357425bff62 BinaryExtendSpecialized__artifact_6dda961cf357425bff62.
 Module BinaryExtendCRISProof__artifact_6dda961cf357425bff62. Section S.
   Context `{!crisG Γ Σ α β τ _S _I}.
-  Local Notation Generic := BinaryExtendGeneric.t.
+  Local Notation Generic := BinaryExtendGeneric__artifact_6dda961cf357425bff62.t.
   Local Notation Specialized := BinaryExtendSpecialized__artifact_6dda961cf357425bff62.t.
   Local Definition IstFull := IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
   Lemma simF : ⊢ ISim.sim_fun open Generic Specialized IstFull (fid BinaryExtendHdr.run).
   Proof.
-    cStartFunSim. unfold BinaryExtendGeneric.run, BinaryExtendSpecialized__artifact_6dda961cf357425bff62.run.
+    cStartFunSim. unfold BinaryExtendGeneric__artifact_6dda961cf357425bff62.run, BinaryExtendSpecialized__artifact_6dda961cf357425bff62.run.
     destruct Any.downcast; cStepsS; des_ifs. cStepsS. cStepsT.
     rewrite BinaryExtendSpecialized__artifact_6dda961cf357425bff62.run_matches. cStep. iSplit; et.
   Qed.

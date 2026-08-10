@@ -3,14 +3,14 @@
     3.15.0rc1+dev (f20b504b17d1b35a1404b80ff3578dc9e4762660). Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_call Require Import CallAllocInit.
-From CRIS.cpython_call.generated Require Import CallAllocInitConstructionExtracted.
+From CRIS.cpython_call.generated Require Import CallAllocInitConstructionExtracted__artifact_2249e986bb37e4c78149.
 From CRIS.cpython_common Require Import Specialization.
 Import ListNotations. Open Scope string_scope.
 Module CallAllocAndEnterInitExtracted__artifact_2249e986bb37e4c78149.
-  Import CPythonCallAllocInit CallAllocInitConstructionExtracted.
+  Import CPythonCallAllocInit CallAllocInitConstructionExtracted__artifact_2249e986bb37e4c78149.
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "4ed854658ad3d27f2839c762696b13362d4ba0771886cc745e8db6a6a3f92354".
+    "4100f8c9e22bdc1b138b037f8a6c03bb6f18f5c933540f25dc100aea92995490".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -25,8 +25,10 @@ Module CallAllocAndEnterInitExtracted__artifact_2249e986bb37e4c78149.
     "20ef94e4bf3299318c30eb340c49e00f83d7c14a7c4ad4562962da4e42c7d7ef".
   Definition proof_binding_macro_parts_sha256 : string :=
     "c4f79311c7a92096f4905e3a99b7ede0fa56c24c4701fc7a15a337995859e31a".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "be64412ffbac398bfeec461bcdad72f5aca92ab8cc0d9f9c37238cd041560bcf".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "b0595b4e2d79e7fe3e9c0323ee43d714b785cf042c7d5454dc8361b7b016fa31".
+    "06bde933071b156b1a990cbdc646c55e3d6424a659832b68a47f8c8157d0582a".
 
   Definition source_version : string :=
     "3.15.0rc1+dev".

@@ -165,6 +165,30 @@ class ResearchEvaluationTests(unittest.TestCase):
                 )
             ):
                 report_id = f"guard-{index}"
+                mutation_id = "a" * 64
+                mutation_evidence = {
+                    "kernel_status": "passed",
+                    "evidence_id": "b" * 64,
+                    "theorem": "Safe.relaxation",
+                    "kernel_artifact_sha256": "c" * 64,
+                }
+                mutation = {
+                    "mutation_id": mutation_id,
+                    "status": "safe-relaxation" if index == 0 else "guard-necessary",
+                    "template_id": template_id,
+                    "original_predicate": "exact",
+                    "mutated_predicate": "subtype",
+                    "evidence": mutation_evidence,
+                }
+                mutations = [mutation]
+                if index == 1:
+                    mutations.append(
+                        {
+                            **mutation,
+                            "mutation_id": "d" * 64,
+                            "mutated_predicate": "deleted",
+                        }
+                    )
                 guard = {
                     "report_id": report_id,
                     "proof_implementation_sha256": implementation_hash,
@@ -174,7 +198,9 @@ class ResearchEvaluationTests(unittest.TestCase):
                     "rules_with_guard_nsir": 1,
                     "rules_without_guard_nsir": 0,
                     "guard_conjunct_count": 1,
-                    "mutation_count": 1,
+                    # A single guard conjunct may legitimately produce more
+                    # than one exhaustive relaxation candidate.
+                    "mutation_count": len(mutations),
                     "mutation_coverage": 1.0,
                     "original_guard_status": {"guard-sufficient": 1},
                     "mutation_status": {"guard-necessary": 1},
@@ -182,12 +208,19 @@ class ResearchEvaluationTests(unittest.TestCase):
                     "original_runtime_status": {"not-assessed": 1},
                     "runtime_confirmed_bug_count": 0,
                     "false_acceptance_count": 0,
-                    "mutations": [
-                        {
-                            "template_id": template_id,
-                            "evidence": {"kernel_status": "passed"},
-                        }
-                    ],
+                    "safe_generalization_count": 1 if index == 0 else 0,
+                    "safe_generalization_recommendations": (
+                        [
+                            {
+                                "maximal_proven_relaxations": [
+                                    {"mutation_id": mutation_id}
+                                ]
+                            }
+                        ]
+                        if index == 0
+                        else []
+                    ),
+                    "mutations": mutations,
                 }
                 guard_name = self._write(root, f"guard-{index}.json", guard)
                 replay_name = self._write(
@@ -207,27 +240,95 @@ class ResearchEvaluationTests(unittest.TestCase):
                         "replay_result": replay_name,
                     }
                 )
+                if index == 0:
+                    patch_name = "guard.patch"
+                    (root / patch_name).write_text("diff --git a/x b/x\n")
+                    manifest = {
+                        "materialization_id": "d" * 64,
+                        "guard_report_id": report_id,
+                        "mutation_id": mutation_id,
+                        "opcode": "REUSED",
+                        "adapter_id": "adapter.v1",
+                        "source_commit": "c" * 40,
+                        "proof": {
+                            "status": "safe-relaxation",
+                            "evidence_id": mutation_evidence["evidence_id"],
+                            "theorem": mutation_evidence["theorem"],
+                            "kernel_artifact_sha256": mutation_evidence[
+                                "kernel_artifact_sha256"
+                            ],
+                        },
+                        "realized_predicate": {
+                            "original": mutation["original_predicate"],
+                            "mutated": mutation["mutated_predicate"],
+                        },
+                    }
+                    manifest_name = self._write(root, "guard-manifest.json", manifest)
+                    ab_evaluation = {
+                        "evaluation_id": "e" * 64,
+                        "status": "behavior-preserved-fast-path-extended",
+                        "bug_classification": False,
+                        "upstream_ready": False,
+                        "path_evidence": {
+                            "evidence_kind": "family-counters",
+                            "new_domain": "subtype",
+                        },
+                        "observation_equivalence": {"status": "passed"},
+                        "performance": {
+                            "interpretation": "measurement-only-no-upstream-claim",
+                            "patched_over_baseline": {"domain": 0.9},
+                        },
+                    }
+                    ab_name = self._write(root, "guard-ab.json", ab_evaluation)
+                    runtime_validation = {
+                        "label": "pinned runtime validation",
+                        "guard_report": guard_name,
+                        "entries": [
+                            {
+                                "patch_manifest": manifest_name,
+                                "patch": patch_name,
+                                "ab_evaluation": ab_name,
+                            }
+                        ],
+                    }
 
             config = {
-                "schema_version": 1,
+                "schema_version": 2,
                 "development_report": development_path,
                 "rq1": rq1_config,
                 "rq2": rq2_config,
+                "safe_relaxation_runtime_validation": runtime_validation,
             }
             config_name = self._write(root, "config.json", config)
             with patch(
                 "tools.cpython_specialize.research_evaluation."
                 "validate_guard_analysis_report",
                 return_value=[],
+            ), patch(
+                "tools.cpython_specialize.research_evaluation."
+                "validate_guard_patch_manifest"
+            ), patch(
+                "tools.cpython_specialize.research_evaluation."
+                "validate_guard_ab_evaluation"
             ):
                 evaluation = build_research_evaluation(
                     Path(config_name), project_root=root
                 )
-            self.assertTrue(evaluation["all_completion_conditions_met"])
-            self.assertEqual(len(evaluation["rq1"]), 2)
-            self.assertEqual(
-                evaluation["rq1"][0]["theorem_dependency_reuse_count"], 1
-            )
+                self.assertTrue(evaluation["all_completion_conditions_met"])
+                self.assertEqual(len(evaluation["rq1"]), 2)
+                self.assertEqual(
+                    evaluation["rq1"][0]["theorem_dependency_reuse_count"], 1
+                )
+                runtime = evaluation["safe_relaxation_runtime_validation"]
+                self.assertEqual(runtime["runtime_validated_count"], 1)
+                self.assertEqual(runtime["coverage"], 1.0)
+
+                config["safe_relaxation_runtime_validation"]["entries"] = []
+                self._write(root, "config.json", config)
+                with self.assertRaisesRegex(
+                    ResearchEvaluationError, "runtime evidence is empty"
+                ):
+                    build_research_evaluation(Path(config_name), project_root=root)
 
     def test_bad_replay_digest_fails_closed(self) -> None:
         with self.assertRaisesRegex(ResearchEvaluationError, "digest mismatch"):

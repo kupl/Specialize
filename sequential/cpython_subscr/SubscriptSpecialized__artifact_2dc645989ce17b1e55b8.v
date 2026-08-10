@@ -1,6 +1,6 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_subscr Require Import
-  Subscript SubscriptGetitem SubscriptHeader.
+  Subscript SubscriptGetitem SubscriptHeader__artifact_2dc645989ce17b1e55b8.
 From CRIS.cpython_subscr.generated Require Import
   BinaryOpSubscrGetitemExtracted__artifact_2dc645989ce17b1e55b8
   BinaryOpSubscrDictExtracted
@@ -9,7 +9,7 @@ From CRIS.cpython_subscr.generated Require Import
   BinaryOpSubscrStrIntExtracted
   BinaryOpSubscrTupleIntExtracted
   BinaryOpSubscrUstrIntExtracted
-  SubscriptGetitemConstructionExtracted.
+  SubscriptGetitemConstructionExtracted__artifact_2dc645989ce17b1e55b8.
 
 Module SubscriptSpecialized__artifact_2dc645989ce17b1e55b8. Section SubscriptSpecialized__artifact_2dc645989ce17b1e55b8.
   Import CPythonSubscript.
@@ -31,15 +31,15 @@ Module SubscriptSpecialized__artifact_2dc645989ce17b1e55b8. Section SubscriptSpe
     Ret (BinaryOpSubscrListSliceExtracted.extracted_dispatch s).
 
   Definition run_getitem
-      (input : SubscriptGetitemConstructionExtracted.InstalledInput)
+      (input : SubscriptGetitemConstructionExtracted__artifact_2dc645989ce17b1e55b8.InstalledInput)
       : itree crisE CPythonSubscriptGetitem.Outcome :=
     Ret (BinaryOpSubscrGetitemExtracted__artifact_2dc645989ce17b1e55b8.extracted_dispatch input).
 
   Lemma run_getitem_result_matches_generic
-      (input : SubscriptGetitemConstructionExtracted.InstalledInput) :
+      (input : SubscriptGetitemConstructionExtracted__artifact_2dc645989ce17b1e55b8.InstalledInput) :
     BinaryOpSubscrGetitemExtracted__artifact_2dc645989ce17b1e55b8.extracted_dispatch input =
     CPythonSubscriptGetitem.generic_binary_subscr_getitem
-      (SubscriptGetitemConstructionExtracted.installed_state input).
+      (SubscriptGetitemConstructionExtracted__artifact_2dc645989ce17b1e55b8.installed_state input).
   Proof.
     apply BinaryOpSubscrGetitemExtracted__artifact_2dc645989ce17b1e55b8.extracted_dispatch_matches_generic.
   Qed.

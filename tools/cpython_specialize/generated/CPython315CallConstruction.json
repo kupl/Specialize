@@ -3,18 +3,18 @@
     "callable_binding": {
       "expression": "PyStackRef_AsPyObjectBorrow ( callable_st )",
       "name": "callable",
-      "source_line": 1867
+      "source_line": 1877
     },
     "function": "_Py_Specialize_Call",
     "function_binding": {
       "expression": "( ( PyMethodObject * ) callable ) -> im_func",
       "name": "func",
-      "source_line": 1888
+      "source_line": 1898
     },
-    "function_branch_line": 1889,
+    "function_branch_line": 1899,
     "function_condition": "PyFunction_Check ( func )",
-    "function_source_line": 1865,
-    "method_branch_line": 1887,
+    "function_source_line": 1875,
+    "method_branch_line": 1897,
     "method_condition": "PyMethod_Check ( callable )",
     "source_file": "Python/specialize.c",
     "specialize_py_call": {
@@ -25,7 +25,7 @@
         "true"
       ],
       "callee": "specialize_py_call",
-      "source_line": 1890
+      "source_line": 1900
     }
   },
   "bound_method_execution": {
@@ -94,7 +94,7 @@
     "opcode_number": 145,
     "runtime_effects": [],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4685,
+    "source_line": 4638,
     "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_EXACT_ARGS"
   },
   "bound_method_general_execution": {
@@ -156,12 +156,12 @@
         "classification": "python_exception",
         "condition": null,
         "primitive": "ERROR_NO_POP",
-        "source_line": 4501,
+        "source_line": 4452,
         "uop": "_PY_FRAME_GENERAL"
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4570,
+    "source_line": 4521,
     "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_GENERAL"
   },
   "builtin_execution": {
@@ -207,7 +207,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4963,
+          "source_line": 4916,
           "uop": "_CALL_BUILTIN_FAST"
         },
         {
@@ -219,7 +219,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 4985,
+      "source_line": 4938,
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST"
     },
     "fast_with_keywords": {
@@ -264,7 +264,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5001,
+          "source_line": 4954,
           "uop": "_CALL_BUILTIN_FAST_WITH_KEYWORDS"
         },
         {
@@ -276,7 +276,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5019,
+      "source_line": 4972,
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS"
     }
   },
@@ -285,7 +285,7 @@
       "branch_facts": [],
       "function": "specialize_c_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1851,
+      "source_line": 1861,
       "switch_cases": [
         "METH_FASTCALL"
       ]
@@ -294,7 +294,7 @@
       "branch_facts": [],
       "function": "specialize_c_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1855,
+      "source_line": 1865,
       "switch_cases": [
         "METH_FASTCALL | METH_KEYWORDS"
       ]
@@ -320,18 +320,18 @@
   ],
   "cache_layout_source": "Include/internal/pycore_code.h",
   "cache_size": 3,
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "dispatcher": {
     "callable_binding": {
       "expression": "PyStackRef_AsPyObjectBorrow ( callable_st )",
       "name": "callable",
-      "source_line": 1867
+      "source_line": 1877
     },
-    "exact_function_branch_line": 1876,
+    "exact_function_branch_line": 1886,
     "exact_function_condition": "PyFunction_Check ( callable )",
     "function": "_Py_Specialize_Call",
-    "function_source_line": 1865,
+    "function_source_line": 1875,
     "source_file": "Python/specialize.c",
     "specialize_py_call": {
       "arguments": [
@@ -341,7 +341,7 @@
         "false"
       ],
       "callee": "specialize_py_call",
-      "source_line": 1877
+      "source_line": 1887
     }
   },
   "execution": {
@@ -397,7 +397,7 @@
     "opcode_number": 164,
     "runtime_effects": [],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4700,
+    "source_line": 4653,
     "trusted_contract": "trusted:macro:CALL_PY_EXACT_ARGS"
   },
   "fixed_purpose_execution": {
@@ -453,7 +453,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4924,
+          "source_line": 4877,
           "uop": "_CALL_BUILTIN_O"
         },
         {
@@ -465,7 +465,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 4946,
+      "source_line": 4899,
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_O"
     },
     "length": {
@@ -509,19 +509,19 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5044,
+          "source_line": 4997,
           "uop": "_CALL_LEN"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5044,
+          "source_line": 4997,
           "uop": "_CALL_LEN"
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5029,
+      "source_line": 4982,
       "trusted_contract": "trusted:uop:_CALL_LEN"
     }
   },
@@ -535,7 +535,7 @@
       ],
       "function": "specialize_c_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1839,
+      "source_line": 1849,
       "switch_cases": [
         "METH_O"
       ]
@@ -545,7 +545,7 @@
       "condition": "PyCFunction_GET_FUNCTION ( callable ) == NULL",
       "failure_return": "1",
       "feature_condition": [],
-      "source_line": 1821,
+      "source_line": 1831,
       "specialization_failure": "SPEC_FAIL_OTHER",
       "success_assumption": "not (PyCFunction_GET_FUNCTION ( callable ) == NULL)"
     },
@@ -553,7 +553,7 @@
       "condition": "callable == interp -> callable_cache . len && instr -> op . arg == 1",
       "failure_return": "0",
       "feature_condition": [],
-      "source_line": 1835,
+      "source_line": 1845,
       "specialization_failure": null,
       "success_assumption": "not (callable == interp -> callable_cache . len && instr -> op . arg == 1)"
     },
@@ -566,7 +566,7 @@
       ],
       "function": "specialize_c_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1836,
+      "source_line": 1846,
       "switch_cases": [
         "METH_O"
       ]
@@ -575,7 +575,7 @@
       "condition": "nargs != 1",
       "failure_return": "1",
       "feature_condition": [],
-      "source_line": 1829,
+      "source_line": 1839,
       "specialization_failure": "SPEC_FAIL_WRONG_NUMBER_ARGUMENTS",
       "success_assumption": "not (nargs != 1)"
     }
@@ -625,12 +625,12 @@
         "classification": "python_exception",
         "condition": null,
         "primitive": "ERROR_NO_POP",
-        "source_line": 4501,
+        "source_line": 4452,
         "uop": "_PY_FRAME_GENERAL"
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4539,
+    "source_line": 4490,
     "trusted_contract": "trusted:macro:CALL_PY_GENERAL"
   },
   "installation": {
@@ -644,7 +644,7 @@
         "condition": "bound_method"
       }
     ],
-    "bound_method_general_selector_origin_line": 1781,
+    "bound_method_general_selector_origin_line": 1791,
     "bound_method_selector_facts": [
       {
         "branch_taken": true,
@@ -655,9 +655,9 @@
         "condition": "bound_method"
       }
     ],
-    "bound_method_selector_origin_line": 1777,
+    "bound_method_selector_origin_line": 1787,
     "cache_write": {
-      "source_line": 1774,
+      "source_line": 1784,
       "target": "cache -> func_version",
       "value": "version",
       "writer": "write_u32"
@@ -667,7 +667,7 @@
         "condition": "! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) )",
         "failure_return": "- 1",
         "feature_condition": [],
-        "source_line": 1753,
+        "source_line": 1763,
         "specialization_failure": "SPEC_FAIL_CALL_PEP_523",
         "success_assumption": "not (! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ))"
       },
@@ -675,7 +675,7 @@
         "condition": "func -> vectorcall != _PyFunction_Vectorcall",
         "failure_return": "- 1",
         "feature_condition": [],
-        "source_line": 1757,
+        "source_line": 1767,
         "specialization_failure": "SPEC_FAIL_CALL_VECTORCALL",
         "success_assumption": "not (func -> vectorcall != _PyFunction_Vectorcall)"
       },
@@ -683,7 +683,7 @@
         "condition": "kind == SPEC_FAIL_CODE_NOT_OPTIMIZED",
         "failure_return": "- 1",
         "feature_condition": [],
-        "source_line": 1762,
+        "source_line": 1772,
         "specialization_failure": "SPEC_FAIL_CODE_NOT_OPTIMIZED",
         "success_assumption": "not (kind == SPEC_FAIL_CODE_NOT_OPTIMIZED)"
       },
@@ -691,15 +691,15 @@
         "condition": "! _PyFunction_IsVersionValid ( version )",
         "failure_return": "- 1",
         "feature_condition": [],
-        "source_line": 1770,
+        "source_line": 1780,
         "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
         "success_assumption": "not (! _PyFunction_IsVersionValid ( version ))"
       }
     ],
     "final_return": "0",
-    "final_return_line": 1784,
+    "final_return_line": 1794,
     "function": "specialize_py_call",
-    "function_source_line": 1746,
+    "function_source_line": 1756,
     "general_selector_facts": [
       {
         "branch_taken": false,
@@ -710,14 +710,14 @@
         "condition": "bound_method"
       }
     ],
-    "general_selector_origin_line": 1781,
+    "general_selector_origin_line": 1791,
     "install_call": {
       "arguments": [
         "instr",
         "opcode"
       ],
       "callee": "specialize",
-      "source_line": 1783
+      "source_line": 1793
     },
     "selector_facts": [
       {
@@ -729,49 +729,49 @@
         "condition": "bound_method"
       }
     ],
-    "selector_origin_line": 1777,
-    "simple_function_branch_line": 1766,
+    "selector_origin_line": 1787,
+    "simple_function_branch_line": 1776,
     "simple_function_condition": "kind == SIMPLE_FUNCTION",
     "source_bindings": [
       {
         "expression": "( _PyCallCache * ) ( instr + 1 )",
         "name": "cache",
-        "source_line": 1749
+        "source_line": 1759
       },
       {
         "expression": "( PyCodeObject * ) func -> func_code",
         "name": "code",
-        "source_line": 1750
+        "source_line": 1760
       },
       {
         "expression": "function_kind ( code )",
         "name": "kind",
-        "source_line": 1751
+        "source_line": 1761
       },
       {
         "expression": "- 1",
         "name": "argcount",
-        "source_line": 1761
+        "source_line": 1771
       },
       {
         "expression": "code -> co_argcount",
         "name": "argcount",
-        "source_line": 1767
+        "source_line": 1777
       },
       {
         "expression": "_PyFunction_GetVersionForCurrentState ( func )",
         "name": "version",
-        "source_line": 1769
+        "source_line": 1779
       },
       {
         "expression": "bound_method ? CALL_BOUND_METHOD_EXACT_ARGS : CALL_PY_EXACT_ARGS",
         "name": "opcode",
-        "source_line": 1777
+        "source_line": 1787
       },
       {
         "expression": "bound_method ? CALL_BOUND_METHOD_GENERAL : CALL_PY_GENERAL",
         "name": "opcode",
-        "source_line": 1781
+        "source_line": 1791
       }
     ],
     "source_file": "Python/specialize.c"
@@ -866,7 +866,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5361,
+          "source_line": 5314,
           "uop": "_CALL_METHOD_DESCRIPTOR_FAST"
         },
         {
@@ -878,7 +878,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5410,
+      "source_line": 5363,
       "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST"
     },
     "fast_with_keywords": {
@@ -939,7 +939,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5219,
+          "source_line": 5172,
           "uop": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
         },
         {
@@ -951,7 +951,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5267,
+      "source_line": 5220,
       "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
     },
     "noargs": {
@@ -1015,7 +1015,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5292,
+          "source_line": 5245,
           "uop": "_CALL_METHOD_DESCRIPTOR_NOARGS"
         },
         {
@@ -1027,7 +1027,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5334,
+      "source_line": 5287,
       "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_NOARGS"
     },
     "one_arg": {
@@ -1093,7 +1093,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5143,
+          "source_line": 5096,
           "uop": "_CALL_METHOD_DESCRIPTOR_O"
         },
         {
@@ -1105,7 +1105,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5191,
+      "source_line": 5144,
       "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_O"
     }
   },
@@ -1114,7 +1114,7 @@
       "branch_facts": [],
       "function": "specialize_method_descriptor",
       "source_file": "Python/specialize.c",
-      "source_line": 1733,
+      "source_line": 1743,
       "switch_cases": [
         "METH_FASTCALL"
       ]
@@ -1123,7 +1123,7 @@
       "branch_facts": [],
       "function": "specialize_method_descriptor",
       "source_file": "Python/specialize.c",
-      "source_line": 1737,
+      "source_line": 1747,
       "switch_cases": [
         "METH_FASTCALL | METH_KEYWORDS"
       ]
@@ -1132,7 +1132,7 @@
       "branch_facts": [],
       "function": "specialize_method_descriptor",
       "source_file": "Python/specialize.c",
-      "source_line": 1711,
+      "source_line": 1721,
       "switch_cases": [
         "METH_NOARGS"
       ]
@@ -1141,7 +1141,7 @@
       "branch_facts": [],
       "function": "specialize_method_descriptor",
       "source_file": "Python/specialize.c",
-      "source_line": 1729,
+      "source_line": 1739,
       "switch_cases": [
         "METH_O"
       ]
@@ -1185,7 +1185,7 @@
         "classification": "python_exception",
         "condition": "res_o == NULL",
         "primitive": "ERROR_IF",
-        "source_line": 4588,
+        "source_line": 4539,
         "uop": "_CALL_NON_PY_GENERAL"
       },
       {
@@ -1197,7 +1197,7 @@
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4610,
+    "source_line": 4561,
     "trusted_contract": "trusted:uop:_CALL_NON_PY_GENERAL"
   },
   "non_py_installation": {
@@ -1206,21 +1206,21 @@
         "branch_facts": [],
         "function": "specialize_class_call",
         "source_file": "Python/specialize.c",
-        "source_line": 1695,
+        "source_line": 1705,
         "switch_cases": []
       },
       {
         "branch_facts": [],
         "function": "specialize_method_descriptor",
         "source_file": "Python/specialize.c",
-        "source_line": 1741,
+        "source_line": 1751,
         "switch_cases": []
       },
       {
         "branch_facts": [],
         "function": "specialize_c_call",
         "source_file": "Python/specialize.c",
-        "source_line": 1859,
+        "source_line": 1869,
         "switch_cases": [
           "default"
         ]
@@ -1250,7 +1250,7 @@
         ],
         "function": "_Py_Specialize_Call",
         "source_file": "Python/specialize.c",
-        "source_line": 1898,
+        "source_line": 1908,
         "switch_cases": []
       }
     ]
@@ -1296,7 +1296,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4748,
+          "source_line": 4701,
           "uop": "_CALL_STR_1"
         },
         {
@@ -1308,7 +1308,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 4762,
+      "source_line": 4715,
       "trusted_contract": "trusted:uop:_CALL_STR_1"
     },
     "tuple_one": {
@@ -1351,7 +1351,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4776,
+          "source_line": 4729,
           "uop": "_CALL_TUPLE_1"
         },
         {
@@ -1363,7 +1363,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 4790,
+      "source_line": 4743,
       "trusted_contract": "trusted:uop:_CALL_TUPLE_1"
     },
     "type_one": {
@@ -1402,7 +1402,7 @@
       "opcode_number": 168,
       "runtime_effects": [],
       "source_file": "Python/bytecodes.c",
-      "source_line": 4735,
+      "source_line": 4688,
       "trusted_contract": "trusted:uop:_CALL_TYPE_1"
     }
   },
@@ -1424,7 +1424,7 @@
       ],
       "function": "specialize_class_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1655,
+      "source_line": 1665,
       "switch_cases": []
     },
     "tuple_one": {
@@ -1452,7 +1452,7 @@
       ],
       "function": "specialize_class_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1663,
+      "source_line": 1673,
       "switch_cases": []
     },
     "type_one": {
@@ -1476,7 +1476,7 @@
       ],
       "function": "specialize_class_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1659,
+      "source_line": 1669,
       "switch_cases": []
     }
   },

@@ -309,7 +309,6 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
             if guard.condition == "func -> func_version != func_version"
         )
         self.assertEqual(version_guard.stack_offset_expressions, ("oparg + 1",))
-
         call_len = extract_from_session(self.session, "CALL_LEN")
         null_guard = next(
             guard for guard in call_len.guards if guard.uop == "_GUARD_NOS_NULL"
@@ -336,6 +335,83 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 for exit_condition in allocation_exits
             )
         )
+
+    def test_recursion_counter_accesses_are_extracted_from_uop_bodies(
+        self,
+    ) -> None:
+        exact_call = extract_from_session(self.session, "CALL_PY_EXACT_ARGS")
+        push = next(
+            part
+            for part in exact_call.parts
+            if getattr(part, "name", None) == "_PUSH_FRAME"
+        )
+        self.assertEqual(len(push.body_sha256), 64)
+        self.assertEqual(
+            [
+                (
+                    access.target,
+                    access.access_kind,
+                    access.delta,
+                    access.condition,
+                )
+                for access in push.state_counter_accesses
+            ],
+            [("tstate->py_recursion_remaining", "postfix-decrement", -1, "")],
+        )
+
+        alloc = extract_from_session(
+            self.session, "CALL_ALLOC_AND_ENTER_INIT"
+        )
+        effects = {
+            part.name: part.state_counter_accesses
+            for part in alloc.parts
+            if getattr(part, "name", None)
+            in {"_CREATE_INIT_FRAME", "_PUSH_FRAME"}
+        }
+        self.assertEqual(set(effects), {"_CREATE_INIT_FRAME", "_PUSH_FRAME"})
+        for accesses in effects.values():
+            self.assertEqual(len(accesses), 1)
+            self.assertEqual(accesses[0].access_kind, "postfix-decrement")
+            self.assertEqual(accesses[0].delta, -1)
+            self.assertEqual(accesses[0].condition, "")
+
+    def test_changed_recursion_counter_write_is_extracted_fail_closed(
+        self,
+    ) -> None:
+        source_path = self.cpython_root / "Python" / "bytecodes.c"
+        source = source_path.read_text()
+        start = source.index("        op(_PUSH_FRAME")
+        end = source.index(
+            "        macro(CALL_BOUND_METHOD_EXACT_ARGS)", start
+        )
+        push_body = source[start:end]
+        original = "tstate->py_recursion_remaining--;"
+        self.assertEqual(push_body.count(original), 1)
+        mutated_body = push_body.replace(
+            original,
+            "tstate->py_recursion_remaining -= 2;",
+        )
+        mutated_source = source[:start] + mutated_body + source[end:]
+
+        with tempfile.TemporaryDirectory(
+            prefix="recursion-counter-mutation-"
+        ) as temporary:
+            bytecodes = Path(temporary) / "bytecodes.c"
+            bytecodes.write_text(mutated_source)
+            session = analyze_cpython_source_file(
+                self.cpython_root, bytecodes
+            )
+            rule = extract_from_session(session, "CALL_PY_EXACT_ARGS")
+
+        push = next(
+            part
+            for part in rule.parts
+            if getattr(part, "name", None) == "_PUSH_FRAME"
+        )
+        self.assertEqual(len(push.state_counter_accesses), 1)
+        access = push.state_counter_accesses[0]
+        self.assertEqual(access.access_kind, "unsupported-write")
+        self.assertEqual(access.delta, 0)
 
     def test_macro_expansion_is_preserved(self) -> None:
         self.assertEqual(
@@ -2556,7 +2632,7 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 cwd=repository,
                 check=True,
             )
-            self.assertIn('"schema_version": 7', output.read_text())
+            self.assertIn('"schema_version": 8', output.read_text())
             self.assertIn('"name": "BINARY_OP_MULTIPLY_INT"', output.read_text())
 
     def test_multi_uop_fast_path_is_preserved_as_macro_contract(self) -> None:

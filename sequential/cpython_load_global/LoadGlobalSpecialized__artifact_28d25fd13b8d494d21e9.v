@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_common Require Import Specialization.
-From CRIS.cpython_load_global Require Import LoadGlobal LoadGlobalHeader.
+From CRIS.cpython_load_global Require Import LoadGlobal LoadGlobalHeader__artifact_28d25fd13b8d494d21e9.
 From CRIS.cpython_load_global.generated Require Import
-  LoadGlobalConstructionExtracted LoadGlobalModuleExtracted__artifact_28d25fd13b8d494d21e9
-  LoadGlobalBuiltinExtracted.
+  LoadGlobalConstructionExtracted__artifact_28d25fd13b8d494d21e9 LoadGlobalModuleExtracted__artifact_28d25fd13b8d494d21e9
+  LoadGlobalBuiltinExtracted__artifact_28d25fd13b8d494d21e9.
 
 Module LoadGlobalSpecialized__artifact_28d25fd13b8d494d21e9. Section LoadGlobalSpecialized__artifact_28d25fd13b8d494d21e9.
-  Import CPythonLoadGlobal LoadGlobalConstructionExtracted.
+  Import CPythonLoadGlobal LoadGlobalConstructionExtracted__artifact_28d25fd13b8d494d21e9.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -18,7 +18,7 @@ Module LoadGlobalSpecialized__artifact_28d25fd13b8d494d21e9. Section LoadGlobalS
   Definition run_builtin
       (input : InstalledInput LoadBuiltin) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      LoadGlobalBuiltinExtracted.extracted_semantics input).
+      LoadGlobalBuiltinExtracted__artifact_28d25fd13b8d494d21e9.extracted_semantics input).
 
   Lemma run_module_result_matches_generic
       (input : InstalledInput LoadModule) :
@@ -32,10 +32,10 @@ Module LoadGlobalSpecialized__artifact_28d25fd13b8d494d21e9. Section LoadGlobalS
   Lemma run_builtin_result_matches_generic
       (input : InstalledInput LoadBuiltin) :
     CPythonSpecialization.dispatch
-        LoadGlobalBuiltinExtracted.extracted_semantics input =
+        LoadGlobalBuiltinExtracted__artifact_28d25fd13b8d494d21e9.extracted_semantics input =
       generic_load_global (installed_state LoadBuiltin input).
   Proof.
-    apply LoadGlobalBuiltinExtracted.extracted_dispatch_matches_generic.
+    apply LoadGlobalBuiltinExtracted__artifact_28d25fd13b8d494d21e9.extracted_dispatch_matches_generic.
   Qed.
 
   Definition fnsems : fnsemmap :=

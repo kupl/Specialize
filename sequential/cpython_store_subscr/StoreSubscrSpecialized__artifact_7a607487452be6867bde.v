@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_store_subscr Require Import StoreSubscr StoreSubscrHeader.
+From CRIS.cpython_store_subscr Require Import StoreSubscr StoreSubscrHeader__artifact_7a607487452be6867bde.
 From CRIS.cpython_store_subscr.generated Require Import
-  StoreSubscrConstructionExtracted StoreSubscrListIntExtracted__artifact_7a607487452be6867bde
-  StoreSubscrDictExtracted.
+  StoreSubscrConstructionExtracted__artifact_7a607487452be6867bde StoreSubscrListIntExtracted__artifact_7a607487452be6867bde
+  StoreSubscrDictExtracted__artifact_7a607487452be6867bde.
 From CRIS.cpython_common Require Import Specialization.
 
 Module StoreSubscrSpecialized__artifact_7a607487452be6867bde. Section StoreSubscrSpecialized__artifact_7a607487452be6867bde.
-  Import CPythonStoreSubscr StoreSubscrConstructionExtracted.
+  Import CPythonStoreSubscr StoreSubscrConstructionExtracted__artifact_7a607487452be6867bde.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -18,7 +18,7 @@ Module StoreSubscrSpecialized__artifact_7a607487452be6867bde. Section StoreSubsc
   Definition run_dict
       (input : InstalledInput StoreDict) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      StoreSubscrDictExtracted.extracted_semantics input).
+      StoreSubscrDictExtracted__artifact_7a607487452be6867bde.extracted_semantics input).
 
   Lemma run_list_int_result_matches_generic
       (input : InstalledInput StoreListInt) :
@@ -32,10 +32,10 @@ Module StoreSubscrSpecialized__artifact_7a607487452be6867bde. Section StoreSubsc
   Lemma run_dict_result_matches_generic
       (input : InstalledInput StoreDict) :
     CPythonSpecialization.dispatch
-        StoreSubscrDictExtracted.extracted_semantics input =
+        StoreSubscrDictExtracted__artifact_7a607487452be6867bde.extracted_semantics input =
       generic_store_subscr (installed_state StoreDict input).
   Proof.
-    apply StoreSubscrDictExtracted.extracted_dispatch_matches_generic.
+    apply StoreSubscrDictExtracted__artifact_7a607487452be6867bde.extracted_dispatch_matches_generic.
   Qed.
 
   Definition fnsems : fnsemmap :=

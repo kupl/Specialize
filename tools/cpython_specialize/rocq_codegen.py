@@ -1533,6 +1533,25 @@ def _proof_binding_metadata(
         separators=(",", ":"),
         ensure_ascii=True,
     )
+    state_counter_access_facts = json.dumps(
+        [
+            (
+                getattr(part, "name", "flush"),
+                getattr(part, "body_sha256", ""),
+                access.target,
+                access.access_kind,
+                access.delta,
+                access.condition,
+                access.source_line,
+                access.statement_sha256,
+            )
+            for part in rule.parts
+            for access in getattr(part, "state_counter_accesses", ())
+        ],
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
     metadata = f'''
 
   Definition proof_binding_source_rule_sha256 : string :=
@@ -1551,6 +1570,8 @@ def _proof_binding_metadata(
     {_rocq_string(hashlib.sha256(guard_facts.encode("utf-8")).hexdigest())}.
   Definition proof_binding_macro_parts_sha256 : string :=
     {_rocq_string(hashlib.sha256(macro_parts.encode("utf-8")).hexdigest())}.
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    {_rocq_string(hashlib.sha256(state_counter_access_facts.encode("utf-8")).hexdigest())}.
 '''
     if fact_provenance_sha256 is not None:
         if not re.fullmatch(r"[0-9a-f]{64}", fact_provenance_sha256):

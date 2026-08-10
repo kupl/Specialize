@@ -3,18 +3,18 @@
     3.15.0rc1+dev (f20b504b17d1b35a1404b80ff3578dc9e4762660).  Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_call Require Import CallPurpose.
-From CRIS.cpython_call.generated Require Import CallPurposeConstructionExtracted.
+From CRIS.cpython_call.generated Require Import CallPurposeConstructionExtracted__artifact_99baa27ea7eb0df8ab2b.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module CallListAppendExtracted__artifact_99baa27ea7eb0df8ab2b.
-  Import CPythonCallPurpose CallPurposeConstructionExtracted.
+  Import CPythonCallPurpose CallPurposeConstructionExtracted__artifact_99baa27ea7eb0df8ab2b.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "69ae824c525cbff9663dd80ffe2c4f71f2a07b75c1f6f2866d73c3551309ec47".
+    "cdd6ea1b5565a5925b2a1c76413bbc42f2f7f8d9f8f2088bfbccaacbc610dc7f".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -29,8 +29,10 @@ Module CallListAppendExtracted__artifact_99baa27ea7eb0df8ab2b.
     "a2cce52b7ff7a61095cb41b6f9398b8806ae223ddefa57db03363e7326b3a1da".
   Definition proof_binding_macro_parts_sha256 : string :=
     "1cc31d68635247ab85e5d0bcac05dfe38039565ea2d532ac2ef63451f0d4866e".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "56703276cbfbe65c2e46186ec72e3294bb1b112ee9c4d3dd6be210e8e388e8f7".
+    "fa93b30387298af1297e1944dacc483daf430ae416866c2d4ddf9470c7fc5c06".
 
   Definition source_version : string := "3.15.0rc1+dev".
   Definition source_commit : string := "f20b504b17d1b35a1404b80ff3578dc9e4762660".

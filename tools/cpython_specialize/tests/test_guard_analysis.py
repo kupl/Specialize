@@ -1,4 +1,5 @@
 from __future__ import annotations
+from collections import Counter
 
 from copy import deepcopy
 import json
@@ -12,6 +13,7 @@ import sys
 from tools.cpython_specialize.guard_analysis import (
     _adapter_kind,
     _build_guard_repair_mutations,
+    _build_mutation,
     _build_guard_strengthening,
     _call_alloc_init_runtime_script,
     _call_fixed_purpose_runtime_script,
@@ -21,7 +23,9 @@ from tools.cpython_specialize.guard_analysis import (
     _contains_runtime_script,
     _guard_strengthening_kind,
     _guard_repair_safe_generalization_recommendations,
+    _guard_uop_consumers,
     _safe_generalization_recommendations,
+    _shared_recursion_threshold_analysis,
     _subscript_container_runtime_script,
     _subscript_dict_routing_runtime_script,
     _subscript_index_runtime_script,
@@ -60,7 +64,7 @@ class GuardAnalysisTests(unittest.TestCase):
         self.assertEqual(report["rules_with_guard_nsir"], 89)
         self.assertEqual(report["rules_without_guard_nsir"], 2)
         self.assertEqual(report["guard_conjunct_count"], 244)
-        self.assertEqual(report["mutation_count"], 272)
+        self.assertEqual(report["mutation_count"], 278)
         self.assertEqual(report["mutation_coverage"], 1.0)
         self.assertEqual(report["safe_generalization_count"], 0)
         self.assertEqual(report["guard_equivalent_count"], 0)
@@ -81,6 +85,15 @@ class GuardAnalysisTests(unittest.TestCase):
         self.assertEqual(
             report["guard_repair_safe_generalization_recommendations"], []
         )
+        shared = report["shared_recursion_threshold_analysis"]
+        self.assertEqual(shared["consumer_count"], 6)
+        self.assertTrue(shared["coverage_complete"])
+        self.assertEqual(
+            shared["global_shared_helper_change_status"],
+            "open-obligation",
+        )
+        self.assertIsNone(shared["recommended_patch_scope"])
+
         self.assertEqual(
             report["original_guard_status"],
             {
@@ -99,6 +112,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "version-equality-deletion",
                 "descriptor-predicate-deletion",
                 "layout-predicate-deletion",
+                "recursion-threshold-relaxation",
                 "conjunct-deletion",
             }.issubset(kinds)
         )
@@ -208,7 +222,7 @@ class GuardAnalysisTests(unittest.TestCase):
         self.assertEqual(
             report["open_obligation_reasons"],
             {
-                "kernel-check-not-requested": 250,
+                "kernel-check-not-requested": 256,
                 "original-guard-insufficient": 8,
                 "profile-exclusion-gap": 14,
             },
@@ -325,6 +339,9 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-kw-bound-method-recursion-guard-strengthening"
             ),
         }
+        shared_consumers = _guard_uop_consumers(
+            plans.values(), "_CHECK_RECURSION_REMAINING"
+        )
         with tempfile.TemporaryDirectory(prefix="guard-repair-test-") as tmp:
             for opcode, expected_kind in expected.items():
                 plan = plans[opcode]
@@ -373,6 +390,7 @@ class GuardAnalysisTests(unittest.TestCase):
                     project_root=self.project_root,
                     artifact_root=Path(tmp),
                     kernel_check=True,
+                    shared_guard_consumers=shared_consumers,
                 )
                 by_kind = {
                     mutation["mutation_kind"]: mutation
@@ -387,6 +405,21 @@ class GuardAnalysisTests(unittest.TestCase):
                 self.assertEqual(
                     relaxed["mutated_source_guard"]["success_predicate"],
                     "0 < py_recursion_remaining",
+                )
+                self.assertEqual(
+                    relaxed["mutated_source_guard"]["uop"],
+                    "_CHECK_RECURSION_REMAINING_RELAXED",
+                )
+                realization = relaxed["source_realization"]
+                self.assertEqual(
+                    realization["recommended_patch_scope"],
+                    "rule-local-new-guard-variant",
+                )
+                self.assertEqual(
+                    realization["shared_helper_consumer_count"], 6
+                )
+                self.assertFalse(
+                    realization["global_shared_helper_change_proved"]
                 )
                 self.assertEqual(
                     relaxed["source_domain_extension"],
@@ -413,7 +446,7 @@ class GuardAnalysisTests(unittest.TestCase):
         heldout_plan_path = (
             self.project_root
             / "tools/cpython_specialize/generated/evaluation/"
-            "CPython314Branch8ece4daGuardResearchFinalV13.json"
+            "CPython314Branch8ece4daCounterEffectInventory.json"
         )
         heldout_plans = {
             plan["opcode"]: plan
@@ -423,6 +456,284 @@ class GuardAnalysisTests(unittest.TestCase):
             _guard_strengthening_kind(heldout_plans["CALL_KW_BOUND_METHOD"]),
             "call-kw-bound-method-recursion-guard-strengthening",
         )
+
+    def test_shared_recursion_threshold_is_classified_per_transfer_depth(
+        self,
+    ) -> None:
+        heldout = (
+            self.project_root
+            / "tools/cpython_specialize/generated/evaluation/"
+            "CPython314Branch8ece4daCounterEffectInventory.json"
+        )
+        cases = (
+            (
+                self.inventory,
+                6,
+                {"safe-relaxation": 5, "guard-necessary": 1},
+                "refuted",
+                "rule-local-new-guard-variant",
+            ),
+            (
+                heldout,
+                5,
+                {"safe-relaxation": 5},
+                "proved",
+                "global-shared-helper-threshold-change",
+            ),
+        )
+        with tempfile.TemporaryDirectory(
+            prefix="recursion-threshold-test-"
+        ) as tmp:
+            artifact_root = Path(tmp)
+            for (
+                input_report,
+                expected_count,
+                expected_statuses,
+                expected_global_status,
+                expected_scope,
+            ) in cases:
+                payload = json.loads(input_report.read_text())
+                plans = {plan["opcode"]: plan for plan in payload["plans"]}
+                open_report = build_guard_analysis_report(
+                    input_report,
+                    project_root=self.project_root,
+                    artifact_root=artifact_root,
+                    kernel_check=False,
+                )
+                threshold_candidates = [
+                    mutation
+                    for mutation in open_report["mutations"]
+                    if mutation["mutation_kind"]
+                    == "recursion-threshold-relaxation"
+                ]
+                self.assertEqual(len(threshold_candidates), expected_count)
+                concluded = []
+                for candidate in threshold_candidates:
+                    plan = plans[candidate["opcode"]]
+                    mutation = _build_mutation(
+                        plan=plan,
+                        conjunct=candidate["conjunct"],
+                        project_root=self.project_root,
+                        artifact_root=artifact_root,
+                        kernel_check=True,
+                        runtime_python=None,
+                        original_guard_status="guard-sufficient",
+                        mutation_kind=candidate["mutation_kind"],
+                        mutated_predicate=candidate["mutated_predicate"],
+                    )
+                    self.assertIsNotNone(mutation["evidence"])
+                    contract = mutation["evidence"]["source_contract"]
+                    self.assertEqual(
+                        contract["derivation_method"],
+                        "extracted-macro-parts+extracted-uop-counter-accesses",
+                    )
+                    self.assertEqual(
+                        contract["positive_binding_schema_version"],
+                        3,
+                    )
+                    self.assertEqual(
+                        [
+                            effect["uop"]
+                            for effect in contract["matched_transfer_effects"]
+                        ],
+                        (["_CREATE_INIT_FRAME", "_PUSH_FRAME"]
+                         if mutation["opcode"] == "CALL_ALLOC_AND_ENTER_INIT"
+                         else ["_PUSH_FRAME"]),
+                    )
+                    for effect in contract["matched_transfer_effects"]:
+                        self.assertEqual(
+                            effect["access_kind"], "postfix-decrement"
+                        )
+                        self.assertEqual(effect["delta"], -1)
+                        self.assertEqual(effect["condition"], "")
+                        self.assertEqual(
+                            len(effect["uop_body_sha256"]), 64
+                        )
+                        self.assertEqual(
+                            len(effect["statement_sha256"]), 64
+                        )
+                        self.assertTrue(
+                            set(effect["uop_body_sha256"])
+                            <= set("0123456789abcdef")
+                        )
+                        self.assertTrue(
+                            set(effect["statement_sha256"])
+                            <= set("0123456789abcdef")
+                        )
+                    if mutation["opcode"] == "CALL_ALLOC_AND_ENTER_INIT":
+                        self.assertEqual(mutation["status"], "guard-necessary")
+                        self.assertEqual(
+                            contract["required_frame_transfers"], 2
+                        )
+                        self.assertIsNone(
+                            mutation["evidence"].get(
+                                "domain_extension_theorem"
+                            )
+                        )
+                    else:
+                        self.assertEqual(mutation["status"], "safe-relaxation")
+                        self.assertEqual(
+                            contract["required_frame_transfers"], 1
+                        )
+                        self.assertTrue(
+                            mutation["evidence"][
+                                "domain_extension_theorem"
+                            ].endswith(
+                                ".relaxation_strictly_extends_original_guard"
+                            )
+                        )
+                    concluded.append(mutation)
+                self.assertEqual(
+                    dict(sorted(Counter(
+                        mutation["status"] for mutation in concluded
+                    ).items())),
+                    expected_statuses,
+                )
+                aggregate = _shared_recursion_threshold_analysis(
+                    plans.values(), concluded
+                )
+                self.assertTrue(aggregate["coverage_complete"])
+                self.assertEqual(
+                    aggregate["global_shared_helper_change_status"],
+                    expected_global_status,
+                )
+                self.assertEqual(
+                    aggregate["recommended_patch_scope"], expected_scope
+                )
+
+    def test_recursion_threshold_adapter_fails_closed_on_macro_tampering(
+        self,
+    ) -> None:
+        payload = json.loads(self.inventory.read_text())
+        plans = {plan["opcode"]: plan for plan in payload["plans"]}
+        with tempfile.TemporaryDirectory(
+            prefix="recursion-threshold-tamper-"
+        ) as tmp:
+            artifact_root = Path(tmp)
+            report = build_guard_analysis_report(
+                self.inventory,
+                project_root=self.project_root,
+                artifact_root=artifact_root,
+                kernel_check=False,
+            )
+            candidates = {
+                mutation["opcode"]: mutation
+                for mutation in report["mutations"]
+                if mutation["mutation_kind"]
+                == "recursion-threshold-relaxation"
+            }
+
+            direct = plans["CALL_PY_EXACT_ARGS"]
+            direct_candidate = candidates["CALL_PY_EXACT_ARGS"]
+            self.assertIsNotNone(
+                _adapter_kind(
+                    direct,
+                    direct_candidate["conjunct"],
+                    direct_candidate["mutation_kind"],
+                )
+            )
+            alloc = plans["CALL_ALLOC_AND_ENTER_INIT"]
+            alloc_candidate = candidates["CALL_ALLOC_AND_ENTER_INIT"]
+
+            tampered_plans = []
+            missing_push = deepcopy(direct)
+            missing_push["positive_proof_binding"]["macro_parts"] = [
+                part
+                for part in missing_push["positive_proof_binding"][
+                    "macro_parts"
+                ]
+                if part != "_PUSH_FRAME"
+            ]
+            tampered_plans.append((missing_push, direct_candidate))
+
+            duplicate_push = deepcopy(direct)
+            duplicate_push["positive_proof_binding"]["macro_parts"].append(
+                "_PUSH_FRAME"
+            )
+            tampered_plans.append((duplicate_push, direct_candidate))
+
+            unexpected_init = deepcopy(direct)
+            unexpected_init["positive_proof_binding"]["macro_parts"].append(
+                "_CREATE_INIT_FRAME"
+            )
+            tampered_plans.append((unexpected_init, direct_candidate))
+
+            missing_init = deepcopy(alloc)
+            missing_init["positive_proof_binding"]["macro_parts"] = [
+                part
+                for part in missing_init["positive_proof_binding"][
+                    "macro_parts"
+                ]
+                if part != "_CREATE_INIT_FRAME"
+            ]
+            tampered_plans.append((missing_init, alloc_candidate))
+
+            missing_push_effect = deepcopy(direct)
+            missing_push_effect["positive_proof_binding"][
+                "state_counter_access_facts"
+            ] = [
+                fact
+                for fact in missing_push_effect["positive_proof_binding"][
+                    "state_counter_access_facts"
+                ]
+                if fact[0] != "_PUSH_FRAME"
+            ]
+            tampered_plans.append((missing_push_effect, direct_candidate))
+
+            changed_push_effect = deepcopy(direct)
+            for fact in changed_push_effect["positive_proof_binding"][
+                "state_counter_access_facts"
+            ]:
+                if fact[0] == "_PUSH_FRAME":
+                    fact[3] = "unsupported-write"
+                    fact[4] = 0
+            tampered_plans.append((changed_push_effect, direct_candidate))
+
+            conditional_push_effect = deepcopy(direct)
+            for fact in conditional_push_effect["positive_proof_binding"][
+                "state_counter_access_facts"
+            ]:
+                if fact[0] == "_PUSH_FRAME":
+                    fact[5] = "frame != NULL"
+            tampered_plans.append(
+                (conditional_push_effect, direct_candidate)
+            )
+
+            unexpected_init_effect = deepcopy(direct)
+            init_effect = next(
+                fact
+                for fact in alloc["positive_proof_binding"][
+                    "state_counter_access_facts"
+                ]
+                if fact[0] == "_CREATE_INIT_FRAME"
+            )
+            unexpected_init_effect["positive_proof_binding"][
+                "state_counter_access_facts"
+            ].append(deepcopy(init_effect))
+            tampered_plans.append((unexpected_init_effect, direct_candidate))
+
+            for tampered, candidate in tampered_plans:
+                self.assertIsNone(
+                    _adapter_kind(
+                        tampered,
+                        candidate["conjunct"],
+                        candidate["mutation_kind"],
+                    )
+                )
+
+            failed_closed = _build_mutation(
+                plan=missing_push,
+                conjunct=direct_candidate["conjunct"],
+                project_root=self.project_root,
+                artifact_root=artifact_root,
+                kernel_check=True,
+                runtime_python=None,
+                original_guard_status="guard-sufficient",
+                mutation_kind=direct_candidate["mutation_kind"],
+                mutated_predicate=direct_candidate["mutated_predicate"],
+            )
+            self.assertEqual(failed_closed["status"], "open-obligation")
+            self.assertIsNone(failed_closed["evidence"])
 
     def test_missing_kernel_attempt_never_becomes_a_guard_conclusion(self) -> None:
         report = self._report()
@@ -440,7 +751,7 @@ class GuardAnalysisTests(unittest.TestCase):
             )
             is not None
         ]
-        self.assertEqual(len(selected), 250)
+        self.assertEqual(len(selected), 256)
         self.assertTrue(
             all(mutation["status"] == "open-obligation" for mutation in selected)
         )
@@ -849,11 +1160,13 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-keyword-frame-callable-shape-refutation",
                 "call-keyword-frame-function-version-refutation",
                 "call-keyword-frame-recursion-refutation",
+                "call-keyword-frame-recursion-threshold-safe-relaxation",
                 "call-alloc-init-direct-pep523-refutation",
                 "call-alloc-init-direct-self-null-refutation",
                 "call-alloc-init-direct-callable-type-refutation",
                 "call-alloc-init-direct-type-version-refutation",
                 "call-alloc-init-direct-recursion-refutation",
+                "call-alloc-init-direct-recursion-threshold-refutation",
                 "call-alloc-init-direct-stack-space-refutation",
                 "call-frame-direct-exact-pep523-refutation",
                 "call-frame-direct-exact-callable-shape-refutation",
@@ -861,6 +1174,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-direct-exact-arity-refutation",
                 "call-frame-direct-exact-stack-space-refutation",
                 "call-frame-direct-exact-recursion-refutation",
+                "call-frame-direct-exact-recursion-threshold-safe-relaxation",
                 "call-frame-bound-exact-pep523-refutation",
                 "call-frame-bound-exact-self-null-refutation",
                 "call-frame-bound-exact-method-shape-refutation",
@@ -869,16 +1183,19 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-bound-exact-arity-refutation",
                 "call-frame-bound-exact-stack-space-refutation",
                 "call-frame-bound-exact-recursion-refutation",
+                "call-frame-bound-exact-recursion-threshold-safe-relaxation",
                 "call-frame-direct-general-pep523-refutation",
                 "call-frame-direct-general-callable-shape-refutation",
                 "call-frame-direct-general-function-version-refutation",
                 "call-frame-direct-general-recursion-refutation",
+                "call-frame-direct-general-recursion-threshold-safe-relaxation",
                 "call-frame-bound-general-pep523-refutation",
                 "call-frame-bound-general-self-null-refutation",
                 "call-frame-bound-general-method-shape-refutation",
                 "call-frame-bound-general-method-function-shape-refutation",
                 "call-frame-bound-general-function-version-refutation",
                 "call-frame-bound-general-recursion-refutation",
+                "call-frame-bound-general-recursion-threshold-safe-relaxation",
                 "call-method-descriptor-descriptor-fastcall-descriptor-shape-refutation",
                 "call-method-descriptor-descriptor-fastcall-convention-refutation",
                 "call-method-descriptor-descriptor-fastcall-arity-refutation",
@@ -967,6 +1284,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-direct-exact-arity-refutation",
                 "call-frame-direct-exact-stack-space-refutation",
                 "call-frame-direct-exact-recursion-refutation",
+                "call-frame-direct-exact-recursion-threshold-safe-relaxation",
             },
             "CALL_BOUND_METHOD_EXACT_ARGS": {
                 "call-frame-bound-exact-pep523-refutation",
@@ -977,12 +1295,14 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-bound-exact-arity-refutation",
                 "call-frame-bound-exact-stack-space-refutation",
                 "call-frame-bound-exact-recursion-refutation",
+                "call-frame-bound-exact-recursion-threshold-safe-relaxation",
             },
             "CALL_PY_GENERAL": {
                 "call-frame-direct-general-pep523-refutation",
                 "call-frame-direct-general-callable-shape-refutation",
                 "call-frame-direct-general-function-version-refutation",
                 "call-frame-direct-general-recursion-refutation",
+                "call-frame-direct-general-recursion-threshold-safe-relaxation",
             },
             "CALL_BOUND_METHOD_GENERAL": {
                 "call-frame-bound-general-pep523-refutation",
@@ -991,6 +1311,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-bound-general-method-function-shape-refutation",
                 "call-frame-bound-general-function-version-refutation",
                 "call-frame-bound-general-recursion-refutation",
+                "call-frame-bound-general-recursion-threshold-safe-relaxation",
             },
         }
         for opcode, expected_kinds in expected.items():
@@ -1015,7 +1336,7 @@ class GuardAnalysisTests(unittest.TestCase):
         heldout_plan_path = (
             self.project_root
             / "tools/cpython_specialize/generated/evaluation/"
-            "CPython314Branch8ece4daGuardResearchFinalV13.json"
+            "CPython314Branch8ece4daCounterEffectInventory.json"
         )
         heldout_guard_path = (
             self.project_root
@@ -1194,6 +1515,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-alloc-init-direct-callable-type-refutation",
                 "call-alloc-init-direct-type-version-refutation",
                 "call-alloc-init-direct-recursion-refutation",
+                "call-alloc-init-direct-recursion-threshold-refutation",
                 "call-alloc-init-direct-stack-space-refutation",
             },
         )
@@ -1206,7 +1528,7 @@ class GuardAnalysisTests(unittest.TestCase):
         heldout_input_path = (
             self.project_root
             / "tools/cpython_specialize/generated/evaluation/"
-            "CPython314Branch8ece4daGuardResearchFinalV13.json"
+            "CPython314Branch8ece4daCounterEffectInventory.json"
         )
         heldout_report = json.loads(heldout_report_path.read_text())
         heldout_plan = next(
@@ -1411,6 +1733,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-keyword-frame-callable-shape-refutation",
                 "call-keyword-frame-function-version-refutation",
                 "call-keyword-frame-recursion-refutation",
+                "call-keyword-frame-recursion-threshold-safe-relaxation",
             },
         )
 
@@ -2313,7 +2636,7 @@ class GuardAnalysisTests(unittest.TestCase):
             (
                 self.project_root
                 / "tools/cpython_specialize/generated/evaluation/"
-                "CPython314Branch8ece4daGuardResearchFinalV13.json"
+                "CPython314Branch8ece4daCounterEffectInventory.json"
             ).read_text()
         )
         held_out_plan = next(
@@ -2537,7 +2860,7 @@ class GuardAnalysisTests(unittest.TestCase):
             for plan in json.loads(
                 (
                     evaluation_root
-                    / "CPython314Branch8ece4daGuardResearchFinalV13.json"
+                    / "CPython314Branch8ece4daCounterEffectInventory.json"
                 ).read_text()
             )["plans"]
         }
@@ -2708,7 +3031,7 @@ class GuardAnalysisTests(unittest.TestCase):
         heldout_plans = json.loads(
             (
                 evaluation_root
-                / "CPython314Branch8ece4daGuardResearchFinalV13.json"
+                / "CPython314Branch8ece4daCounterEffectInventory.json"
             ).read_text()
         )["plans"]
         heldout_plan = next(
@@ -2990,7 +3313,7 @@ class GuardAnalysisTests(unittest.TestCase):
         heldout = json.loads(
             (
                 evaluation_root
-                / "CPython314Branch8ece4daGuardResearchFinalV13.json"
+                / "CPython314Branch8ece4daCounterEffectInventory.json"
             ).read_text()
         )
         heldout_plan = next(
@@ -3599,6 +3922,76 @@ class GuardAnalysisTests(unittest.TestCase):
             errors,
         )
 
+    def test_validator_rejects_unproved_global_guard_recommendation(self) -> None:
+        from tools.cpython_specialize.guard_analysis import _identity
+
+        report = self._report()
+        mutated = deepcopy(report)
+        relaxation = next(
+            mutation
+            for mutation in mutated["guard_repair_mutations"]
+            if mutation["mutation_kind"] == "recursion-threshold-relaxation"
+        )
+        relaxation["source_realization"][
+            "global_shared_helper_change_proved"
+        ] = True
+        mutated["report_id"] = _identity(mutated, "report_id")
+        errors = validate_guard_analysis_report(
+            mutated, project_root=self.project_root
+        )
+        self.assertTrue(
+            any(
+                "repair mutation identity field changed" in error
+                for error in errors
+            ),
+            errors,
+        )
+
+    def test_validator_rejects_tampered_shared_threshold_verdict(self) -> None:
+        from tools.cpython_specialize.guard_analysis import _identity
+
+        report = self._report()
+        mutated = deepcopy(report)
+        mutated["shared_recursion_threshold_analysis"][
+            "global_shared_helper_change_status"
+        ] = "proved"
+        mutated["report_id"] = _identity(mutated, "report_id")
+        errors = validate_guard_analysis_report(
+            mutated, project_root=self.project_root
+        )
+        self.assertTrue(
+            any(
+                "shared recursion threshold aggregate verdict mismatch"
+                in error
+                for error in errors
+            ),
+            errors,
+        )
+    def test_validator_rejects_tampered_threshold_source_scope(self) -> None:
+        from tools.cpython_specialize.guard_analysis import _identity
+
+        report = self._report()
+        mutated = deepcopy(report)
+        threshold = next(
+            mutation
+            for mutation in mutated["mutations"]
+            if mutation["mutation_kind"]
+            == "recursion-threshold-relaxation"
+        )
+        threshold["source_realization"][
+            "global_shared_helper_change_proved"
+        ] = True
+        mutated["report_id"] = _identity(mutated, "report_id")
+        errors = validate_guard_analysis_report(
+            mutated, project_root=self.project_root
+        )
+        self.assertTrue(
+            any(
+                "source-realization mismatch" in error
+                for error in errors
+            ),
+            errors,
+        )
     def test_validator_rejects_tampered_repair_domain_witness(self) -> None:
         from tools.cpython_specialize.guard_analysis import _identity
 
@@ -3641,6 +4034,80 @@ class GuardAnalysisTests(unittest.TestCase):
                 "repair domain-extension theorem mismatch" in error
                 for error in errors
             ),
+            errors,
+        )
+
+    def test_validator_rejects_tampered_threshold_domain_witness(self) -> None:
+        from tools.cpython_specialize.guard_analysis import _identity
+
+        stored_path = (
+            self.project_root
+            / "tools/cpython_specialize/generated/evaluation/"
+            "CPython315GuardAdequacyMinimality.json"
+        )
+        stored = json.loads(stored_path.read_text())
+        relaxation = next(
+            mutation
+            for mutation in stored["mutations"]
+            if mutation["mutation_kind"]
+            == "recursion-threshold-relaxation"
+            and mutation["status"] == "safe-relaxation"
+        )
+        invented = "Invented.relaxation_strictly_extends_original_guard"
+        relaxation["evidence"]["domain_extension_theorem"] = invented
+        relaxation["evidence"]["evidence_id"] = _identity(
+            relaxation["evidence"], "evidence_id"
+        )
+        recommendation = next(
+            item
+            for item in stored["safe_generalization_recommendations"]
+            if item["opcode"] == relaxation["opcode"]
+        )
+        recommended = next(
+            item
+            for item in recommendation["maximal_proven_relaxations"]
+            if item["mutation_id"] == relaxation["mutation_id"]
+        )
+        recommended["domain_extension_theorem"] = invented
+        stored["report_id"] = _identity(stored, "report_id")
+        errors = validate_guard_analysis_report(
+            stored, project_root=self.project_root
+        )
+        self.assertTrue(
+            any(
+                "domain-extension theorem mismatch" in error
+                for error in errors
+            ),
+            errors,
+        )
+    def test_validator_rejects_tampered_threshold_transfer_depth(self) -> None:
+        from tools.cpython_specialize.guard_analysis import _identity
+
+        stored_path = (
+            self.project_root
+            / "tools/cpython_specialize/generated/evaluation/"
+            "CPython315GuardAdequacyMinimality.json"
+        )
+        stored = json.loads(stored_path.read_text())
+        alloc = next(
+            mutation
+            for mutation in stored["mutations"]
+            if mutation["opcode"] == "CALL_ALLOC_AND_ENTER_INIT"
+            and mutation["mutation_kind"]
+            == "recursion-threshold-relaxation"
+        )
+        alloc["evidence"]["source_contract"][
+            "required_frame_transfers"
+        ] = 1
+        alloc["evidence"]["evidence_id"] = _identity(
+            alloc["evidence"], "evidence_id"
+        )
+        stored["report_id"] = _identity(stored, "report_id")
+        errors = validate_guard_analysis_report(
+            stored, project_root=self.project_root
+        )
+        self.assertTrue(
+            any("source contract mismatch" in error for error in errors),
             errors,
         )
 

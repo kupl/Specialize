@@ -1,6 +1,6 @@
 (** Generated from CPython's fixed-purpose CALL installers,
     generic CALL macro, and three specialized macros in
-    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_call Require Import CallPurpose.
 
@@ -11,17 +11,17 @@ Module CallPurposeConstructionExtracted.
   Import CPythonCallPurpose.
 
   Definition source_version : string :=
-    "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+    "3.16.0a0".
+  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
   Definition bytecode_source_file : string :=
     "Python/bytecodes.c".
   Definition specialization_source_file : string :=
     "Python/specialize.c".
   Definition target_names : list string :=
     ["CALL_BUILTIN_CLASS"; "CALL_ISINSTANCE"; "CALL_LIST_APPEND"].
-  Definition installation_lines : list nat := [1668; 1847; 1725].
-  Definition execution_lines : list nat := [4903; 5087; 5094].
-  Definition generic_call_line : nat := 4498.
+  Definition installation_lines : list nat := [1678; 1857; 1735].
+  Definition execution_lines : list nat := [4856; 5040; 5047].
+  Definition generic_call_line : nat := 4449.
   Definition generic_call_protocol : string :=
     "retained-instrumented-vectorcall-load-special-suppression".
   Definition generic_periodic_helper : string :=
@@ -29,7 +29,7 @@ Module CallPurposeConstructionExtracted.
   Definition generic_periodic_definition_source_file : string :=
     "Python/ceval_macros.h".
   Definition generic_periodic_definition_line : nat :=
-    531.
+    532.
   Definition generic_periodic_suppression_condition : string :=
     "frame -> instr_ptr [ - 1 ] . op . code == LOAD_SPECIAL".
   Definition verification_failure_region_targets : list string :=

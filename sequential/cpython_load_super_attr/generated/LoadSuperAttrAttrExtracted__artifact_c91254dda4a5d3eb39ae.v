@@ -5,17 +5,17 @@ From Stdlib Require Import List String Bool.
 From CRIS.cpython_common Require Import Specialization.
 From CRIS.cpython_load_super_attr Require Import LoadSuperAttr.
 From CRIS.cpython_load_super_attr.generated Require Import
-  LoadSuperAttrConstructionExtracted.
+  LoadSuperAttrConstructionExtracted__artifact_c91254dda4a5d3eb39ae.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module LoadSuperAttrAttrExtracted__artifact_c91254dda4a5d3eb39ae.
-  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted.
+  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted__artifact_c91254dda4a5d3eb39ae.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "938888c157057c645927140a05a6fb8cc046d5612d1e268d7d1613c656eb46a4".
+    "1d1ee24479bf90b7ac2e581124e2c242513aa2221377214ca9bca650b022754c".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -30,8 +30,10 @@ Module LoadSuperAttrAttrExtracted__artifact_c91254dda4a5d3eb39ae.
     "fbe092996ccaed239f5a741696e2a02c8f0e8535eee4e0df4f90e76c805df8e8".
   Definition proof_binding_macro_parts_sha256 : string :=
     "63b8278e88eb63ff8d213a42e1fb12d9b4da44aeb81f5aeed56c69d3c6b41582".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "f88c6e8d6e6c6ef379ea6091673cc04168ea4512b180a29b04f57d5e9d9579e4".
+    "dee3375801485928d31edf423b566ff38e6dd113394f02cb4dff67a21857623d".
 
   Definition source_version : string :=
     "3.15.0rc1+dev".

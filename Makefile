@@ -425,12 +425,135 @@ CPYTHON_SECOND_OUTCOME_BOUND_TCB := tools/cpython_specialize/generated/evaluatio
 CPYTHON_SECOND_OUTCOME_BOUND_EVALUATION := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5Evaluation.json
 CPYTHON_SECOND_OUTCOME_BOUND_TRIAGE := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5TriagePolicy.json
 CPYTHON_SECOND_OUTCOME_BOUND_REPLAY_RESULT := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardResearchFinalV5Replay.json
+CPYTHON_HELD_OUT_314_COUNTER_EFFECT_REPORT := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daCounterEffectInventory.json
+CPYTHON_HELD_OUT_314_COUNTER_EFFECT_PLANS := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daCounterEffectInventoryPlans.json
+CPYTHON_HELD_OUT_314_COUNTER_EFFECT_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daCounterEffectInventoryManifest.json
+CPYTHON_HELD_OUT_314_COUNTER_EFFECT_TCB := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daCounterEffectInventoryTCB.json
+CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_REPORT := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bCounterEffectInventory.json
+CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_PLANS := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bCounterEffectInventoryPlans.json
+CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bCounterEffectInventoryManifest.json
+CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_TCB := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bCounterEffectInventoryTCB.json
+CPYTHON_HELD_OUT_314_COUNTER_EFFECT_ROOT ?= ../cpython-fresh-3.14-8ece4da
+CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_ROOT ?= ../cpython-fresh-f20b504b
 CPYTHON_GUARD_ANALYSIS_REPORT := tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimality.json
 CPYTHON_HELD_OUT_314_GUARD_ANALYSIS_REPORT := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardAdequacyMinimality.json
 CPYTHON_HELD_OUT_RC1_GUARD_ANALYSIS_REPORT := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardAdequacyMinimality.json
 CPYTHON_GUARD_ANALYSIS_REPLAY_RESULT := tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimalityReplay.json
 CPYTHON_HELD_OUT_314_GUARD_ANALYSIS_REPLAY_RESULT := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardAdequacyMinimalityReplay.json
 CPYTHON_HELD_OUT_RC1_GUARD_ANALYSIS_REPLAY_RESULT := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardAdequacyMinimalityReplay.json
+CPYTHON_TO_BOOL_GUARD_MUTATION_ID := 627e36071a214c2d8696472c47634cbee95583c7a8f5ab84074538f87c31ec2d
+CPYTHON_TO_BOOL_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardPatch.json
+CPYTHON_TO_BOOL_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardPatch.diff
+CPYTHON_TO_BOOL_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardAB.json
+CPYTHON_LIST_SUBSCR_GUARD_MUTATION_ID := 8a8c49601a655e56c4f9715b35f44de5d02b31bceeae76dc97d697be9ed05b5a
+CPYTHON_LIST_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardPatch.json
+CPYTHON_LIST_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardPatch.diff
+CPYTHON_LIST_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardAB.json
+CPYTHON_TUPLE_SUBSCR_GUARD_MUTATION_ID := 46af1fd0784638c386c44b324feec4481119f7032508bd7ba2ac59373c94f3f7
+CPYTHON_TUPLE_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardPatch.json
+CPYTHON_TUPLE_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardPatch.diff
+CPYTHON_TUPLE_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardAB.json
+CPYTHON_STR_SUBSCR_GUARD_MUTATION_ID := 60d36bfa542b59671abe27fe26620a47d8ea30c84e3a29f66617866f26571ecc
+CPYTHON_STR_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardPatch.json
+CPYTHON_STR_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardPatch.diff
+CPYTHON_STR_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardAB.json
+CPYTHON_USTR_SUBSCR_GUARD_MUTATION_ID := d518f55fc572abea20833476751bbe1a5bb199e039dc4070352b372d000c0cb5
+CPYTHON_USTR_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardPatch.json
+CPYTHON_USTR_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardPatch.diff
+CPYTHON_USTR_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardAB.json
+CPYTHON_STORE_LIST_SUBSCR_GUARD_MUTATION_ID := 42b32df8f9f6ef33750aa044af4992ee551c0ef3bb171e4cc6a417d5fe731312
+CPYTHON_STORE_LIST_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardPatch.json
+CPYTHON_STORE_LIST_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardPatch.diff
+CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardAB.json
+CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG := tools/cpython_specialize/guard_source_adapter_config.json
+CPYTHON_COMPACT_INT_SUBCLASS_FAMILY_ID := compact-int-subclass.v1
+CPYTHON_RECURSION_THRESHOLD_FAMILY_ID := recursion-threshold-one-frame.v1
+CPYTHON_METHOD_DESCRIPTOR_SUBTYPE_FAMILY_ID := exact-method-descriptor-to-subclass.v1
+CPYTHON_DYNAMIC_CALLABLE_TRANSITION_FAMILY_ID := dynamic-callable-transition.v1
+CPYTHON_LIST_APPEND_SUBTYPE_FAMILY_ID := list-append-inherited-subclass.v1
+CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_MUTATION_ID := 9755a2a48954d74861eb14b1e0e4a9a69636d1ae429fc3f47769ec5c7534cdfe
+CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardPatch.json
+CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardPatch.diff
+CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardAB.json
+CPYTHON_CALL_PY_GENERAL_RECURSION_MUTATION_ID := 02070219f1896caa2f17e2f0660b32526ba70adbd49336404affbbfabe2f8662
+CPYTHON_CALL_PY_GENERAL_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardPatch.json
+CPYTHON_CALL_PY_GENERAL_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardPatch.diff
+CPYTHON_CALL_PY_GENERAL_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardAB.json
+CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_MUTATION_ID := 22876d34b90e6296b55ecffd430e3df86b6e24ac8787d55d66ca36aa75010b2c
+CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardPatch.json
+CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardPatch.diff
+CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardAB.json
+CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_MUTATION_ID := eb038f5ae985d31dba23e5cbab7e1ea06bede43931012e6b3414d5e5fcf6bbe6
+CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardPatch.json
+CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardPatch.diff
+CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardAB.json
+CPYTHON_CALL_KW_PY_RECURSION_MUTATION_ID := 68d3ffba5d24b3f28830c1aff60278bc1b8eee7768d8bf0ded2db3f5bf046812
+CPYTHON_CALL_KW_PY_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardPatch.json
+CPYTHON_CALL_KW_PY_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardPatch.diff
+CPYTHON_CALL_KW_PY_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardAB.json
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_MUTATION_ID := f4c233aab2e231b7d1b533d7725370c35ca4b44d9cae8f1d2bb59dfa45b383bc
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardPatch.json
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardPatch.diff
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardAB.json
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_MUTATION_ID := cf33c771b056f7627c79e08b18fd47ce0b828fe6387dd5f7bf83df011da72e04
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardPatch.json
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardPatch.diff
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardAB.json
+CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_MUTATION_ID := bcb9808502a93fff97faa86afb7bd850e5d9f80d557636106036d633de84d3af
+CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardPatch.json
+CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardPatch.diff
+CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardAB.json
+CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_MUTATION_ID := 80dea91d15060f59e0fd41fdfce1920c54d37d99b316ba7728ededaaba0ccd6a
+CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardPatch.json
+CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardPatch.diff
+CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardAB.json
+CPYTHON_CALL_EX_NON_PY_PYFUNCTION_MUTATION_ID := 1b2c06994bda6bf1328fa7efa0de889231ca6bb118e362b106db7f3909d5ef5e
+CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardPatch.json
+CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardPatch.diff
+CPYTHON_CALL_EX_NON_PY_PYFUNCTION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardAB.json
+CPYTHON_CALL_KW_NON_PY_PYFUNCTION_MUTATION_ID := b2de344e91f87e5f0ef02c274d7e5bec06b3a3a0dd68278998c7e525636a1fbf
+CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardPatch.json
+CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardPatch.diff
+CPYTHON_CALL_KW_NON_PY_PYFUNCTION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardAB.json
+CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_MUTATION_ID := 4878f386d6f99be8d028d846f4123ec34368d56a378eda2d187d75f4ba67a109
+CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardPatch.json
+CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardPatch.diff
+CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardAB.json
+CPYTHON_CALL_NON_PY_PYFUNCTION_MUTATION_ID := 8318469d9a3c8b342f9161a5b1225f6fe54507a69626557b283799f47cba881f
+CPYTHON_CALL_NON_PY_PYFUNCTION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardPatch.json
+CPYTHON_CALL_NON_PY_PYFUNCTION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardPatch.diff
+CPYTHON_CALL_NON_PY_PYFUNCTION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardAB.json
+CPYTHON_CALL_NON_PY_BOUND_METHOD_MUTATION_ID := 76d6ace65ca60641a844eaaff1e3e2b74bf340e61f6d6e98eb1d37bffc697b7f
+CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardPatch.json
+CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardPatch.diff
+CPYTHON_CALL_NON_PY_BOUND_METHOD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardAB.json
+CPYTHON_CALL_LIST_APPEND_SUBTYPE_MUTATION_ID := b850b4ec409ac777d64f164c621d20b3ee927e1ac7a084645bc11dc4a01cd3f7
+CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardPatch.json
+CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardPatch.diff
+CPYTHON_CALL_LIST_APPEND_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardAB.json
+CPYTHON_GUARD_AB_BUILD_ROOT ?= ../guard-ab-builds
+CPYTHON_GUARD_AB_BASELINE_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-baseline
+CPYTHON_GUARD_AB_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-tobool-exact
+CPYTHON_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-list-subscript-int-subclass
+CPYTHON_TUPLE_SUBSCR_GUARD_AB_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-tuple-subscript-int-subclass
+CPYTHON_STR_SUBSCR_GUARD_AB_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-str-subscript-int-subclass
+CPYTHON_USTR_SUBSCR_GUARD_AB_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-ustr-subscript-int-subclass
+CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-store-list-subscript-int-subclass
+CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-py-exact-args-recursion
+CPYTHON_CALL_PY_GENERAL_RECURSION_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-py-general-recursion
+CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-bound-method-exact-args-recursion
+CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-bound-method-general-recursion
+CPYTHON_CALL_KW_PY_RECURSION_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-kw-py-recursion
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-method-descriptor-fast-subtype
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-method-descriptor-fast-with-keywords-subtype
+CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-method-descriptor-noargs-subtype
+CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-method-descriptor-o-subtype
+CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-ex-non-py-python-function
+CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-kw-non-py-python-function
+CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-kw-non-py-bound-method
+CPYTHON_CALL_NON_PY_PYFUNCTION_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-non-py-python-function
+CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-non-py-bound-method
+CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCHED_ROOT ?= $(CPYTHON_GUARD_AB_BUILD_ROOT)/0a6fa62-call-list-append-subtype
 CPYTHON_RESEARCH_EVALUATION_CONFIG := tools/cpython_specialize/research_evaluation_config.json
 CPYTHON_RESEARCH_EVALUATION_REPORT := tools/cpython_specialize/generated/evaluation/CPythonRQ1RQ2ResearchEvaluation.json
 HELDOUT_CPYTHON_ROOT ?=
@@ -4426,6 +4549,42 @@ check-cpython-specializations:
 		sequential/cpython_control_flow/ControlFlowCRISProof.vo \
 		sequential/cpython_load_const/LoadConstCRISProof.vo
 
+generate-cpython-held-out-counter-effect-inventories:
+	$(PYTHON) -m tools.cpython_specialize.templates.cli \
+		--cpython-root $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_ROOT) \
+		--all-discovered \
+		--proof-plan-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_PLANS) \
+		--report-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_REPORT) \
+		--run-manifest-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_MANIFEST) \
+		--tcb-inventory-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_TCB) \
+		--rocq-root . --preserve-canonical-auxiliaries --kernel-check
+	$(PYTHON) -m tools.cpython_specialize.templates.cli \
+		--cpython-root $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_ROOT) \
+		--all-discovered \
+		--proof-plan-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_PLANS) \
+		--report-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_REPORT) \
+		--run-manifest-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_MANIFEST) \
+		--tcb-inventory-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_TCB) \
+		--rocq-root . --preserve-canonical-auxiliaries --kernel-check
+
+check-cpython-held-out-counter-effect-inventories:
+	$(PYTHON) -m tools.cpython_specialize.templates.cli \
+		--cpython-root $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_ROOT) \
+		--all-discovered \
+		--proof-plan-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_PLANS) \
+		--report-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_REPORT) \
+		--run-manifest-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_MANIFEST) \
+		--tcb-inventory-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_TCB) \
+		--rocq-root . --preserve-canonical-auxiliaries --kernel-check --check
+	$(PYTHON) -m tools.cpython_specialize.templates.cli \
+		--cpython-root $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_ROOT) \
+		--all-discovered \
+		--proof-plan-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_PLANS) \
+		--report-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_REPORT) \
+		--run-manifest-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_MANIFEST) \
+		--tcb-inventory-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_TCB) \
+		--rocq-root . --preserve-canonical-auxiliaries --kernel-check --check
+
 generate-cpython-guard-analysis:
 	$(PYTHON) -m tools.cpython_specialize.guard_analysis_cli generate \
 		--report $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
@@ -4453,15 +4612,785 @@ check-replay-cpython-guard-analysis:
 		--result-out $(CPYTHON_GUARD_ANALYSIS_REPLAY_RESULT) \
 		--check-result
 
+generate-cpython-to-bool-guard-patch:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_TO_BOOL_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--manifest $(CPYTHON_TO_BOOL_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_TO_BOOL_GUARD_PATCH)
+
+check-cpython-to-bool-guard-patch:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_TO_BOOL_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--manifest $(CPYTHON_TO_BOOL_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_TO_BOOL_GUARD_PATCH) --check
+
+generate-cpython-to-bool-guard-ab-evaluation: \
+		generate-cpython-to-bool-guard-patch
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_TO_BOOL_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_TO_BOOL_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_TO_BOOL_GUARD_PATCH) \
+		--output $(CPYTHON_TO_BOOL_GUARD_AB_REPORT)
+
+check-cpython-to-bool-guard-ab-evaluation: \
+		check-cpython-to-bool-guard-patch
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_TO_BOOL_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_TO_BOOL_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_TO_BOOL_GUARD_PATCH) \
+		--output $(CPYTHON_TO_BOOL_GUARD_AB_REPORT) --check
+
+generate-cpython-list-subscript-guard-patch:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_LIST_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--manifest $(CPYTHON_LIST_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_LIST_SUBSCR_GUARD_PATCH)
+
+check-cpython-list-subscript-guard-patch:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_LIST_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--manifest $(CPYTHON_LIST_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_LIST_SUBSCR_GUARD_PATCH) --check
+
+generate-cpython-list-subscript-guard-ab-evaluation: \
+		generate-cpython-list-subscript-guard-patch
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_LIST_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_LIST_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_LIST_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_LIST_SUBSCR_GUARD_AB_REPORT)
+
+check-cpython-list-subscript-guard-ab-evaluation: \
+		check-cpython-list-subscript-guard-patch
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_LIST_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_LIST_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_LIST_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_LIST_SUBSCR_GUARD_AB_REPORT) --check
+
+generate-cpython-tuple-subscript-guard-patch:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_TUPLE_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--manifest $(CPYTHON_TUPLE_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_TUPLE_SUBSCR_GUARD_PATCH)
+
+check-cpython-tuple-subscript-guard-patch:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_TUPLE_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--manifest $(CPYTHON_TUPLE_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_TUPLE_SUBSCR_GUARD_PATCH) --check
+
+generate-cpython-tuple-subscript-guard-ab-evaluation: \
+		generate-cpython-tuple-subscript-guard-patch
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_TUPLE_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_TUPLE_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_TUPLE_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_TUPLE_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_TUPLE_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_TUPLE_SUBSCR_GUARD_AB_REPORT)
+
+check-cpython-tuple-subscript-guard-ab-evaluation: \
+		check-cpython-tuple-subscript-guard-patch
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_TUPLE_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_TUPLE_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_TUPLE_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_TUPLE_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_TUPLE_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_TUPLE_SUBSCR_GUARD_AB_REPORT) --check
+
+generate-cpython-compact-int-subclass-guard-patches:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_COMPACT_INT_SUBCLASS_FAMILY_ID)
+
+check-cpython-compact-int-subclass-guard-patches:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_COMPACT_INT_SUBCLASS_FAMILY_ID) \
+		--check
+
+generate-cpython-recursion-threshold-guard-patches:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_RECURSION_THRESHOLD_FAMILY_ID)
+
+check-cpython-recursion-threshold-guard-patches:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_RECURSION_THRESHOLD_FAMILY_ID) \
+		--check
+
+generate-cpython-method-descriptor-subtype-guard-patches:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_METHOD_DESCRIPTOR_SUBTYPE_FAMILY_ID)
+
+check-cpython-method-descriptor-subtype-guard-patches:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_METHOD_DESCRIPTOR_SUBTYPE_FAMILY_ID) \
+		--check
+
+generate-cpython-dynamic-callable-transition-guard-patches:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_DYNAMIC_CALLABLE_TRANSITION_FAMILY_ID)
+
+check-cpython-dynamic-callable-transition-guard-patches:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_DYNAMIC_CALLABLE_TRANSITION_FAMILY_ID) \
+		--check
+
+generate-cpython-list-append-subtype-guard-patch:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_LIST_APPEND_SUBTYPE_FAMILY_ID)
+
+check-cpython-list-append-subtype-guard-patch:
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli materialize-family \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--baseline-root $(CPYTHON_ROOT) \
+		--config $(CPYTHON_GUARD_SOURCE_ADAPTER_CONFIG) \
+		--family-id $(CPYTHON_LIST_APPEND_SUBTYPE_FAMILY_ID) \
+		--check
+
+generate-cpython-call-py-exact-args-recursion-guard-ab-evaluation: \
+		generate-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_AB_REPORT)
+
+check-cpython-call-py-exact-args-recursion-guard-ab-evaluation: \
+		check-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_AB_REPORT) --check
+
+generate-cpython-call-py-general-recursion-guard-ab-evaluation: \
+		generate-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_PY_GENERAL_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_PY_GENERAL_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_PY_GENERAL_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_PY_GENERAL_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_PY_GENERAL_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_PY_GENERAL_RECURSION_AB_REPORT)
+
+check-cpython-call-py-general-recursion-guard-ab-evaluation: \
+		check-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_PY_GENERAL_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_PY_GENERAL_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_PY_GENERAL_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_PY_GENERAL_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_PY_GENERAL_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_PY_GENERAL_RECURSION_AB_REPORT) --check
+
+generate-cpython-call-bound-method-exact-args-recursion-guard-ab-evaluation: \
+		generate-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_AB_REPORT)
+
+check-cpython-call-bound-method-exact-args-recursion-guard-ab-evaluation: \
+		check-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_AB_REPORT) --check
+
+generate-cpython-call-bound-method-general-recursion-guard-ab-evaluation: \
+		generate-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_AB_REPORT)
+
+check-cpython-call-bound-method-general-recursion-guard-ab-evaluation: \
+		check-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_AB_REPORT) --check
+
+generate-cpython-call-kw-py-recursion-guard-ab-evaluation: \
+		generate-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_KW_PY_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_KW_PY_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_KW_PY_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_KW_PY_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_KW_PY_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_KW_PY_RECURSION_AB_REPORT)
+
+check-cpython-call-kw-py-recursion-guard-ab-evaluation: \
+		check-cpython-recursion-threshold-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_KW_PY_RECURSION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_KW_PY_RECURSION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_KW_PY_RECURSION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_KW_PY_RECURSION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_KW_PY_RECURSION_PATCH) \
+		--output $(CPYTHON_CALL_KW_PY_RECURSION_AB_REPORT) --check
+
+generate-cpython-recursion-threshold-guard-ab-evaluations: \
+		generate-cpython-call-py-exact-args-recursion-guard-ab-evaluation \
+		generate-cpython-call-py-general-recursion-guard-ab-evaluation \
+		generate-cpython-call-bound-method-exact-args-recursion-guard-ab-evaluation \
+		generate-cpython-call-bound-method-general-recursion-guard-ab-evaluation \
+		generate-cpython-call-kw-py-recursion-guard-ab-evaluation
+
+check-cpython-recursion-threshold-guard-ab-evaluations: \
+		check-cpython-call-py-exact-args-recursion-guard-ab-evaluation \
+		check-cpython-call-py-general-recursion-guard-ab-evaluation \
+		check-cpython-call-bound-method-exact-args-recursion-guard-ab-evaluation \
+		check-cpython-call-bound-method-general-recursion-guard-ab-evaluation \
+		check-cpython-call-kw-py-recursion-guard-ab-evaluation
+
+generate-cpython-call-method-descriptor-fast-subtype-guard-ab-evaluation: \
+		generate-cpython-method-descriptor-subtype-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_AB_REPORT)
+
+check-cpython-call-method-descriptor-fast-subtype-guard-ab-evaluation: \
+		check-cpython-method-descriptor-subtype-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_AB_REPORT) --check
+
+generate-cpython-call-method-descriptor-fast-kw-subtype-guard-ab-evaluation: \
+		generate-cpython-method-descriptor-subtype-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_AB_REPORT)
+
+check-cpython-call-method-descriptor-fast-kw-subtype-guard-ab-evaluation: \
+		check-cpython-method-descriptor-subtype-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_AB_REPORT) --check
+
+generate-cpython-call-method-descriptor-noargs-subtype-guard-ab-evaluation: \
+		generate-cpython-method-descriptor-subtype-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_AB_REPORT)
+
+check-cpython-call-method-descriptor-noargs-subtype-guard-ab-evaluation: \
+		check-cpython-method-descriptor-subtype-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_AB_REPORT) --check
+
+generate-cpython-call-method-descriptor-o-subtype-guard-ab-evaluation: \
+		generate-cpython-method-descriptor-subtype-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_AB_REPORT)
+
+check-cpython-call-method-descriptor-o-subtype-guard-ab-evaluation: \
+		check-cpython-method-descriptor-subtype-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_AB_REPORT) --check
+
+generate-cpython-method-descriptor-subtype-guard-ab-evaluations: \
+		generate-cpython-call-method-descriptor-fast-subtype-guard-ab-evaluation \
+		generate-cpython-call-method-descriptor-fast-kw-subtype-guard-ab-evaluation \
+		generate-cpython-call-method-descriptor-noargs-subtype-guard-ab-evaluation \
+		generate-cpython-call-method-descriptor-o-subtype-guard-ab-evaluation
+
+check-cpython-method-descriptor-subtype-guard-ab-evaluations: \
+		check-cpython-call-method-descriptor-fast-subtype-guard-ab-evaluation \
+		check-cpython-call-method-descriptor-fast-kw-subtype-guard-ab-evaluation \
+		check-cpython-call-method-descriptor-noargs-subtype-guard-ab-evaluation \
+		check-cpython-call-method-descriptor-o-subtype-guard-ab-evaluation
+
+generate-cpython-call-ex-non-py-python-function-guard-ab-evaluation: \
+		generate-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCH) \
+		--output $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_AB_REPORT)
+
+check-cpython-call-ex-non-py-python-function-guard-ab-evaluation: \
+		check-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCH) \
+		--output $(CPYTHON_CALL_EX_NON_PY_PYFUNCTION_AB_REPORT) --check
+
+generate-cpython-call-kw-non-py-python-function-guard-ab-evaluation: \
+		generate-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCH) \
+		--output $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_AB_REPORT)
+
+check-cpython-call-kw-non-py-python-function-guard-ab-evaluation: \
+		check-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCH) \
+		--output $(CPYTHON_CALL_KW_NON_PY_PYFUNCTION_AB_REPORT) --check
+
+generate-cpython-call-kw-non-py-bound-method-guard-ab-evaluation: \
+		generate-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCH) \
+		--output $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_AB_REPORT)
+
+check-cpython-call-kw-non-py-bound-method-guard-ab-evaluation: \
+		check-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCH) \
+		--output $(CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_AB_REPORT) --check
+
+generate-cpython-call-non-py-python-function-guard-ab-evaluation: \
+		generate-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_NON_PY_PYFUNCTION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_NON_PY_PYFUNCTION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_NON_PY_PYFUNCTION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_NON_PY_PYFUNCTION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_NON_PY_PYFUNCTION_PATCH) \
+		--output $(CPYTHON_CALL_NON_PY_PYFUNCTION_AB_REPORT)
+
+check-cpython-call-non-py-python-function-guard-ab-evaluation: \
+		check-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_NON_PY_PYFUNCTION_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_NON_PY_PYFUNCTION_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_NON_PY_PYFUNCTION_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_NON_PY_PYFUNCTION_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_NON_PY_PYFUNCTION_PATCH) \
+		--output $(CPYTHON_CALL_NON_PY_PYFUNCTION_AB_REPORT) --check
+
+generate-cpython-call-non-py-bound-method-guard-ab-evaluation: \
+		generate-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_NON_PY_BOUND_METHOD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCH) \
+		--output $(CPYTHON_CALL_NON_PY_BOUND_METHOD_AB_REPORT)
+
+check-cpython-call-non-py-bound-method-guard-ab-evaluation: \
+		check-cpython-dynamic-callable-transition-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_NON_PY_BOUND_METHOD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCH) \
+		--output $(CPYTHON_CALL_NON_PY_BOUND_METHOD_AB_REPORT) --check
+
+generate-cpython-dynamic-callable-transition-guard-ab-evaluations: \
+		generate-cpython-call-ex-non-py-python-function-guard-ab-evaluation \
+		generate-cpython-call-kw-non-py-python-function-guard-ab-evaluation \
+		generate-cpython-call-kw-non-py-bound-method-guard-ab-evaluation \
+		generate-cpython-call-non-py-python-function-guard-ab-evaluation \
+		generate-cpython-call-non-py-bound-method-guard-ab-evaluation
+
+check-cpython-dynamic-callable-transition-guard-ab-evaluations: \
+		check-cpython-call-ex-non-py-python-function-guard-ab-evaluation \
+		check-cpython-call-kw-non-py-python-function-guard-ab-evaluation \
+		check-cpython-call-kw-non-py-bound-method-guard-ab-evaluation \
+		check-cpython-call-non-py-python-function-guard-ab-evaluation \
+		check-cpython-call-non-py-bound-method-guard-ab-evaluation
+
+generate-cpython-call-list-append-subtype-guard-ab-evaluation: \
+		generate-cpython-list-append-subtype-guard-patch
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_AB_REPORT)
+
+check-cpython-call-list-append-subtype-guard-ab-evaluation: \
+		check-cpython-list-append-subtype-guard-patch
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . --guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCH_MANIFEST) \
+		--patch $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCH) \
+		--output $(CPYTHON_CALL_LIST_APPEND_SUBTYPE_AB_REPORT) --check
+
+generate-cpython-safe-relaxation-guard-ab-evaluations: \
+		generate-cpython-to-bool-guard-ab-evaluation \
+		generate-cpython-compact-int-subclass-guard-ab-evaluations \
+		generate-cpython-recursion-threshold-guard-ab-evaluations \
+		generate-cpython-method-descriptor-subtype-guard-ab-evaluations \
+		generate-cpython-dynamic-callable-transition-guard-ab-evaluations \
+		generate-cpython-call-list-append-subtype-guard-ab-evaluation
+
+check-cpython-safe-relaxation-guard-ab-evaluations: \
+		check-cpython-to-bool-guard-ab-evaluation \
+		check-cpython-compact-int-subclass-guard-ab-evaluations \
+		check-cpython-recursion-threshold-guard-ab-evaluations \
+		check-cpython-method-descriptor-subtype-guard-ab-evaluations \
+		check-cpython-dynamic-callable-transition-guard-ab-evaluations \
+		check-cpython-call-list-append-subtype-guard-ab-evaluation
+
+
+generate-cpython-str-subscript-guard-ab-evaluation: \
+		generate-cpython-compact-int-subclass-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_STR_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_STR_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_STR_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_STR_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_STR_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_STR_SUBSCR_GUARD_AB_REPORT)
+
+check-cpython-str-subscript-guard-ab-evaluation: \
+		check-cpython-compact-int-subclass-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_STR_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_STR_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_STR_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_STR_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_STR_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_STR_SUBSCR_GUARD_AB_REPORT) --check
+
+generate-cpython-ustr-subscript-guard-ab-evaluation: \
+		generate-cpython-compact-int-subclass-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_USTR_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_USTR_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_USTR_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_USTR_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_USTR_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_USTR_SUBSCR_GUARD_AB_REPORT)
+
+check-cpython-ustr-subscript-guard-ab-evaluation: \
+		check-cpython-compact-int-subclass-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_USTR_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_USTR_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_USTR_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_USTR_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_USTR_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_USTR_SUBSCR_GUARD_AB_REPORT) --check
+
+
+generate-cpython-store-list-subscript-guard-ab-evaluation: \
+		generate-cpython-compact-int-subclass-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_STORE_LIST_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_STORE_LIST_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_STORE_LIST_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_REPORT)
+
+check-cpython-store-list-subscript-guard-ab-evaluation: \
+		check-cpython-compact-int-subclass-guard-patches
+	$(PYTHON) -m tools.cpython_specialize.guard_ab_cli evaluate \
+		--project-root . \
+		--guard-report $(CPYTHON_GUARD_ANALYSIS_REPORT) \
+		--mutation-id $(CPYTHON_STORE_LIST_SUBSCR_GUARD_MUTATION_ID) \
+		--baseline-root $(CPYTHON_GUARD_AB_BASELINE_ROOT) \
+		--patched-root $(CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT) \
+		--baseline-python $(CPYTHON_GUARD_AB_BASELINE_ROOT)/python \
+		--patched-python $(CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_PATCHED_ROOT)/python \
+		--manifest $(CPYTHON_STORE_LIST_SUBSCR_GUARD_PATCH_MANIFEST) \
+		--patch $(CPYTHON_STORE_LIST_SUBSCR_GUARD_PATCH) \
+		--output $(CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_REPORT) --check
+generate-cpython-compact-int-subclass-guard-ab-evaluations: \
+		generate-cpython-list-subscript-guard-ab-evaluation \
+		generate-cpython-tuple-subscript-guard-ab-evaluation \
+		generate-cpython-str-subscript-guard-ab-evaluation \
+		generate-cpython-ustr-subscript-guard-ab-evaluation \
+		generate-cpython-store-list-subscript-guard-ab-evaluation
+
+check-cpython-compact-int-subclass-guard-ab-evaluations: \
+		check-cpython-list-subscript-guard-ab-evaluation \
+		check-cpython-tuple-subscript-guard-ab-evaluation \
+		check-cpython-str-subscript-guard-ab-evaluation \
+		check-cpython-ustr-subscript-guard-ab-evaluation \
+		check-cpython-store-list-subscript-guard-ab-evaluation
+
 generate-cpython-held-out-guard-analysis:
 	$(PYTHON) -m tools.cpython_specialize.guard_analysis_cli generate \
-		--report $(CPYTHON_HELD_OUT_CALL_KW_PYTHON_FRAME_IMPLICIT_REPORT) \
+		--report $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_REPORT) \
 		--out $(CPYTHON_HELD_OUT_314_GUARD_ANALYSIS_REPORT) \
 		--project-root . --kernel-check
 
 check-cpython-held-out-guard-analysis:
 	$(PYTHON) -m tools.cpython_specialize.guard_analysis_cli generate \
-		--report $(CPYTHON_HELD_OUT_CALL_KW_PYTHON_FRAME_IMPLICIT_REPORT) \
+		--report $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_REPORT) \
 		--out $(CPYTHON_HELD_OUT_314_GUARD_ANALYSIS_REPORT) \
 		--project-root . --kernel-check --check
 
@@ -4480,13 +5409,13 @@ check-replay-cpython-held-out-guard-analysis:
 
 generate-cpython-second-held-out-guard-analysis:
 	$(PYTHON) -m tools.cpython_specialize.guard_analysis_cli generate \
-		--report $(CPYTHON_SECOND_OUTCOME_BOUND_REPORT) \
+		--report $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_REPORT) \
 		--out $(CPYTHON_HELD_OUT_RC1_GUARD_ANALYSIS_REPORT) \
 		--project-root . --kernel-check
 
 check-cpython-second-held-out-guard-analysis:
 	$(PYTHON) -m tools.cpython_specialize.guard_analysis_cli generate \
-		--report $(CPYTHON_SECOND_OUTCOME_BOUND_REPORT) \
+		--report $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_REPORT) \
 		--out $(CPYTHON_HELD_OUT_RC1_GUARD_ANALYSIS_REPORT) \
 		--project-root . --kernel-check --check
 
@@ -4515,8 +5444,66 @@ check-cpython-research-evaluation:
 		--out $(CPYTHON_RESEARCH_EVALUATION_REPORT) \
 		--project-root . --check
 
-.PHONY: generate-cpython-guard-analysis check-cpython-guard-analysis \
+.PHONY: generate-cpython-held-out-counter-effect-inventories \
+	check-cpython-held-out-counter-effect-inventories \
+	generate-cpython-guard-analysis check-cpython-guard-analysis \
 	replay-cpython-guard-analysis check-replay-cpython-guard-analysis \
+	generate-cpython-to-bool-guard-patch \
+	check-cpython-to-bool-guard-patch \
+	generate-cpython-to-bool-guard-ab-evaluation \
+	check-cpython-to-bool-guard-ab-evaluation \
+	generate-cpython-list-subscript-guard-patch \
+	check-cpython-list-subscript-guard-patch \
+	generate-cpython-list-subscript-guard-ab-evaluation \
+	check-cpython-list-subscript-guard-ab-evaluation \
+	generate-cpython-compact-int-subclass-guard-patches \
+	check-cpython-compact-int-subclass-guard-patches \
+	generate-cpython-recursion-threshold-guard-patches \
+	check-cpython-recursion-threshold-guard-patches \
+	generate-cpython-method-descriptor-subtype-guard-patches \
+	check-cpython-method-descriptor-subtype-guard-patches \
+	generate-cpython-dynamic-callable-transition-guard-patches \
+	check-cpython-dynamic-callable-transition-guard-patches \
+	generate-cpython-list-append-subtype-guard-patch \
+	check-cpython-list-append-subtype-guard-patch \
+	generate-cpython-call-py-exact-args-recursion-guard-ab-evaluation \
+	check-cpython-call-py-exact-args-recursion-guard-ab-evaluation \
+	generate-cpython-call-py-general-recursion-guard-ab-evaluation \
+	check-cpython-call-py-general-recursion-guard-ab-evaluation \
+	generate-cpython-call-bound-method-exact-args-recursion-guard-ab-evaluation \
+	check-cpython-call-bound-method-exact-args-recursion-guard-ab-evaluation \
+	generate-cpython-call-bound-method-general-recursion-guard-ab-evaluation \
+	check-cpython-call-bound-method-general-recursion-guard-ab-evaluation \
+	generate-cpython-call-kw-py-recursion-guard-ab-evaluation \
+	check-cpython-call-kw-py-recursion-guard-ab-evaluation \
+	generate-cpython-recursion-threshold-guard-ab-evaluations \
+	check-cpython-recursion-threshold-guard-ab-evaluations \
+	generate-cpython-call-method-descriptor-fast-subtype-guard-ab-evaluation \
+	check-cpython-call-method-descriptor-fast-subtype-guard-ab-evaluation \
+	generate-cpython-call-method-descriptor-fast-kw-subtype-guard-ab-evaluation \
+	check-cpython-call-method-descriptor-fast-kw-subtype-guard-ab-evaluation \
+	generate-cpython-call-method-descriptor-noargs-subtype-guard-ab-evaluation \
+	check-cpython-call-method-descriptor-noargs-subtype-guard-ab-evaluation \
+	generate-cpython-call-method-descriptor-o-subtype-guard-ab-evaluation \
+	check-cpython-call-method-descriptor-o-subtype-guard-ab-evaluation \
+	generate-cpython-method-descriptor-subtype-guard-ab-evaluations \
+	check-cpython-method-descriptor-subtype-guard-ab-evaluations \
+	generate-cpython-call-ex-non-py-python-function-guard-ab-evaluation \
+	check-cpython-call-ex-non-py-python-function-guard-ab-evaluation \
+	generate-cpython-call-kw-non-py-python-function-guard-ab-evaluation \
+	check-cpython-call-kw-non-py-python-function-guard-ab-evaluation \
+	generate-cpython-call-kw-non-py-bound-method-guard-ab-evaluation \
+	check-cpython-call-kw-non-py-bound-method-guard-ab-evaluation \
+	generate-cpython-call-non-py-python-function-guard-ab-evaluation \
+	check-cpython-call-non-py-python-function-guard-ab-evaluation \
+	generate-cpython-call-non-py-bound-method-guard-ab-evaluation \
+	check-cpython-call-non-py-bound-method-guard-ab-evaluation \
+	generate-cpython-dynamic-callable-transition-guard-ab-evaluations \
+	check-cpython-dynamic-callable-transition-guard-ab-evaluations \
+	generate-cpython-call-list-append-subtype-guard-ab-evaluation \
+	check-cpython-call-list-append-subtype-guard-ab-evaluation \
+	generate-cpython-safe-relaxation-guard-ab-evaluations \
+	check-cpython-safe-relaxation-guard-ab-evaluations \
 	generate-cpython-held-out-guard-analysis \
 	check-cpython-held-out-guard-analysis \
 	replay-cpython-held-out-guard-analysis \
@@ -4524,6 +5511,18 @@ check-cpython-research-evaluation:
 	generate-cpython-second-held-out-guard-analysis \
 	check-cpython-second-held-out-guard-analysis \
 	replay-cpython-second-held-out-guard-analysis \
+	generate-cpython-str-subscript-guard-ab-evaluation \
+	check-cpython-str-subscript-guard-ab-evaluation \
+	generate-cpython-ustr-subscript-guard-ab-evaluation \
+	check-cpython-ustr-subscript-guard-ab-evaluation \
+	generate-cpython-compact-int-subclass-guard-ab-evaluations \
+	generate-cpython-store-list-subscript-guard-ab-evaluation \
+	check-cpython-store-list-subscript-guard-ab-evaluation \
+	check-cpython-compact-int-subclass-guard-ab-evaluations \
+	generate-cpython-tuple-subscript-guard-patch \
+	check-cpython-tuple-subscript-guard-patch \
+	generate-cpython-tuple-subscript-guard-ab-evaluation \
+	check-cpython-tuple-subscript-guard-ab-evaluation \
 	check-replay-cpython-second-held-out-guard-analysis \
 	generate-cpython-research-evaluation check-cpython-research-evaluation
 .PHONY: generate-cpython-add-int check-cpython-add-int \

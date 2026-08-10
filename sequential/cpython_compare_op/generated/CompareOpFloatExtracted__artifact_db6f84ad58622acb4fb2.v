@@ -4,7 +4,7 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_compare_op Require Import CompareOp.
 From CRIS.cpython_compare_op.generated Require Import
-  CompareOpInstallationExtracted.
+  CompareOpInstallationExtracted__artifact_db6f84ad58622acb4fb2.
 
 Import ListNotations.
 Open Scope string_scope.
@@ -14,7 +14,7 @@ Module CompareOpFloatExtracted__artifact_db6f84ad58622acb4fb2.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "150248dc50011d2dfdf93d28dd189df66baf4fd32597e549dbda88e5411a2e68".
+    "3b8f000ee3fa8bd7b448716a494bab45d66914e544b53cca353bdadafb9c67d9".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -29,8 +29,10 @@ Module CompareOpFloatExtracted__artifact_db6f84ad58622acb4fb2.
     "3fdd51dd375f3855bd30b6ea9fef708e57b5843965083056ff61414155b75fdb".
   Definition proof_binding_macro_parts_sha256 : string :=
     "864421a9f391b408aabb1a46431c89c0f5b4ce417fe6763924df08aba9f940c5".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "deb237bdd86a216e47fd8c722de3c5d4bc9bf68a9d44fa83cae5f67788e9e28b".
+    "cadd36d494b77bcb4dbfd48521bca0397e9fabddd3f7043544731aac2e647504".
 
   Definition source_version : string := "3.14.6+".
   Definition source_commit : string := "8ece4da730f21e7fb1bf1f14fb0c66ba7f7cec9d".
@@ -65,7 +67,7 @@ Module CompareOpFloatExtracted__artifact_db6f84ad58622acb4fb2.
       (input : installed_input_type) : State := (fun s => s) input.
   Definition extracted_installed_dispatch
       (input : installed_input_type) : Outcome :=
-    extracted_dispatch (CompareOpInstallationExtracted.certify_float_installation input).
+    extracted_dispatch (CompareOpInstallationExtracted__artifact_db6f84ad58622acb4fb2.certify_float_installation input).
 
   Theorem extracted_guard_sufficient :
     forall input,
@@ -114,7 +116,7 @@ Module CompareOpFloatExtracted__artifact_db6f84ad58622acb4fb2.
     intros input.
     unfold extracted_installed_dispatch, extracted_installed_state.
     rewrite extracted_dispatch_matches_generic.
-    rewrite CompareOpInstallationExtracted.certified_float_state_preserved.
+    rewrite CompareOpInstallationExtracted__artifact_db6f84ad58622acb4fb2.certified_float_state_preserved.
     reflexivity.
   Qed.
 End CompareOpFloatExtracted__artifact_db6f84ad58622acb4fb2.

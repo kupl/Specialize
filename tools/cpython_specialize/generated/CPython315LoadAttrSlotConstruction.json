@@ -26,7 +26,7 @@
     }
   ],
   "cache_size": 4,
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
   "construction_source_file": "Python/specialize.c",
   "constructions": [
     {
@@ -89,14 +89,14 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2903,
+          "source_line": 2868,
           "uop": "_GUARD_TYPE_VERSION"
         },
         {
           "name": "index",
           "offset": 3,
           "size": 1,
-          "source_line": 3040,
+          "source_line": 3005,
           "uop": "_LOAD_ATTR_SLOT"
         }
       ],
@@ -104,7 +104,7 @@
         "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
         "attr_o == NULL"
       ],
-      "execution_source_line": 3057,
+      "execution_source_line": 3022,
       "failure_checks": [
         {
           "condition": "! PyObject_TypeCheck ( owner , member -> d_common . d_type )",
@@ -216,14 +216,14 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2903,
+          "source_line": 2868,
           "uop": "_GUARD_TYPE_VERSION"
         },
         {
           "name": "index",
           "offset": 3,
           "size": 1,
-          "source_line": 3040,
+          "source_line": 3005,
           "uop": "_LOAD_ATTR_SLOT"
         }
       ],
@@ -231,7 +231,7 @@
         "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
         "attr_o == NULL"
       ],
-      "execution_source_line": 3057,
+      "execution_source_line": 3022,
       "failure_checks": [],
       "fast_contract": "trusted:uop:_LOAD_ATTR_SLOT",
       "install_source_line": 898,
@@ -252,7 +252,7 @@
       "target_origin_line": 892
     }
   ],
-  "cpython_version": "3.15.0rc1+dev",
+  "cpython_version": "3.16.0a0",
   "layout_source_file": "Include/internal/pycore_code.h",
   "remaining_trusted_contracts": [
     "descriptor-classification+type-version-invalidation",

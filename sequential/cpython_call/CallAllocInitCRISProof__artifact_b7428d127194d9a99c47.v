@@ -1,13 +1,13 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_call Require Import CallAllocInitHeader CallAllocInitGeneric CallAllocInitSpecialized__artifact_b7428d127194d9a99c47.
+From CRIS.cpython_call Require Import CallAllocInitHeader__artifact_b7428d127194d9a99c47 CallAllocInitGeneric__artifact_b7428d127194d9a99c47 CallAllocInitSpecialized__artifact_b7428d127194d9a99c47.
 Module CallAllocInitCRISProof__artifact_b7428d127194d9a99c47. Section S.
   Context `{!crisG Γ Σ α β τ _S _I}.
-  Local Notation Generic := CallAllocInitGeneric.t.
+  Local Notation Generic := CallAllocInitGeneric__artifact_b7428d127194d9a99c47.t.
   Local Notation Specialized := CallAllocInitSpecialized__artifact_b7428d127194d9a99c47.t.
   Local Definition IstFull := IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
   Lemma simF : ⊢ ISim.sim_fun open Generic Specialized IstFull (fid CallAllocInitHdr.run).
   Proof.
-    cStartFunSim. unfold CallAllocInitGeneric.run, CallAllocInitSpecialized__artifact_b7428d127194d9a99c47.run.
+    cStartFunSim. unfold CallAllocInitGeneric__artifact_b7428d127194d9a99c47.run, CallAllocInitSpecialized__artifact_b7428d127194d9a99c47.run.
     destruct Any.downcast; cStepsS; des_ifs. cStepsS. cStepsT.
     rewrite CallAllocInitSpecialized__artifact_b7428d127194d9a99c47.run_matches. cStep. iSplit; et.
   Qed.

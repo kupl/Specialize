@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_call Require Import CallPurpose CallPurposeHeader.
+From CRIS.cpython_call Require Import CallPurpose CallPurposeHeader__artifact_a3c94e5fe36d3cc07759.
 From CRIS.cpython_call.generated Require Import
-  CallPurposeConstructionExtracted CallBuiltinClassExtracted
-  CallIsInstanceExtracted__artifact_a3c94e5fe36d3cc07759 CallListAppendExtracted.
+  CallPurposeConstructionExtracted__artifact_a3c94e5fe36d3cc07759 CallBuiltinClassExtracted__artifact_a3c94e5fe36d3cc07759
+  CallIsInstanceExtracted__artifact_a3c94e5fe36d3cc07759 CallListAppendExtracted__artifact_a3c94e5fe36d3cc07759.
 From CRIS.cpython_common Require Import Specialization.
 
 Module CallPurposeSpecialized__artifact_a3c94e5fe36d3cc07759. Section CallPurposeSpecialized__artifact_a3c94e5fe36d3cc07759.
-  Import CPythonCallPurpose CallPurposeConstructionExtracted.
+  Import CPythonCallPurpose CallPurposeConstructionExtracted__artifact_a3c94e5fe36d3cc07759.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -15,7 +15,7 @@ Module CallPurposeSpecialized__artifact_a3c94e5fe36d3cc07759. Section CallPurpos
       (input : InstalledInput CallBuiltinClass)
       : itree crisE PurposeOutcome :=
     Ret (CPythonSpecialization.dispatch
-      CallBuiltinClassExtracted.extracted_semantics input).
+      CallBuiltinClassExtracted__artifact_a3c94e5fe36d3cc07759.extracted_semantics input).
   Definition run_isinstance
       (input : InstalledInput CallIsInstance)
       : itree crisE PurposeOutcome :=
@@ -25,14 +25,14 @@ Module CallPurposeSpecialized__artifact_a3c94e5fe36d3cc07759. Section CallPurpos
       (input : InstalledInput CallListAppend)
       : itree crisE PurposeOutcome :=
     Ret (CPythonSpecialization.dispatch
-      CallListAppendExtracted.extracted_semantics input).
+      CallListAppendExtracted__artifact_a3c94e5fe36d3cc07759.extracted_semantics input).
 
   Lemma run_builtin_class_result_matches_generic input :
     CPythonSpecialization.dispatch
-        CallBuiltinClassExtracted.extracted_semantics input =
+        CallBuiltinClassExtracted__artifact_a3c94e5fe36d3cc07759.extracted_semantics input =
       generic_purpose_call CallBuiltinClass
         (installed_state CallBuiltinClass input).
-  Proof. apply CallBuiltinClassExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply CallBuiltinClassExtracted__artifact_a3c94e5fe36d3cc07759.extracted_dispatch_matches_generic. Qed.
 
   Lemma run_isinstance_result_matches_generic input :
     CPythonSpecialization.dispatch
@@ -43,10 +43,10 @@ Module CallPurposeSpecialized__artifact_a3c94e5fe36d3cc07759. Section CallPurpos
 
   Lemma run_list_append_result_matches_generic input :
     CPythonSpecialization.dispatch
-        CallListAppendExtracted.extracted_semantics input =
+        CallListAppendExtracted__artifact_a3c94e5fe36d3cc07759.extracted_semantics input =
       generic_purpose_call CallListAppend
         (installed_state CallListAppend input).
-  Proof. apply CallListAppendExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply CallListAppendExtracted__artifact_a3c94e5fe36d3cc07759.extracted_dispatch_matches_generic. Qed.
 
   Definition fnsems : fnsemmap :=
     {[fid CallPurposeHdr.builtin_class #

@@ -1,14 +1,14 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "generic_next": {
     "clears_stop_iteration": true,
     "distinguishes_error_from_exhaustion": true,
     "function": "_PyForIter_VirtualIteratorNext",
-    "function_source_line": 3740,
+    "function_source_line": 3759,
     "source_file": "Python/ceval.c",
     "tagged_selector": "PyStackRef_IsTaggedInt ( index )",
-    "tagged_selector_line": 3744,
+    "tagged_selector_line": 3763,
     "tp_iternext_call": "( * Py_TYPE ( iter_o ) -> tp_iternext ) ( iter_o )",
     "updates_tagged_index": true,
     "virtual_call": "Py_TYPE ( iter_o ) -> _tp_iteritem ( iter_o , i )"
@@ -26,7 +26,7 @@
           "condition": "tp == & PyRangeIter_Type"
         }
       ],
-      "source_line": 2722,
+      "source_line": 2700,
       "target": "FOR_ITER_RANGE"
     },
     {
@@ -44,7 +44,7 @@
           "condition": "tp == & PyGen_Type && oparg <= SHRT_MAX"
         }
       ],
-      "source_line": 2733,
+      "source_line": 2711,
       "target": "FOR_ITER_GEN"
     },
     {
@@ -62,7 +62,7 @@
           "condition": "tp == & PyList_Type"
         }
       ],
-      "source_line": 2746,
+      "source_line": 2724,
       "target": "FOR_ITER_LIST"
     },
     {
@@ -84,7 +84,7 @@
           "condition": "tp == & PyTuple_Type"
         }
       ],
-      "source_line": 2750,
+      "source_line": 2728,
       "target": "FOR_ITER_TUPLE"
     },
     {
@@ -94,7 +94,7 @@
           "condition": "PyStackRef_IsNull ( null_or_index )"
         }
       ],
-      "source_line": 2754,
+      "source_line": 2732,
       "target": "FOR_ITER_VIRTUAL"
     }
   ],
@@ -103,7 +103,7 @@
     "function": "_PyEval_GetIter",
     "source_file": "Python/ceval.c",
     "tagged_zero_assignment": "* index_or_null = PyStackRef_TagInt ( 0 )",
-    "virtual_branch_line": 1121,
+    "virtual_branch_line": 1120,
     "virtual_selector": "tp -> _tp_iteritem != NULL"
   },
   "remaining_trusted_contracts": [

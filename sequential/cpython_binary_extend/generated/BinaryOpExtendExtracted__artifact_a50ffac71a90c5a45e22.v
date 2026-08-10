@@ -3,14 +3,14 @@
     3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_binary_extend Require Import BinaryOpExtend.
-From CRIS.cpython_binary_extend.generated Require Import BinaryOpExtendConstructionExtracted.
+From CRIS.cpython_binary_extend.generated Require Import BinaryOpExtendConstructionExtracted__artifact_a50ffac71a90c5a45e22.
 From CRIS.cpython_common Require Import Specialization.
 Import ListNotations. Open Scope string_scope.
 Module BinaryOpExtendExtracted__artifact_a50ffac71a90c5a45e22.
-  Import CPythonBinaryOpExtend BinaryOpExtendConstructionExtracted.
+  Import CPythonBinaryOpExtend BinaryOpExtendConstructionExtracted__artifact_a50ffac71a90c5a45e22.
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "0fa362b42c3eb339f53ff6ce15415fce3d8afc34efe513abbcd207c34f205e19".
+    "daa35a2326d86e42410fd185d8411f117c81b70c2b120a411b25e877c3e1d1b1".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -25,8 +25,10 @@ Module BinaryOpExtendExtracted__artifact_a50ffac71a90c5a45e22.
     "dc46e6e2a6485cf568f2d926513d841df4becb7b6a94c6ecd11d1429d06d29b4".
   Definition proof_binding_macro_parts_sha256 : string :=
     "500209ebc2cea1e010cfb5addd58d09b63a0a114b5f122f0dab735bb2a6f5858".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "be4251186f2c56cc5bfa92cca992ae5d72fedcab1702c3a03e29f6189b2257a0".
+    "3a036b1cc27e4bd82611bb2900ad582550be10a3651807b9785d361c9db6c79b".
 
   Definition source_version : string :=
     "3.15.0b4".

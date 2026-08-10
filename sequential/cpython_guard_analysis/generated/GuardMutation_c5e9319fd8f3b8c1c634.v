@@ -1,0 +1,49 @@
+From Stdlib Require Import List String ZArith Bool.
+From CRIS.cpython_add_int Require Import BinaryOpAddInt.
+
+Import ListNotations.
+Open Scope Z_scope.
+Open Scope string_scope.
+
+Module GuardMutation_c5e9319fd8f3b8c1c634.
+  Import CPythonAddInt.
+
+  Definition mutation_identity : string := "c5e9319fd8f3b8c1c6342d0418f296460de191cf484a47aab8fbb7c44e865d9f".
+
+
+  Definition mutated_guard (s : State) : bool :=
+    match stack s with
+    | rhs :: lhs :: _ => is_exact_compact_int lhs && is_int_including_subclasses rhs
+    | _ => false
+    end.
+
+  Definition mutated_specialized (s : State) : Outcome :=
+    if mutated_guard s then
+      match stack s with
+      | rhs :: lhs :: rest =>
+          match int_payload lhs, int_payload rhs with
+          | Some a, Some b => finish s rest (trusted_PyCompactLong_Add a b)
+          | _, _ => raise_without_pop s EInternalInvariant
+          end
+      | _ => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Definition witness : State :=
+    {| stack := [VIntSubclass 2 (VString "override"); VExactInt 40]; ip := 7%nat; exc := None |}.
+
+  Theorem guard_necessary :
+    mutated_guard witness = true /\
+    guard_add_int witness = false /\
+    ~ contextual_refinement
+        (mutated_specialized witness) (generic_binary_add witness).
+  Proof.
+    split; [reflexivity|]. split; [reflexivity|].
+    intros Href.
+    unfold contextual_refinement, outcome_observes in Href.
+    specialize (Href (observe (mutated_specialized witness)) eq_refl).
+    discriminate Href.
+  Qed.
+End GuardMutation_c5e9319fd8f3b8c1c634.
+
+Print Assumptions GuardMutation_c5e9319fd8f3b8c1c634.guard_necessary.

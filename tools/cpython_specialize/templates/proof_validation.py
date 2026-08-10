@@ -17,7 +17,7 @@ from .fact_provenance import fact_provenance_sha256
 from .template_soundness import TemplateSoundnessError, soundness_for
 
 
-POSITIVE_PROOF_BINDING_SCHEMA_VERSION = 2
+POSITIVE_PROOF_BINDING_SCHEMA_VERSION = 3
 
 
 class PositiveProofValidationError(ValueError):
@@ -87,6 +87,20 @@ def build_positive_proof_binding(
         deopt_target=rule.deopt.target,
         macro_parts=tuple(
             getattr(part, "name", "flush") for part in rule.parts
+        ),
+        state_counter_access_facts=tuple(
+            (
+                getattr(part, "name", "flush"),
+                getattr(part, "body_sha256", ""),
+                access.target,
+                access.access_kind,
+                access.delta,
+                access.condition,
+                access.source_line,
+                access.statement_sha256,
+            )
+            for part in rule.parts
+            for access in getattr(part, "state_counter_accesses", ())
         ),
         guard_facts=tuple(
             (
@@ -282,6 +296,9 @@ def validate_positive_proof_source(
         ),
         "proof_binding_macro_parts_sha256": _sha256_text(
             _canonical_json(binding.macro_parts)
+        ),
+        "proof_binding_state_counter_access_facts_sha256": _sha256_text(
+            _canonical_json(binding.state_counter_access_facts)
         ),
     }
     for name, expected in action_metadata.items():

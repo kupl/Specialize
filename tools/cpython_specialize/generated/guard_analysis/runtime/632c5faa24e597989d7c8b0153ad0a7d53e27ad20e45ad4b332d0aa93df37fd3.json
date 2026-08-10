@@ -1,0 +1,19 @@
+{
+  "evidence_scope": "model-projection-not-specialized-reachability",
+  "exit_code": 0,
+  "interpreter": "/home/wonseokoh/cpython-3.15.0b4/python",
+  "interpreter_version": "Python 3.15.0b4",
+  "mutation_id": "632c5faa24e597989d7c8b0153ad0a7d53e27ad20e45ad4b332d0aa93df37fd3",
+  "observation": {
+    "diverges": true,
+    "fast_projection": 7,
+    "generic": "subclass-getitem-override",
+    "kind": "list-int"
+  },
+  "schema_version": 1,
+  "script": "tools/cpython_specialize/generated/guard_analysis/runtime/632c5faa24e597989d7c8b0153ad0a7d53e27ad20e45ad4b332d0aa93df37fd3.py",
+  "script_sha256": "a553e34520d29cdc58a9e6c31bc4cbeab2641c134584f5df951d4a3555ac4e6c",
+  "status": "model-projection-observed",
+  "stderr": "",
+  "stdout": "{\"diverges\": true, \"fast_projection\": 7, \"generic\": \"subclass-getitem-override\", \"kind\": \"list-int\"}"
+}

@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_store_attr Require Import StoreAttr StoreAttrHeader.
+From CRIS.cpython_store_attr Require Import StoreAttr StoreAttrHeader__artifact_71ba1549c65182907833.
 From CRIS.cpython_store_attr.generated Require Import
-  StoreAttrConstructionExtracted StoreAttrInstanceValueExtracted
-  StoreAttrSlotExtracted__artifact_71ba1549c65182907833 StoreAttrWithHintExtracted.
+  StoreAttrConstructionExtracted__artifact_71ba1549c65182907833 StoreAttrInstanceValueExtracted__artifact_71ba1549c65182907833
+  StoreAttrSlotExtracted__artifact_71ba1549c65182907833 StoreAttrWithHintExtracted__artifact_71ba1549c65182907833.
 
 Module StoreAttrSpecialized__artifact_71ba1549c65182907833. Section StoreAttrSpecialized__artifact_71ba1549c65182907833.
-  Import CPythonStoreAttr StoreAttrConstructionExtracted.
+  Import CPythonStoreAttr StoreAttrConstructionExtracted__artifact_71ba1549c65182907833.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -15,11 +15,11 @@ Module StoreAttrSpecialized__artifact_71ba1549c65182907833. Section StoreAttrSpe
 
   Definition run_instance_value (input : InstanceValueInstalledInput)
       : itree crisE Outcome :=
-    Ret (StoreAttrInstanceValueExtracted.extracted_dispatch input).
+    Ret (StoreAttrInstanceValueExtracted__artifact_71ba1549c65182907833.extracted_dispatch input).
 
   Definition run_with_hint (input : WithHintInstalledInput)
       : itree crisE Outcome :=
-    Ret (StoreAttrWithHintExtracted.extracted_dispatch input).
+    Ret (StoreAttrWithHintExtracted__artifact_71ba1549c65182907833.extracted_dispatch input).
 
   Definition fnsems : fnsemmap :=
     {[fid StoreAttrHdr.run #

@@ -42,7 +42,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4963,
+          "source_line": 4916,
           "uop": "_CALL_BUILTIN_FAST"
         },
         {
@@ -54,7 +54,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 4985,
+      "source_line": 4938,
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST"
     },
     "fast_with_keywords": {
@@ -99,7 +99,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5001,
+          "source_line": 4954,
           "uop": "_CALL_BUILTIN_FAST_WITH_KEYWORDS"
         },
         {
@@ -111,7 +111,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5019,
+      "source_line": 4972,
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS"
     }
   },
@@ -120,7 +120,7 @@
       "branch_facts": [],
       "function": "specialize_c_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1851,
+      "source_line": 1861,
       "switch_cases": [
         "METH_FASTCALL"
       ]
@@ -129,14 +129,14 @@
       "branch_facts": [],
       "function": "specialize_c_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1855,
+      "source_line": 1865,
       "switch_cases": [
         "METH_FASTCALL | METH_KEYWORDS"
       ]
     }
   },
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "remaining_trusted_contracts": [
     "the shared _CHECK_PERIODIC_AT_END contract preserves its post-call Python exception outcome",
     "for an exact PyCFunction with matching METH_FASTCALL flags, _Py_BuiltinCallFast*_StackRef has the same return or Python-exception outcome as generic vectorcall"

@@ -1,6 +1,6 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "fixed_purpose_execution": {
     "builtin_o": {
       "deopt_target": "CALL",
@@ -54,7 +54,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4924,
+          "source_line": 4877,
           "uop": "_CALL_BUILTIN_O"
         },
         {
@@ -66,7 +66,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 4946,
+      "source_line": 4899,
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_O"
     },
     "length": {
@@ -110,19 +110,19 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5044,
+          "source_line": 4997,
           "uop": "_CALL_LEN"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5044,
+          "source_line": 4997,
           "uop": "_CALL_LEN"
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5029,
+      "source_line": 4982,
       "trusted_contract": "trusted:uop:_CALL_LEN"
     }
   },
@@ -136,7 +136,7 @@
       ],
       "function": "specialize_c_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1839,
+      "source_line": 1849,
       "switch_cases": [
         "METH_O"
       ]
@@ -146,7 +146,7 @@
       "condition": "PyCFunction_GET_FUNCTION ( callable ) == NULL",
       "failure_return": "1",
       "feature_condition": [],
-      "source_line": 1821,
+      "source_line": 1831,
       "specialization_failure": "SPEC_FAIL_OTHER",
       "success_assumption": "not (PyCFunction_GET_FUNCTION ( callable ) == NULL)"
     },
@@ -154,7 +154,7 @@
       "condition": "callable == interp -> callable_cache . len && instr -> op . arg == 1",
       "failure_return": "0",
       "feature_condition": [],
-      "source_line": 1835,
+      "source_line": 1845,
       "specialization_failure": null,
       "success_assumption": "not (callable == interp -> callable_cache . len && instr -> op . arg == 1)"
     },
@@ -167,7 +167,7 @@
       ],
       "function": "specialize_c_call",
       "source_file": "Python/specialize.c",
-      "source_line": 1836,
+      "source_line": 1846,
       "switch_cases": [
         "METH_O"
       ]
@@ -176,7 +176,7 @@
       "condition": "nargs != 1",
       "failure_return": "1",
       "feature_condition": [],
-      "source_line": 1829,
+      "source_line": 1839,
       "specialization_failure": "SPEC_FAIL_WRONG_NUMBER_ARGUMENTS",
       "success_assumption": "not (nargs != 1)"
     }

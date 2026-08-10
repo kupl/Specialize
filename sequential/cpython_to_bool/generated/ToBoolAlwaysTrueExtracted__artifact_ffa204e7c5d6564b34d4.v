@@ -4,18 +4,18 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_to_bool Require Import ToBool.
 From CRIS.cpython_to_bool.generated Require Import
-  ToBoolAlwaysTrueConstructionExtracted.
+  ToBoolAlwaysTrueConstructionExtracted__artifact_ffa204e7c5d6564b34d4.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module ToBoolAlwaysTrueExtracted__artifact_ffa204e7c5d6564b34d4.
-  Import CPythonToBool ToBoolAlwaysTrueConstructionExtracted.
+  Import CPythonToBool ToBoolAlwaysTrueConstructionExtracted__artifact_ffa204e7c5d6564b34d4.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "4b43904445b0435055ed73170d6c03bf1c8f3915c8a08198950f310e2ae63daa".
+    "7c4a9f4f3877eaad171a1141fd82e8861766d552cb66436cd12a338e4011224c".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -30,8 +30,10 @@ Module ToBoolAlwaysTrueExtracted__artifact_ffa204e7c5d6564b34d4.
     "597e6e7e87d758d1d6228f6a01fb18e705a597a13c1327d74aa893a48202ee1a".
   Definition proof_binding_macro_parts_sha256 : string :=
     "f333d84f8f9954066f76096ff78c02e989cac4bc162a258dcbf37084e682a30b".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "59909f7f4f1d07d1ec1741fe1e633948a7c82b8df5a5069b6dc7303e04b699a4".
+    "09c19831dc80aaaeff617b8e04824b4933e2ad364f5e016448371ee0ac81de10".
 
   Definition source_version : string := "3.15.0rc1+dev".
   Definition source_commit : string := "f20b504b17d1b35a1404b80ff3578dc9e4762660".

@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_store_subscr Require Import StoreSubscr StoreSubscrHeader.
+From CRIS.cpython_store_subscr Require Import StoreSubscr StoreSubscrHeader__artifact_0ff55c9fcde820e41942.
 From CRIS.cpython_store_subscr.generated Require Import
-  StoreSubscrConstructionExtracted StoreSubscrListIntExtracted
+  StoreSubscrConstructionExtracted__artifact_0ff55c9fcde820e41942 StoreSubscrListIntExtracted__artifact_0ff55c9fcde820e41942
   StoreSubscrDictExtracted__artifact_0ff55c9fcde820e41942.
 From CRIS.cpython_common Require Import Specialization.
 
 Module StoreSubscrSpecialized__artifact_0ff55c9fcde820e41942. Section StoreSubscrSpecialized__artifact_0ff55c9fcde820e41942.
-  Import CPythonStoreSubscr StoreSubscrConstructionExtracted.
+  Import CPythonStoreSubscr StoreSubscrConstructionExtracted__artifact_0ff55c9fcde820e41942.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -14,7 +14,7 @@ Module StoreSubscrSpecialized__artifact_0ff55c9fcde820e41942. Section StoreSubsc
   Definition run_list_int
       (input : InstalledInput StoreListInt) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      StoreSubscrListIntExtracted.extracted_semantics input).
+      StoreSubscrListIntExtracted__artifact_0ff55c9fcde820e41942.extracted_semantics input).
   Definition run_dict
       (input : InstalledInput StoreDict) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
@@ -23,10 +23,10 @@ Module StoreSubscrSpecialized__artifact_0ff55c9fcde820e41942. Section StoreSubsc
   Lemma run_list_int_result_matches_generic
       (input : InstalledInput StoreListInt) :
     CPythonSpecialization.dispatch
-        StoreSubscrListIntExtracted.extracted_semantics input =
+        StoreSubscrListIntExtracted__artifact_0ff55c9fcde820e41942.extracted_semantics input =
       generic_store_subscr (installed_state StoreListInt input).
   Proof.
-    apply StoreSubscrListIntExtracted.extracted_dispatch_matches_generic.
+    apply StoreSubscrListIntExtracted__artifact_0ff55c9fcde820e41942.extracted_dispatch_matches_generic.
   Qed.
 
   Lemma run_dict_result_matches_generic

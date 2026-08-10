@@ -1,0 +1,24 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -532,6 +532,12 @@
+             EXIT_IF(!PyList_CheckExact(o));
+         }
+ 
++        // Rule-local guard for the proved CALL_LIST_APPEND domain extension.
++        op(_GUARD_NOS_LIST_SUBTYPE, (nos, unused -- nos, unused)) {
++            PyObject *o = PyStackRef_AsPyObjectBorrow(nos);
++            EXIT_IF(!PyList_Check(o));
++        }
++
+         op(_GUARD_TOS_LIST, (tos -- tos)) {
+             PyObject *o = PyStackRef_AsPyObjectBorrow(tos);
+             EXIT_IF(!PyList_CheckExact(o));
+@@ -5088,7 +5094,7 @@
+             unused/2 +
+             _GUARD_CALLABLE_LIST_APPEND +
+             _GUARD_NOS_NOT_NULL +
+-            _GUARD_NOS_LIST +
++            _GUARD_NOS_LIST_SUBTYPE +
+             _CALL_LIST_APPEND +
+             POP_TOP +
+             POP_TOP;

@@ -1,15 +1,15 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_to_bool Require Import
-  ToBoolHeader ToBoolGeneric ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.
+  ToBoolHeader__artifact_4dbfeaf8e97de71bde04 ToBoolGeneric__artifact_4dbfeaf8e97de71bde04 ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.
 From CRIS.cpython_to_bool.generated Require Import
-  ToBoolAlwaysTrueConstructionExtracted ToBoolAlwaysTrueExtracted__artifact_4dbfeaf8e97de71bde04
+  ToBoolAlwaysTrueConstructionExtracted__artifact_4dbfeaf8e97de71bde04 ToBoolAlwaysTrueExtracted__artifact_4dbfeaf8e97de71bde04
   ToBoolBoolExtracted ToBoolIntExtracted ToBoolListExtracted
   ToBoolNoneExtracted ToBoolStrExtracted.
 
 Module ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04. Section ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := ToBoolGeneric.t.
+  Local Notation Generic := ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.t.
   Local Notation Specialized := ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -19,7 +19,7 @@ Module ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04. Section ToBoolCRISProof__
         (fid ToBoolHdr.always_true).
   Proof.
     cStartFunSim.
-    unfold ToBoolGeneric.run_always_true,
+    unfold ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.run_always_true,
       ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_always_true.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -31,7 +31,7 @@ Module ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04. Section ToBoolCRISProof__
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ToBoolHdr.bool).
   Proof.
     cStartFunSim.
-    unfold ToBoolGeneric.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_bool.
+    unfold ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_bool.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ToBoolBoolExtracted.extracted_dispatch_matches_generic.
@@ -42,7 +42,7 @@ Module ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04. Section ToBoolCRISProof__
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ToBoolHdr.int).
   Proof.
     cStartFunSim.
-    unfold ToBoolGeneric.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_int.
+    unfold ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_int.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ToBoolIntExtracted.extracted_dispatch_matches_generic.
@@ -53,7 +53,7 @@ Module ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04. Section ToBoolCRISProof__
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ToBoolHdr.list).
   Proof.
     cStartFunSim.
-    unfold ToBoolGeneric.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_list.
+    unfold ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_list.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ToBoolListExtracted.extracted_dispatch_matches_generic.
@@ -64,7 +64,7 @@ Module ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04. Section ToBoolCRISProof__
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ToBoolHdr.none).
   Proof.
     cStartFunSim.
-    unfold ToBoolGeneric.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_none.
+    unfold ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_none.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ToBoolNoneExtracted.extracted_dispatch_matches_generic.
@@ -75,7 +75,7 @@ Module ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04. Section ToBoolCRISProof__
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ToBoolHdr.string).
   Proof.
     cStartFunSim.
-    unfold ToBoolGeneric.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_string.
+    unfold ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.run, ToBoolSpecialized__artifact_4dbfeaf8e97de71bde04.run_string.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ToBoolStrExtracted.extracted_dispatch_matches_generic.
@@ -85,8 +85,8 @@ Module ToBoolCRISProof__artifact_4dbfeaf8e97de71bde04. Section ToBoolCRISProof__
   Lemma sim : ⊢ ISim.t open Generic Specialized IstFull.
   Proof.
     cStartModSim.
-    try (unfold Generic, ToBoolGeneric.t, SMod.to_mod,
-        ToBoolGeneric.smod, ToBoolGeneric.fnsems; mod_tac).
+    try (unfold Generic, ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.t, SMod.to_mod,
+        ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.smod, ToBoolGeneric__artifact_4dbfeaf8e97de71bde04.fnsems; mod_tac).
     - iIntros "_". unfold IstFull, IstProd. repeat (iExists ∅). ss.
     - iApply simF_always_true.
     - iApply simF_bool.

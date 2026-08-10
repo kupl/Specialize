@@ -25,9 +25,9 @@
       "source_line": 105
     }
   ],
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
   "construction_source_file": "Python/specialize.c",
-  "cpython_version": "3.15.0rc1+dev",
+  "cpython_version": "3.16.0a0",
   "execution_source_file": "Python/bytecodes.c",
   "instance_value": {
     "assertions": [
@@ -85,14 +85,14 @@
         "name": "type_version",
         "offset": 1,
         "size": 2,
-        "source_line": 2909,
+        "source_line": 2874,
         "uop": "_GUARD_TYPE_VERSION_LOCKED"
       },
       {
         "name": "offset",
         "offset": 3,
         "size": 1,
-        "source_line": 3160,
+        "source_line": 3125,
         "uop": "_STORE_ATTR_INSTANCE_VALUE"
       }
     ],
@@ -112,7 +112,7 @@
       "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
       "_PyObject_GetManagedDict ( owner_o ) || ! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )"
     ],
-    "execution_source_line": 3183,
+    "execution_source_line": 3148,
     "failure_checks": [
       {
         "condition": "index == DKIX_EMPTY",
@@ -189,7 +189,7 @@
     ],
     "target_expression": "values_op",
     "target_opcode": "STORE_ATTR_INSTANCE_VALUE",
-    "target_origin_line": 1114,
+    "target_origin_line": 1117,
     "target_origin_switch_cases": [
       "ABSENT"
     ]
@@ -235,7 +235,7 @@
         "cache_variable": "cache",
         "field": "index",
         "size": 1,
-        "source_line": 1085,
+        "source_line": 1088,
         "value": "( uint16_t ) offset",
         "writer": "direct_uint16"
       },
@@ -243,14 +243,14 @@
         "cache_variable": "cache",
         "field": "version",
         "size": 2,
-        "source_line": 1086,
+        "source_line": 1089,
         "value": "tp_version",
         "writer": "write_u32"
       }
     ],
     "construction_case": "OBJECT_SLOT",
     "construction_function": "_Py_Specialize_StoreAttr",
-    "construction_source_line": 1062,
+    "construction_source_line": 1065,
     "deopt_target": "STORE_ATTR",
     "descriptor_analysis_function": "analyze_descriptor_store",
     "execution_cache_reads": [
@@ -258,14 +258,14 @@
         "name": "type_version",
         "offset": 1,
         "size": 2,
-        "source_line": 2903,
+        "source_line": 2868,
         "uop": "_GUARD_TYPE_VERSION"
       },
       {
         "name": "index",
         "offset": 3,
         "size": 1,
-        "source_line": 3234,
+        "source_line": 3199,
         "uop": "_STORE_ATTR_SLOT"
       }
     ],
@@ -273,46 +273,46 @@
       "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
       "! LOCK_OBJECT ( owner_o )"
     ],
-    "execution_source_line": 3248,
+    "execution_source_line": 3213,
     "failure_checks": [
       {
         "condition": "! _PyType_IsReady ( type )",
         "failure_goto": "fail",
-        "source_line": 1035
+        "source_line": 1038
       },
       {
         "condition": "PyModule_CheckExact ( owner )",
         "failure_goto": "fail",
-        "source_line": 1042
+        "source_line": 1045
       },
       {
         "condition": "tp_version == 0",
         "failure_goto": "fail",
-        "source_line": 1048
+        "source_line": 1051
       },
       {
         "condition": "! PyObject_TypeCheck ( owner , member -> d_common . d_type )",
         "failure_goto": "fail",
-        "source_line": 1067
+        "source_line": 1070
       },
       {
         "condition": "dmem -> flags & _Py_AFTER_ITEMS",
         "failure_goto": "fail",
-        "source_line": 1071
+        "source_line": 1074
       },
       {
         "condition": "dmem -> flags & Py_READONLY",
         "failure_goto": "fail",
-        "source_line": 1075
+        "source_line": 1078
       },
       {
         "condition": "offset != ( uint16_t ) offset",
         "failure_goto": "fail",
-        "source_line": 1079
+        "source_line": 1082
       }
     ],
     "fast_contract": "trusted:uop:_STORE_ATTR_SLOT",
-    "install_source_line": 1087,
+    "install_source_line": 1090,
     "macro_parts": [
       "unused/1",
       "_RECORD_TOS_TYPE",
@@ -373,14 +373,14 @@
         "name": "type_version",
         "offset": 1,
         "size": 2,
-        "source_line": 2903,
+        "source_line": 2868,
         "uop": "_GUARD_TYPE_VERSION"
       },
       {
         "name": "hint",
         "offset": 3,
         "size": 1,
-        "source_line": 3192,
+        "source_line": 3157,
         "uop": "_STORE_ATTR_WITH_HINT"
       }
     ],
@@ -417,7 +417,7 @@
       "ep -> me_key != name",
       "old_value == NULL"
     ],
-    "execution_source_line": 3227,
+    "execution_source_line": 3192,
     "failure_checks": [
       {
         "condition": "_PyDict_HasSplitTable ( dict )",
@@ -477,7 +477,7 @@
     ],
     "target_expression": "hint_op",
     "target_opcode": "STORE_ATTR_WITH_HINT",
-    "target_origin_line": 1114,
+    "target_origin_line": 1117,
     "target_origin_switch_cases": [
       "ABSENT"
     ]

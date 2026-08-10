@@ -1,7 +1,7 @@
 {
   "bytecode_source_file": "Python/bytecodes.c",
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "execution": [
     {
       "deopt_target": "JUMP_BACKWARD",
@@ -22,7 +22,7 @@
           "uop": "_CHECK_PERIODIC"
         }
       ],
-      "source_line": 3591,
+      "source_line": 3556,
       "target": "JUMP_BACKWARD_NO_JIT",
       "trusted_contract": "trusted:macro:JUMP_BACKWARD_NO_JIT"
     },
@@ -46,7 +46,7 @@
           "uop": "_CHECK_PERIODIC"
         }
       ],
-      "source_line": 3596,
+      "source_line": 3561,
       "target": "JUMP_BACKWARD_JIT",
       "trusted_contract": "trusted:macro:JUMP_BACKWARD_JIT"
     },
@@ -120,7 +120,7 @@
         "check_periodics ( tstate )",
         "JUMPBY ( - oparg )"
       ],
-      "source_line": 3585
+      "source_line": 3550
     },
     {
       "macro_parts": [
@@ -154,7 +154,7 @@
       "function": "_SPECIALIZE_JUMP_BACKWARD",
       "resolution": "dataflow",
       "source_file": "Python/bytecodes.c",
-      "source_line": 3548,
+      "source_line": 3513,
       "target": "JUMP_BACKWARD_NO_JIT"
     },
     {
@@ -171,7 +171,7 @@
       "function": "_SPECIALIZE_JUMP_BACKWARD",
       "resolution": "dataflow",
       "source_file": "Python/bytecodes.c",
-      "source_line": 3548,
+      "source_line": 3513,
       "target": "JUMP_BACKWARD_JIT"
     },
     {
@@ -184,7 +184,7 @@
       "function": "_Py_Specialize_Resume",
       "resolution": "direct",
       "source_file": "Python/specialize.c",
-      "source_line": 2990,
+      "source_line": 2968,
       "target": "RESUME_CHECK"
     },
     {
@@ -205,7 +205,7 @@
       "function": "_Py_Specialize_Resume",
       "resolution": "direct",
       "source_file": "Python/specialize.c",
-      "source_line": 2985,
+      "source_line": 2963,
       "target": "RESUME_CHECK_JIT"
     }
   ],
@@ -217,7 +217,7 @@
     "excludes_existing_executor": true,
     "restarts_or_advances_counter": true,
     "source_file": "Python/bytecodes.c",
-    "source_line": 3556,
+    "source_line": 3521,
     "uop": "_JIT"
   },
   "remaining_trusted_contracts": [

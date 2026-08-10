@@ -1,6 +1,6 @@
 (** Generated from CPython's LOAD_GLOBAL installer, cache layout,
     generic bytecode, and specialized execution IR in CPython
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_load_global Require Import LoadGlobal.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module LoadGlobalConstructionExtracted.
   Import CPythonLoadGlobal.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
   Definition construction_source_file : string :=
     "Python/specialize.c".
   Definition layout_source_file : string :=
@@ -35,7 +35,7 @@ Module LoadGlobalConstructionExtracted.
   Definition cache_written_values : list string :=
     ["( uint16_t ) index"; "( uint16_t ) keys_version"; "( uint16_t ) index"; "( uint16_t ) globals_version"; "( uint16_t ) builtins_version"].
   Definition cache_writer_lines : list nat :=
-    [1395; 1396; 1444; 1445; 1446].
+    [1397; 1398; 1446; 1447; 1448].
   Definition cache_reader_uops : list string :=
     ["_LOAD_GLOBAL_MODULE"; "_LOAD_GLOBAL_MODULE"; "_GUARD_GLOBALS_VERSION"; "_LOAD_GLOBAL_BUILTINS"; "_LOAD_GLOBAL_BUILTINS"].
   Definition cache_reader_names : list string :=
@@ -43,15 +43,15 @@ Module LoadGlobalConstructionExtracted.
   Definition cache_reader_offsets : list nat :=
     [1; 3; 1; 2; 3].
   Definition generic_op : string := "_LOAD_GLOBAL".
-  Definition generic_op_line : nat := 2314.
-  Definition generic_helper_line : nat := 2316.
-  Definition generic_error_line : nat := 2318.
-  Definition module_install_line : nat := 1397.
+  Definition generic_op_line : nat := 2287.
+  Definition generic_helper_line : nat := 2289.
+  Definition generic_error_line : nat := 2291.
+  Definition module_install_line : nat := 1399.
   Definition module_branch_conditions : list string :=
     ["index != DKIX_EMPTY"].
   Definition module_branch_directions : list bool :=
     [true].
-  Definition builtin_install_line : nat := 1447.
+  Definition builtin_install_line : nat := 1449.
   Definition builtin_branch_conditions : list string :=
     ["index != DKIX_EMPTY"].
   Definition builtin_branch_directions : list bool :=

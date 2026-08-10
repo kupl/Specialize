@@ -1,10 +1,10 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_send Require Import SendHeader SendGeneric SendSpecialized__artifact_b08444ec6d529a1bd027.
+From CRIS.cpython_send Require Import SendHeader__artifact_b08444ec6d529a1bd027 SendGeneric__artifact_b08444ec6d529a1bd027 SendSpecialized__artifact_b08444ec6d529a1bd027.
 
 Module SendCRISProof__artifact_b08444ec6d529a1bd027. Section SendCRISProof__artifact_b08444ec6d529a1bd027.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := SendGeneric.t.
+  Local Notation Generic := SendGeneric__artifact_b08444ec6d529a1bd027.t.
   Local Notation Specialized := SendSpecialized__artifact_b08444ec6d529a1bd027.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -13,7 +13,7 @@ Module SendCRISProof__artifact_b08444ec6d529a1bd027. Section SendCRISProof__arti
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid SendHdr.gen).
   Proof.
     cStartFunSim.
-    unfold SendGeneric.run_gen, SendSpecialized__artifact_b08444ec6d529a1bd027.run_gen.
+    unfold SendGeneric__artifact_b08444ec6d529a1bd027.run_gen, SendSpecialized__artifact_b08444ec6d529a1bd027.run_gen.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite SendSpecialized__artifact_b08444ec6d529a1bd027.run_gen_result_matches_generic.
@@ -24,7 +24,7 @@ Module SendCRISProof__artifact_b08444ec6d529a1bd027. Section SendCRISProof__arti
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid SendHdr.virtual).
   Proof.
     cStartFunSim.
-    unfold SendGeneric.run_virtual, SendSpecialized__artifact_b08444ec6d529a1bd027.run_virtual.
+    unfold SendGeneric__artifact_b08444ec6d529a1bd027.run_virtual, SendSpecialized__artifact_b08444ec6d529a1bd027.run_virtual.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite SendSpecialized__artifact_b08444ec6d529a1bd027.run_virtual_result_matches_generic.
@@ -35,7 +35,7 @@ Module SendCRISProof__artifact_b08444ec6d529a1bd027. Section SendCRISProof__arti
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid SendHdr.async_gen).
   Proof.
     cStartFunSim.
-    unfold SendGeneric.run_async_gen, SendSpecialized__artifact_b08444ec6d529a1bd027.run_async_gen.
+    unfold SendGeneric__artifact_b08444ec6d529a1bd027.run_async_gen, SendSpecialized__artifact_b08444ec6d529a1bd027.run_async_gen.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite SendSpecialized__artifact_b08444ec6d529a1bd027.run_async_gen_result_matches_generic.

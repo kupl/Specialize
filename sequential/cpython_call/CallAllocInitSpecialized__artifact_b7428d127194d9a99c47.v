@@ -1,8 +1,8 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_call Require Import CallAllocInit CallAllocInitHeader.
-From CRIS.cpython_call.generated Require Import CallAllocInitConstructionExtracted CallAllocAndEnterInitExtracted__artifact_b7428d127194d9a99c47.
+From CRIS.cpython_call Require Import CallAllocInit CallAllocInitHeader__artifact_b7428d127194d9a99c47.
+From CRIS.cpython_call.generated Require Import CallAllocInitConstructionExtracted__artifact_b7428d127194d9a99c47 CallAllocAndEnterInitExtracted__artifact_b7428d127194d9a99c47.
 Module CallAllocInitSpecialized__artifact_b7428d127194d9a99c47. Section S.
-  Import CPythonCallAllocInit CallAllocInitConstructionExtracted.
+  Import CPythonCallAllocInit CallAllocInitConstructionExtracted__artifact_b7428d127194d9a99c47.
   Context `{!crisG Γ Σ α β τ _S _I}.
   Definition scopes : list string := [].
   Definition run (input : InstalledInput) : itree crisE Outcome := Ret (CallAllocAndEnterInitExtracted__artifact_b7428d127194d9a99c47.extracted_dispatch input).

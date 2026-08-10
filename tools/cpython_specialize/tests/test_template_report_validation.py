@@ -55,6 +55,9 @@ from tools.cpython_specialize.templates.parameterized_artifacts import (
     artifact_identity_for_plan,
 )
 from tools.cpython_specialize.templates.contracts import PROFILE_EXCLUSIONS
+from tools.cpython_specialize.templates.template_soundness import (
+    soundness_for,
+)
 
 
 class TemplateReportValidationTests(unittest.TestCase):
@@ -106,17 +109,25 @@ class TemplateReportValidationTests(unittest.TestCase):
             generated_kernel_path.write_bytes(b"generated theorem kernel artifact")
         dependencies = f"./{plan.kernel_artifact}: ./{generated_kernel}\n"
         if plan.claim_kind is ProofClaimKind.REFINEMENT:
-            theorem_source = root / "sequential/cpython_common/Specialization.v"
+            assert plan.template_id is not None
+            soundness = soundness_for(plan.template_id)
+            assert soundness.theorem_source is not None
+            assert soundness.theorem_name is not None
+            assert soundness.dependency_kernel_artifact is not None
+            theorem_source = root / soundness.theorem_source
             theorem_source.parent.mkdir(parents=True, exist_ok=True)
+            theorem_name = soundness.theorem_name.rpartition(".")[-1]
             theorem_source.write_text(
-                "Theorem conditional_contextual_refinement : True. "
-                "Proof. exact I. Qed.\n"
+                f"Theorem {theorem_name} : True. Proof. exact I. Qed.\n"
             )
-            theorem_kernel = theorem_source.with_suffix(".vo")
+            theorem_kernel = (
+                root / soundness.dependency_kernel_artifact
+            )
+            theorem_kernel.parent.mkdir(parents=True, exist_ok=True)
             theorem_kernel.write_bytes(b"generic template theorem")
             dependencies += (
                 f"./{generated_kernel}: "
-                "./sequential/cpython_common/Specialization.vo\n"
+                f"./{soundness.dependency_kernel_artifact}\n"
             )
         (root / ".Makefile.coq.d").write_text(dependencies)
         return mark_kernel_binding_validated(plan, root)
@@ -177,6 +188,7 @@ Definition proof_binding_fast_action_operation : string := "".
 Definition proof_binding_fast_action_body_sha256 : string := "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd".
 Definition proof_binding_guard_facts_sha256 : string := "c19c6785b755e4ac4cafc5d02af04271295a0c822628821f5abbcee241e01efd".
 Definition proof_binding_macro_parts_sha256 : string := "a4f674f6a0270adb6fbb4ac5465e283cfc2296a4d38a0661579b61ca7eacd1d4".
+Definition proof_binding_state_counter_access_facts_sha256 : string := "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
 Definition proof_binding_fact_provenance_sha256 : string := "__PROVENANCE_SHA256__".
 Definition source_version : string := "3.test".
 Definition source_commit : string := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".
@@ -238,7 +250,7 @@ Print Assumptions
             base, artifact_identity=artifact_identity_for_plan(base)
         )
         binding = PositiveProofBinding(
-            schema_version=2,
+            schema_version=3,
             template_id=base.template_id or "",
             template_bindings=base.template_bindings,
             nsir_fingerprint=base.nsir_fingerprint,
@@ -859,6 +871,11 @@ End CallKwBoundMethodFailureExtracted.
                 1,
             ),
             self._positive_source().replace("d" * 64, "f" * 64, 1),
+            self._positive_source().replace(
+                "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "0" * 64,
+                1,
+            ),
         )
         for source in source_mutations:
             with self.subTest(source=source):
@@ -913,6 +930,44 @@ End CallKwBoundMethodFailureExtracted.
             )
         self.assertTrue(
             any("positive proof contracts differs from ProofPlan" in e for e in errors)
+        )
+
+        changed_counter_binding = replace(
+            binding,
+            state_counter_access_facts=(
+                (
+                    "_PUSH_FRAME",
+                    "a" * 64,
+                    "tstate->py_recursion_remaining",
+                    "postfix-decrement",
+                    -1,
+                    "",
+                    4661,
+                    "b" * 64,
+                ),
+            ),
+        )
+        changed_counter = replace(
+            base,
+            positive_proof_binding=changed_counter_binding,
+            positive_evidence_bundle_sha256=(
+                positive_evidence_bundle_sha256(changed_counter_binding)
+            ),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "generated.v").write_text(self._positive_source())
+            errors = validation_errors(
+                (changed_counter,),
+                self._discovery(),
+                self._manifest(changed_counter),
+                artifact_root=root,
+            )
+        self.assertTrue(
+            any(
+                "positive proof source binding is invalid" in error
+                for error in errors
+            )
         )
 
         changed = replace(base, source_evidence=("different:source",))

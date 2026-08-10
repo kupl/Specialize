@@ -11,8 +11,8 @@
   ],
   "cache_layout_source": "Include/internal/pycore_code.h",
   "cache_size": 1,
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "execution": [
     {
       "callargs_conversion_before_callable_guard": true,
@@ -56,26 +56,26 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5658,
+          "source_line": 5611,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5658,
+          "source_line": 5611,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5778,
+          "source_line": 5731,
           "uop": "_PY_FRAME_EX"
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5801,
+      "source_line": 5754,
       "target": "CALL_EX_PY",
       "trusted_contract": "trusted:macro:CALL_EX_PY",
       "variant_id": "extended-python"
@@ -107,21 +107,21 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5658,
+          "source_line": 5611,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5658,
+          "source_line": 5611,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": "result_o == NULL",
           "primitive": "ERROR_IF",
-          "source_line": 5816,
+          "source_line": 5769,
           "uop": "_CALL_FUNCTION_EX_NON_PY_GENERAL"
         },
         {
@@ -133,7 +133,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5832,
+      "source_line": 5785,
       "target": "CALL_EX_NON_PY_GENERAL",
       "trusted_contract": "trusted:macro:CALL_EX_NON_PY_GENERAL",
       "variant_id": "extended-non-python"
@@ -142,21 +142,21 @@
   "generic_execution": {
     "bytecode_source_file": "Python/bytecodes.c",
     "ceval_macro_source_file": "Python/ceval_macros.h",
-    "enter_recursive_line": 406,
-    "generic_call_line": 5675,
+    "enter_recursive_line": 407,
+    "generic_call_line": 5628,
     "generic_entry_checks_recursion": true,
     "generic_uses_inline_frame_entry": true,
-    "make_tuple_line": 5658,
-    "push_frame_line": 4669,
-    "python_frame_line": 5778,
+    "make_tuple_line": 5611,
+    "push_frame_line": 4620,
+    "python_frame_line": 5731,
     "specialized_push_decrements_without_check": true,
-    "start_frame_line": 6613,
+    "start_frame_line": 6566,
     "tuple_conversion_argument_preservation_contract_required": true
   },
   "installer": {
     "exact_python_selector": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall",
     "function": "_Py_Specialize_CallFunctionEx",
-    "function_line": 2795,
+    "function_line": 2773,
     "non_python_fallback": true,
     "paths": [
       {
@@ -167,15 +167,15 @@
           }
         ],
         "function": "_Py_Specialize_CallFunctionEx",
-        "origin_line": 2807,
-        "source_line": 2807,
+        "origin_line": 2785,
+        "source_line": 2785,
         "target": "CALL_EX_PY"
       },
       {
         "branch_facts": [],
         "function": "_Py_Specialize_CallFunctionEx",
-        "origin_line": 2810,
-        "source_line": 2810,
+        "origin_line": 2788,
+        "source_line": 2788,
         "target": "CALL_EX_NON_PY_GENERAL"
       }
     ],

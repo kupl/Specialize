@@ -11,8 +11,8 @@
     {
       "category": "custom-verifier",
       "component_id": "specialization-proof-implementation",
-      "content_sha256": "7c08b737821570b99a8094112c415446b49332d1a2c43b12e1435179dd703d8c",
-      "identity": "3320ef8d894d541d645a0d111e93aec7d2e7e6c4",
+      "content_sha256": "8c9e88b503024d16584939d445a655c1ab1888121e0a94639c5d8c1af206c873",
+      "identity": "24b0d45ccb5fae337e7e8b03a60b8394e000f8c9",
       "tracked_dirty": true,
       "trust_role": "extracts, normalizes, matches, generates, and validates proof plans"
     },
@@ -98,9 +98,9 @@
     }
   ],
   "excluded_runtime_feature_count": 6,
-  "inventory_id": "eee335126567fe6d3bf15196a6e56e9e89346c8f1bbd98ace1a8ef6726b473fd",
+  "inventory_id": "7cc10c9a5d4eed764af95d4e1ac997b13123e69b4b7c062f0521d6017ddf5c15",
   "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
-  "run_id": "b5d2a88b5886fe73eacbf4d5b586953ef08c2715ac274fd5ecd45d28227f48ce",
+  "run_id": "8f725003bc7a14ffc1c101cc01a1da234013055f7fbbea0e6333b5d9e38a4190",
   "schema_version": 1,
   "selected_trusted_contract_count": 260,
   "selected_trusted_contracts_sha256": "a281147b6f844c777d5c95be454410b380526ae26c696a3522bd4e870cf30800"

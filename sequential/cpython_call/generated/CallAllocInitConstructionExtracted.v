@@ -1,10 +1,10 @@
-(** Generated source certificate for CPython 3.15.0rc1+dev
-    (10c48a93598883bc8882909f9d5f56f99f9d2c38); do not edit. *)
+(** Generated source certificate for CPython 3.16.0a0
+    (8ed1479619a3487af72a7c44bf61c9711370d4da); do not edit. *)
 From Stdlib Require Import String.
 From CRIS.cpython_call Require Import CallAllocInit.
 Module CallAllocInitConstructionExtracted.
   Import CPythonCallAllocInit.
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
   Definition cleanup_contract_name : string :=
     "cached init plus EXIT_INIT_CHECK refines generic type_call".
   Record InstalledInput := {

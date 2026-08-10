@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_common Require Import Specialization.
-From CRIS.cpython_unicode_add Require Import UnicodeAdd UnicodeAddHeader.
+From CRIS.cpython_unicode_add Require Import UnicodeAdd UnicodeAddHeader__artifact_0cc3b5ddea7a1523df74.
 From CRIS.cpython_unicode_add.generated Require Import
-  UnicodeAddConstructionExtracted BinaryOpAddUnicodeExtracted
+  UnicodeAddConstructionExtracted__artifact_0cc3b5ddea7a1523df74 BinaryOpAddUnicodeExtracted__artifact_0cc3b5ddea7a1523df74
   BinaryOpInplaceAddUnicodeExtracted__artifact_0cc3b5ddea7a1523df74.
 
 Module UnicodeAddSpecialized__artifact_0cc3b5ddea7a1523df74. Section UnicodeAddSpecialized__artifact_0cc3b5ddea7a1523df74.
-  Import CPythonUnicodeAdd UnicodeAddConstructionExtracted.
+  Import CPythonUnicodeAdd UnicodeAddConstructionExtracted__artifact_0cc3b5ddea7a1523df74.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -14,7 +14,7 @@ Module UnicodeAddSpecialized__artifact_0cc3b5ddea7a1523df74. Section UnicodeAddS
   Definition run_plain
       (input : InstalledInput UnicodeAddPlain) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      BinaryOpAddUnicodeExtracted.extracted_semantics input).
+      BinaryOpAddUnicodeExtracted__artifact_0cc3b5ddea7a1523df74.extracted_semantics input).
   Definition run_inplace
       (input : InstalledInput UnicodeAddInplace) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
@@ -23,11 +23,11 @@ Module UnicodeAddSpecialized__artifact_0cc3b5ddea7a1523df74. Section UnicodeAddS
   Lemma run_plain_result_matches_generic
       (input : InstalledInput UnicodeAddPlain) :
     CPythonSpecialization.dispatch
-        BinaryOpAddUnicodeExtracted.extracted_semantics input =
+        BinaryOpAddUnicodeExtracted__artifact_0cc3b5ddea7a1523df74.extracted_semantics input =
       generic_binary_add UnicodeAddPlain
         (installed_state UnicodeAddPlain input).
   Proof.
-    apply BinaryOpAddUnicodeExtracted.extracted_dispatch_matches_generic.
+    apply BinaryOpAddUnicodeExtracted__artifact_0cc3b5ddea7a1523df74.extracted_dispatch_matches_generic.
   Qed.
 
   Lemma run_inplace_result_matches_generic

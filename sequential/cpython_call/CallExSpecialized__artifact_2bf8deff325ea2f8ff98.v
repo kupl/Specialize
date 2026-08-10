@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_call Require Import CallEx CallExHeader.
+From CRIS.cpython_call Require Import CallEx CallExHeader__artifact_2bf8deff325ea2f8ff98.
 From CRIS.cpython_call.generated Require Import
-  CallExConstructionExtracted CallExNonPyGeneralExtracted__artifact_2bf8deff325ea2f8ff98.
+  CallExConstructionExtracted__artifact_2bf8deff325ea2f8ff98 CallExNonPyGeneralExtracted__artifact_2bf8deff325ea2f8ff98.
 From CRIS.cpython_common Require Import Specialization.
 
 Module CallExSpecialized__artifact_2bf8deff325ea2f8ff98. Section CallExSpecialized__artifact_2bf8deff325ea2f8ff98.
-  Import CPythonCallEx CallExConstructionExtracted.
+  Import CPythonCallEx CallExConstructionExtracted__artifact_2bf8deff325ea2f8ff98.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].

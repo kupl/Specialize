@@ -197,6 +197,70 @@ class ParameterizedArtifactTests(unittest.TestCase):
             self.assertIn("__artifact_", routed.target.generated_rocq)
             self.assertEqual(len(routed.outputs), 3)
 
+    def test_off_path_source_override_is_cloned_transitively(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "generated").mkdir()
+            (root / "proof").mkdir()
+            (root / "proof/Header.v").write_text(
+                "From Demo.generated Require Import Aux.\n"
+                "Module HeaderSig. Definition value := Aux.value. End HeaderSig.\n"
+            )
+            (root / "proof/Specialized.v").write_text(
+                "From Demo.generated Require Import Rule.\n"
+                "From Demo.proof Require Import Header.\n"
+                "Module Specialized. Definition value := "
+                "Rule.value + HeaderSig.value. End Specialized.\n"
+            )
+            (root / "proof/Family.v").write_text(
+                "From Demo.proof Require Import Specialized.\n"
+                "Module Family. Definition value := Specialized.value. "
+                "End Family.\n"
+            )
+            (root / ".Makefile.coq.d").write_text(
+                "./proof/Family.vo: ./proof/Specialized.vo\n"
+                "./proof/Specialized.vo: "
+                "./generated/Rule.vo ./proof/Header.vo\n"
+                "./proof/Header.vo: ./generated/Aux.vo\n"
+            )
+
+            materialized = parameterize_artifact(
+                plan=_plan(),
+                canonical=ArtifactTarget(
+                    generated_rocq="generated/Rule.v",
+                    kernel_artifact="proof/Family.vo",
+                ),
+                generated_source=(
+                    "Module Rule. Definition value : nat := 7. End Rule.\n"
+                ),
+                project_root=root,
+                source_overrides={
+                    "generated/Aux.v": (
+                        "Module Aux. Definition value : nat := 11. End Aux.\n"
+                    )
+                },
+            )
+
+        paths = tuple(path for path, _ in materialized.outputs)
+        self.assertEqual(len(paths), 5)
+        self.assertTrue(
+            any("/Aux__artifact_" in f"/{path}" for path in paths)
+        )
+        specialized = next(
+            source
+            for path, source in materialized.outputs
+            if "/Specialized__artifact_" in f"/{path}"
+        )
+        self.assertIn("Header__artifact_", specialized)
+        self.assertNotIn("Require Import Header.", specialized)
+        header = next(
+            source
+            for path, source in materialized.outputs
+            if "/Header__artifact_" in f"/{path}"
+        )
+        self.assertIn("Aux__artifact_", header)
+        self.assertNotIn("Require Import Aux.", header)
+
     def test_missing_kernel_dependency_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -825,6 +889,23 @@ class ParameterizedArtifactTests(unittest.TestCase):
             self.skipTest(f"CPython fixture is missing: {cpython_root}")
         if not rocq.is_file():
             self.skipTest(f"Rocq is not installed: {rocq}")
+
+        # Other integration tests may have rebuilt a canonical .vo against a
+        # temporary generated theorem. Re-establish this test's declared
+        # dependency graph instead of depending on ambient build order.
+        subprocess.run(
+            [
+                "make",
+                "-B",
+                "-f",
+                "Makefile.coq",
+                "sequential/cpython_float_binary/FloatBinaryCRISProof.vo",
+            ],
+            cwd=repository,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
 
         session = analyze_cpython(cpython_root)
         installations = build_installation_report(cpython_root)

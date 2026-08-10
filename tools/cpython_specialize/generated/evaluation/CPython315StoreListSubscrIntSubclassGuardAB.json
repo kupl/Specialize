@@ -1,0 +1,218 @@
+{
+  "adapter_id": "rule-local-int-guard-variant.v2:store-list-subscript-int-subclass",
+  "bug_classification": false,
+  "build_realization": {
+    "baseline": {
+      "bytecodes_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+      "forbidden_markers_absent": [],
+      "generated_cases_sha256": "9d2bde47f40f622b1a34f930eb87edb6c31cab0cb299805a4dc13f5a109ce1fd",
+      "generator": "Tools/cases_generator/tier1_generator.py",
+      "guard_predicate": "_PyLong_CheckExactAndCompact(value_o)",
+      "guard_uop": "_GUARD_TOS_INT",
+      "protected_original_guards": {},
+      "required_build_step": "make regen-cases",
+      "required_marker_counts": {
+        "// _POP_TOP_INT": 1,
+        "assert(PyLong_CheckExact(sub));": 1
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+    },
+    "patched": {
+      "bytecodes_sha256": "4265975e21598fb7ec58f88a5706441bd8ae3cb4972c57e862670c8e6f298322",
+      "forbidden_markers_absent": [
+        "assert(PyLong_CheckExact(sub));",
+        "// _POP_TOP_INT"
+      ],
+      "generated_cases_sha256": "23f4bf3305864f9f7fc4f62d383b84da6bf71089fe966feceacf79aef7153e46",
+      "generator": "Tools/cases_generator/tier1_generator.py",
+      "guard_predicate": "!PyLong_Check(value_o) || !_PyLong_IsCompact((PyLongObject *)value_o)",
+      "guard_uop": "_GUARD_TOS_COMPACT_INT",
+      "protected_original_guards": {},
+      "required_build_step": "make regen-cases",
+      "required_marker_counts": {
+        "// _POP_TOP": 2,
+        "assert(PyLong_Check(sub));": 1
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+    }
+  },
+  "evaluation_id": "caff9129ff59a86796c38b3d00d0536fde931118dde083fe13b38b62c990b25d",
+  "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
+  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+  "materialization_id": "41fd6f7bf74f5d75c4935a8e9f89ceb11b4865f9f07f26a84e5c4a6b514ceab3",
+  "mutation_id": "42b32df8f9f6ef33750aa044af4992ee551c0ef3bb171e4cc6a417d5fe731312",
+  "observation_equivalence": {
+    "observations": {
+      "custom_index_calls": 0,
+      "negative_subclass": {
+        "kind": "return",
+        "value": [
+          10,
+          20,
+          99
+        ]
+      },
+      "out_of_bounds_subclass": {
+        "kind": "raise",
+        "type": "IndexError"
+      },
+      "positive_subclass": {
+        "kind": "return",
+        "value": [
+          10,
+          99,
+          30
+        ]
+      }
+    },
+    "status": "passed"
+  },
+  "path_evidence": {
+    "baseline": {
+      "deopt": 0,
+      "hit": 0,
+      "miss": 53
+    },
+    "evidence_kind": "family-counters",
+    "family": "STORE_SUBSCR",
+    "iterations": 4096,
+    "new_domain": "compact-int-subclass",
+    "patched": {
+      "deopt": 0,
+      "hit": 4096,
+      "miss": 0
+    },
+    "specialized_opcode": "STORE_SUBSCR_LIST_INT"
+  },
+  "performance": {
+    "baseline_median_ns": {
+      "exact_index": 18066158,
+      "subclass_index": 19744083
+    },
+    "baseline_samples_ns": {
+      "exact_index": [
+        18418771,
+        18099138,
+        18002550,
+        18188657,
+        18246675,
+        18066158,
+        17907232,
+        17942172,
+        17783954
+      ],
+      "subclass_index": [
+        19849352,
+        19689106,
+        19445470,
+        19843612,
+        19888102,
+        20078667,
+        19744083,
+        19506019,
+        19442770
+      ]
+    },
+    "interpretation": "measurement-only-no-upstream-claim",
+    "iterations_per_sample": 200000,
+    "patched_median_ns": {
+      "exact_index": 17159877,
+      "subclass_index": 17101508
+    },
+    "patched_over_baseline": {
+      "exact_index": 0.9498354326359816,
+      "subclass_index": 0.8661586359822333
+    },
+    "patched_samples_ns": {
+      "exact_index": [
+        17440921,
+        17068349,
+        17159047,
+        17216286,
+        17100208,
+        17129458,
+        17174486,
+        17159877,
+        17305394
+      ],
+      "subclass_index": [
+        17230106,
+        17414472,
+        17101508,
+        17196066,
+        16898293,
+        17080538,
+        17222506,
+        16930742,
+        16905492
+      ]
+    },
+    "sample_count": 9
+  },
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "runtimes": {
+    "baseline": {
+      "build_configuration": {
+        "config_args": "'--enable-pystats'",
+        "py_gil_disabled": 0,
+        "py_stats": 1
+      },
+      "executable_sha256": "bdf1b03e38d6e6c4d170f253631762f49b341c2af6bfb4ee7771e71c402b1456",
+      "final_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "LOAD_FAST_BORROW",
+        "STORE_SUBSCR",
+        "LOAD_COMMON_CONSTANT",
+        "RETURN_VALUE"
+      ],
+      "implementation_cache_tag": "cpython-315",
+      "python_version": "3.15.0b4 (tags/v3.15.0b4:0a6fa6274a, Aug  9 2026, 08:49:16) [GCC 13.3.0]",
+      "warm_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "LOAD_FAST_BORROW",
+        "STORE_SUBSCR_LIST_INT",
+        "LOAD_COMMON_CONSTANT",
+        "RETURN_VALUE"
+      ]
+    },
+    "patched": {
+      "build_configuration": {
+        "config_args": "'--enable-pystats'",
+        "py_gil_disabled": 0,
+        "py_stats": 1
+      },
+      "executable_sha256": "41dac060e739edc2c9ac748ef44f171826680205c216aaa1cfe98e9291891148",
+      "final_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "LOAD_FAST_BORROW",
+        "STORE_SUBSCR_LIST_INT",
+        "LOAD_COMMON_CONSTANT",
+        "RETURN_VALUE"
+      ],
+      "implementation_cache_tag": "cpython-315",
+      "python_version": "3.15.0b4 (tags/v3.15.0b4-dirty:0a6fa6274a, Aug  9 2026, 11:16:43) [GCC 13.3.0]",
+      "warm_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "LOAD_FAST_BORROW",
+        "STORE_SUBSCR_LIST_INT",
+        "LOAD_COMMON_CONSTANT",
+        "RETURN_VALUE"
+      ]
+    }
+  },
+  "schema_version": 2,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "status": "behavior-preserved-fast-path-extended",
+  "upstream_ready": false
+}

@@ -1,0 +1,178 @@
+{
+  "adapter_id": "rule-local-recursion-threshold.v1:call-bound-method-general",
+  "bug_classification": false,
+  "build_realization": {
+    "baseline": {
+      "bytecodes_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+      "forbidden_markers_absent": [],
+      "generated_cases_sha256": "9d2bde47f40f622b1a34f930eb87edb6c31cab0cb299805a4dc13f5a109ce1fd",
+      "generator": "Tools/cases_generator/tier1_generator.py",
+      "guard_predicate": "tstate->py_recursion_remaining <= 1",
+      "guard_uop": "_CHECK_RECURSION_REMAINING",
+      "protected_original_guards": {
+        "CALL_ALLOC_AND_ENTER_INIT": {
+          "guard_predicate": "tstate->py_recursion_remaining <= 1",
+          "guard_uop": "_CHECK_RECURSION_REMAINING",
+          "patched_guard_absent": "_CHECK_RECURSION_REMAINING_ONE_FRAME"
+        }
+      },
+      "required_build_step": "make regen-cases",
+      "required_marker_counts": {
+        "// _PUSH_FRAME": 1
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+    },
+    "patched": {
+      "bytecodes_sha256": "32c916bbbc7dbabfddc0963a16e215cab242f0b1a036e394e265cb63566c4e1d",
+      "forbidden_markers_absent": [
+        "// _CHECK_RECURSION_REMAINING"
+      ],
+      "generated_cases_sha256": "e7cee6425749e66036cf644e0cbfa20aaf1f450cfd6973bb942feeff71aa5b51",
+      "generator": "Tools/cases_generator/tier1_generator.py",
+      "guard_predicate": "tstate->py_recursion_remaining <= 0",
+      "guard_uop": "_CHECK_RECURSION_REMAINING_ONE_FRAME",
+      "protected_original_guards": {
+        "CALL_ALLOC_AND_ENTER_INIT": {
+          "guard_predicate": "tstate->py_recursion_remaining <= 1",
+          "guard_uop": "_CHECK_RECURSION_REMAINING",
+          "patched_guard_absent": "_CHECK_RECURSION_REMAINING_ONE_FRAME"
+        }
+      },
+      "required_build_step": "make regen-cases",
+      "required_marker_counts": {
+        "// _PUSH_FRAME": 1
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+    }
+  },
+  "evaluation_id": "d34d05c037462bb4d3c4593f07ff684bb37453b3f2d4294851d5049312c35bf0",
+  "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
+  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+  "materialization_id": "2602697c1df9df4e1c5db0794042efeae2ad3d3974b6ed78c86c34c729be57cd",
+  "mutation_id": "eb038f5ae985d31dba23e5cbab7e1ea06bede43931012e6b3414d5e5fcf6bbe6",
+  "observation_equivalence": {
+    "observations": {
+      "boundary_call": {
+        "kind": "return",
+        "value": 42
+      },
+      "recursion_limit": 3
+    },
+    "status": "passed"
+  },
+  "path_evidence": {
+    "baseline": {
+      "deopt": 0,
+      "hit": 0,
+      "miss": 1
+    },
+    "evidence_kind": "family-counters",
+    "family": "CALL",
+    "iterations": 1,
+    "new_domain": "py-recursion-remaining-equals-one",
+    "patched": {
+      "deopt": 0,
+      "hit": 0,
+      "miss": 0
+    },
+    "specialized_opcode": "CALL_BOUND_METHOD_GENERAL"
+  },
+  "performance": {
+    "baseline_median_ns": {
+      "regular_call": 24556515
+    },
+    "baseline_samples_ns": {
+      "regular_call": [
+        24564945,
+        24392218,
+        24652333,
+        24629493,
+        24556515,
+        24676732,
+        24546875,
+        24123524,
+        23939717
+      ]
+    },
+    "interpretation": "measurement-only-no-upstream-claim",
+    "iterations_per_sample": 200000,
+    "patched_median_ns": {
+      "regular_call": 23868659
+    },
+    "patched_over_baseline": {
+      "regular_call": 0.9719888591683307
+    },
+    "patched_samples_ns": {
+      "regular_call": [
+        23905168,
+        23908278,
+        23534556,
+        23355269,
+        23057666,
+        23640043,
+        24220942,
+        24130153,
+        23868659
+      ]
+    },
+    "sample_count": 9
+  },
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "runtimes": {
+    "baseline": {
+      "build_configuration": {
+        "config_args": "'--enable-pystats'",
+        "py_gil_disabled": 0,
+        "py_stats": 1
+      },
+      "executable_sha256": "bdf1b03e38d6e6c4d170f253631762f49b341c2af6bfb4ee7771e71c402b1456",
+      "final_opnames": [
+        "RESUME_CHECK",
+        "LOAD_GLOBAL_MODULE",
+        "CALL_BOUND_METHOD_GENERAL",
+        "RETURN_VALUE"
+      ],
+      "implementation_cache_tag": "cpython-315",
+      "python_version": "3.15.0b4 (tags/v3.15.0b4:0a6fa6274a, Aug  9 2026, 08:49:16) [GCC 13.3.0]",
+      "warm_opnames": [
+        "RESUME_CHECK",
+        "LOAD_GLOBAL_MODULE",
+        "CALL_BOUND_METHOD_GENERAL",
+        "RETURN_VALUE"
+      ]
+    },
+    "patched": {
+      "build_configuration": {
+        "config_args": "'--enable-pystats'",
+        "py_gil_disabled": 0,
+        "py_stats": 1
+      },
+      "executable_sha256": "13499bda266c337509c58ffa28caa05336f95e3629ff22ca94433233f45a706d",
+      "final_opnames": [
+        "RESUME_CHECK",
+        "LOAD_GLOBAL_MODULE",
+        "CALL_BOUND_METHOD_GENERAL",
+        "RETURN_VALUE"
+      ],
+      "implementation_cache_tag": "cpython-315",
+      "python_version": "3.15.0b4 (tags/v3.15.0b4-dirty:0a6fa6274a, Aug  9 2026, 11:57:05) [GCC 13.3.0]",
+      "warm_opnames": [
+        "RESUME_CHECK",
+        "LOAD_GLOBAL_MODULE",
+        "CALL_BOUND_METHOD_GENERAL",
+        "RETURN_VALUE"
+      ]
+    }
+  },
+  "schema_version": 2,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "status": "behavior-preserved-fast-path-extended",
+  "upstream_ready": false
+}

@@ -1,6 +1,6 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "method_descriptor_execution": {
     "fast": {
       "deopt_target": "CALL",
@@ -59,7 +59,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5361,
+          "source_line": 5314,
           "uop": "_CALL_METHOD_DESCRIPTOR_FAST"
         },
         {
@@ -71,7 +71,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5410,
+      "source_line": 5363,
       "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST"
     },
     "fast_with_keywords": {
@@ -132,7 +132,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5219,
+          "source_line": 5172,
           "uop": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
         },
         {
@@ -144,7 +144,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5267,
+      "source_line": 5220,
       "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
     },
     "noargs": {
@@ -208,7 +208,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5292,
+          "source_line": 5245,
           "uop": "_CALL_METHOD_DESCRIPTOR_NOARGS"
         },
         {
@@ -220,7 +220,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5334,
+      "source_line": 5287,
       "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_NOARGS"
     },
     "one_arg": {
@@ -286,7 +286,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5143,
+          "source_line": 5096,
           "uop": "_CALL_METHOD_DESCRIPTOR_O"
         },
         {
@@ -298,7 +298,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5191,
+      "source_line": 5144,
       "trusted_contract": "trusted:uop:_CALL_METHOD_DESCRIPTOR_O"
     }
   },
@@ -307,7 +307,7 @@
       "branch_facts": [],
       "function": "specialize_method_descriptor",
       "source_file": "Python/specialize.c",
-      "source_line": 1733,
+      "source_line": 1743,
       "switch_cases": [
         "METH_FASTCALL"
       ]
@@ -316,7 +316,7 @@
       "branch_facts": [],
       "function": "specialize_method_descriptor",
       "source_file": "Python/specialize.c",
-      "source_line": 1737,
+      "source_line": 1747,
       "switch_cases": [
         "METH_FASTCALL | METH_KEYWORDS"
       ]
@@ -325,7 +325,7 @@
       "branch_facts": [],
       "function": "specialize_method_descriptor",
       "source_file": "Python/specialize.c",
-      "source_line": 1711,
+      "source_line": 1721,
       "switch_cases": [
         "METH_NOARGS"
       ]
@@ -334,7 +334,7 @@
       "branch_facts": [],
       "function": "specialize_method_descriptor",
       "source_file": "Python/specialize.c",
-      "source_line": 1729,
+      "source_line": 1739,
       "switch_cases": [
         "METH_O"
       ]

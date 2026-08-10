@@ -1,5 +1,5 @@
 (** Generated from CPython type/function invalidation sources.
-    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38).  Do not edit. *)
+    3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da).  Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
 
@@ -9,17 +9,17 @@ Open Scope string_scope.
 Module LoadAttrVersionInvalidationExtracted.
   Import CPythonLoadAttrCallable.
 
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
   Definition type_source : string := "Objects/typeobject.c".
   Definition type_invalidator : string :=
-    "type_modified_unlocked".
+    "_PyType_Modified_Unlocked".
   Definition recursive_invalidation_lines : list nat :=
-    [1206].
+    [1134].
   Definition type_version_clear_lines : list nat :=
-    [1233].
+    [1161].
   Definition lookup_version_return_lines : list nat :=
-    [6324; 6385].
+    [6182; 6223].
 
   Definition function_source : string :=
     "Objects/funcobject.c".

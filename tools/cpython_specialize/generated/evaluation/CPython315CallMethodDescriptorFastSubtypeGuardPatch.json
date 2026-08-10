@@ -1,0 +1,98 @@
+{
+  "adapter_id": "method-descriptor-subtype.v1:fastcall",
+  "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
+  "extraction_postcondition": {
+    "fast_action_uop": "_CALL_METHOD_DESCRIPTOR_FAST",
+    "guard_condition": "! PyObject_TypeCheck ( self , method -> d_common . d_type )",
+    "guard_uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST",
+    "macro_parts": [
+      "unused/1",
+      "unused/2",
+      "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST",
+      "_CALL_METHOD_DESCRIPTOR_FAST",
+      "_POP_TOP_OPARG",
+      "_POP_TOP",
+      "_CHECK_PERIODIC_AT_END"
+    ],
+    "preserved_non_target_guards_sha256": "c75ca0a7f4c0c42e5474e137ff644151a83dbf50f0f790aded3aabefbb61861f",
+    "protected_original_guards": {}
+  },
+  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+  "materialization_id": "d618c3b9ee8a332b7d84b470dc22a711644af250599f4003e66da08813c86142",
+  "mutation_id": "f4c233aab2e231b7d1b533d7725370c35ca4b44d9cae8f1d2bb59dfa45b383bc",
+  "mutation_kind": "exact-type-to-subclass",
+  "opcode": "CALL_METHOD_DESCRIPTOR_FAST",
+  "patch_scope": "rule-local-existing-guard-predicate-replacement",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "a9c3d83ab05ccead8fb29e00f19e8fd7922721b5718d4e5f543254f4b342eb68",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_f4c233aab2e231b7d1b5.vo",
+    "kernel_artifact_sha256": "a34c03d9dcac8fd0db57b565033a2b1c939621973edf5cab084285c87444a4bc",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_f4c233aab2e231b7d1b5.safe_relaxation"
+  },
+  "proof_source_contract": null,
+  "realized_predicate": {
+    "mutated": "! PyObject_TypeCheck ( self , method -> d_common . d_type )",
+    "original": "! Py_IS_TYPE ( self , method -> d_common . d_type )"
+  },
+  "reviewed_source_contract": {
+    "consumer_adaptations": [],
+    "contract_id": "58b5c725dfd16a34c6dd5e9a4074f2f0c9221350082996ebf832cfed596947a4",
+    "contract_kind": "reviewed-trusted-method-descriptor-subtype-call-chain.v1",
+    "facts": [
+      {
+        "label": "PyObject_TypeCheck admits exact instances and subtypes",
+        "required_count": 1,
+        "required_text_sha256": "67fbe18048e1bd715d223e93382e213ae7b69144bbd76d851232d7230504bfc9",
+        "source_file": "Include/object.h",
+        "source_file_sha256": "0b4b6a8c830520955a30585c2bd469bf1eaa4f1c70f1884adbe8007c2ffcd479"
+      },
+      {
+        "label": "generic method descriptor checks the receiver through descr_check",
+        "required_count": 1,
+        "required_text_sha256": "fab7cbce544c71963ab006d3093135fe393ef4cdd3f373300e89b169cdb8eea9",
+        "source_file": "Objects/descrobject.c",
+        "source_file_sha256": "0a1e7dbbc2187e111ec01abf9bb3196bc5730cc74047a13502eb8609eb8c199a"
+      },
+      {
+        "label": "generic FASTCALL forwards the same receiver and arguments",
+        "required_count": 1,
+        "required_text_sha256": "c6624213016e8eed66ba8021c970ed5e13e4240d22462ca0ebafb939928cb4f1",
+        "source_file": "Objects/descrobject.c",
+        "source_file_sha256": "0a1e7dbbc2187e111ec01abf9bb3196bc5730cc74047a13502eb8609eb8c199a"
+      }
+    ],
+    "kernel_proof_status": "not-kernel-proved",
+    "specialized_consumer_uop": "_CALL_METHOD_DESCRIPTOR_FAST",
+    "trust_status": "explicit-reviewed-trusted-contract"
+  },
+  "runtime_evaluation_required": true,
+  "schema_version": 3,
+  "source": {
+    "after_sha256": "a8c030249250ba219eee05fb7b297724e4cfb1ee2df7795dc4da366e11f37c7f",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "7e6ec933b2da3267e6b7d19a8ac27908f375621d45c9649efda007ef907b5d05",
+    "source_rule_sha256": "571c146ef0f73051b9232806c31ba67961051fe701a581f13bcfc3db51167b53",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "! PyObject_TypeCheck ( self , method -> d_common . d_type )",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "! PyObject_TypeCheck ( self , method -> d_common . d_type )"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

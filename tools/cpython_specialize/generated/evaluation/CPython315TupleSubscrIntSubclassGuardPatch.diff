@@ -1,0 +1,48 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -642,6 +642,12 @@
+             EXIT_IF(!_PyLong_CheckExactAndCompact(value_o));
+         }
+ 
++        // Rule-local guard for compact built-in ints and int subclasses.
++        op(_GUARD_TOS_COMPACT_INT, (value -- value)) {
++            PyObject *value_o = PyStackRef_AsPyObjectBorrow(value);
++            EXIT_IF(!PyLong_Check(value_o) || !_PyLong_IsCompact((PyLongObject *)value_o));
++        }
++
+         op(_GUARD_NOS_OVERFLOWED, (left, unused -- left, unused)) {
+             PyObject *left_o = PyStackRef_AsPyObjectBorrow(left);
+             assert(Py_TYPE(left_o) == &PyLong_Type);
+@@ -1238,12 +1244,12 @@
+         }
+ 
+         macro(BINARY_OP_SUBSCR_TUPLE_INT) =
+-            _GUARD_TOS_INT +
++            _GUARD_TOS_COMPACT_INT +
+             _GUARD_NOS_TUPLE +
+             _GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS +
+             unused/5 +
+             _BINARY_OP_SUBSCR_TUPLE_INT +
+-            _POP_TOP_INT +
++            POP_TOP +
+             POP_TOP;
+ 
+         // A guard that checks that the tuple subscript is within bounds
+@@ -1251,7 +1257,7 @@
+             PyObject *sub = PyStackRef_AsPyObjectBorrow(sub_st);
+             PyObject *tuple = PyStackRef_AsPyObjectBorrow(tuple_st);
+ 
+-            assert(PyLong_CheckExact(sub));
++            assert(PyLong_Check(sub));
+             assert(PyTuple_CheckExact(tuple));
+ 
+             // Deopt unless 0 <= sub < PyTuple_Size(list)
+@@ -1264,7 +1270,7 @@
+             PyObject *sub = PyStackRef_AsPyObjectBorrow(sub_st);
+             PyObject *tuple = PyStackRef_AsPyObjectBorrow(tuple_st);
+ 
+-            assert(PyLong_CheckExact(sub));
++            assert(PyLong_Check(sub));
+             assert(PyTuple_CheckExact(tuple));
+ 
+             STAT_INC(BINARY_OP, hit);

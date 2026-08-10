@@ -15,7 +15,7 @@ Module LoadAttrGetAttributeOverriddenExtracted__artifact_503d160d855c08ddd130.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "0fdb91195134c1432f1b511a8a92375c4c7d6374cf83ff2f11671a4fba3acce1".
+    "aa9dd68cbfd3dae9083b02ed41f5bb5833f3e458941e6343f85ab8e98c8369b5".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -30,8 +30,10 @@ Module LoadAttrGetAttributeOverriddenExtracted__artifact_503d160d855c08ddd130.
     "678baf9423f8bcb56fd8aa4376ef1e39ea21ed1a076e458ea1f9d809f7eb63e8".
   Definition proof_binding_macro_parts_sha256 : string :=
     "56874a5e8495b2ced99b2ae80b22854411b9dcc323ff7150cc6b8805d82c4575".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "f8bea3cd3101894ad39f4afa5b1291bb1cb6b1d5afa469e2b56d396581c4e4d1".
+    "904b3b8d8b6fa1db1cd45795d34464672631ea73b278562692c1e0358afae99d".
 
   Definition source_version : string := "3.14.6+".
   Definition source_commit : string := "8ece4da730f21e7fb1bf1f14fb0c66ba7f7cec9d".

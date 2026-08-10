@@ -55,7 +55,7 @@ from .contract_lint import (
 )
 
 
-REPORT_SCHEMA_VERSION = 11
+REPORT_SCHEMA_VERSION = 12
 
 
 class ReportValidationError(ValueError):

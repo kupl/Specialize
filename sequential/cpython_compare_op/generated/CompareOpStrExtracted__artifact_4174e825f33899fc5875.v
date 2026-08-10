@@ -4,7 +4,7 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_compare_op Require Import CompareOp.
 From CRIS.cpython_compare_op.generated Require Import
-  CompareOpInstallationExtracted.
+  CompareOpInstallationExtracted__artifact_4174e825f33899fc5875.
 
 Import ListNotations.
 Open Scope string_scope.
@@ -14,7 +14,7 @@ Module CompareOpStrExtracted__artifact_4174e825f33899fc5875.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "05ebf9e6749f70f8179778391540105f8781be1e62ff3582edd999710a48b046".
+    "de57d77780adf130c57474eb59bb624064b8651ac1c0a31fae86f157c3aeede9".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -29,8 +29,10 @@ Module CompareOpStrExtracted__artifact_4174e825f33899fc5875.
     "dc40f7daca67d86580a76ff12937827d3bf2b30dac7305df6397e3f6b4165dcd".
   Definition proof_binding_macro_parts_sha256 : string :=
     "a8389e13c1ba543a1a4c1e64a05cfe7449123d522d9f1b140db657dc646f382e".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "d687c4dd7445d5eff729a049916a33e802593b391b80b7d3370c11893a13a014".
+    "50b3c9bcb9d55a3c398b4c73d22bc3bbe426e60a53d5d223b58f0269d7b529ac".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -60,12 +62,12 @@ Module CompareOpStrExtracted__artifact_4174e825f33899fc5875.
       (input : CertifiedInput extracted_kind) : Outcome :=
     dispatch extracted_kind input.
 
-  Definition installed_input_type : Type := CompareOpInstallationExtracted.InstalledStringInput.
+  Definition installed_input_type : Type := CompareOpInstallationExtracted__artifact_4174e825f33899fc5875.InstalledStringInput.
   Definition extracted_installed_state
-      (input : installed_input_type) : State := (CompareOpInstallationExtracted.installed_string_state) input.
+      (input : installed_input_type) : State := (CompareOpInstallationExtracted__artifact_4174e825f33899fc5875.installed_string_state) input.
   Definition extracted_installed_dispatch
       (input : installed_input_type) : Outcome :=
-    extracted_dispatch (CompareOpInstallationExtracted.certify_string_installation input).
+    extracted_dispatch (CompareOpInstallationExtracted__artifact_4174e825f33899fc5875.certify_string_installation input).
 
   Theorem extracted_guard_sufficient :
     forall input,
@@ -114,7 +116,7 @@ Module CompareOpStrExtracted__artifact_4174e825f33899fc5875.
     intros input.
     unfold extracted_installed_dispatch, extracted_installed_state.
     rewrite extracted_dispatch_matches_generic.
-    rewrite CompareOpInstallationExtracted.certified_string_state_preserved.
+    rewrite CompareOpInstallationExtracted__artifact_4174e825f33899fc5875.certified_string_state_preserved.
     reflexivity.
   Qed.
 End CompareOpStrExtracted__artifact_4174e825f33899fc5875.

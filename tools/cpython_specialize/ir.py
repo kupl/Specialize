@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,18 @@ class CacheEntry:
 
 
 @dataclass(frozen=True)
+class StateCounterAccess:
+    """One source-extracted direct access to an interpreter state counter."""
+
+    target: str
+    access_kind: str
+    delta: int
+    condition: str
+    source_line: int
+    statement_sha256: str
+
+
+@dataclass(frozen=True)
 class UopPart:
     kind: str
     name: str
@@ -43,6 +55,8 @@ class UopPart:
     annotations: tuple[str, ...]
     stack: StackEffect
     caches: tuple[CacheEntry, ...]
+    body_sha256: str = ""
+    state_counter_accesses: tuple[StateCounterAccess, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -115,6 +115,7 @@ def replay_report(
             str(output_root / "tcb.json"),
             "--rocq-root",
             str(project_root.resolve()),
+            "--preserve-canonical-auxiliaries",
             "--kernel-check",
         )
         try:

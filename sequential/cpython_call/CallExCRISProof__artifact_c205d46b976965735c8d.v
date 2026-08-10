@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_call Require Import
-  CallExHeader CallExGeneric CallExSpecialized__artifact_c205d46b976965735c8d.
+  CallExHeader__artifact_c205d46b976965735c8d CallExGeneric__artifact_c205d46b976965735c8d CallExSpecialized__artifact_c205d46b976965735c8d.
 
 Module CallExCRISProof__artifact_c205d46b976965735c8d. Section CallExCRISProof__artifact_c205d46b976965735c8d.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := CallExGeneric.t.
+  Local Notation Generic := CallExGeneric__artifact_c205d46b976965735c8d.t.
   Local Notation Specialized := CallExSpecialized__artifact_c205d46b976965735c8d.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -15,7 +15,7 @@ Module CallExCRISProof__artifact_c205d46b976965735c8d. Section CallExCRISProof__
       (fid CallExHdr.non_py_general).
   Proof.
     cStartFunSim.
-    unfold CallExGeneric.run_non_py_general,
+    unfold CallExGeneric__artifact_c205d46b976965735c8d.run_non_py_general,
       CallExSpecialized__artifact_c205d46b976965735c8d.run_non_py_general.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.

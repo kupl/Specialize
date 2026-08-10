@@ -19,10 +19,10 @@
   ],
   "cache_layout_source": "Include/internal/pycore_code.h",
   "cache_size": 3,
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "dispatcher": "_Py_Specialize_CallKw",
-  "dispatcher_line": 1907,
+  "dispatcher_line": 1917,
   "execution": {
     "deopt_target": "CALL_KW",
     "family": "CALL_KW",
@@ -92,12 +92,12 @@
         "classification": "python_exception",
         "condition": "temp == NULL",
         "primitive": "ERROR_IF",
-        "source_line": 5512,
+        "source_line": 5465,
         "uop": "_PY_FRAME_KW"
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 5580,
+    "source_line": 5533,
     "target": "CALL_KW_BOUND_METHOD",
     "trusted_contract": "trusted:macro:CALL_KW_BOUND_METHOD",
     "variant_id": "keyword-bound-method"
@@ -105,12 +105,12 @@
   "generic_recursion": {
     "bytecode_source_file": "Python/bytecodes.c",
     "ceval_macro_source_file": "Python/ceval_macros.h",
-    "enter_recursive_line": 406,
-    "frame_op_line": 5512,
+    "enter_recursive_line": 407,
+    "frame_op_line": 5465,
     "generic_entry_checks_recursion": true,
-    "generic_op_line": 5457,
+    "generic_op_line": 5410,
     "generic_uses_inline_frame_entry": true,
-    "push_frame_line": 4669,
+    "push_frame_line": 4620,
     "recursion_guard_line": 0,
     "specialized_push_decrements_without_check": true
   },
@@ -122,8 +122,8 @@
       }
     ],
     "function": "specialize_py_call_kw",
-    "origin_line": 1814,
-    "source_line": 1814,
+    "origin_line": 1824,
+    "source_line": 1824,
     "target": "CALL_KW_BOUND_METHOD"
   },
   "installer_source_file": "Python/specialize.c",
@@ -143,7 +143,7 @@
     "source_file": "Objects/funcobject.c"
   },
   "python_installer": "specialize_py_call_kw",
-  "python_installer_line": 1789,
+  "python_installer_line": 1799,
   "remaining_trusted_contracts": [
     "matching function versions preserve default Python vectorcall and the eventual _PyEvalFramePushAndInit outcome",
     "the bytecode verifier supplies an exact tuple kwnames operand whose size does not exceed the supplied argument count",

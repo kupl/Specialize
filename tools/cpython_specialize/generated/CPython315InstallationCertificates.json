@@ -1,19 +1,19 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
   "compare_selector": {
     "accepted_selectors": [
       "Py_EQ",
       "Py_NE"
     ],
-    "assignment_line": 2569,
+    "assignment_line": 2547,
     "branch_taken": false,
     "function": "_Py_Specialize_CompareOp",
-    "install_call_line": 2578,
+    "install_call_line": 2556,
     "normalized_invariant": "comparison-is-eq-or-ne",
     "source_condition": "cmp != Py_EQ && cmp != Py_NE",
     "source_file": "Python/specialize.c",
     "target": "COMPARE_OP_STR"
   },
-  "cpython_version": "3.15.0rc1+dev",
+  "cpython_version": "3.16.0a0",
   "schema_version": 1
 }

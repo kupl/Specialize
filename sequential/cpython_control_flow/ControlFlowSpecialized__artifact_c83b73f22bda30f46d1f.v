@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_control_flow Require Import ControlFlow ControlFlowHeader.
+From CRIS.cpython_control_flow Require Import ControlFlow ControlFlowHeader__artifact_c83b73f22bda30f46d1f.
 From CRIS.cpython_control_flow.generated Require Import
-  ControlFlowConstructionExtracted JumpBackwardNoJitExtracted__artifact_c83b73f22bda30f46d1f
-  JumpBackwardJitExtracted ResumeCheckExtracted ResumeCheckJitExtracted.
+  ControlFlowConstructionExtracted__artifact_c83b73f22bda30f46d1f JumpBackwardNoJitExtracted__artifact_c83b73f22bda30f46d1f
+  JumpBackwardJitExtracted__artifact_c83b73f22bda30f46d1f ResumeCheckExtracted__artifact_c83b73f22bda30f46d1f ResumeCheckJitExtracted__artifact_c83b73f22bda30f46d1f.
 From CRIS.cpython_common Require Import Specialization.
 
 Module ControlFlowSpecialized__artifact_c83b73f22bda30f46d1f. Section ControlFlowSpecialized__artifact_c83b73f22bda30f46d1f.
-  Import CPythonControlFlow ControlFlowConstructionExtracted.
+  Import CPythonControlFlow ControlFlowConstructionExtracted__artifact_c83b73f22bda30f46d1f.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -18,15 +18,15 @@ Module ControlFlowSpecialized__artifact_c83b73f22bda30f46d1f. Section ControlFlo
   Definition run_jump_jit
       (input : InstalledInput JumpBackwardJit) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      JumpBackwardJitExtracted.extracted_semantics input).
+      JumpBackwardJitExtracted__artifact_c83b73f22bda30f46d1f.extracted_semantics input).
   Definition run_resume_check
       (input : InstalledInput ResumeCheck) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ResumeCheckExtracted.extracted_semantics input).
+      ResumeCheckExtracted__artifact_c83b73f22bda30f46d1f.extracted_semantics input).
   Definition run_resume_check_jit
       (input : InstalledInput ResumeCheckJit) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ResumeCheckJitExtracted.extracted_semantics input).
+      ResumeCheckJitExtracted__artifact_c83b73f22bda30f46d1f.extracted_semantics input).
 
   Lemma run_jump_no_jit_result_matches_generic input :
     CPythonSpecialization.dispatch
@@ -36,22 +36,22 @@ Module ControlFlowSpecialized__artifact_c83b73f22bda30f46d1f. Section ControlFlo
   Proof. apply JumpBackwardNoJitExtracted__artifact_c83b73f22bda30f46d1f.extracted_dispatch_matches_generic. Qed.
   Lemma run_jump_jit_result_matches_generic input :
     CPythonSpecialization.dispatch
-        JumpBackwardJitExtracted.extracted_semantics input =
+        JumpBackwardJitExtracted__artifact_c83b73f22bda30f46d1f.extracted_semantics input =
       generic_control JumpBackwardJit
         (installed_state JumpBackwardJit input).
-  Proof. apply JumpBackwardJitExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply JumpBackwardJitExtracted__artifact_c83b73f22bda30f46d1f.extracted_dispatch_matches_generic. Qed.
   Lemma run_resume_check_result_matches_generic input :
     CPythonSpecialization.dispatch
-        ResumeCheckExtracted.extracted_semantics input =
+        ResumeCheckExtracted__artifact_c83b73f22bda30f46d1f.extracted_semantics input =
       generic_control ResumeCheck
         (installed_state ResumeCheck input).
-  Proof. apply ResumeCheckExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply ResumeCheckExtracted__artifact_c83b73f22bda30f46d1f.extracted_dispatch_matches_generic. Qed.
   Lemma run_resume_check_jit_result_matches_generic input :
     CPythonSpecialization.dispatch
-        ResumeCheckJitExtracted.extracted_semantics input =
+        ResumeCheckJitExtracted__artifact_c83b73f22bda30f46d1f.extracted_semantics input =
       generic_control ResumeCheckJit
         (installed_state ResumeCheckJit input).
-  Proof. apply ResumeCheckJitExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply ResumeCheckJitExtracted__artifact_c83b73f22bda30f46d1f.extracted_dispatch_matches_generic. Qed.
 
   Definition fnsems : fnsemmap :=
     {[fid ControlFlowHdr.jump_no_jit #

@@ -5,17 +5,17 @@ From Stdlib Require Import List String Bool.
 From CRIS.cpython_common Require Import Specialization.
 From CRIS.cpython_load_global Require Import LoadGlobal.
 From CRIS.cpython_load_global.generated Require Import
-  LoadGlobalConstructionExtracted.
+  LoadGlobalConstructionExtracted__artifact_8c7f7c7fc1e7fc4709c3.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module LoadGlobalBuiltinExtracted__artifact_8c7f7c7fc1e7fc4709c3.
-  Import CPythonLoadGlobal LoadGlobalConstructionExtracted.
+  Import CPythonLoadGlobal LoadGlobalConstructionExtracted__artifact_8c7f7c7fc1e7fc4709c3.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "79f2cf9bcd95a61515d497d05267e24d88c82d70a7beab65d63cd5a02d637de3".
+    "888cb180c98b0d818ddebfe4b347df938dc82de68d2e42c1d335e1cf3d1c6d25".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -30,8 +30,10 @@ Module LoadGlobalBuiltinExtracted__artifact_8c7f7c7fc1e7fc4709c3.
     "dab167f7873232411512ce71b2864127ebce1be6945b520b549d2bf573931bc9".
   Definition proof_binding_macro_parts_sha256 : string :=
     "176de3418bb7b6390d52c062c6d20d2ef5ff5819ed65c0b8deeab26683095a4d".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "58f87efb19d8473ada3124842740e85e766ad7e2ddd7c0dfb0d83008a399c871".
+    "c4102dd5a8abd3634bbdedf4e39af59e49f76b2cc0894effebe2df8a938c2678".
 
   Definition source_version : string :=
     "3.15.0rc1+dev".

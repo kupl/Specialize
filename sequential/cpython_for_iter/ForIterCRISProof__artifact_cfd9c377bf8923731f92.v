@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_for_iter Require Import
-  ForIterHeader ForIterGeneric ForIterSpecialized__artifact_cfd9c377bf8923731f92.
+  ForIterHeader__artifact_cfd9c377bf8923731f92 ForIterGeneric__artifact_cfd9c377bf8923731f92 ForIterSpecialized__artifact_cfd9c377bf8923731f92.
 
 Module ForIterCRISProof__artifact_cfd9c377bf8923731f92. Section ForIterCRISProof__artifact_cfd9c377bf8923731f92.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := ForIterGeneric.t.
+  Local Notation Generic := ForIterGeneric__artifact_cfd9c377bf8923731f92.t.
   Local Notation Specialized := ForIterSpecialized__artifact_cfd9c377bf8923731f92.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -14,7 +14,7 @@ Module ForIterCRISProof__artifact_cfd9c377bf8923731f92. Section ForIterCRISProof
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ForIterHdr.list).
   Proof.
     cStartFunSim.
-    unfold ForIterGeneric.run_list, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_list.
+    unfold ForIterGeneric__artifact_cfd9c377bf8923731f92.run_list, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_list.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_list_result_matches_generic.
@@ -25,7 +25,7 @@ Module ForIterCRISProof__artifact_cfd9c377bf8923731f92. Section ForIterCRISProof
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ForIterHdr.tuple).
   Proof.
     cStartFunSim.
-    unfold ForIterGeneric.run_tuple, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_tuple.
+    unfold ForIterGeneric__artifact_cfd9c377bf8923731f92.run_tuple, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_tuple.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_tuple_result_matches_generic.
@@ -36,7 +36,7 @@ Module ForIterCRISProof__artifact_cfd9c377bf8923731f92. Section ForIterCRISProof
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ForIterHdr.range).
   Proof.
     cStartFunSim.
-    unfold ForIterGeneric.run_range, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_range.
+    unfold ForIterGeneric__artifact_cfd9c377bf8923731f92.run_range, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_range.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_range_result_matches_generic.
@@ -47,7 +47,7 @@ Module ForIterCRISProof__artifact_cfd9c377bf8923731f92. Section ForIterCRISProof
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ForIterHdr.gen).
   Proof.
     cStartFunSim.
-    unfold ForIterGeneric.run_gen, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_gen.
+    unfold ForIterGeneric__artifact_cfd9c377bf8923731f92.run_gen, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_gen.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_gen_result_matches_generic.
@@ -58,7 +58,7 @@ Module ForIterCRISProof__artifact_cfd9c377bf8923731f92. Section ForIterCRISProof
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid ForIterHdr.virtual).
   Proof.
     cStartFunSim.
-    unfold ForIterGeneric.run_virtual, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_virtual.
+    unfold ForIterGeneric__artifact_cfd9c377bf8923731f92.run_virtual, ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_virtual.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite ForIterSpecialized__artifact_cfd9c377bf8923731f92.run_virtual_result_matches_generic.

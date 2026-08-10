@@ -1,20 +1,20 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_common Require Import Specialization.
 From CRIS.cpython_load_super_attr Require Import
-  LoadSuperAttr LoadSuperAttrHeader.
+  LoadSuperAttr LoadSuperAttrHeader__artifact_7e6ae3e33257cdacfa52.
 From CRIS.cpython_load_super_attr.generated Require Import
-  LoadSuperAttrConstructionExtracted LoadSuperAttrAttrExtracted
+  LoadSuperAttrConstructionExtracted__artifact_7e6ae3e33257cdacfa52 LoadSuperAttrAttrExtracted__artifact_7e6ae3e33257cdacfa52
   LoadSuperAttrMethodExtracted__artifact_7e6ae3e33257cdacfa52.
 
 Module LoadSuperAttrSpecialized__artifact_7e6ae3e33257cdacfa52. Section LoadSuperAttrSpecialized__artifact_7e6ae3e33257cdacfa52.
-  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted.
+  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted__artifact_7e6ae3e33257cdacfa52.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
 
   Definition run_attr
       (input : InstalledInput SuperAttrPlain) : itree crisE Outcome :=
-    Ret (LoadSuperAttrAttrExtracted.extracted_dispatch input).
+    Ret (LoadSuperAttrAttrExtracted__artifact_7e6ae3e33257cdacfa52.extracted_dispatch input).
 
   Definition run_method
       (input : InstalledInput SuperAttrMethod) : itree crisE Outcome :=
@@ -23,11 +23,11 @@ Module LoadSuperAttrSpecialized__artifact_7e6ae3e33257cdacfa52. Section LoadSupe
 
   Lemma run_attr_result_matches_generic
       (input : InstalledInput SuperAttrPlain) :
-    LoadSuperAttrAttrExtracted.extracted_dispatch input =
-      LoadSuperAttrAttrExtracted.extracted_generic input.
+    LoadSuperAttrAttrExtracted__artifact_7e6ae3e33257cdacfa52.extracted_dispatch input =
+      LoadSuperAttrAttrExtracted__artifact_7e6ae3e33257cdacfa52.extracted_generic input.
   Proof.
     exact
-      (LoadSuperAttrAttrExtracted.extracted_dispatch_observation_matches_generic
+      (LoadSuperAttrAttrExtracted__artifact_7e6ae3e33257cdacfa52.extracted_dispatch_observation_matches_generic
         input).
   Qed.
 

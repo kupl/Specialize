@@ -1,0 +1,113 @@
+{
+  "adapter_id": "list-append-subtype.v1:inherited-descriptor",
+  "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
+  "extraction_postcondition": {
+    "fast_action_uop": "_CALL_LIST_APPEND",
+    "guard_condition": "! PyList_Check ( o )",
+    "guard_uop": "_GUARD_NOS_LIST_SUBTYPE",
+    "macro_parts": [
+      "unused/1",
+      "unused/2",
+      "_GUARD_CALLABLE_LIST_APPEND",
+      "_GUARD_NOS_NOT_NULL",
+      "_GUARD_NOS_LIST_SUBTYPE",
+      "_CALL_LIST_APPEND",
+      "_POP_TOP",
+      "_POP_TOP"
+    ],
+    "preserved_non_target_guards_sha256": "2053999d415f60c8e87c45f657000175df3d9407146ba70e393c544a82398f26",
+    "protected_original_guards": {}
+  },
+  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+  "materialization_id": "26cd48791a3b5b51cc4870f81e62075eee40ef44acf33cf6c5cd55389132ede6",
+  "mutation_id": "b850b4ec409ac777d64f164c621d20b3ee927e1ac7a084645bc11dc4a01cd3f7",
+  "mutation_kind": "exact-type-to-subclass",
+  "opcode": "CALL_LIST_APPEND",
+  "patch_scope": "rule-local-new-guard-variant",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "7cb99df3cc45a59499920ecf00e1f9cb2024605d3bc6bd6d3118ddc21fb2c66b",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_b850b4ec409ac777d64f.vo",
+    "kernel_artifact_sha256": "0aab0d495e1bcee4b10f278e0183a987dbf6cad6d7d2f3cc34b47dd0dcb009aa",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_b850b4ec409ac777d64f.safe_relaxation"
+  },
+  "proof_source_contract": null,
+  "realized_predicate": {
+    "mutated": "! PyList_Check ( o )",
+    "original": "! PyList_CheckExact ( o )"
+  },
+  "reviewed_source_contract": {
+    "consumer_adaptations": [],
+    "contract_id": "6e2a1db69d2c2e57234d689c2eed60ca718352a0a5ec412d95922f22e96b319e",
+    "contract_kind": "reviewed-trusted-list-append-subtype-call-chain.v1",
+    "facts": [
+      {
+        "label": "PyList_Check admits list instances and list subtypes",
+        "required_count": 1,
+        "required_text_sha256": "3ddf9fae1dfa9e3dec73ee9da57d8f9eb1912ad4464ddac165d068abdf001fe5",
+        "source_file": "Include/listobject.h",
+        "source_file_sha256": "c71a1640948e376bab4e6ca2319aa20381ada60b1e31bf901dfe2e7ad157f043"
+      },
+      {
+        "label": "generic method descriptor checks the receiver through descr_check",
+        "required_count": 1,
+        "required_text_sha256": "fab7cbce544c71963ab006d3093135fe393ef4cdd3f373300e89b169cdb8eea9",
+        "source_file": "Objects/descrobject.c",
+        "source_file_sha256": "0a1e7dbbc2187e111ec01abf9bb3196bc5730cc74047a13502eb8609eb8c199a"
+      },
+      {
+        "label": "generic METH_O forwards the receiver and one argument",
+        "required_count": 1,
+        "required_text_sha256": "7ff2d63af9aaadbb14255b8a108b296e36db770df3e5061bf67a03e1185aa84c",
+        "source_file": "Objects/descrobject.c",
+        "source_file_sha256": "0a1e7dbbc2187e111ec01abf9bb3196bc5730cc74047a13502eb8609eb8c199a"
+      },
+      {
+        "label": "generic list.append wrapper forwards receiver and argument",
+        "required_count": 1,
+        "required_text_sha256": "368a889bd4abae14365edaaf1713cde8cf969485f3db6e8611820bff5206209d",
+        "source_file": "Objects/clinic/listobject.c.h",
+        "source_file_sha256": "d2d19d5e5626510815806364cb60857bcd3e60868bb7536ecefd2bbbc14edaf4"
+      },
+      {
+        "label": "generic list.append uses the same append helper and returns None",
+        "required_count": 1,
+        "required_text_sha256": "8c42b994ebd461941a2e941cee6e6613fde2a592dd18c66f1c90d32322b0d1da",
+        "source_file": "Objects/listobject.c",
+        "source_file_sha256": "1158226101d8cc5eccd6143651d614cd4c3d0312255e2f599dbae14fa2df1867"
+      }
+    ],
+    "kernel_proof_status": "not-kernel-proved",
+    "specialized_consumer_uop": "_CALL_LIST_APPEND",
+    "trust_status": "explicit-reviewed-trusted-contract"
+  },
+  "runtime_evaluation_required": true,
+  "schema_version": 3,
+  "source": {
+    "after_sha256": "fde2ba4211c2b21f25f6077ae26c7e099d9505e4540215f73b8cf48d90e536b2",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "7b18acdf40d2c4cfd1ed6ef57de005ca022d41a496fa83189efd2ba15702388a",
+    "source_rule_sha256": "e32dc0a74b5017c9c2bff617b60fabd01a7a9646b3a0b6a3c3b7dc4ab02913c6",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "! PyList_Check ( o )",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "! PyList_Check ( o )"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

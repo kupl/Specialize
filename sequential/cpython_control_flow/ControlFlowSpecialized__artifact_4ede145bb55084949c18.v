@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_control_flow Require Import ControlFlow ControlFlowHeader.
+From CRIS.cpython_control_flow Require Import ControlFlow ControlFlowHeader__artifact_4ede145bb55084949c18.
 From CRIS.cpython_control_flow.generated Require Import
-  ControlFlowConstructionExtracted JumpBackwardNoJitExtracted
-  JumpBackwardJitExtracted ResumeCheckExtracted ResumeCheckJitExtracted__artifact_4ede145bb55084949c18.
+  ControlFlowConstructionExtracted__artifact_4ede145bb55084949c18 JumpBackwardNoJitExtracted__artifact_4ede145bb55084949c18
+  JumpBackwardJitExtracted__artifact_4ede145bb55084949c18 ResumeCheckExtracted__artifact_4ede145bb55084949c18 ResumeCheckJitExtracted__artifact_4ede145bb55084949c18.
 From CRIS.cpython_common Require Import Specialization.
 
 Module ControlFlowSpecialized__artifact_4ede145bb55084949c18. Section ControlFlowSpecialized__artifact_4ede145bb55084949c18.
-  Import CPythonControlFlow ControlFlowConstructionExtracted.
+  Import CPythonControlFlow ControlFlowConstructionExtracted__artifact_4ede145bb55084949c18.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -14,15 +14,15 @@ Module ControlFlowSpecialized__artifact_4ede145bb55084949c18. Section ControlFlo
   Definition run_jump_no_jit
       (input : InstalledInput JumpBackwardNoJit) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      JumpBackwardNoJitExtracted.extracted_semantics input).
+      JumpBackwardNoJitExtracted__artifact_4ede145bb55084949c18.extracted_semantics input).
   Definition run_jump_jit
       (input : InstalledInput JumpBackwardJit) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      JumpBackwardJitExtracted.extracted_semantics input).
+      JumpBackwardJitExtracted__artifact_4ede145bb55084949c18.extracted_semantics input).
   Definition run_resume_check
       (input : InstalledInput ResumeCheck) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ResumeCheckExtracted.extracted_semantics input).
+      ResumeCheckExtracted__artifact_4ede145bb55084949c18.extracted_semantics input).
   Definition run_resume_check_jit
       (input : InstalledInput ResumeCheckJit) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
@@ -30,22 +30,22 @@ Module ControlFlowSpecialized__artifact_4ede145bb55084949c18. Section ControlFlo
 
   Lemma run_jump_no_jit_result_matches_generic input :
     CPythonSpecialization.dispatch
-        JumpBackwardNoJitExtracted.extracted_semantics input =
+        JumpBackwardNoJitExtracted__artifact_4ede145bb55084949c18.extracted_semantics input =
       generic_control JumpBackwardNoJit
         (installed_state JumpBackwardNoJit input).
-  Proof. apply JumpBackwardNoJitExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply JumpBackwardNoJitExtracted__artifact_4ede145bb55084949c18.extracted_dispatch_matches_generic. Qed.
   Lemma run_jump_jit_result_matches_generic input :
     CPythonSpecialization.dispatch
-        JumpBackwardJitExtracted.extracted_semantics input =
+        JumpBackwardJitExtracted__artifact_4ede145bb55084949c18.extracted_semantics input =
       generic_control JumpBackwardJit
         (installed_state JumpBackwardJit input).
-  Proof. apply JumpBackwardJitExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply JumpBackwardJitExtracted__artifact_4ede145bb55084949c18.extracted_dispatch_matches_generic. Qed.
   Lemma run_resume_check_result_matches_generic input :
     CPythonSpecialization.dispatch
-        ResumeCheckExtracted.extracted_semantics input =
+        ResumeCheckExtracted__artifact_4ede145bb55084949c18.extracted_semantics input =
       generic_control ResumeCheck
         (installed_state ResumeCheck input).
-  Proof. apply ResumeCheckExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply ResumeCheckExtracted__artifact_4ede145bb55084949c18.extracted_dispatch_matches_generic. Qed.
   Lemma run_resume_check_jit_result_matches_generic input :
     CPythonSpecialization.dispatch
         ResumeCheckJitExtracted__artifact_4ede145bb55084949c18.extracted_semantics input =

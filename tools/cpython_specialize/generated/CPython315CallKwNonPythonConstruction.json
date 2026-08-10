@@ -1,8 +1,8 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "dispatcher": "_Py_Specialize_CallKw",
-  "dispatcher_line": 1907,
+  "dispatcher_line": 1917,
   "execution": {
     "deopt_target": "CALL_KW",
     "family": "CALL_KW",
@@ -47,7 +47,7 @@
         "classification": "python_exception",
         "condition": "res_o == NULL",
         "primitive": "ERROR_IF",
-        "source_line": 5623,
+        "source_line": 5576,
         "uop": "_CALL_KW_NON_PY"
       },
       {
@@ -59,7 +59,7 @@
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 5646,
+    "source_line": 5599,
     "target": "CALL_KW_NON_PY",
     "trusted_contract": "trusted:uop:_CALL_KW_NON_PY",
     "variant_id": "keyword-non-python"
@@ -76,13 +76,13 @@
       }
     ],
     "function": "_Py_Specialize_CallKw",
-    "origin_line": 1929,
-    "source_line": 1929,
+    "origin_line": 1939,
+    "source_line": 1939,
     "target": "CALL_KW_NON_PY"
   },
   "installer_source_file": "Python/specialize.c",
   "python_installer": "specialize_py_call_kw",
-  "python_installer_line": 1789,
+  "python_installer_line": 1799,
   "remaining_trusted_contracts": [
     "with monitoring inactive, raw keyword vectorcall and the generic instrumentation-aware keyword vectorcall have the same result or Python exception",
     "the bytecode verifier supplies an exact tuple kwnames operand whose size does not exceed the supplied argument count",

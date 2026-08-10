@@ -1,0 +1,100 @@
+{
+  "adapter_id": "method-descriptor-subtype.v1:noargs",
+  "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
+  "extraction_postcondition": {
+    "fast_action_uop": "_CALL_METHOD_DESCRIPTOR_NOARGS",
+    "guard_condition": "! PyObject_TypeCheck ( self , method -> d_common . d_type )",
+    "guard_uop": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS",
+    "macro_parts": [
+      "_RECORD_CALLABLE",
+      "unused/1",
+      "unused/2",
+      "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS",
+      "_CHECK_RECURSION_LIMIT",
+      "_CALL_METHOD_DESCRIPTOR_NOARGS",
+      "_POP_TOP",
+      "_POP_TOP",
+      "_CHECK_PERIODIC_AT_END"
+    ],
+    "preserved_non_target_guards_sha256": "86a5f4d3f0bf2b1a8bfe3a0d0a75615812594e7f900a6497d7761729a1dbd1da",
+    "protected_original_guards": {}
+  },
+  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+  "materialization_id": "0b9776619ba009f65d771f416a0af0d5f7bf056756d19a3185dc1919e7257808",
+  "mutation_id": "bcb9808502a93fff97faa86afb7bd850e5d9f80d557636106036d633de84d3af",
+  "mutation_kind": "exact-type-to-subclass",
+  "opcode": "CALL_METHOD_DESCRIPTOR_NOARGS",
+  "patch_scope": "rule-local-existing-guard-predicate-replacement",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "382e5126ca162ddbc5404f9da03312a0e183edbe3f8282c17b42bcca4649bf33",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_bcb9808502a93fff97fa.vo",
+    "kernel_artifact_sha256": "ea68c2194b2042dc59f1334224cd5a409b0831e92085df97e33763b99fe8fdf0",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_bcb9808502a93fff97fa.safe_relaxation"
+  },
+  "proof_source_contract": null,
+  "realized_predicate": {
+    "mutated": "! PyObject_TypeCheck ( self , method -> d_common . d_type )",
+    "original": "! Py_IS_TYPE ( self , method -> d_common . d_type )"
+  },
+  "reviewed_source_contract": {
+    "consumer_adaptations": [],
+    "contract_id": "2efc3432f8eec0afbdb8de1812304772c6dda819a7cd35e7e67fc302c5351383",
+    "contract_kind": "reviewed-trusted-method-descriptor-subtype-call-chain.v1",
+    "facts": [
+      {
+        "label": "PyObject_TypeCheck admits exact instances and subtypes",
+        "required_count": 1,
+        "required_text_sha256": "67fbe18048e1bd715d223e93382e213ae7b69144bbd76d851232d7230504bfc9",
+        "source_file": "Include/object.h",
+        "source_file_sha256": "0b4b6a8c830520955a30585c2bd469bf1eaa4f1c70f1884adbe8007c2ffcd479"
+      },
+      {
+        "label": "generic method descriptor checks the receiver through descr_check",
+        "required_count": 1,
+        "required_text_sha256": "fab7cbce544c71963ab006d3093135fe393ef4cdd3f373300e89b169cdb8eea9",
+        "source_file": "Objects/descrobject.c",
+        "source_file_sha256": "0a1e7dbbc2187e111ec01abf9bb3196bc5730cc74047a13502eb8609eb8c199a"
+      },
+      {
+        "label": "generic NOARGS forwards the receiver and NULL argument",
+        "required_count": 1,
+        "required_text_sha256": "ce6dffcb2502987fb46df67805cfc2974df87ba99bc44bb601bdb234e81c2796",
+        "source_file": "Objects/descrobject.c",
+        "source_file_sha256": "0a1e7dbbc2187e111ec01abf9bb3196bc5730cc74047a13502eb8609eb8c199a"
+      }
+    ],
+    "kernel_proof_status": "not-kernel-proved",
+    "specialized_consumer_uop": "_CALL_METHOD_DESCRIPTOR_NOARGS",
+    "trust_status": "explicit-reviewed-trusted-contract"
+  },
+  "runtime_evaluation_required": true,
+  "schema_version": 3,
+  "source": {
+    "after_sha256": "8d2f7c5ef5774881c5d4e25704a8ff822a5134e0395c5697b96ed3a0d9ce1cde",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "4837cdba361aab638254ec20d6036bf1a82ba3c159057e0879dfcd6f59ca942f",
+    "source_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "! PyObject_TypeCheck ( self , method -> d_common . d_type )",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "! PyObject_TypeCheck ( self , method -> d_common . d_type )"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

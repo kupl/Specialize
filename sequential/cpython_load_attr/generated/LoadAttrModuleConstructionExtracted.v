@@ -1,5 +1,5 @@
 (** Generated from one source-isolated versioned LOAD_ATTR route.
-    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
 From Stdlib Require Import List String Arith.
 From CRIS.cpython_load_attr Require Import LoadAttrModule.
 
@@ -8,8 +8,8 @@ Open Scope string_scope.
 
 Module LoadAttrModuleConstructionExtracted.
   Import CPythonLoadAttrModule.
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
   Definition construction_line : nat := 412.
   Definition install_line : nat := 444.
   Definition source_protocol : string := "module-lazy-value-rejection".

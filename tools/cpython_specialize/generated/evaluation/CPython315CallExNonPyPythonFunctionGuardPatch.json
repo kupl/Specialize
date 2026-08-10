@@ -1,0 +1,89 @@
+{
+  "adapter_id": "dynamic-callable-transition.v1:call-ex-python-function",
+  "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
+  "extraction_postcondition": {
+    "fast_action_uop": "macro:CALL_EX_NON_PY_GENERAL",
+    "guard_condition": "false",
+    "guard_uop": "_CHECK_IS_NOT_PY_CALLABLE_EX",
+    "macro_parts": [
+      "unused/1",
+      "_CHECK_IS_NOT_PY_CALLABLE_EX",
+      "_MAKE_CALLARGS_A_TUPLE",
+      "_CALL_FUNCTION_EX_NON_PY_GENERAL",
+      "_CHECK_PERIODIC_AT_END"
+    ],
+    "preserved_non_target_guards_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "protected_original_guards": {}
+  },
+  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+  "materialization_id": "5aeb9ae5bb9fa9b9f65ca642b006b17ff15bebc06c454c69b433ca4ac1204764",
+  "mutation_id": "1b2c06994bda6bf1328fa7efa0de889231ca6bb118e362b106db7f3909d5ef5e",
+  "mutation_kind": "routing-predicate-deletion",
+  "opcode": "CALL_EX_NON_PY_GENERAL",
+  "patch_scope": "rule-local-existing-guard-predicate-to-false",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "1db8776f43f27659603b15fa66c7c60d0a57f5b0a8ff3ef0971c3fbcd875d76c",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_1b2c06994bda6bf1328f.vo",
+    "kernel_artifact_sha256": "d4dd81fc9044452a5923b85f843c5f274baa892b39039b1ed814fd07717a69e7",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_1b2c06994bda6bf1328f.safe_relaxation"
+  },
+  "proof_source_contract": null,
+  "realized_predicate": {
+    "mutated": "false",
+    "original": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall"
+  },
+  "reviewed_source_contract": {
+    "consumer_adaptations": [],
+    "contract_id": "aa1d65c949b824a0364175cdf915c39af65b3f7fbb91dc560d8aed3b6ffd3543",
+    "contract_kind": "reviewed-trusted-dynamic-callable-transition.v1",
+    "facts": [
+      {
+        "label": "CALL_EX installer routes non-default Python callables to NON_PY_GENERAL",
+        "required_count": 1,
+        "required_text_sha256": "8ca609183a9eeaf5af1216029bf9f1045a77e4e4df628c44528add694efc7adb",
+        "source_file": "Python/specialize.c",
+        "source_file_sha256": "372091addcc5d351b6960ecd9e181ef6ea4af7f367f6d0b5aa655c2a2f7334ce"
+      },
+      {
+        "label": "general CALL_EX consumer accepts vectorcall and tp_call callables",
+        "required_count": 1,
+        "required_text_sha256": "b3804419e0cb144fd2da6b7e9843ffdd9db500617e3623b0468db5696f3a8186",
+        "source_file": "Objects/call.c",
+        "source_file_sha256": "f53fabf8134e1c3255af2d40d7cc9a170374e16cf00ff41df7d36adafdfb71ef"
+      }
+    ],
+    "kernel_proof_status": "not-kernel-proved",
+    "specialized_consumer_uop": "macro:CALL_EX_NON_PY_GENERAL",
+    "trust_status": "explicit-reviewed-trusted-contract"
+  },
+  "runtime_evaluation_required": true,
+  "schema_version": 3,
+  "source": {
+    "after_sha256": "0af97e5c290fe64ebc6f00f8d726b04651ec1c3609fa92a0b99cc27624611705",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "02183a3c30020303eea775a3f1fc22693b96067ebfeef201a350b19a8837f6c6",
+    "source_rule_sha256": "d6b4c3f8026072422b2bc840ad6d5a4910d41e09ce5a93e437724afbd3a9ee56",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "false",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "false"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

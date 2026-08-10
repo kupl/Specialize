@@ -1,7 +1,7 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_to_bool Require Import ToBool ToBoolHeader.
+From CRIS.cpython_to_bool Require Import ToBool ToBoolHeader__artifact_8000d278ee8fae748b2d.
 From CRIS.cpython_to_bool.generated Require Import
-  ToBoolAlwaysTrueConstructionExtracted ToBoolAlwaysTrueExtracted__artifact_8000d278ee8fae748b2d
+  ToBoolAlwaysTrueConstructionExtracted__artifact_8000d278ee8fae748b2d ToBoolAlwaysTrueExtracted__artifact_8000d278ee8fae748b2d
   ToBoolBoolExtracted ToBoolIntExtracted ToBoolListExtracted
   ToBoolNoneExtracted ToBoolStrExtracted.
 
@@ -12,7 +12,7 @@ Module ToBoolSpecialized__artifact_8000d278ee8fae748b2d. Section ToBoolSpecializ
   Definition scopes : list string := [].
 
   Definition run_always_true
-      (input : ToBoolAlwaysTrueConstructionExtracted.InstalledInput)
+      (input : ToBoolAlwaysTrueConstructionExtracted__artifact_8000d278ee8fae748b2d.InstalledInput)
       : itree crisE Outcome :=
     Ret (ToBoolAlwaysTrueExtracted__artifact_8000d278ee8fae748b2d.extracted_dispatch input).
 

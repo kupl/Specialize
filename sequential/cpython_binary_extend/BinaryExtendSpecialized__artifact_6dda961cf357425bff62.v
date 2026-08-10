@@ -1,8 +1,8 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_binary_extend Require Import BinaryOpExtend BinaryExtendHeader.
-From CRIS.cpython_binary_extend.generated Require Import BinaryOpExtendConstructionExtracted BinaryOpExtendExtracted__artifact_6dda961cf357425bff62.
+From CRIS.cpython_binary_extend Require Import BinaryOpExtend BinaryExtendHeader__artifact_6dda961cf357425bff62.
+From CRIS.cpython_binary_extend.generated Require Import BinaryOpExtendConstructionExtracted__artifact_6dda961cf357425bff62 BinaryOpExtendExtracted__artifact_6dda961cf357425bff62.
 Module BinaryExtendSpecialized__artifact_6dda961cf357425bff62. Section S.
-  Import CPythonBinaryOpExtend BinaryOpExtendConstructionExtracted.
+  Import CPythonBinaryOpExtend BinaryOpExtendConstructionExtracted__artifact_6dda961cf357425bff62.
   Context `{!crisG Γ Σ α β τ _S _I}.
   Definition scopes : list string := [].
   Definition run (input : InstalledInput) : itree crisE Outcome := Ret (BinaryOpExtendExtracted__artifact_6dda961cf357425bff62.extracted_dispatch input).

@@ -1,0 +1,202 @@
+{
+  "adapter_id": "rule-local-int-guard-variant.v2:tuple-subscript-int-subclass",
+  "bug_classification": false,
+  "build_realization": {
+    "baseline": {
+      "bytecodes_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+      "forbidden_markers_absent": [],
+      "generated_cases_sha256": "9d2bde47f40f622b1a34f930eb87edb6c31cab0cb299805a4dc13f5a109ce1fd",
+      "generator": "Tools/cases_generator/tier1_generator.py",
+      "guard_predicate": "_PyLong_CheckExactAndCompact(value_o)",
+      "guard_uop": "_GUARD_TOS_INT",
+      "protected_original_guards": {},
+      "required_build_step": "make regen-cases",
+      "required_marker_counts": {
+        "// _POP_TOP_INT": 1,
+        "assert(PyLong_CheckExact(sub));": 2
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+    },
+    "patched": {
+      "bytecodes_sha256": "2d711a32e6dadf9123a923c8b8ac4f331e6607d682b45507eeb50156068d0b67",
+      "forbidden_markers_absent": [
+        "assert(PyLong_CheckExact(sub));",
+        "// _POP_TOP_INT"
+      ],
+      "generated_cases_sha256": "c9af82eeb4be22e7c469fdd4d4e944bd72ccbdee90eca3b80122da36fa823a21",
+      "generator": "Tools/cases_generator/tier1_generator.py",
+      "guard_predicate": "!PyLong_Check(value_o) || !_PyLong_IsCompact((PyLongObject *)value_o)",
+      "guard_uop": "_GUARD_TOS_COMPACT_INT",
+      "protected_original_guards": {},
+      "required_build_step": "make regen-cases",
+      "required_marker_counts": {
+        "// _POP_TOP": 2,
+        "assert(PyLong_Check(sub));": 2
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+    }
+  },
+  "evaluation_id": "6c7ec6c50e359f327b2cdf9e43e21601e36f6a0c443ed49df1524da4fa88b511",
+  "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
+  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+  "materialization_id": "41235fa1510b3337d1c287c717c9df72169be9d4e6997df41f65cc16b15b461f",
+  "mutation_id": "46af1fd0784638c386c44b324feec4481119f7032508bd7ba2ac59373c94f3f7",
+  "observation_equivalence": {
+    "observations": {
+      "custom_index_calls": 0,
+      "negative_subclass": {
+        "kind": "return",
+        "value": 30
+      },
+      "out_of_bounds_subclass": {
+        "kind": "raise",
+        "type": "IndexError"
+      },
+      "positive_subclass": {
+        "kind": "return",
+        "value": 20
+      }
+    },
+    "status": "passed"
+  },
+  "path_evidence": {
+    "baseline": {
+      "deopt": 0,
+      "hit": 0,
+      "miss": 53
+    },
+    "evidence_kind": "family-counters",
+    "family": "BINARY_OP",
+    "iterations": 4096,
+    "new_domain": "compact-int-subclass",
+    "patched": {
+      "deopt": 0,
+      "hit": 4096,
+      "miss": 0
+    },
+    "specialized_opcode": "BINARY_OP_SUBSCR_TUPLE_INT"
+  },
+  "performance": {
+    "baseline_median_ns": {
+      "exact_index": 15964248,
+      "subclass_index": 17977977
+    },
+    "baseline_samples_ns": {
+      "exact_index": [
+        16468318,
+        16013987,
+        16108055,
+        15964248,
+        15964958,
+        15723444,
+        15783051,
+        15877470,
+        15803032
+      ],
+      "subclass_index": [
+        18393099,
+        18362810,
+        18293851,
+        18386359,
+        17930769,
+        17826131,
+        17850470,
+        17977977,
+        17876560
+      ]
+    },
+    "interpretation": "measurement-only-no-upstream-claim",
+    "iterations_per_sample": 200000,
+    "patched_median_ns": {
+      "exact_index": 15138225,
+      "subclass_index": 15157474
+    },
+    "patched_over_baseline": {
+      "exact_index": 0.9482579448778296,
+      "subclass_index": 0.8431134381805028
+    },
+    "patched_samples_ns": {
+      "exact_index": [
+        15222124,
+        15130114,
+        15188544,
+        15181054,
+        15045987,
+        14867190,
+        15138225,
+        15093226,
+        15216373
+      ],
+      "subclass_index": [
+        15180624,
+        15103165,
+        15039097,
+        15173393,
+        15117595,
+        15207644,
+        15257392,
+        15157474,
+        14992517
+      ]
+    },
+    "sample_count": 9
+  },
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "runtimes": {
+    "baseline": {
+      "build_configuration": {
+        "config_args": "'--enable-pystats'",
+        "py_gil_disabled": 0,
+        "py_stats": 1
+      },
+      "executable_sha256": "bdf1b03e38d6e6c4d170f253631762f49b341c2af6bfb4ee7771e71c402b1456",
+      "final_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "BINARY_OP",
+        "RETURN_VALUE"
+      ],
+      "implementation_cache_tag": "cpython-315",
+      "python_version": "3.15.0b4 (tags/v3.15.0b4:0a6fa6274a, Aug  9 2026, 08:49:16) [GCC 13.3.0]",
+      "warm_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "BINARY_OP_SUBSCR_TUPLE_INT",
+        "RETURN_VALUE"
+      ]
+    },
+    "patched": {
+      "build_configuration": {
+        "config_args": "'--enable-pystats'",
+        "py_gil_disabled": 0,
+        "py_stats": 1
+      },
+      "executable_sha256": "e392949143d3c46d03659714166654e806a46721bfc1e073102476945b9a3778",
+      "final_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "BINARY_OP_SUBSCR_TUPLE_INT",
+        "RETURN_VALUE"
+      ],
+      "implementation_cache_tag": "cpython-315",
+      "python_version": "3.15.0b4 (tags/v3.15.0b4-dirty:0a6fa6274a, Aug  9 2026, 10:49:56) [GCC 13.3.0]",
+      "warm_opnames": [
+        "RESUME_CHECK",
+        "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+        "BINARY_OP_SUBSCR_TUPLE_INT",
+        "RETURN_VALUE"
+      ]
+    }
+  },
+  "schema_version": 2,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "status": "behavior-preserved-fast-path-extended",
+  "upstream_ready": false
+}

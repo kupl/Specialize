@@ -1,6 +1,6 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_subscr Require Import
-  SubscriptHeader SubscriptGeneric SubscriptSpecialized__artifact_ac55f79d7efe4766e584.
+  SubscriptHeader__artifact_ac55f79d7efe4766e584 SubscriptGeneric__artifact_ac55f79d7efe4766e584 SubscriptSpecialized__artifact_ac55f79d7efe4766e584.
 From CRIS.cpython_subscr.generated Require Import
   BinaryOpSubscrDictExtracted
   BinaryOpSubscrListIntExtracted
@@ -12,7 +12,7 @@ From CRIS.cpython_subscr.generated Require Import
 Module SubscriptCRISProof__artifact_ac55f79d7efe4766e584. Section SubscriptCRISProof__artifact_ac55f79d7efe4766e584.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := SubscriptGeneric.t.
+  Local Notation Generic := SubscriptGeneric__artifact_ac55f79d7efe4766e584.t.
   Local Notation Specialized := SubscriptSpecialized__artifact_ac55f79d7efe4766e584.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -22,7 +22,7 @@ Module SubscriptCRISProof__artifact_ac55f79d7efe4766e584. Section SubscriptCRISP
         (fid SubscriptHdr.list_int).
   Proof.
     cStartFunSim.
-    unfold SubscriptGeneric.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_list_int.
+    unfold SubscriptGeneric__artifact_ac55f79d7efe4766e584.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_list_int.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite BinaryOpSubscrListIntExtracted.extracted_dispatch_matches_generic.
@@ -34,7 +34,7 @@ Module SubscriptCRISProof__artifact_ac55f79d7efe4766e584. Section SubscriptCRISP
         (fid SubscriptHdr.tuple_int).
   Proof.
     cStartFunSim.
-    unfold SubscriptGeneric.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_tuple_int.
+    unfold SubscriptGeneric__artifact_ac55f79d7efe4766e584.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_tuple_int.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite BinaryOpSubscrTupleIntExtracted.extracted_dispatch_matches_generic.
@@ -46,7 +46,7 @@ Module SubscriptCRISProof__artifact_ac55f79d7efe4766e584. Section SubscriptCRISP
         (fid SubscriptHdr.str_int).
   Proof.
     cStartFunSim.
-    unfold SubscriptGeneric.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_str_int.
+    unfold SubscriptGeneric__artifact_ac55f79d7efe4766e584.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_str_int.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite BinaryOpSubscrStrIntExtracted.extracted_dispatch_matches_generic.
@@ -58,7 +58,7 @@ Module SubscriptCRISProof__artifact_ac55f79d7efe4766e584. Section SubscriptCRISP
         (fid SubscriptHdr.ustr_int).
   Proof.
     cStartFunSim.
-    unfold SubscriptGeneric.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_ustr_int.
+    unfold SubscriptGeneric__artifact_ac55f79d7efe4766e584.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_ustr_int.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite BinaryOpSubscrUstrIntExtracted.extracted_dispatch_matches_generic.
@@ -70,7 +70,7 @@ Module SubscriptCRISProof__artifact_ac55f79d7efe4766e584. Section SubscriptCRISP
         (fid SubscriptHdr.dict).
   Proof.
     cStartFunSim.
-    unfold SubscriptGeneric.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_dict.
+    unfold SubscriptGeneric__artifact_ac55f79d7efe4766e584.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_dict.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite BinaryOpSubscrDictExtracted.extracted_dispatch_matches_generic.
@@ -82,7 +82,7 @@ Module SubscriptCRISProof__artifact_ac55f79d7efe4766e584. Section SubscriptCRISP
         (fid SubscriptHdr.list_slice).
   Proof.
     cStartFunSim.
-    unfold SubscriptGeneric.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_list_slice.
+    unfold SubscriptGeneric__artifact_ac55f79d7efe4766e584.run, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_list_slice.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite BinaryOpSubscrListSliceExtracted.extracted_dispatch_matches_generic.
@@ -94,7 +94,7 @@ Module SubscriptCRISProof__artifact_ac55f79d7efe4766e584. Section SubscriptCRISP
         (fid SubscriptHdr.getitem).
   Proof.
     cStartFunSim.
-    unfold SubscriptGeneric.run_getitem, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_getitem.
+    unfold SubscriptGeneric__artifact_ac55f79d7efe4766e584.run_getitem, SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_getitem.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite SubscriptSpecialized__artifact_ac55f79d7efe4766e584.run_getitem_result_matches_generic.

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -386,6 +387,37 @@ def _check_or_write(path: Path, content: str, check: bool) -> bool:
     return True
 
 
+def _revision_isolated_outputs(
+    auxiliary_outputs: list[tuple[Path, str]],
+    rocq_outputs: list[tuple[Path, str]],
+) -> bool:
+    """Reject an isolated proof closure that uses a shared auxiliary module.
+
+    Routed proof outputs contain content-addressed copies of every auxiliary
+    module they use.  Held-out runs may preserve the canonical auxiliary
+    slots, but only after this fail-closed check proves that none of the
+    routed sources still names one of those slots.
+    """
+
+    canonical_modules = {
+        path.stem for path, _ in auxiliary_outputs if path.suffix == ".v"
+    }
+    violations: list[str] = []
+    for path, source in rocq_outputs:
+        for module in canonical_modules:
+            if re.search(rf"\b{re.escape(module)}\b", source) is not None:
+                violations.append(f"{path}: {module}")
+    if violations:
+        for violation in violations:
+            print(
+                "revision-isolated output retains canonical auxiliary: "
+                + violation,
+                file=sys.stderr,
+            )
+        return False
+    return True
+
+
 def _emit_run_failure(
     args: argparse.Namespace,
     *,
@@ -647,6 +679,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--check",
         action="store_true",
         help="fail if generated Rocq, ProofPlan, or report artifacts differ",
+    )
+    parser.add_argument(
+        "--preserve-canonical-auxiliaries",
+        action="store_true",
+        help=(
+            "leave revision-shared source-derived auxiliary outputs untouched; "
+            "fail unless routed proof outputs use only content-addressed copies"
+        ),
     )
     parser.add_argument(
         "--run-failure-out",
@@ -2674,8 +2714,17 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             reported=tuple(plan.opcode for plan in plans),
         )
 
+    if args.preserve_canonical_auxiliaries and not _revision_isolated_outputs(
+        auxiliary_outputs, rocq_outputs
+    ):
+        return 2
+    outputs = (
+        rocq_outputs
+        if args.preserve_canonical_auxiliaries
+        else auxiliary_outputs + rocq_outputs
+    )
     outputs_ok = True
-    for path, content in auxiliary_outputs + rocq_outputs:
+    for path, content in outputs:
         outputs_ok = _check_or_write(path, content, args.check) and outputs_ok
     if not outputs_ok:
         return 1

@@ -1,6 +1,6 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "non_py_execution": {
     "deopt_target": "CALL",
     "family": "CALL",
@@ -39,7 +39,7 @@
         "classification": "python_exception",
         "condition": "res_o == NULL",
         "primitive": "ERROR_IF",
-        "source_line": 4588,
+        "source_line": 4539,
         "uop": "_CALL_NON_PY_GENERAL"
       },
       {
@@ -51,7 +51,7 @@
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4610,
+    "source_line": 4561,
     "trusted_contract": "trusted:uop:_CALL_NON_PY_GENERAL"
   },
   "non_py_installation": {
@@ -60,21 +60,21 @@
         "branch_facts": [],
         "function": "specialize_class_call",
         "source_file": "Python/specialize.c",
-        "source_line": 1695,
+        "source_line": 1705,
         "switch_cases": []
       },
       {
         "branch_facts": [],
         "function": "specialize_method_descriptor",
         "source_file": "Python/specialize.c",
-        "source_line": 1741,
+        "source_line": 1751,
         "switch_cases": []
       },
       {
         "branch_facts": [],
         "function": "specialize_c_call",
         "source_file": "Python/specialize.c",
-        "source_line": 1859,
+        "source_line": 1869,
         "switch_cases": [
           "default"
         ]
@@ -104,7 +104,7 @@
         ],
         "function": "_Py_Specialize_Call",
         "source_file": "Python/specialize.c",
-        "source_line": 1898,
+        "source_line": 1908,
         "switch_cases": []
       }
     ]

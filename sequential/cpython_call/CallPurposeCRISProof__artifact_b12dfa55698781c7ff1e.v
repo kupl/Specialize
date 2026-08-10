@@ -1,11 +1,11 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_call Require Import
-  CallPurposeHeader CallPurposeGeneric CallPurposeSpecialized__artifact_b12dfa55698781c7ff1e.
+  CallPurposeHeader__artifact_b12dfa55698781c7ff1e CallPurposeGeneric__artifact_b12dfa55698781c7ff1e CallPurposeSpecialized__artifact_b12dfa55698781c7ff1e.
 
 Module CallPurposeCRISProof__artifact_b12dfa55698781c7ff1e. Section CallPurposeCRISProof__artifact_b12dfa55698781c7ff1e.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := CallPurposeGeneric.t.
+  Local Notation Generic := CallPurposeGeneric__artifact_b12dfa55698781c7ff1e.t.
   Local Notation Specialized := CallPurposeSpecialized__artifact_b12dfa55698781c7ff1e.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -15,7 +15,7 @@ Module CallPurposeCRISProof__artifact_b12dfa55698781c7ff1e. Section CallPurposeC
       (fid CallPurposeHdr.builtin_class).
   Proof.
     cStartFunSim.
-    unfold CallPurposeGeneric.run_builtin_class,
+    unfold CallPurposeGeneric__artifact_b12dfa55698781c7ff1e.run_builtin_class,
       CallPurposeSpecialized__artifact_b12dfa55698781c7ff1e.run_builtin_class.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -28,7 +28,7 @@ Module CallPurposeCRISProof__artifact_b12dfa55698781c7ff1e. Section CallPurposeC
       (fid CallPurposeHdr.isinstance).
   Proof.
     cStartFunSim.
-    unfold CallPurposeGeneric.run_isinstance,
+    unfold CallPurposeGeneric__artifact_b12dfa55698781c7ff1e.run_isinstance,
       CallPurposeSpecialized__artifact_b12dfa55698781c7ff1e.run_isinstance.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -41,7 +41,7 @@ Module CallPurposeCRISProof__artifact_b12dfa55698781c7ff1e. Section CallPurposeC
       (fid CallPurposeHdr.list_append).
   Proof.
     cStartFunSim.
-    unfold CallPurposeGeneric.run_list_append,
+    unfold CallPurposeGeneric__artifact_b12dfa55698781c7ff1e.run_list_append,
       CallPurposeSpecialized__artifact_b12dfa55698781c7ff1e.run_list_append.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.

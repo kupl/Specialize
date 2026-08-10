@@ -4,18 +4,18 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_subscr Require Import SubscriptGetitem.
 From CRIS.cpython_subscr.generated Require Import
-  SubscriptGetitemConstructionExtracted.
+  SubscriptGetitemConstructionExtracted__artifact_d74abb076a6a4e39d05b.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module BinaryOpSubscrGetitemExtracted__artifact_d74abb076a6a4e39d05b.
-  Import CPythonSubscriptGetitem SubscriptGetitemConstructionExtracted.
+  Import CPythonSubscriptGetitem SubscriptGetitemConstructionExtracted__artifact_d74abb076a6a4e39d05b.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "41ab745e58469e78a2b6b9410b4819f1f2520b92a4daac6c4f86b1c7cfafa34d".
+    "117b5b34fa109c3b98451c6581b4c71389f04fbc2f23544d22f3eb870b7fcc20".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -30,8 +30,10 @@ Module BinaryOpSubscrGetitemExtracted__artifact_d74abb076a6a4e39d05b.
     "f98a480a3128c58c52ffebef187b0aa11d97362c86b859a57d00b0c29e6c60fe".
   Definition proof_binding_macro_parts_sha256 : string :=
     "80cfe0c96df810d8fae4b943636fff5fb91cae6691cda57ae7b39fe3896271df".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "08bdc5c87d58b9358b4df65a4ce0a5596579a5d6075cb0ac3d3e56662fbc0b34".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "8d1e9b813f147af4d55182786d6848ea1bb8e9fcd41b7b451e743e28b6717b7f".
+    "8e2c3c19ebb872c2971dec358245af8aa02c4968e124f95189be9a51737fb643".
 
   Definition source_version : string := "3.15.0rc1+dev".
   Definition source_commit : string := "f20b504b17d1b35a1404b80ff3578dc9e4762660".

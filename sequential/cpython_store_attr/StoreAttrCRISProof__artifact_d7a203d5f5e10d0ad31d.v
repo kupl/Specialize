@@ -1,14 +1,14 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_store_attr Require Import
-  StoreAttrHeader StoreAttrGeneric StoreAttrSpecialized__artifact_d7a203d5f5e10d0ad31d.
+  StoreAttrHeader__artifact_d7a203d5f5e10d0ad31d StoreAttrGeneric__artifact_d7a203d5f5e10d0ad31d StoreAttrSpecialized__artifact_d7a203d5f5e10d0ad31d.
 From CRIS.cpython_store_attr.generated Require Import
-  StoreAttrInstanceValueExtracted__artifact_d7a203d5f5e10d0ad31d StoreAttrSlotExtracted
-  StoreAttrWithHintExtracted.
+  StoreAttrInstanceValueExtracted__artifact_d7a203d5f5e10d0ad31d StoreAttrSlotExtracted__artifact_d7a203d5f5e10d0ad31d
+  StoreAttrWithHintExtracted__artifact_d7a203d5f5e10d0ad31d.
 
 Module StoreAttrCRISProof__artifact_d7a203d5f5e10d0ad31d. Section StoreAttrCRISProof__artifact_d7a203d5f5e10d0ad31d.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := StoreAttrGeneric.t.
+  Local Notation Generic := StoreAttrGeneric__artifact_d7a203d5f5e10d0ad31d.t.
   Local Notation Specialized := StoreAttrSpecialized__artifact_d7a203d5f5e10d0ad31d.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -17,10 +17,10 @@ Module StoreAttrCRISProof__artifact_d7a203d5f5e10d0ad31d. Section StoreAttrCRISP
     ⊢ ISim.sim_fun open Generic Specialized IstFull (fid StoreAttrHdr.run).
   Proof.
     cStartFunSim.
-    unfold StoreAttrGeneric.run, StoreAttrSpecialized__artifact_d7a203d5f5e10d0ad31d.run.
+    unfold StoreAttrGeneric__artifact_d7a203d5f5e10d0ad31d.run, StoreAttrSpecialized__artifact_d7a203d5f5e10d0ad31d.run.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
-    rewrite StoreAttrSlotExtracted.extracted_dispatch_matches_generic.
+    rewrite StoreAttrSlotExtracted__artifact_d7a203d5f5e10d0ad31d.extracted_dispatch_matches_generic.
     cStep. iSplit; et.
   Qed.
 
@@ -29,7 +29,7 @@ Module StoreAttrCRISProof__artifact_d7a203d5f5e10d0ad31d. Section StoreAttrCRISP
         (fid StoreAttrHdr.instance_value).
   Proof.
     cStartFunSim.
-    unfold StoreAttrGeneric.run_instance_value,
+    unfold StoreAttrGeneric__artifact_d7a203d5f5e10d0ad31d.run_instance_value,
       StoreAttrSpecialized__artifact_d7a203d5f5e10d0ad31d.run_instance_value.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
@@ -42,11 +42,11 @@ Module StoreAttrCRISProof__artifact_d7a203d5f5e10d0ad31d. Section StoreAttrCRISP
         (fid StoreAttrHdr.with_hint).
   Proof.
     cStartFunSim.
-    unfold StoreAttrGeneric.run_with_hint,
+    unfold StoreAttrGeneric__artifact_d7a203d5f5e10d0ad31d.run_with_hint,
       StoreAttrSpecialized__artifact_d7a203d5f5e10d0ad31d.run_with_hint.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
-    rewrite StoreAttrWithHintExtracted.extracted_dispatch_matches_generic.
+    rewrite StoreAttrWithHintExtracted__artifact_d7a203d5f5e10d0ad31d.extracted_dispatch_matches_generic.
     cStep. iSplit; et.
   Qed.
 

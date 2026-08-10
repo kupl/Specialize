@@ -8,7 +8,7 @@
       "reader_uop": "_LOAD_GLOBAL_MODULE",
       "size": 1,
       "target": "LOAD_GLOBAL_MODULE",
-      "writer_line": 1396,
+      "writer_line": 1398,
       "written_value": "( uint16_t ) keys_version"
     },
     {
@@ -18,7 +18,7 @@
       "reader_uop": "_LOAD_GLOBAL_MODULE",
       "size": 1,
       "target": "LOAD_GLOBAL_MODULE",
-      "writer_line": 1395,
+      "writer_line": 1397,
       "written_value": "( uint16_t ) index"
     },
     {
@@ -28,7 +28,7 @@
       "reader_uop": "_GUARD_GLOBALS_VERSION",
       "size": 1,
       "target": "LOAD_GLOBAL_BUILTIN",
-      "writer_line": 1445,
+      "writer_line": 1447,
       "written_value": "( uint16_t ) globals_version"
     },
     {
@@ -38,7 +38,7 @@
       "reader_uop": "_LOAD_GLOBAL_BUILTINS",
       "size": 1,
       "target": "LOAD_GLOBAL_BUILTIN",
-      "writer_line": 1446,
+      "writer_line": 1448,
       "written_value": "( uint16_t ) builtins_version"
     },
     {
@@ -48,7 +48,7 @@
       "reader_uop": "_LOAD_GLOBAL_BUILTINS",
       "size": 1,
       "target": "LOAD_GLOBAL_BUILTIN",
-      "writer_line": 1444,
+      "writer_line": 1446,
       "written_value": "( uint16_t ) index"
     }
   ],
@@ -90,47 +90,47 @@
   "cache_writes": [
     {
       "field": "index",
-      "source_line": 1395,
+      "source_line": 1397,
       "target": "LOAD_GLOBAL_MODULE",
       "value": "( uint16_t ) index"
     },
     {
       "field": "module_keys_version",
-      "source_line": 1396,
+      "source_line": 1398,
       "target": "LOAD_GLOBAL_MODULE",
       "value": "( uint16_t ) keys_version"
     },
     {
       "field": "index",
-      "source_line": 1444,
+      "source_line": 1446,
       "target": "LOAD_GLOBAL_BUILTIN",
       "value": "( uint16_t ) index"
     },
     {
       "field": "module_keys_version",
-      "source_line": 1445,
+      "source_line": 1447,
       "target": "LOAD_GLOBAL_BUILTIN",
       "value": "( uint16_t ) globals_version"
     },
     {
       "field": "builtin_keys_version",
-      "source_line": 1446,
+      "source_line": 1448,
       "target": "LOAD_GLOBAL_BUILTIN",
       "value": "( uint16_t ) builtins_version"
     }
   ],
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
   "construction_function": "specialize_load_global_lock_held",
   "construction_source_file": "Python/specialize.c",
-  "cpython_version": "3.15.0b4",
+  "cpython_version": "3.16.0a0",
   "generic_load": {
     "error_check": "ERROR_IF ( PyStackRef_IsNull ( * res ) )",
-    "error_line": 2318,
+    "error_line": 2291,
     "helper_call": "_PyEval_LoadGlobalStackRef ( GLOBALS ( ) , BUILTINS ( ) , name , res )",
-    "helper_line": 2316,
+    "helper_line": 2289,
     "op": "_LOAD_GLOBAL",
     "source_file": "Python/bytecodes.c",
-    "source_line": 2314
+    "source_line": 2287
   },
   "installation_paths": [
     {
@@ -150,7 +150,7 @@
         "keys_version == 0",
         "keys_version != ( uint16_t ) keys_version"
       ],
-      "source_line": 1397,
+      "source_line": 1399,
       "target": "LOAD_GLOBAL_MODULE"
     },
     {
@@ -171,7 +171,7 @@
         "builtins_version == 0",
         "builtins_version > UINT16_MAX"
       ],
-      "source_line": 1447,
+      "source_line": 1449,
       "target": "LOAD_GLOBAL_BUILTIN"
     }
   ],

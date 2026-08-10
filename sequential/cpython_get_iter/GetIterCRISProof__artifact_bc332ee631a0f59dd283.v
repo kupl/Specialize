@@ -1,13 +1,13 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_get_iter Require Import
-  GetIterHeader GetIterGeneric GetIterSpecialized__artifact_bc332ee631a0f59dd283.
+  GetIterHeader__artifact_bc332ee631a0f59dd283 GetIterGeneric__artifact_bc332ee631a0f59dd283 GetIterSpecialized__artifact_bc332ee631a0f59dd283.
 From CRIS.cpython_get_iter.generated Require Import
-  GetIterSelfExtracted GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
+  GetIterSelfExtracted__artifact_bc332ee631a0f59dd283 GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
 
 Module GetIterCRISProof__artifact_bc332ee631a0f59dd283. Section GetIterCRISProof__artifact_bc332ee631a0f59dd283.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
-  Local Notation Generic := GetIterGeneric.t.
+  Local Notation Generic := GetIterGeneric__artifact_bc332ee631a0f59dd283.t.
   Local Notation Specialized := GetIterSpecialized__artifact_bc332ee631a0f59dd283.t.
   Local Definition IstFull :=
     IstProd (IstSB Generic.(Mod.scopes) IstTrue) IstEq.
@@ -17,7 +17,7 @@ Module GetIterCRISProof__artifact_bc332ee631a0f59dd283. Section GetIterCRISProof
       (fid GetIterHdr.self).
   Proof.
     cStartFunSim.
-    unfold GetIterGeneric.run_self, GetIterSpecialized__artifact_bc332ee631a0f59dd283.run_self.
+    unfold GetIterGeneric__artifact_bc332ee631a0f59dd283.run_self, GetIterSpecialized__artifact_bc332ee631a0f59dd283.run_self.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite GetIterSpecialized__artifact_bc332ee631a0f59dd283.run_self_result_matches_generic.
@@ -29,7 +29,7 @@ Module GetIterCRISProof__artifact_bc332ee631a0f59dd283. Section GetIterCRISProof
       (fid GetIterHdr.virtual).
   Proof.
     cStartFunSim.
-    unfold GetIterGeneric.run_virtual, GetIterSpecialized__artifact_bc332ee631a0f59dd283.run_virtual.
+    unfold GetIterGeneric__artifact_bc332ee631a0f59dd283.run_virtual, GetIterSpecialized__artifact_bc332ee631a0f59dd283.run_virtual.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
     rewrite GetIterSpecialized__artifact_bc332ee631a0f59dd283.run_virtual_result_matches_generic.

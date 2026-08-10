@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_common Require Import Specialization.
-From CRIS.cpython_unicode_add Require Import UnicodeAdd UnicodeAddHeader.
+From CRIS.cpython_unicode_add Require Import UnicodeAdd UnicodeAddHeader__artifact_922d7d46f371ef9bd900.
 From CRIS.cpython_unicode_add.generated Require Import
-  UnicodeAddConstructionExtracted BinaryOpAddUnicodeExtracted__artifact_922d7d46f371ef9bd900
-  BinaryOpInplaceAddUnicodeExtracted.
+  UnicodeAddConstructionExtracted__artifact_922d7d46f371ef9bd900 BinaryOpAddUnicodeExtracted__artifact_922d7d46f371ef9bd900
+  BinaryOpInplaceAddUnicodeExtracted__artifact_922d7d46f371ef9bd900.
 
 Module UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900. Section UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900.
-  Import CPythonUnicodeAdd UnicodeAddConstructionExtracted.
+  Import CPythonUnicodeAdd UnicodeAddConstructionExtracted__artifact_922d7d46f371ef9bd900.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -18,7 +18,7 @@ Module UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900. Section UnicodeAddS
   Definition run_inplace
       (input : InstalledInput UnicodeAddInplace) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      BinaryOpInplaceAddUnicodeExtracted.extracted_semantics input).
+      BinaryOpInplaceAddUnicodeExtracted__artifact_922d7d46f371ef9bd900.extracted_semantics input).
 
   Lemma run_plain_result_matches_generic
       (input : InstalledInput UnicodeAddPlain) :
@@ -33,11 +33,11 @@ Module UnicodeAddSpecialized__artifact_922d7d46f371ef9bd900. Section UnicodeAddS
   Lemma run_inplace_result_matches_generic
       (input : InstalledInput UnicodeAddInplace) :
     CPythonSpecialization.dispatch
-        BinaryOpInplaceAddUnicodeExtracted.extracted_semantics input =
+        BinaryOpInplaceAddUnicodeExtracted__artifact_922d7d46f371ef9bd900.extracted_semantics input =
       generic_binary_add UnicodeAddInplace
         (installed_state UnicodeAddInplace input).
   Proof.
-    apply BinaryOpInplaceAddUnicodeExtracted.extracted_dispatch_matches_generic.
+    apply BinaryOpInplaceAddUnicodeExtracted__artifact_922d7d46f371ef9bd900.extracted_dispatch_matches_generic.
   Qed.
 
   Definition fnsems : fnsemmap :=

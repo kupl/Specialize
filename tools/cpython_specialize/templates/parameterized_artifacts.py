@@ -136,7 +136,11 @@ def _nodes_reaching(
 
 
 def _rename_modules(
-    source: str, names: dict[str, str], *, own_module: str
+    source: str,
+    names: dict[str, str],
+    *,
+    own_module: str,
+    require_own_reference: bool = True,
 ) -> str:
     result = source
     own_count = 0
@@ -145,7 +149,7 @@ def _rename_modules(
         result, count = re.subn(rf"\b{re.escape(old)}\b", new, result)
         if old == own_module:
             own_count = count
-    if own_count == 0:
+    if require_own_reference and own_count == 0:
         raise ParameterizedArtifactError(
             f"dependency clone does not declare or reference {own_module}"
         )
@@ -158,6 +162,7 @@ def parameterize_artifact(
     canonical: ArtifactTarget,
     generated_source: str,
     project_root: Path,
+    source_overrides: Mapping[str, str] | None = None,
 ) -> ParameterizedArtifact:
     """Clone the generated-to-CRIS dependency slice into a rule-owned slot.
 
@@ -178,6 +183,26 @@ def parameterize_artifact(
     )
     kernel_vo = _normalize_path(canonical.kernel_artifact)
     nodes = _nodes_reaching(graph, kernel_vo, generated_vo)
+    primary_sources = {
+        Path(node).with_suffix(".v").as_posix() for node in nodes
+    }
+
+    selected_nodes = set(nodes)
+    for override_path in sorted(source_overrides or {}):
+        if Path(override_path).suffix != ".v":
+            continue
+        override_vo = _normalize_path(
+            str(Path(override_path).with_suffix(".vo"))
+        )
+        try:
+            selected_nodes.update(
+                _nodes_reaching(graph, kernel_vo, override_vo)
+            )
+        except ParameterizedArtifactError:
+            # Most providers are unrelated to a given rule.  A textual
+            # reference is still caught by the source closure below.
+            continue
+    nodes = tuple(sorted(selected_nodes))
 
     source_paths: dict[str, str] = {}
     module_names: dict[str, str] = {}
@@ -204,17 +229,48 @@ def parameterize_artifact(
             "dependency slice omitted the canonical generated source"
         )
 
+    normalized_overrides = {
+        _normalize_path(path): source
+        for path, source in (source_overrides or {}).items()
+    }
+
+    def source_for(old_source: str) -> str:
+        if old_source == canonical_generated:
+            return generated_source
+        override = normalized_overrides.get(old_source)
+        if override is not None:
+            return override
+        path = project_root / old_source
+        if not path.is_file():
+            raise ParameterizedArtifactError(
+                f"dependency source is missing: {old_source}"
+            )
+        return path.read_text()
+
+    pending_sources = list(source_paths)
+    while pending_sources:
+        source = source_for(pending_sources.pop())
+        for override_path in sorted(normalized_overrides):
+            if override_path in source_paths:
+                continue
+            module = Path(override_path).stem
+            if re.search(rf"\b{re.escape(module)}\b", source) is None:
+                continue
+            if module in module_names:
+                raise ParameterizedArtifactError(
+                    "dependency closure has ambiguous module basename "
+                    f"{module}"
+                )
+            new_source = _parameterized_path(
+                override_path, identity, suffix=".v"
+            )
+            source_paths[override_path] = new_source
+            module_names[module] = Path(new_source).stem
+            pending_sources.append(override_path)
+
     outputs: list[tuple[str, str]] = []
     for old_source, new_source in sorted(source_paths.items()):
-        if old_source == canonical_generated:
-            source = generated_source
-        else:
-            path = project_root / old_source
-            if not path.is_file():
-                raise ParameterizedArtifactError(
-                    f"dependency source is missing: {old_source}"
-                )
-            source = path.read_text()
+        source = source_for(old_source)
         outputs.append(
             (
                 new_source,
@@ -222,6 +278,9 @@ def parameterize_artifact(
                     source,
                     module_names,
                     own_module=Path(old_source).stem,
+                    require_own_reference=(
+                        old_source in primary_sources
+                    ),
                 ),
             )
         )
@@ -381,6 +440,7 @@ def route_rule_artifact(
                 canonical=canonical,
                 generated_source=generated_source,
                 project_root=project_root,
+                source_overrides=auxiliary_sources,
             )
     slot_owner = artifact_owners.get(routed.target.generated_rocq)
     if slot_owner is not None and slot_owner != owner:

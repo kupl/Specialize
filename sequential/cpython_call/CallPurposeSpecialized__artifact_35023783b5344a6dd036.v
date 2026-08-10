@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_call Require Import CallPurpose CallPurposeHeader.
+From CRIS.cpython_call Require Import CallPurpose CallPurposeHeader__artifact_35023783b5344a6dd036.
 From CRIS.cpython_call.generated Require Import
-  CallPurposeConstructionExtracted CallBuiltinClassExtracted
-  CallIsInstanceExtracted CallListAppendExtracted__artifact_35023783b5344a6dd036.
+  CallPurposeConstructionExtracted__artifact_35023783b5344a6dd036 CallBuiltinClassExtracted__artifact_35023783b5344a6dd036
+  CallIsInstanceExtracted__artifact_35023783b5344a6dd036 CallListAppendExtracted__artifact_35023783b5344a6dd036.
 From CRIS.cpython_common Require Import Specialization.
 
 Module CallPurposeSpecialized__artifact_35023783b5344a6dd036. Section CallPurposeSpecialized__artifact_35023783b5344a6dd036.
-  Import CPythonCallPurpose CallPurposeConstructionExtracted.
+  Import CPythonCallPurpose CallPurposeConstructionExtracted__artifact_35023783b5344a6dd036.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -15,12 +15,12 @@ Module CallPurposeSpecialized__artifact_35023783b5344a6dd036. Section CallPurpos
       (input : InstalledInput CallBuiltinClass)
       : itree crisE PurposeOutcome :=
     Ret (CPythonSpecialization.dispatch
-      CallBuiltinClassExtracted.extracted_semantics input).
+      CallBuiltinClassExtracted__artifact_35023783b5344a6dd036.extracted_semantics input).
   Definition run_isinstance
       (input : InstalledInput CallIsInstance)
       : itree crisE PurposeOutcome :=
     Ret (CPythonSpecialization.dispatch
-      CallIsInstanceExtracted.extracted_semantics input).
+      CallIsInstanceExtracted__artifact_35023783b5344a6dd036.extracted_semantics input).
   Definition run_list_append
       (input : InstalledInput CallListAppend)
       : itree crisE PurposeOutcome :=
@@ -29,17 +29,17 @@ Module CallPurposeSpecialized__artifact_35023783b5344a6dd036. Section CallPurpos
 
   Lemma run_builtin_class_result_matches_generic input :
     CPythonSpecialization.dispatch
-        CallBuiltinClassExtracted.extracted_semantics input =
+        CallBuiltinClassExtracted__artifact_35023783b5344a6dd036.extracted_semantics input =
       generic_purpose_call CallBuiltinClass
         (installed_state CallBuiltinClass input).
-  Proof. apply CallBuiltinClassExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply CallBuiltinClassExtracted__artifact_35023783b5344a6dd036.extracted_dispatch_matches_generic. Qed.
 
   Lemma run_isinstance_result_matches_generic input :
     CPythonSpecialization.dispatch
-        CallIsInstanceExtracted.extracted_semantics input =
+        CallIsInstanceExtracted__artifact_35023783b5344a6dd036.extracted_semantics input =
       generic_purpose_call CallIsInstance
         (installed_state CallIsInstance input).
-  Proof. apply CallIsInstanceExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply CallIsInstanceExtracted__artifact_35023783b5344a6dd036.extracted_dispatch_matches_generic. Qed.
 
   Lemma run_list_append_result_matches_generic input :
     CPythonSpecialization.dispatch

@@ -37,13 +37,14 @@ from .type_finality_contracts import (
 )
 
 
-GUARD_ANALYSIS_SCHEMA_VERSION = 8
+GUARD_ANALYSIS_SCHEMA_VERSION = 11
 GUARD_CONJUNCT_SCHEMA_VERSION = 2
 GUARD_MUTATION_SCHEMA_VERSION = 2
 GUARD_EVIDENCE_SCHEMA_VERSION = 1
 GUARD_MODEL_ID = "cpython-specialization-extracted-guard-nsir.v1"
-GUARD_MUTATION_GRAMMAR_ID = "cpython-specialization-guard-mutations.v2"
+GUARD_MUTATION_GRAMMAR_ID = "cpython-specialization-guard-mutations.v3"
 GUARD_KERNEL_TIMEOUT_SECONDS = 60
+
 
 MUTATION_STATUSES = (
     "safe-relaxation",
@@ -107,6 +108,25 @@ def _adapter_conclusion(adapter_kind: str) -> tuple[str, str]:
 def _adapter_source_contract(
     plan: dict[str, Any], adapter_kind: str
 ) -> dict[str, Any] | None:
+    one_frame_threshold = re.fullmatch(
+        r"call-frame-(direct-exact|bound-exact|direct-general|bound-general)-"
+        r"recursion-threshold-safe-relaxation",
+        adapter_kind,
+    ) or adapter_kind == (
+        "call-keyword-frame-recursion-threshold-safe-relaxation"
+    )
+    two_frame_threshold = adapter_kind == (
+        "call-alloc-init-direct-recursion-threshold-refutation"
+    )
+    if one_frame_threshold or two_frame_threshold:
+        contract = _recursion_transfer_depth_contract(plan)
+        expected_depth = 1 if one_frame_threshold else 2
+        if (
+            contract is None
+            or contract.get("required_frame_transfers") != expected_depth
+        ):
+            return None
+        return contract
     vectorcall_forms = {
         "call-non-python-general-python-function-safe-relaxation": (
             "positional"
@@ -188,6 +208,141 @@ def _source_rule_sha256(plan: dict[str, Any], binding: dict[str, Any]) -> str:
             "source_evidence": plan.get("source_evidence", []),
         }
     )
+
+
+def _recursion_transfer_depth_contract(
+    plan: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Derive recursion consumption from extracted macro and C-uop facts.
+
+    Every direct access to ``py_recursion_remaining`` is recorded by the
+    cases-generator extractor.  This consumer accepts only one unconditional
+    postfix decrement per transfer uop and rejects missing, duplicate,
+    conditional, or otherwise changed writes.
+    """
+
+    binding = plan.get("positive_proof_binding") or {}
+    if binding.get("schema_version") != 3:
+        return None
+    raw_parts = binding.get("macro_parts")
+    raw_facts = binding.get("state_counter_access_facts")
+    if not isinstance(raw_parts, list) or not all(
+        isinstance(part, str) for part in raw_parts
+    ):
+        return None
+    if not isinstance(raw_facts, list) or not all(
+        isinstance(fact, list) and len(fact) == 8 for fact in raw_facts
+    ):
+        return None
+    macro_parts = tuple(raw_parts)
+    if macro_parts.count("_CHECK_RECURSION_REMAINING") != 1:
+        return None
+    bindings = dict(plan.get("template_bindings", []))
+    alloc_kind = bindings.get("call_alloc_init_kind")
+    is_alloc_init = alloc_kind == "CallAllocAndEnterInit"
+    if macro_parts.count("_PUSH_FRAME") != 1:
+        return None
+    expected_init_frames = 1 if is_alloc_init else 0
+    if macro_parts.count("_CREATE_INIT_FRAME") != expected_init_frames:
+        return None
+
+    effect_uops = {"_PUSH_FRAME", "_CREATE_INIT_FRAME"}
+    facts_by_uop: dict[str, list[list[Any]]] = {}
+    for fact in raw_facts:
+        (
+            uop,
+            body_sha256,
+            target,
+            access_kind,
+            delta,
+            condition,
+            source_line,
+            statement_sha256,
+        ) = fact
+        if not (
+            isinstance(uop, str)
+            and isinstance(body_sha256, str)
+            and isinstance(target, str)
+            and isinstance(access_kind, str)
+            and isinstance(delta, int)
+            and not isinstance(delta, bool)
+            and isinstance(condition, str)
+            and isinstance(source_line, int)
+            and not isinstance(source_line, bool)
+            and isinstance(statement_sha256, str)
+            and re.fullmatch(r"[0-9a-f]{64}", body_sha256)
+            and re.fullmatch(r"[0-9a-f]{64}", statement_sha256)
+        ):
+            return None
+        if uop in effect_uops:
+            facts_by_uop.setdefault(uop, []).append(fact)
+
+
+    expected_effect_uops = {
+        part for part in macro_parts if part in effect_uops
+    }
+    if set(facts_by_uop) != expected_effect_uops:
+        return None
+    matched_effects: list[dict[str, Any]] = []
+    required = 0
+    for index, part in enumerate(macro_parts):
+        if part not in effect_uops:
+            continue
+        facts = facts_by_uop.get(part, [])
+        if len(facts) != 1:
+            return None
+        (
+            _, body_sha256, target, access_kind, delta, condition,
+            source_line, statement_sha256,
+        ) = facts[0]
+        if (
+            target != "tstate->py_recursion_remaining"
+            or access_kind != "postfix-decrement"
+            or delta != -1
+            or condition != ""
+        ):
+            return None
+        units = -delta
+        required += units
+        matched_effects.append(
+            {
+                "macro_part_index": index,
+                "uop": part,
+                "recursion_units_consumed": units,
+                "access_kind": access_kind,
+                "delta": delta,
+                "condition": condition,
+                "source_line": source_line,
+                "uop_body_sha256": body_sha256,
+                "statement_sha256": statement_sha256,
+            }
+        )
+    expected_required = 2 if is_alloc_init else 1
+    if required != expected_required:
+        return None
+    payload = {
+        "schema_version": 2,
+        "contract_kind": "source-bound-recursion-transfer-depth",
+        "derivation_method": (
+            "extracted-macro-parts+extracted-uop-counter-accesses"
+        ),
+        "positive_binding_schema_version": binding["schema_version"],
+        "state_counter_access_facts_sha256": _digest(raw_facts),
+        "source_commit": plan.get("source_commit"),
+        "source_file": plan.get("source_file"),
+        "source_rule_sha256": _source_rule_sha256(plan, binding),
+        "opcode": plan.get("opcode"),
+        "template_id": plan.get("template_id"),
+        "macro_parts": list(macro_parts),
+        "macro_parts_sha256": _digest(macro_parts),
+        "matched_transfer_effects": matched_effects,
+        "required_frame_transfers": required,
+        "trusted_boundary": (
+            "CPython cases-generator tokenization and the fail-closed direct-"
+            "counter-access recognizer; no per-uop semantic effect catalog"
+        ),
+    }
+    return {**payload, "contract_id": _digest(payload)}
 
 
 def _identity(value: dict[str, Any], field: str) -> str:
@@ -465,6 +620,24 @@ def _generalization_candidates(
     families currently have one reviewed deletion/weakening candidate.
     """
 
+    if (
+        conjunct.get("uop") == "_CHECK_RECURSION_REMAINING"
+        and re.search(r"py_recursion_remaining\s*<=\s*1\b", str(
+            conjunct.get("predicate", "")
+        ))
+    ):
+        predicate = str(conjunct["predicate"])
+        relaxed = re.sub(
+            r"py_recursion_remaining\s*<=\s*1\b",
+            "py_recursion_remaining <= 0",
+            predicate,
+            count=1,
+        )
+        return (
+            ("recursion-threshold-relaxation", relaxed),
+            ("conjunct-deletion", "false"),
+        )
+
     predicate = str(conjunct.get("predicate", ""))
     if "_PyLong_CheckExactAndCompact" in predicate:
         return (
@@ -499,6 +672,8 @@ def _generalization_atoms_removed(mutation_kind: str) -> tuple[str, ...]:
         return ("exactness",)
     if mutation_kind == "exact-and-compact-deletion":
         return ("compactness", "exactness")
+    if mutation_kind == "recursion-threshold-relaxation":
+        return ("recursion-threshold-one",)
     return (mutation_kind.removesuffix("-deletion"),)
 
 
@@ -1710,6 +1885,18 @@ def _adapter_kind(
         and call_frame_dialect_supported
     )
     if is_python_call_frame:
+        if (
+            mutation_kind == "recursion-threshold-relaxation"
+            and uop == "_CHECK_RECURSION_REMAINING"
+            and "recursion_remaining" in predicate
+        ):
+            adapter_kind = (
+                f"call-frame-{call_frame_variant}-recursion-threshold-"
+                "safe-relaxation"
+            )
+            if _adapter_source_contract(plan, adapter_kind) is not None:
+                return adapter_kind
+            return None
         variant = str(call_frame_variant)
         removed = None
         if (
@@ -1867,6 +2054,16 @@ def _adapter_kind(
         in {"CallAllocAndEnterInit", "CallAllocAndEnterInitConsuming"}
     )
     if is_cached_alloc_init_call:
+        if (
+            mutation_kind == "recursion-threshold-relaxation"
+            and uop == "_CHECK_RECURSION_REMAINING"
+        ):
+            adapter_kind = (
+                "call-alloc-init-direct-recursion-threshold-refutation"
+            )
+            if _adapter_source_contract(plan, adapter_kind) is not None:
+                return adapter_kind
+            return None
         protocol = (
             "consuming"
             if template_bindings.get("call_alloc_init_kind")
@@ -1916,6 +2113,16 @@ def _adapter_kind(
         }
     )
     if is_keyword_python_frame_call:
+        if (
+            mutation_kind == "recursion-threshold-relaxation"
+            and uop == "_CHECK_RECURSION_REMAINING"
+        ):
+            adapter_kind = (
+                "call-keyword-frame-recursion-threshold-safe-relaxation"
+            )
+            if _adapter_source_contract(plan, adapter_kind) is not None:
+                return adapter_kind
+            return None
         removed = None
         if (
             mutation_kind == "conjunct-deletion"
@@ -5615,6 +5822,75 @@ Print Assumptions {theorem}.
     return module, theorem, source
 
 
+def _call_recursion_threshold_adapter(
+    mutation_id: str, *, required_frames: int, safe: bool
+) -> tuple[str, str, str]:
+    if required_frames not in {1, 2}:
+        raise GuardAnalysisError(
+            f"unknown recursion transfer depth: {required_frames}"
+        )
+    if safe != (required_frames == 1):
+        raise GuardAnalysisError(
+            "recursion threshold conclusion/depth mismatch"
+        )
+    module = f"GuardMutation_{mutation_id[:20]}"
+    if safe:
+        theorem = f"{module}.safe_relaxation"
+        source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import CallRecursionThreshold.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallRecursionThreshold.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition required_frame_transfers : nat := 1.
+
+  Theorem safe_relaxation :
+    forall remaining,
+      relaxed_guard remaining = true ->
+      contextual_refinement
+        (specialized_transfer required_frame_transfers remaining)
+        (generic_transfer required_frame_transfers remaining).
+  Proof. exact one_frame_relaxed_refinement. Qed.
+
+  Theorem relaxation_strictly_extends_original_guard :
+    relaxed_guard 1 = true /\\ original_guard 1 = false.
+  Proof. exact CPythonCallRecursionThreshold.relaxation_strictly_extends_original_guard. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+Print Assumptions
+  {module}.relaxation_strictly_extends_original_guard.
+'''
+    else:
+        theorem = f"{module}.guard_necessary"
+        source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import CallRecursionThreshold.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallRecursionThreshold.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition required_frame_transfers : nat := 2.
+
+  Theorem guard_necessary :
+    relaxed_guard 1 = true /\\
+    original_guard 1 = false /\\
+    ~ contextual_refinement
+        (specialized_transfer required_frame_transfers 1)
+        (generic_transfer required_frame_transfers 1).
+  Proof. exact two_frame_relaxation_refuted. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
 def _call_builtin_fast_guard_adapter(
     mutation_id: str, *, keyword: bool, equivalent: bool
 ) -> tuple[str, str, str]:
@@ -8273,6 +8549,27 @@ def _adapter_source(
         return _load_attr_slot_adapter(mutation_id, removed="nonnull")
     match = re.fullmatch(
         r"call-frame-(direct-exact|bound-exact|direct-general|bound-general)-"
+        r"recursion-threshold-safe-relaxation",
+        adapter_kind,
+    )
+    if match:
+        return _call_recursion_threshold_adapter(
+            mutation_id, required_frames=1, safe=True
+        )
+    if adapter_kind == (
+        "call-keyword-frame-recursion-threshold-safe-relaxation"
+    ):
+        return _call_recursion_threshold_adapter(
+            mutation_id, required_frames=1, safe=True
+        )
+    if adapter_kind == (
+        "call-alloc-init-direct-recursion-threshold-refutation"
+    ):
+        return _call_recursion_threshold_adapter(
+            mutation_id, required_frames=2, safe=False
+        )
+    match = re.fullmatch(
+        r"call-frame-(direct-exact|bound-exact|direct-general|bound-general)-"
         r"(pep523|callable-shape|method-shape|method-function-shape|"
         r"function-version|self-null|arity|stack-space|recursion)-refutation",
         adapter_kind,
@@ -8500,7 +8797,7 @@ def _compile_adapter(
     artifact = source_path.with_suffix(".vo")
     if not artifact.is_file():
         raise GuardAnalysisError(f"Rocq did not produce {artifact}")
-    return {
+    result = {
         "kernel_status": "passed",
         "kernel_checker": rocq_version(project_root),
         "adapter_kind": adapter_kind,
@@ -8510,6 +8807,13 @@ def _compile_adapter(
         "kernel_artifact": relative.with_suffix(".vo").as_posix(),
         "kernel_artifact_sha256": sha256_file(artifact),
     }
+    if adapter_kind.endswith(
+        "recursion-threshold-safe-relaxation"
+    ):
+        result["domain_extension_theorem"] = (
+            f"{module}.relaxation_strictly_extends_original_guard"
+        )
+    return result
 
 
 def _int_binary_runtime_script(operation: str, *, left: bool) -> str:
@@ -9344,6 +9648,9 @@ for _alloc_protocol in ("direct", "consuming"):
 _RUNTIME_SCRIPTS[
     "call-alloc-init-direct-recursion-refutation"
 ] = _call_alloc_init_runtime_script("recursion")
+_RUNTIME_SCRIPTS[
+    "call-alloc-init-direct-recursion-threshold-refutation"
+] = _call_alloc_init_runtime_script("recursion")
 
 for _subscript_kind in (
     "list-int",
@@ -9731,7 +10038,9 @@ def _guard_repair_mutation_specs(
             "mutation_kind": "recursion-threshold-relaxation",
             "adapter_kind": f"{prefix}-threshold-safe-relaxation",
             "mutated_source_guard": {
-                "uop": "_CHECK_RECURSION_REMAINING",
+                "uop": "_CHECK_RECURSION_REMAINING_RELAXED",
+                "derived_from_uop": "_CHECK_RECURSION_REMAINING",
+                "source_symbol_status": "imaginary-rule-local-variant",
                 "exit_condition": "tstate -> py_recursion_remaining <= 0",
                 "success_predicate": "0 < py_recursion_remaining",
                 "placement": "before-python-frame-transfer",
@@ -9746,7 +10055,11 @@ def _guard_repair_mutation_identity_payload(
     plan: dict[str, Any],
     strengthening: dict[str, Any],
     spec: dict[str, Any],
+    shared_guard_consumers: tuple[str, ...],
 ) -> dict[str, Any]:
+    is_threshold_relaxation = (
+        spec["mutation_kind"] == "recursion-threshold-relaxation"
+    )
     return {
         "schema_version": 1,
         "source_commit": strengthening.get("source_commit"),
@@ -9767,6 +10080,25 @@ def _guard_repair_mutation_identity_payload(
             "generalization_atoms_removed"
         ],
         "generalization_rank": spec["generalization_rank"],
+        "source_realization": (
+            {
+                "recommended_patch_scope": "rule-local-new-guard-variant",
+                "shared_helper_uop": "_CHECK_RECURSION_REMAINING",
+                "shared_helper_consumers": list(shared_guard_consumers),
+                "shared_helper_consumer_count": len(
+                    shared_guard_consumers
+                ),
+                "global_shared_helper_change_proved": False,
+                "global_change_open_reason": (
+                    "all-shared-helper-consumers-not-re-minimalized"
+                ),
+            }
+            if is_threshold_relaxation
+            else {
+                "recommended_patch_scope": "rule-local-guard-deletion",
+                "global_shared_helper_change_proved": False,
+            }
+        ),
     }
 
 
@@ -9777,13 +10109,14 @@ def _build_guard_repair_mutations(
     project_root: Path,
     artifact_root: Path,
     kernel_check: bool,
+    shared_guard_consumers: tuple[str, ...],
 ) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     for spec in _guard_repair_mutation_specs(
         str(strengthening.get("adapter_kind"))
     ):
         identity = _guard_repair_mutation_identity_payload(
-            plan, strengthening, spec
+            plan, strengthening, spec, shared_guard_consumers
         )
         mutation_id = _digest(identity)
         evidence: dict[str, Any] | None = None
@@ -9973,7 +10306,23 @@ def _build_mutation(
         "bug_classification": False,
         "optimization_candidate": status == "safe-relaxation",
         "source_domain_extension": (
-            "empty" if status == "guard-equivalent" else None
+            "empty"
+            if status == "guard-equivalent"
+            else (
+                "nonempty-kernel-witness"
+                if kind == "recursion-threshold-relaxation"
+                and status == "safe-relaxation"
+                else None
+            )
+        ),
+        "source_realization": (
+            {
+                "shared_helper_uop": "_CHECK_RECURSION_REMAINING",
+                "recommended_patch_scope": "rule-local-new-guard-variant",
+                "global_shared_helper_change_proved": False,
+            }
+            if kind == "recursion-threshold-relaxation"
+            else None
         ),
         "upstream_ready": False,
     }
@@ -10042,6 +10391,13 @@ def _safe_generalization_recommendations(
                     ),
                     "generalization_rank": candidate.get("generalization_rank"),
                     "theorem": evidence.get("theorem"),
+                    "domain_extension_theorem": evidence.get(
+                        "domain_extension_theorem"
+                    ),
+                    "source_contract": evidence.get("source_contract"),
+                    "source_realization": candidate.get(
+                        "source_realization"
+                    ),
                     "kernel_artifact": evidence.get("kernel_artifact"),
                     "kernel_artifact_sha256": evidence.get(
                         "kernel_artifact_sha256"
@@ -10117,6 +10473,9 @@ def _guard_repair_safe_generalization_recommendations(
                     "mutated_source_guard": candidate.get(
                         "mutated_source_guard"
                     ),
+                    "source_realization": candidate.get(
+                        "source_realization"
+                    ),
                     "generalization_atoms_removed": candidate.get(
                         "generalization_atoms_removed"
                     ),
@@ -10151,6 +10510,107 @@ def _guard_repair_safe_generalization_recommendations(
     return recommendations
 
 
+def _guard_uop_consumers(
+    plans: Iterable[dict[str, Any]], uop: str
+) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            str(plan.get("opcode"))
+            for plan in plans
+            if any(
+                conjunct.get("uop") == uop
+                for conjunct in _conjuncts(plan)
+            )
+        )
+    )
+
+
+def _shared_recursion_threshold_analysis(
+    plans: Iterable[dict[str, Any]], mutations: Iterable[dict[str, Any]]
+) -> dict[str, Any]:
+    consumers = _guard_uop_consumers(
+        plans, "_CHECK_RECURSION_REMAINING"
+    )
+    threshold_mutations = [
+        mutation
+        for mutation in mutations
+        if mutation.get("mutation_kind")
+        == "recursion-threshold-relaxation"
+    ]
+    by_opcode: dict[str, list[dict[str, Any]]] = {}
+    for mutation in threshold_mutations:
+        by_opcode.setdefault(str(mutation.get("opcode")), []).append(
+            mutation
+        )
+    coverage_complete = (
+        set(by_opcode) == set(consumers)
+        and all(len(by_opcode[opcode]) == 1 for opcode in consumers)
+    )
+    consumer_results: list[dict[str, Any]] = []
+    for opcode in consumers:
+        candidates = by_opcode.get(opcode, [])
+        if len(candidates) != 1:
+            consumer_results.append(
+                {
+                    "opcode": opcode,
+                    "status": "open-obligation",
+                    "mutation_id": None,
+                    "adapter_kind": None,
+                    "required_frame_transfers": None,
+                }
+            )
+            continue
+        mutation = candidates[0]
+        evidence = mutation.get("evidence") or {}
+        contract = evidence.get("source_contract") or {}
+        consumer_results.append(
+            {
+                "opcode": opcode,
+                "status": mutation.get("status"),
+                "mutation_id": mutation.get("mutation_id"),
+                "adapter_kind": evidence.get("adapter_kind"),
+                "required_frame_transfers": contract.get(
+                    "required_frame_transfers"
+                ),
+            }
+        )
+    statuses = {str(item["status"]) for item in consumer_results}
+    if not coverage_complete or "open-obligation" in statuses:
+        global_status = "open-obligation"
+        patch_scope = None
+        reason = "not-all-shared-helper-consumers-conclusively-classified"
+    elif "guard-necessary" in statuses:
+        global_status = "refuted"
+        patch_scope = "rule-local-new-guard-variant"
+        reason = "at-least-one-shared-helper-consumer-requires-two-frames"
+    elif statuses == {"safe-relaxation"}:
+        global_status = "proved"
+        patch_scope = "global-shared-helper-threshold-change"
+        reason = "all-shared-helper-consumers-proved-safe-at-remaining-one"
+    else:
+        global_status = "open-obligation"
+        patch_scope = None
+        reason = "unexpected-consumer-status-combination"
+    return {
+        "shared_helper_uop": "_CHECK_RECURSION_REMAINING",
+        "original_exit_condition": (
+            "tstate -> py_recursion_remaining <= 1"
+        ),
+        "candidate_exit_condition": (
+            "tstate -> py_recursion_remaining <= 0"
+        ),
+        "consumer_count": len(consumers),
+        "consumers": list(consumers),
+        "coverage_complete": coverage_complete,
+        "consumer_results": consumer_results,
+        "global_shared_helper_change_status": global_status,
+        "recommended_patch_scope": patch_scope,
+        "reason": reason,
+        "source_patch_required": global_status in {"proved", "refuted"},
+        "upstream_ready": False,
+    }
+
+
 def build_guard_analysis_report(
     input_report: Path,
     *,
@@ -10166,6 +10626,9 @@ def build_guard_analysis_report(
     plans = raw.get("plans")
     if not isinstance(plans, list):
         raise GuardAnalysisError("input report has no plan list")
+    recursion_guard_consumers = _guard_uop_consumers(
+        plans, "_CHECK_RECURSION_REMAINING"
+    )
     input_hash = sha256_file(input_report)
     manifest = raw.get("run_manifest", {})
     original_runtime = _run_original_failure_reproducer(
@@ -10202,6 +10665,7 @@ def build_guard_analysis_report(
                         project_root=project_root,
                         artifact_root=artifact_root,
                         kernel_check=kernel_check,
+                        shared_guard_consumers=recursion_guard_consumers,
                     )
                 )
         if not conjuncts:
@@ -10322,6 +10786,9 @@ def build_guard_analysis_report(
             1 for original in originals if original["bug_classification"] is True
         ),
         "false_acceptance_count": 0,
+        "shared_recursion_threshold_analysis": (
+            _shared_recursion_threshold_analysis(plans, mutations)
+        ),
         "original_guards": originals,
         "guard_strengthening_candidates": strengthening_candidates,
         "guard_repair_mutations": repair_mutations,
@@ -10495,6 +10962,9 @@ def validate_guard_analysis_report(
     expected_repair_mutations: dict[str, dict[str, Any]] = {}
     expected_original_status_by_opcode: dict[str, str] = {}
     if input_plans is not None:
+        expected_recursion_guard_consumers = _guard_uop_consumers(
+            input_plans, "_CHECK_RECURSION_REMAINING"
+        )
         expected_originals = [
             _original_guard_result(plan, str(report.get("input_report_sha256")))
             for plan in input_plans
@@ -10548,7 +11018,10 @@ def validate_guard_analysis_report(
                     ):
                         repair_mutation_identity = (
                             _guard_repair_mutation_identity_payload(
-                                plan, strengthening_stub, spec
+                                plan,
+                                strengthening_stub,
+                                spec,
+                                expected_recursion_guard_consumers,
                             )
                         )
                         repair_mutation_id = _digest(
@@ -10595,6 +11068,15 @@ def validate_guard_analysis_report(
             mutation.get("mutation_id") for mutation in mutations
         }:
             errors.append("guard mutation set does not match extracted conjuncts")
+        expected_shared_threshold = _shared_recursion_threshold_analysis(
+            input_plans, mutations
+        )
+        if report.get(
+            "shared_recursion_threshold_analysis"
+        ) != expected_shared_threshold:
+            errors.append(
+                "shared recursion threshold aggregate verdict mismatch"
+            )
         if set(expected_strengthenings) != {
             candidate.get("repair_id")
             for candidate in strengthening_candidates
@@ -10936,8 +11418,26 @@ def validate_guard_analysis_report(
         expected_domain_extension = (
             "empty"
             if mutation.get("status") == "guard-equivalent"
+            else (
+                "nonempty-kernel-witness"
+                if mutation.get("mutation_kind")
+                == "recursion-threshold-relaxation"
+                and mutation.get("status") == "safe-relaxation"
+                else None
+            )
+        )
+        expected_realization = (
+            {
+                "shared_helper_uop": "_CHECK_RECURSION_REMAINING",
+                "recommended_patch_scope": "rule-local-new-guard-variant",
+                "global_shared_helper_change_proved": False,
+            }
+            if mutation.get("mutation_kind")
+            == "recursion-threshold-relaxation"
             else None
         )
+        if mutation.get("source_realization") != expected_realization:
+            errors.append(f"{mid} source-realization mismatch")
         if mutation.get("source_domain_extension") != expected_domain_extension:
             errors.append(f"{mid} source-domain extension mismatch")
         expected_atoms = list(
@@ -11058,6 +11558,16 @@ def validate_guard_analysis_report(
                 )
                 if evidence.get("theorem") != expected_theorem:
                     errors.append(f"{mid} evidence theorem binding mismatch")
+                expected_domain_theorem = (
+                    f"{expected_module}."
+                    "relaxation_strictly_extends_original_guard"
+                    if str(expected_adapter).endswith(
+                        "recursion-threshold-safe-relaxation"
+                    )
+                    else None
+                )
+                if evidence.get("domain_extension_theorem") != expected_domain_theorem:
+                    errors.append(f"{mid} domain-extension theorem mismatch")
                 if evidence.get("source") != expected_relative:
                     errors.append(f"{mid} evidence source binding mismatch")
                 if evidence.get("source_sha256") != sha256_text(
@@ -11234,6 +11744,7 @@ def replay_guard_analysis_report(
                 "source_sha256",
                 "kernel_artifact",
                 "source_contract",
+                "domain_extension_theorem",
             )
             if any(
                 evidence.get(key) != stored_evidence.get(key)

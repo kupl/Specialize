@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_load_super_attr Require Import
-  LoadSuperAttr LoadSuperAttrHeader.
+  LoadSuperAttr LoadSuperAttrHeader__artifact_c91254dda4a5d3eb39ae.
 From CRIS.cpython_load_super_attr.generated Require Import
-  LoadSuperAttrConstructionExtracted LoadSuperAttrAttrExtracted__artifact_c91254dda4a5d3eb39ae
-  LoadSuperAttrMethodExtracted.
+  LoadSuperAttrConstructionExtracted__artifact_c91254dda4a5d3eb39ae LoadSuperAttrAttrExtracted__artifact_c91254dda4a5d3eb39ae
+  LoadSuperAttrMethodExtracted__artifact_c91254dda4a5d3eb39ae.
 
 Module LoadSuperAttrGeneric__artifact_c91254dda4a5d3eb39ae. Section LoadSuperAttrGeneric__artifact_c91254dda4a5d3eb39ae.
-  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted.
+  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted__artifact_c91254dda4a5d3eb39ae.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -19,7 +19,7 @@ Module LoadSuperAttrGeneric__artifact_c91254dda4a5d3eb39ae. Section LoadSuperAtt
   Definition run_method
       (input : InstalledInput SuperAttrMethod) : itree crisE Outcome :=
     Ret (observe_method
-      (LoadSuperAttrMethodExtracted.extracted_generic input)).
+      (LoadSuperAttrMethodExtracted__artifact_c91254dda4a5d3eb39ae.extracted_generic input)).
 
   Definition fnsems : fnsemmap :=
     {[fid LoadSuperAttrHdr.attr #

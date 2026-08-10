@@ -1,13 +1,13 @@
 From CRIS.common Require Import CRIS.
-From CRIS.cpython_for_iter Require Import ForIter ForIterHeader.
+From CRIS.cpython_for_iter Require Import ForIter ForIterHeader__artifact_a85c9e4674e5dd22bac8.
 From CRIS.cpython_for_iter.generated Require Import
-  ForIterConstructionExtracted ForIterListExtracted__artifact_a85c9e4674e5dd22bac8
-  ForIterTupleExtracted ForIterRangeExtracted ForIterGenExtracted
-  ForIterVirtualExtracted.
+  ForIterConstructionExtracted__artifact_a85c9e4674e5dd22bac8 ForIterListExtracted__artifact_a85c9e4674e5dd22bac8
+  ForIterTupleExtracted__artifact_a85c9e4674e5dd22bac8 ForIterRangeExtracted__artifact_a85c9e4674e5dd22bac8 ForIterGenExtracted__artifact_a85c9e4674e5dd22bac8
+  ForIterVirtualExtracted__artifact_a85c9e4674e5dd22bac8.
 From CRIS.cpython_common Require Import Specialization.
 
 Module ForIterSpecialized__artifact_a85c9e4674e5dd22bac8. Section ForIterSpecialized__artifact_a85c9e4674e5dd22bac8.
-  Import CPythonForIter ForIterConstructionExtracted.
+  Import CPythonForIter ForIterConstructionExtracted__artifact_a85c9e4674e5dd22bac8.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -18,18 +18,18 @@ Module ForIterSpecialized__artifact_a85c9e4674e5dd22bac8. Section ForIterSpecial
   Definition run_tuple
       (input : InstalledInput IterTuple) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ForIterTupleExtracted.extracted_semantics input).
+      ForIterTupleExtracted__artifact_a85c9e4674e5dd22bac8.extracted_semantics input).
   Definition run_range
       (input : InstalledInput IterRange) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ForIterRangeExtracted.extracted_semantics input).
+      ForIterRangeExtracted__artifact_a85c9e4674e5dd22bac8.extracted_semantics input).
   Definition run_gen (input : InstalledInput IterGen) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ForIterGenExtracted.extracted_semantics input).
+      ForIterGenExtracted__artifact_a85c9e4674e5dd22bac8.extracted_semantics input).
   Definition run_virtual
       (input : InstalledInput IterVirtual) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ForIterVirtualExtracted.extracted_semantics input).
+      ForIterVirtualExtracted__artifact_a85c9e4674e5dd22bac8.extracted_semantics input).
 
   Lemma run_list_result_matches_generic (input : InstalledInput IterList) :
     CPythonSpecialization.dispatch
@@ -39,28 +39,28 @@ Module ForIterSpecialized__artifact_a85c9e4674e5dd22bac8. Section ForIterSpecial
 
   Lemma run_tuple_result_matches_generic (input : InstalledInput IterTuple) :
     CPythonSpecialization.dispatch
-        ForIterTupleExtracted.extracted_semantics input =
+        ForIterTupleExtracted__artifact_a85c9e4674e5dd22bac8.extracted_semantics input =
       generic_for_iter (installed_state IterTuple input).
-  Proof. apply ForIterTupleExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply ForIterTupleExtracted__artifact_a85c9e4674e5dd22bac8.extracted_dispatch_matches_generic. Qed.
 
   Lemma run_range_result_matches_generic (input : InstalledInput IterRange) :
     CPythonSpecialization.dispatch
-        ForIterRangeExtracted.extracted_semantics input =
+        ForIterRangeExtracted__artifact_a85c9e4674e5dd22bac8.extracted_semantics input =
       generic_for_iter (installed_state IterRange input).
-  Proof. apply ForIterRangeExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply ForIterRangeExtracted__artifact_a85c9e4674e5dd22bac8.extracted_dispatch_matches_generic. Qed.
 
   Lemma run_gen_result_matches_generic (input : InstalledInput IterGen) :
     CPythonSpecialization.dispatch
-        ForIterGenExtracted.extracted_semantics input =
+        ForIterGenExtracted__artifact_a85c9e4674e5dd22bac8.extracted_semantics input =
       generic_for_iter (installed_state IterGen input).
-  Proof. apply ForIterGenExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply ForIterGenExtracted__artifact_a85c9e4674e5dd22bac8.extracted_dispatch_matches_generic. Qed.
 
   Lemma run_virtual_result_matches_generic
       (input : InstalledInput IterVirtual) :
     CPythonSpecialization.dispatch
-        ForIterVirtualExtracted.extracted_semantics input =
+        ForIterVirtualExtracted__artifact_a85c9e4674e5dd22bac8.extracted_semantics input =
       generic_for_iter (installed_state IterVirtual input).
-  Proof. apply ForIterVirtualExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof. apply ForIterVirtualExtracted__artifact_a85c9e4674e5dd22bac8.extracted_dispatch_matches_generic. Qed.
 
   Definition fnsems : fnsemmap :=
     {[fid ForIterHdr.list #

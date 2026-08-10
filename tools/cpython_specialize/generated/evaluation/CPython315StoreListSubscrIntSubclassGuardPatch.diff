@@ -1,0 +1,31 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -642,6 +642,12 @@
+             EXIT_IF(!_PyLong_CheckExactAndCompact(value_o));
+         }
+ 
++        // Rule-local guard for compact built-in ints and int subclasses.
++        op(_GUARD_TOS_COMPACT_INT, (value -- value)) {
++            PyObject *value_o = PyStackRef_AsPyObjectBorrow(value);
++            EXIT_IF(!PyLong_Check(value_o) || !_PyLong_IsCompact((PyLongObject *)value_o));
++        }
++
+         op(_GUARD_NOS_OVERFLOWED, (left, unused -- left, unused)) {
+             PyObject *left_o = PyStackRef_AsPyObjectBorrow(left);
+             assert(Py_TYPE(left_o) == &PyLong_Type);
+@@ -1410,13 +1416,13 @@
+         macro(STORE_SUBSCR) = _SPECIALIZE_STORE_SUBSCR + _STORE_SUBSCR;
+ 
+         macro(STORE_SUBSCR_LIST_INT) =
+-            _GUARD_TOS_INT + _GUARD_NOS_LIST + unused/1 + _STORE_SUBSCR_LIST_INT + _POP_TOP_INT + POP_TOP;
++            _GUARD_TOS_COMPACT_INT + _GUARD_NOS_LIST + unused/1 + _STORE_SUBSCR_LIST_INT + POP_TOP + POP_TOP;
+ 
+         op(_STORE_SUBSCR_LIST_INT, (value, list_st, sub_st -- ls, ss)) {
+             PyObject *sub = PyStackRef_AsPyObjectBorrow(sub_st);
+             PyObject *list = PyStackRef_AsPyObjectBorrow(list_st);
+ 
+-            assert(PyLong_CheckExact(sub));
++            assert(PyLong_Check(sub));
+             assert(PyList_CheckExact(list));
+ 
+             Py_ssize_t index = _PyLong_CompactValue((PyLongObject *)sub);

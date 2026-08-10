@@ -1,6 +1,6 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_load_super_attr Require Import
-  LoadSuperAttrHeader LoadSuperAttrGeneric__artifact_7e6ae3e33257cdacfa52 LoadSuperAttrSpecialized__artifact_7e6ae3e33257cdacfa52.
+  LoadSuperAttrHeader__artifact_7e6ae3e33257cdacfa52 LoadSuperAttrGeneric__artifact_7e6ae3e33257cdacfa52 LoadSuperAttrSpecialized__artifact_7e6ae3e33257cdacfa52.
 
 Module LoadSuperAttrCRISProof__artifact_7e6ae3e33257cdacfa52. Section LoadSuperAttrCRISProof__artifact_7e6ae3e33257cdacfa52.
   Context `{!crisG Γ Σ α β τ _S _I}.

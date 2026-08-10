@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_common Require Import Specialization.
-From CRIS.cpython_load_global Require Import LoadGlobal LoadGlobalHeader.
+From CRIS.cpython_load_global Require Import LoadGlobal LoadGlobalHeader__artifact_6a4c1e9c8c6a2c0bac29.
 From CRIS.cpython_load_global.generated Require Import
-  LoadGlobalConstructionExtracted LoadGlobalModuleExtracted
+  LoadGlobalConstructionExtracted__artifact_6a4c1e9c8c6a2c0bac29 LoadGlobalModuleExtracted__artifact_6a4c1e9c8c6a2c0bac29
   LoadGlobalBuiltinExtracted__artifact_6a4c1e9c8c6a2c0bac29.
 
 Module LoadGlobalSpecialized__artifact_6a4c1e9c8c6a2c0bac29. Section LoadGlobalSpecialized__artifact_6a4c1e9c8c6a2c0bac29.
-  Import CPythonLoadGlobal LoadGlobalConstructionExtracted.
+  Import CPythonLoadGlobal LoadGlobalConstructionExtracted__artifact_6a4c1e9c8c6a2c0bac29.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -14,7 +14,7 @@ Module LoadGlobalSpecialized__artifact_6a4c1e9c8c6a2c0bac29. Section LoadGlobalS
   Definition run_module
       (input : InstalledInput LoadModule) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      LoadGlobalModuleExtracted.extracted_semantics input).
+      LoadGlobalModuleExtracted__artifact_6a4c1e9c8c6a2c0bac29.extracted_semantics input).
   Definition run_builtin
       (input : InstalledInput LoadBuiltin) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
@@ -23,10 +23,10 @@ Module LoadGlobalSpecialized__artifact_6a4c1e9c8c6a2c0bac29. Section LoadGlobalS
   Lemma run_module_result_matches_generic
       (input : InstalledInput LoadModule) :
     CPythonSpecialization.dispatch
-        LoadGlobalModuleExtracted.extracted_semantics input =
+        LoadGlobalModuleExtracted__artifact_6a4c1e9c8c6a2c0bac29.extracted_semantics input =
       generic_load_global (installed_state LoadModule input).
   Proof.
-    apply LoadGlobalModuleExtracted.extracted_dispatch_matches_generic.
+    apply LoadGlobalModuleExtracted__artifact_6a4c1e9c8c6a2c0bac29.extracted_dispatch_matches_generic.
   Qed.
 
   Lemma run_builtin_result_matches_generic

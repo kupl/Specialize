@@ -1,12 +1,12 @@
 From CRIS.common Require Import CRIS.
 From CRIS.cpython_common Require Import Specialization.
-From CRIS.cpython_contains_op Require Import ContainsOp ContainsOpHeader.
+From CRIS.cpython_contains_op Require Import ContainsOp ContainsOpHeader__artifact_ac7f7a90a4e10b941e71.
 From CRIS.cpython_contains_op.generated Require Import
-  ContainsOpConstructionExtracted ContainsOpDictExtracted
+  ContainsOpConstructionExtracted__artifact_ac7f7a90a4e10b941e71 ContainsOpDictExtracted__artifact_ac7f7a90a4e10b941e71
   ContainsOpSetExtracted__artifact_ac7f7a90a4e10b941e71.
 
 Module ContainsOpSpecialized__artifact_ac7f7a90a4e10b941e71. Section ContainsOpSpecialized__artifact_ac7f7a90a4e10b941e71.
-  Import CPythonContainsOp ContainsOpConstructionExtracted.
+  Import CPythonContainsOp ContainsOpConstructionExtracted__artifact_ac7f7a90a4e10b941e71.
   Context `{!crisG Γ Σ α β τ _S _I}.
 
   Definition scopes : list string := [].
@@ -14,7 +14,7 @@ Module ContainsOpSpecialized__artifact_ac7f7a90a4e10b941e71. Section ContainsOpS
   Definition run_dict
       (input : InstalledInput ContainsDict) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
-      ContainsOpDictExtracted.extracted_semantics input).
+      ContainsOpDictExtracted__artifact_ac7f7a90a4e10b941e71.extracted_semantics input).
   Definition run_set
       (input : InstalledInput ContainsSet) : itree crisE Outcome :=
     Ret (CPythonSpecialization.dispatch
@@ -23,10 +23,10 @@ Module ContainsOpSpecialized__artifact_ac7f7a90a4e10b941e71. Section ContainsOpS
   Lemma run_dict_result_matches_generic
       (input : InstalledInput ContainsDict) :
     CPythonSpecialization.dispatch
-        ContainsOpDictExtracted.extracted_semantics input =
+        ContainsOpDictExtracted__artifact_ac7f7a90a4e10b941e71.extracted_semantics input =
       generic_contains (installed_state ContainsDict input).
   Proof.
-    apply ContainsOpDictExtracted.extracted_dispatch_matches_generic.
+    apply ContainsOpDictExtracted__artifact_ac7f7a90a4e10b941e71.extracted_dispatch_matches_generic.
   Qed.
 
   Lemma run_set_result_matches_generic

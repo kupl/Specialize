@@ -4,18 +4,18 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_for_iter Require Import ForIter.
 From CRIS.cpython_for_iter.generated Require Import
-  ForIterConstructionExtracted.
+  ForIterConstructionExtracted__artifact_cfd9c377bf8923731f92.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module ForIterTupleExtracted__artifact_cfd9c377bf8923731f92.
-  Import CPythonForIter ForIterConstructionExtracted.
+  Import CPythonForIter ForIterConstructionExtracted__artifact_cfd9c377bf8923731f92.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "32d0cc726f2cd77336b4e6a1c3a32287e7b8da243b4a271946870f2320557d99".
+    "e36eb4068903d0a6f13b54a757e97e4735bfe24aed15c85b01e38568e2fc66ac".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -30,8 +30,10 @@ Module ForIterTupleExtracted__artifact_cfd9c377bf8923731f92.
     "8111f8bd0e9031dd2f71ffd1c42fab192dbf0077143333cf401ec26eb095d001".
   Definition proof_binding_macro_parts_sha256 : string :=
     "01c4e46e3f098344a9eee12a8e1ee5ac3ab8779de23fa2590fe90dc84ef1ddcf".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "f4c25da3f4ceff167323b4ff31583237cc35a2a04db4c05e3384ff6932c10424".
+    "a557372d08c62db29babc01d0de60568b831fe80694bc4dfd1719655b29184c2".
 
   Definition source_version : string :=
     "3.15.0b4".

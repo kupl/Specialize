@@ -9,10 +9,10 @@
     "error_primitive": "ERROR_NO_POP",
     "preserves_inputs_on_error": true,
     "source_file": "Python/bytecodes.c",
-    "source_line": 1039
+    "source_line": 1040
   },
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "cpython_version": "3.16.0a0",
   "descriptor_layout_fields": [
     "int oparg;",
     "binaryopguardfunc guard;",
@@ -35,7 +35,7 @@
       "result_type": "&PyLong_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2277
+      "source_line": 2255
     },
     {
       "action": "compactlongs_and",
@@ -46,7 +46,7 @@
       "result_type": "&PyLong_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2278
+      "source_line": 2256
     },
     {
       "action": "compactlongs_xor",
@@ -57,7 +57,7 @@
       "result_type": "&PyLong_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2279
+      "source_line": 2257
     },
     {
       "action": "compactlongs_or",
@@ -68,7 +68,7 @@
       "result_type": "&PyLong_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2280
+      "source_line": 2258
     },
     {
       "action": "compactlongs_and",
@@ -79,7 +79,7 @@
       "result_type": "&PyLong_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2281
+      "source_line": 2259
     },
     {
       "action": "compactlongs_xor",
@@ -90,7 +90,7 @@
       "result_type": "&PyLong_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2282
+      "source_line": 2260
     },
     {
       "action": "float_compactlong_add",
@@ -101,7 +101,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2285
+      "source_line": 2263
     },
     {
       "action": "float_compactlong_subtract",
@@ -112,7 +112,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2286
+      "source_line": 2264
     },
     {
       "action": "float_compactlong_true_div",
@@ -123,7 +123,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2287
+      "source_line": 2265
     },
     {
       "action": "float_compactlong_multiply",
@@ -134,7 +134,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2288
+      "source_line": 2266
     },
     {
       "action": "float_compactlong_add",
@@ -145,7 +145,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2289
+      "source_line": 2267
     },
     {
       "action": "float_compactlong_subtract",
@@ -156,7 +156,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2290
+      "source_line": 2268
     },
     {
       "action": "float_compactlong_true_div",
@@ -167,7 +167,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2291
+      "source_line": 2269
     },
     {
       "action": "float_compactlong_multiply",
@@ -178,7 +178,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2292
+      "source_line": 2270
     },
     {
       "action": "compactlong_float_add",
@@ -189,7 +189,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2295
+      "source_line": 2273
     },
     {
       "action": "compactlong_float_subtract",
@@ -200,7 +200,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2296
+      "source_line": 2274
     },
     {
       "action": "compactlong_float_true_div",
@@ -211,7 +211,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2297
+      "source_line": 2275
     },
     {
       "action": "compactlong_float_multiply",
@@ -222,7 +222,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2298
+      "source_line": 2276
     },
     {
       "action": "compactlong_float_add",
@@ -233,7 +233,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2299
+      "source_line": 2277
     },
     {
       "action": "compactlong_float_subtract",
@@ -244,7 +244,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2300
+      "source_line": 2278
     },
     {
       "action": "compactlong_float_true_div",
@@ -255,7 +255,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2301
+      "source_line": 2279
     },
     {
       "action": "compactlong_float_multiply",
@@ -266,7 +266,7 @@
       "result_type": "&PyFloat_Type",
       "result_unique": true,
       "rhs_type": "NULL",
-      "source_line": 2302
+      "source_line": 2280
     },
     {
       "action": "_PyList_Concat",
@@ -277,7 +277,7 @@
       "result_type": "&PyList_Type",
       "result_unique": true,
       "rhs_type": "&PyList_Type",
-      "source_line": 2305
+      "source_line": 2283
     },
     {
       "action": "_PyTuple_Concat",
@@ -288,7 +288,7 @@
       "result_type": "&PyTuple_Type",
       "result_unique": false,
       "rhs_type": "&PyTuple_Type",
-      "source_line": 2309
+      "source_line": 2287
     },
     {
       "action": "str_int_multiply",
@@ -299,7 +299,7 @@
       "result_type": "&PyUnicode_Type",
       "result_unique": false,
       "rhs_type": "&PyLong_Type",
-      "source_line": 2313
+      "source_line": 2291
     },
     {
       "action": "int_str_multiply",
@@ -310,7 +310,7 @@
       "result_type": "&PyUnicode_Type",
       "result_unique": false,
       "rhs_type": "&PyUnicode_Type",
-      "source_line": 2314
+      "source_line": 2292
     },
     {
       "action": "str_int_multiply",
@@ -321,7 +321,7 @@
       "result_type": "&PyUnicode_Type",
       "result_unique": false,
       "rhs_type": "&PyLong_Type",
-      "source_line": 2315
+      "source_line": 2293
     },
     {
       "action": "int_str_multiply",
@@ -332,7 +332,7 @@
       "result_type": "&PyUnicode_Type",
       "result_unique": false,
       "rhs_type": "&PyUnicode_Type",
-      "source_line": 2316
+      "source_line": 2294
     },
     {
       "action": "_PyBytes_Concat",
@@ -343,7 +343,7 @@
       "result_type": "&PyBytes_Type",
       "result_unique": false,
       "rhs_type": "&PyBytes_Type",
-      "source_line": 2320
+      "source_line": 2298
     },
     {
       "action": "_PyBytes_Concat",
@@ -354,7 +354,7 @@
       "result_type": "&PyBytes_Type",
       "result_unique": false,
       "rhs_type": "&PyBytes_Type",
-      "source_line": 2321
+      "source_line": 2299
     },
     {
       "action": "bytes_int_multiply",
@@ -365,7 +365,7 @@
       "result_type": "&PyBytes_Type",
       "result_unique": false,
       "rhs_type": "&PyLong_Type",
-      "source_line": 2325
+      "source_line": 2303
     },
     {
       "action": "int_bytes_multiply",
@@ -376,7 +376,7 @@
       "result_type": "&PyBytes_Type",
       "result_unique": false,
       "rhs_type": "&PyBytes_Type",
-      "source_line": 2326
+      "source_line": 2304
     },
     {
       "action": "bytes_int_multiply",
@@ -387,7 +387,7 @@
       "result_type": "&PyBytes_Type",
       "result_unique": false,
       "rhs_type": "&PyLong_Type",
-      "source_line": 2327
+      "source_line": 2305
     },
     {
       "action": "int_bytes_multiply",
@@ -398,7 +398,7 @@
       "result_type": "&PyBytes_Type",
       "result_unique": false,
       "rhs_type": "&PyBytes_Type",
-      "source_line": 2328
+      "source_line": 2306
     },
     {
       "action": "tuple_int_multiply",
@@ -409,7 +409,7 @@
       "result_type": "&PyTuple_Type",
       "result_unique": false,
       "rhs_type": "&PyLong_Type",
-      "source_line": 2332
+      "source_line": 2310
     },
     {
       "action": "int_tuple_multiply",
@@ -420,7 +420,7 @@
       "result_type": "&PyTuple_Type",
       "result_unique": false,
       "rhs_type": "&PyTuple_Type",
-      "source_line": 2333
+      "source_line": 2311
     },
     {
       "action": "tuple_int_multiply",
@@ -431,7 +431,7 @@
       "result_type": "&PyTuple_Type",
       "result_unique": false,
       "rhs_type": "&PyLong_Type",
-      "source_line": 2334
+      "source_line": 2312
     },
     {
       "action": "int_tuple_multiply",
@@ -442,7 +442,7 @@
       "result_type": "&PyTuple_Type",
       "result_unique": false,
       "rhs_type": "&PyTuple_Type",
-      "source_line": 2335
+      "source_line": 2313
     },
     {
       "action": "_PyDict_Or",
@@ -453,7 +453,7 @@
       "result_type": "&PyDict_Type",
       "result_unique": true,
       "rhs_type": "&PyDict_Type",
-      "source_line": 2338
+      "source_line": 2316
     },
     {
       "action": "_PyDict_IOr",
@@ -464,11 +464,11 @@
       "result_type": "&PyDict_Type",
       "result_unique": false,
       "rhs_type": "&PyDict_Type",
-      "source_line": 2339
+      "source_line": 2317
     }
   ],
   "descriptor_source_file": "Python/specialize.c",
-  "descriptor_table_line": 2274,
+  "descriptor_table_line": 2252,
   "descriptor_table_sha256": "cde21001d93a24f1dad2293b4b22159a628aae3b39099337f1b388ea40e0c252",
   "generic_step": {
     "consumes_inputs_on_success": true,
@@ -477,7 +477,7 @@
     "op": "_BINARY_OP",
     "preserves_inputs_on_error": true,
     "source_file": "Python/bytecodes.c",
-    "source_line": 5962,
+    "source_line": 5915,
     "success_cleanup_protocol": "retained-inputs+cleanup-uops"
   },
   "guard_step": {
@@ -488,7 +488,7 @@
     "guard_protocol": "guard-or-exact-types-seven-field",
     "invokes_guard_or_checks_exact_types": true,
     "source_file": "Python/bytecodes.c",
-    "source_line": 1027
+    "source_line": 1028
   },
   "installation": {
     "cache_field": "external_cache/4",
@@ -496,7 +496,7 @@
     "pointer_write": "write_ptr ( cache -> external_cache , ( void * ) descr )",
     "selector_call": "binary_op_extended_specialization ( lhs , rhs , oparg , & descr )",
     "source_file": "Python/specialize.c",
-    "source_line": 2486,
+    "source_line": 2464,
     "specializes_before_cache_write": true
   },
   "remaining_trusted_contracts": [
@@ -513,7 +513,7 @@
     "selection_protocol": "guard-or-exact-types-seven-field",
     "selects_guard_or_exact_types": true,
     "source_file": "Python/specialize.c",
-    "source_line": 2346,
+    "source_line": 2324,
     "writes_selected_descriptor": true
   }
 }
