@@ -1,0 +1,1611 @@
+{
+  "artifacts": [
+    {
+      "kind": "proof-replayed-c-patch",
+      "path": "repairs/add-int-weaken-exact-compact-guards.28a2b3d91803.patch",
+      "sha256": "bce029bc3b711840306c2d617bb45c4fa967cea1f9c4e63fa006888579e60bce"
+    },
+    {
+      "kind": "proof-replayed-c-patch",
+      "path": "repairs/call-delete-recursion-guard.78b4aaa92eae.patch",
+      "sha256": "a810011cf03b873529f2666c206af57c0c7768e5116429ff59eaf9c89148a455"
+    },
+    {
+      "kind": "proof-replayed-c-patch",
+      "path": "repairs/load-attr-delete-type-version-guard.11f0afbc3cb1.patch",
+      "sha256": "5d4dc4e904efb46782624d92c3324ec93985ac1ebd7dccfab7a69107d3621fcb"
+    }
+  ],
+  "cases": [
+    {
+      "candidate_count": 0,
+      "candidates": [],
+      "diagnosis": {
+        "basis": {
+          "mutation_kind": "formatting"
+        },
+        "kind": "no-failure",
+        "method": "control-role-classification"
+      },
+      "diagnosis_correct": true,
+      "expected_diagnosis": "no-failure",
+      "human_intervention_required": false,
+      "mutated_source_sha256": "e8bd3e71909a2c0fcfc558e78aac71f86e40d240818956565ffbc0fb0ede2053",
+      "mutation_id": "add-int-whitespace",
+      "mutation_kind": "formatting",
+      "negative_witness_inputs": [],
+      "negative_witness_validation": [],
+      "opcode": "BINARY_OP_ADD_INT",
+      "raw_extraction": null,
+      "repair_resolution": "correct-abstention",
+      "role": "semantic-preserving-control",
+      "source_file": "Python/bytecodes.c",
+      "source_mutation_evaluation": {
+        "detected": false,
+        "diagnostics": [
+          "Rocq kernel check pending"
+        ],
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "same_nsir": true
+      }
+    },
+    {
+      "candidate_count": 0,
+      "candidates": [],
+      "diagnosis": {
+        "basis": {
+          "mutation_kind": "formatting"
+        },
+        "kind": "no-failure",
+        "method": "control-role-classification"
+      },
+      "diagnosis_correct": true,
+      "expected_diagnosis": "no-failure",
+      "human_intervention_required": false,
+      "mutated_source_sha256": "548af92306023a7b519ab3f50c8187f04dc2528eefce75df519e078e5a9832c6",
+      "mutation_id": "load-attr-cache-writer-whitespace",
+      "mutation_kind": "formatting",
+      "negative_witness_inputs": [],
+      "negative_witness_validation": [],
+      "opcode": "LOAD_ATTR_WITH_HINT",
+      "raw_extraction": null,
+      "repair_resolution": "correct-abstention",
+      "role": "semantic-preserving-control",
+      "source_file": "Python/specialize.c",
+      "source_mutation_evaluation": {
+        "detected": false,
+        "diagnostics": [
+          "Rocq kernel check pending"
+        ],
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "same_nsir": true
+      }
+    },
+    {
+      "candidate_count": 0,
+      "candidates": [],
+      "diagnosis": {
+        "basis": {
+          "mutation_kind": "formatting"
+        },
+        "kind": "no-failure",
+        "method": "control-role-classification"
+      },
+      "diagnosis_correct": true,
+      "expected_diagnosis": "no-failure",
+      "human_intervention_required": false,
+      "mutated_source_sha256": "74417d313a5b3a288dc27bf9e5ee63486c000e527e00f06cf70801f575865fe2",
+      "mutation_id": "call-recursion-macro-whitespace",
+      "mutation_kind": "formatting",
+      "negative_witness_inputs": [],
+      "negative_witness_validation": [],
+      "opcode": "CALL_PY_EXACT_ARGS",
+      "raw_extraction": null,
+      "repair_resolution": "correct-abstention",
+      "role": "semantic-preserving-control",
+      "source_file": "Python/bytecodes.c",
+      "source_mutation_evaluation": {
+        "detected": false,
+        "diagnostics": [
+          "Rocq kernel check pending"
+        ],
+        "extraction_status": "ok",
+        "match_status": "unique",
+        "same_nsir": true
+      }
+    },
+    {
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "candidate_id": "28a2b3d918037f2398a654dd7f02573fe8a8b77932207c71649d936cad257c03",
+          "exact_source_recovery": true,
+          "generation": {
+            "contract_required_helper": "_PyLong_CheckExactAndCompact",
+            "current_helper": "PyLong_Check",
+            "grammar_rule": "strengthen-guard-condition",
+            "method": "template-diagnostic-helper-substitution",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "replacement_count": 2,
+            "target_uops": [
+              "_GUARD_NOS_INT",
+              "_GUARD_TOS_INT"
+            ]
+          },
+          "mutation_kind": "strengthen-guard-condition",
+          "patch_artifact": "repairs/add-int-weaken-exact-compact-guards.28a2b3d91803.patch",
+          "patch_published": true,
+          "patch_sha256": "bce029bc3b711840306c2d617bb45c4fa967cea1f9c4e63fa006888579e60bce",
+          "proof_replay": {
+            "artifacts": [
+              {
+                "current_workspace_sha256": "39e12530a3b949cec8dcea5f1b8dcdd3882a51164984734f26fb52f56005223d",
+                "current_workspace_status": "drifted",
+                "kind": "generated-rocq",
+                "path": "sequential/cpython_add_int/generated/BinaryOpAddIntExtracted__artifact_57afa88a49588f03d79c.v",
+                "recorded_sha256": "1a70224ac7b53e71389b6092ad66663c584323f09d6344124075c1e78ccb39cd"
+              },
+              {
+                "current_workspace_sha256": "efc986ab47b2cf40d46484f68f1bc4da9233a1eb4ed6e6c6cf04d0844f31a286",
+                "current_workspace_status": "drifted",
+                "kind": "generated-kernel-artifact",
+                "path": "sequential/cpython_add_int/generated/BinaryOpAddIntExtracted__artifact_57afa88a49588f03d79c.vo",
+                "recorded_sha256": "6b5c163ba8c4aafe8cd64cad9c2c8d2dcc58f31cae532fbed8e1d4d54204e9ee"
+              },
+              {
+                "current_workspace_sha256": "e61bb3bb65c079bfe4a6bc47c34e935b96b2a1bcb8db1388ac4b4ee207b0fe10",
+                "current_workspace_status": "drifted",
+                "kind": "kernel-proof",
+                "path": "sequential/cpython_add_int/AddIntCRISProof__artifact_57afa88a49588f03d79c.vo",
+                "recorded_sha256": "1bcf38b5aa45e277f59d677c49c323349dd1969626d589538b9755026c279783"
+              }
+            ],
+            "current_workspace_artifact_revalidation": "not-revalidated-worktree-drift",
+            "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+            "method": "frozen-inventory-recorded-kernel-proof-replay",
+            "positive_evidence_bundle_sha256": "c5848c28d0f3aeece1b512a87039258ec92c3c2a3ba064398dea2e5a45fc4931",
+            "recorded_binding_validation_status": "passed",
+            "recorded_kernel_status": "passed",
+            "status": "passed",
+            "template_id": "pure.exact-compact-int-binary.v1",
+            "theorem": "BinaryOpAddIntExtracted__artifact_57afa88a49588f03d79c.extracted_conditional_contextual_refinement"
+          },
+          "repaired_source_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+          "semantically_equivalent_recovery": true,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "b42bd6384e73c461752262ebcad0240b01efe66b8d0cb415bbb4ac84d1e6b35e",
+            "status": "passed"
+          },
+          "status": "proof-replayed-exact-recovery"
+        }
+      ],
+      "diagnosis": {
+        "basis": {
+          "existing_guard_uops": [
+            "_GUARD_NOS_INT",
+            "_GUARD_TOS_INT"
+          ],
+          "negative_witness_mutation_kinds": [
+            "exact-and-compact-deletion"
+          ]
+        },
+        "kind": "insufficient-existing-guard",
+        "method": "mutated-source-ir-plus-sanitized-kernel-witness.v1"
+      },
+      "diagnosis_correct": true,
+      "expected_diagnosis": "insufficient-existing-guard",
+      "human_intervention_required": false,
+      "mutated_source_sha256": "dd4beea77f97c6361d6141bc48d2578435e279845642f448d12e1a106da64a5f",
+      "mutation_id": "add-int-weaken-exact-compact-guards",
+      "mutation_kind": "guard-strength-weakening",
+      "negative_witness_inputs": [
+        {
+          "evidence_id": "84650e5055dcd32c7ffbd0dac8e6e7a1b286a1dcea078a9e2e1b3b8400edbbdd",
+          "generalization_atoms_removed": [
+            "compactness",
+            "exactness"
+          ],
+          "mutated_predicate": "! PyLong_Check ( value_o )",
+          "mutation_id": "54b0b49fa8455d100ff23c58712af88a89beac71d4c6a30d976e254a48f9353c",
+          "mutation_kind": "exact-and-compact-deletion",
+          "negative_obligation_sha256": "7a761c6936dc30dc566c0ea4683b8c7553e40cb92998db242fbe6fce4c00acb1",
+          "predicate_semantic_tokens": [
+            "_pylong_checkexactandcompact",
+            "checkexactandcompact",
+            "pylong"
+          ],
+          "runtime_status": "model-projection-observed",
+          "theorem": "GuardMutation_54b0b49fa8455d100ff2.guard_necessary"
+        },
+        {
+          "evidence_id": "616337eedba256cecf9831edc24c5b81112dc98b02d657dbd5740ac9d392cf91",
+          "generalization_atoms_removed": [
+            "compactness",
+            "exactness"
+          ],
+          "mutated_predicate": "! PyLong_Check ( left_o )",
+          "mutation_id": "d57cb818fa814d01edd34e0d0f7238cd1547da69ed2129e026d779c8c5f38c96",
+          "mutation_kind": "exact-and-compact-deletion",
+          "negative_obligation_sha256": "2184e47c3d555586f0def5c329985876731838b7dd0c5f80a2e8cc7706fdba34",
+          "predicate_semantic_tokens": [
+            "_pylong_checkexactandcompact",
+            "checkexactandcompact",
+            "pylong"
+          ],
+          "runtime_status": "model-projection-observed",
+          "theorem": "GuardMutation_d57cb818fa814d01edd3.guard_necessary"
+        }
+      ],
+      "negative_witness_validation": [
+        {
+          "kernel_artifact": {
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_54b0b49fa8455d100ff2.vo",
+            "sha256": "f5c876862985a0dfc474d3469152dafd6a8f84e619235a3d1e41615314cca308"
+          },
+          "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+          "mutation_id": "54b0b49fa8455d100ff23c58712af88a89beac71d4c6a30d976e254a48f9353c",
+          "source": {
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_54b0b49fa8455d100ff2.v",
+            "sha256": "d1fe6e4334ea1da44b54bfe26264df767fcb01eef42008b9ad83ec3f36415364"
+          },
+          "status": "passed"
+        },
+        {
+          "kernel_artifact": {
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_d57cb818fa814d01edd3.vo",
+            "sha256": "afc5025784832f203e3b50c01b9a0a472dcbe11e2323c5adc3ce855ccd8807de"
+          },
+          "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+          "mutation_id": "d57cb818fa814d01edd34e0d0f7238cd1547da69ed2129e026d779c8c5f38c96",
+          "source": {
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_d57cb818fa814d01edd3.v",
+            "sha256": "7724c1293d6622063d9da6f528470f58796c8f3cf09d254dbc9d23e65063f17d"
+          },
+          "status": "passed"
+        }
+      ],
+      "opcode": "BINARY_OP_ADD_INT",
+      "raw_extraction": {
+        "guard_count": 2,
+        "part_count": 6,
+        "source_rule_sha256": "51f1d2c7639f18b702ef8a5368b84223c9d3205b95bd60f6d4528fa22e566ebc",
+        "status": "passed"
+      },
+      "repair_resolution": "proof-replayed-repair",
+      "role": "guard-repair-target",
+      "source_file": "Python/bytecodes.c",
+      "source_mutation_evaluation": {
+        "detected": true,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: guard 0 predicate is 'PyLong_Check', expected '_PyLong_CheckExactAndCompact'",
+          "pure.exact-float-binary.v1: semantic boundary is helper-call",
+          "pure.exact-int-consuming-binary.v1: fast action arity is 2-input/3-output, expected 2-input/1-output",
+          "pure.exact-float-consuming-binary.v1: fast action arity is 2-input/3-output, expected 2-input/1-output",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "subscript.python-getitem-frame.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.callable-frame-entry.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.method-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.class-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: unicode-add construction variant is missing",
+          "binary.descriptor-table-dispatch.v1: binary descriptor construction variant is missing",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "extraction_status": "ok",
+        "match_status": "unsupported-pattern",
+        "same_nsir": false
+      }
+    },
+    {
+      "candidate_count": 23,
+      "candidates": [
+        {
+          "candidate_id": "05a536e970476c3208a91f7654686a3cba28e55e5306af983dcd26d499838354",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "( ( PyCodeObject * ) code ) -> co_version != version",
+            "guard_uop": "_GUARD_CODE_VERSION_RETURN_GENERATOR",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "58d27a9f46e0a484e92b3f90b28ff5dfbbae3095301cc99a52eefeba492a85ca",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "a072e36f5951e3d751cb54451d49ec017638f4e706a43bbc9f8f6c7ffa1c92b7",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "11f0afbc3cb12a7cc07cda089b9fee0ddb50a2ede4a628eae2c22165c04fb93e",
+          "exact_source_recovery": true,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "guard_uop": "_GUARD_TYPE_VERSION",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": "repairs/load-attr-delete-type-version-guard.11f0afbc3cb1.patch",
+          "patch_published": true,
+          "patch_sha256": "5d4dc4e904efb46782624d92c3324ec93985ac1ebd7dccfab7a69107d3621fcb",
+          "proof_replay": {
+            "artifacts": [
+              {
+                "current_workspace_sha256": "5c2254528e28200c889a370b842b9e8f274c0b4aebb326edeea5a7d32504a7e7",
+                "current_workspace_status": "drifted",
+                "kind": "generated-rocq",
+                "path": "sequential/cpython_load_attr/generated/LoadAttrWithHintExtracted__artifact_6cc2756f7955fb620462.v",
+                "recorded_sha256": "7e1cb882637c5fcae60cba9c8c766074b0d6259884111965adbba3057fa08ebe"
+              },
+              {
+                "current_workspace_sha256": "25d13bf4c30325778390331546badf8a1d9f660b18c222f508e69dab99f02a88",
+                "current_workspace_status": "drifted",
+                "kind": "generated-kernel-artifact",
+                "path": "sequential/cpython_load_attr/generated/LoadAttrWithHintExtracted__artifact_6cc2756f7955fb620462.vo",
+                "recorded_sha256": "8a939dbbafa3e04f7906172cf190aecafdd17885be0db9addf05d66f159c896a"
+              },
+              {
+                "current_workspace_sha256": "9684409a747ec3d9b6666b09dfbc70067cfbf13e7ac951635f971369735aa391",
+                "current_workspace_status": "drifted",
+                "kind": "kernel-proof",
+                "path": "sequential/cpython_load_attr/LoadAttrRuleCRISProof__artifact_6cc2756f7955fb620462.vo",
+                "recorded_sha256": "23212297d70cfa98ede3747b9aff20364dfc3fdb569dbcc825676b7dd26ab50e"
+              }
+            ],
+            "current_workspace_artifact_revalidation": "not-revalidated-worktree-drift",
+            "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+            "method": "frozen-inventory-recorded-kernel-proof-replay",
+            "positive_evidence_bundle_sha256": "8d12558a84531edb93346388062a0fab3a7adb6323783c9b0a6d61edff23e3f6",
+            "recorded_binding_validation_status": "passed",
+            "recorded_kernel_status": "passed",
+            "status": "passed",
+            "template_id": "load-attr.versioned-direct-cache.v1",
+            "theorem": "LoadAttrWithHintExtracted__artifact_6cc2756f7955fb620462.extracted_conditional_contextual_refinement"
+          },
+          "repaired_source_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+          "semantically_equivalent_recovery": true,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "status": "passed"
+          },
+          "status": "proof-replayed-exact-recovery"
+        },
+        {
+          "candidate_id": "23e4073bd7ccd10475cdbef18140b57d35635f06a936664f0f3a3ede7e7755ee",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyType_Check ( owner_o ) && FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version",
+            "guard_uop": "_CHECK_ATTR_CLASS",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "e2b6a1ad3d1af04443eeb56bd9e636bff5a7613d45791b461b7320f690a4a172",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "87402b119f9511ae644211897c90a5c6668f84b87627dd4f75d8a455bb091b16",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "245db1740f5185a1a6666c7883c5106f03f78d743600e638814bc000c547cbd7",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "( ( PyCodeObject * ) code ) -> co_version != version",
+            "guard_uop": "_GUARD_CODE_VERSION_YIELD_VALUE",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "34ea591bce32f356e473272e8e2e7bfcdfe0bd0ba289cafec26f047f825cce2b",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "ebc7583370b255c1be92f0bb5ef6ed11c2a6cc1847579a1e1235c6c8e9886f67",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "323f68c3f0db4a1cb86620e326a6e948e38e0ac4127e9dab1e5fedf475223a1e",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "f -> func_version != func_version && ! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
+            "guard_uop": "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "424de304cecfa045fb80e5a9aa5f1d0e24c8f971c770e5abbdd228717013f338",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "4f9d852807bb138b630c6bc3f46ee4d7094a6ed6314aa953626b96f730a5a264",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "3b944bf21d688697528970f144f8e7bbea053c331815191c61a48da0cb3ae8a5",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyType_HasFeature ( tp , Py_TPFLAGS_HEAPTYPE ) && getitem_o == NULL && ( ( PyFunctionObject * ) getitem_o ) -> func_version != cached_version && ! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
+            "guard_uop": "_BINARY_OP_SUBSCR_CHECK_FUNC",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "bd720b3bf4fbcfd8268c65662cfc685d92bf037eb0a939e9e120f2d7d8d768ba",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "a2ee77ccae4c0d9f5e86c56259b475e9f1598042e9dbf2a53c8d3f90f1bfb0a3",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "3f50eaf540257df167fa8a1bceef6b2aafeae0b5ec724a1bed37f30557a7ec97",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyDict_CheckExact ( dict ) && FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version && res_o == NULL",
+            "guard_uop": "_LOAD_GLOBAL_BUILTINS",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "8c73e8c5a5da0d1a143db27bc1a813e0ce89f4460c6a4644176ec27f830b60e4",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "bc84487cc3788f554ad46cc9bfadbc6dc3dd845ffa05df04da50290cfdfbf3cf",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "41751ae0be1c5eb91781059465206a1b3bd45214a30ffa9404cf5ec634591eb2",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "( ( PyCodeObject * ) code ) -> co_version != version",
+            "guard_uop": "_GUARD_CODE_VERSION_RETURN_VALUE",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "48583c0bc34ecac547698223c0b72c643d784310a95b5fdb17bc84a450afb6f8",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "c7408f12003344ddf4c90faf765c065c10f6f61c5071fbcdc26507dd0eb1cdf9",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "5968c5272fd5186fcbe11eefa127faebd774a45980c37f8f7d588be57ad69232",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version",
+            "guard_uop": "_GUARD_KEYS_VERSION",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "a512faa654f3cc13e8d8ef8450349d0113e0fc5b5378a243198930eeb30b9162",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "a11a15e1a12e4eb37e1bf1828d252ecc8ea0f0c35c9e711fcdfbeac88cbaa951",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "687357e1329e2df74e561478bba25a748e19d8000d0213006f5e1c3d39a6b7df",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyFunction_Check ( callable_o ) && func -> func_version != func_version",
+            "guard_uop": "_CHECK_FUNCTION_VERSION_KW",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "33ffe827dba5b5e4eea4361b446036829157a953d8fd5d7afb97c229fe8fc22a",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "0d39e334dfad5c84a2a4592eb149ffbd18a08f250fdce06d0d30eb79e6169981",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "69a301ad4a4644ad3f8b6253febcfd64bfa88dfedab41833c8d0116937bfdebb",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyStackRef_IsNull ( self_or_null ) && ! PyType_Check ( callable_o ) && FT_ATOMIC_LOAD_UINT32_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "guard_uop": "_CHECK_OBJECT",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "92ddfb63227f9baef1d1986f88f0c82e7569eca31c051aa089c0214bdc0e56af",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "d23d094e2e316e50cfa0d121b53b86001547a82a55fd876b20258557a8855848",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "7887f4eb3a9f1b970316b9d41cf66943ae81d4a7f17681a54a7176fc3e5a04a3",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "Py_TYPE ( owner_o ) -> tp_getattro != PyModule_Type . tp_getattro && FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version && attr_o == NULL",
+            "guard_uop": "_LOAD_ATTR_MODULE",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "6ba0391ca74e646c1bd7b28b4061aa87364456f0acf8f5c664ade5f13ed20419",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "7ddafce3e24a6b7d45aa0863009191ee5992e0165a30f3cde1fc5c369961159b",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "8147bde6aca626a9b4db24637ac3c69d05250143dd746e0b99bbf0312f2357f8",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "Py_TYPE ( callable_o ) != & PyMethod_Type && ! PyFunction_Check ( func ) && ( ( PyFunctionObject * ) func ) -> func_version != func_version && ! PyStackRef_IsNull ( null )",
+            "guard_uop": "_CHECK_METHOD_VERSION",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "04c5cf086b757b84a416d0d5171b6ec647c3a9bbaf0a09401a0a1cdf3bc69f01",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "dcb0c6a9ac2ccf1d37af5bf1ea231a37bc6589c4f7e173a7a6cb921b6729b326",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "84ee00dcdd58bf0ce63a9ca21e9d9fbc69bb0d81d6b1ef314e5aedcb23943f7c",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyDict_CheckExact ( dict ) && FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version",
+            "guard_uop": "_GUARD_GLOBALS_VERSION",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "85a49dd0cddb97b2616b59875e7c0aa6edea696e68ec77b74da1022714f45dd8",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "b33025429be6ee97b013230102ad5798bb1a682cc2c457ebc7e4f45fbe5bd583",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "8d81f1d1a5635754f9dbb980969efd30a1ec8dad1ad55910233fa0151b444568",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "( ( PyCodeObject * ) code ) -> co_version != version",
+            "guard_uop": "_GUARD_CODE_VERSION__PUSH_FRAME",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "88046709bc70bf175c3ae23d3b09b6f27c59b12591d7a473fa48c84830e5cd43",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "37a854c3cf4dc18bc1bbc5f2adf0bf69d91a9fbe50db1095fc1cfc0de4b98eee",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "97ce9dd24943497891ca48bfceb8c44a6a6ad9163006f48f75c39b16afd45772",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyDict_CheckExact ( dict ) && FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != version && res_o == NULL",
+            "guard_uop": "_LOAD_GLOBAL_MODULE",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "ea0be10cd0e5425de0c4664c15a56cd961a2d08ce7acad386207d3bfcc36e7ee",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "be87428a19409c1894c386c1f5738d5ca3cb1b5ecbc0807129ae1f81f0da5be9",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "a594efcf22463eb36ee7b90565b9fba22125f89944b9cf12d26360cb80ab0f09",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "func -> func_version != func_version",
+            "guard_uop": "_CHECK_FUNCTION_VERSION_INLINE",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "322726ce8c7e0f33796bdfab5a6f6c836a4ba20b9ec5b5588d5762d138106db3",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "aae333128b25ffb5b60c0635ac2fc11f41f0a8813c2594b218e76de20831db95",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "c41e88d4655bd18f2a308609f502dc8c3a4ad7f3bb2a4d6b76239171a4892c00",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "f -> func_version != func_version && ! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
+            "guard_uop": "_LOAD_ATTR_PROPERTY_FRAME",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "449923212454b6e79d34eb44c07fd436266d4d5194fe8adcf1255ba954b661cb",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "a4c5a9a28373c760e45f18ff8c5fa1b276437e95822624550af8e6dab10cd902",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "d00b4eb204bd15cd79b2fda0f3556acd603ab04dc18d5fdc5f1faec978a1bc7e",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyFunction_Check ( callable_o ) && func -> func_version != func_version",
+            "guard_uop": "_CHECK_FUNCTION_VERSION",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "f8f195967bcb6cbc21318689126a2e82df36c98d43b36409a12eb8fc3a8b4252",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "4180f16e920ea23e26c92109f3c0d37d54780c86288127a16542a71413bb8522",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "d33fd29ecc44f24cb6e441ff9c40c32ad4739eb432233c6caad4f77722d0425d",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "! PyType_Check ( ( PyObject * ) tp ) && FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "guard_uop": "_GUARD_NOS_TYPE_VERSION",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "bf8a1bf1bb6a15349b50632124b61d0cc34eeaa914c50e55c99823e7a92aa592",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "e4f63bbcba63b79fa8c20c63c9b8174d17d2c9817266725c2627420c9b2cce64",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "e50bf9f5ad539503e61a52f7522dc9140ee0253179db671905d7e8d7018b36f2",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "guard_uop": "_GUARD_TYPE_VERSION_LOCKED",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "200e8df5077263727a9a77b44e6a21ca923ae1deb71224f86f9d579503fb56ad",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "1b5fdb2cc5f1d03b350f12d183f50cee9cee54c77ded788736e2dc5c0247cc06",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "eb32e18613cfbdcb3be58fdd9e54882f072ce81ca793f412a5dac268fda8323f",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "Py_TYPE ( callable_o ) != & PyMethod_Type && ! PyFunction_Check ( func ) && ( ( PyFunctionObject * ) func ) -> func_version != func_version && ! PyStackRef_IsNull ( null )",
+            "guard_uop": "_CHECK_METHOD_VERSION_KW",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "8d8dcc2413c3f290f0e576475f8e0314fd2ac577bd3856dccd8117356ef6dcd9",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "66a4ce816f507f88eafad21fe2c2ecb1eaf520909d3318162dd699a492fba88b",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        },
+        {
+          "candidate_id": "f5ec06bb651a5f23929f5afe8b339afd21533357a93b12d5bbddbc97ab02471a",
+          "exact_source_recovery": false,
+          "generation": {
+            "anchor_uop": "_LOAD_ATTR_WITH_HINT",
+            "catalog_size": 23,
+            "grammar_rule": "insert-existing-version-guard",
+            "guard_condition": "_Py_emscripten_signal_clock == 0 && eval_breaker != version && frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index",
+            "guard_uop": "_RESUME_CHECK",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-fast-action"
+          },
+          "mutation_kind": "insert-existing-version-guard",
+          "patch_artifact": null,
+          "patch_published": false,
+          "patch_sha256": null,
+          "proof_replay": {
+            "expected_source_rule_sha256": "69ba6c5c0513f346cf880ee7f7c446b4de86064489e00d80fb171fb9d9311cd0",
+            "method": "content-addressed-positive-proof-replay",
+            "status": "binding-mismatch"
+          },
+          "repaired_source_sha256": "1a6bff817f7c6650bc1d765ebe1e08a6ddb41e1e5cf39d24121346f359a3a055",
+          "semantically_equivalent_recovery": false,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "3cebac140da8513ecb63ca29e8b822a9080ad1f6d6b8b8f7fe11030ad136c3d7",
+            "status": "passed"
+          },
+          "status": "proof-binding-mismatch"
+        }
+      ],
+      "diagnosis": {
+        "basis": {
+          "negative_witness_mutation_kinds": [
+            "version-equality-deletion"
+          ]
+        },
+        "kind": "stale-cache-version",
+        "method": "mutated-source-ir-plus-sanitized-kernel-witness.v1"
+      },
+      "diagnosis_correct": true,
+      "expected_diagnosis": "stale-cache-version",
+      "human_intervention_required": false,
+      "mutated_source_sha256": "8c2aa4b654491077b9c34b3a0b6b7d0ab3a5784842b49f020fcf8d865d78ad33",
+      "mutation_id": "load-attr-delete-type-version-guard",
+      "mutation_kind": "guard-deletion",
+      "negative_witness_inputs": [
+        {
+          "evidence_id": "55dcc4c12cce709cbddf698bccff5cc51a86d7b02174167e12cfb2ea56036ba3",
+          "generalization_atoms_removed": [
+            "version-equality"
+          ],
+          "mutated_predicate": "false",
+          "mutation_id": "36e0e53ce0cfe45aa7a28b88be0d84c6762bec0837df0469c2f8447ba69583ee",
+          "mutation_kind": "version-equality-deletion",
+          "negative_obligation_sha256": "b9d5afecd0e96f4d56d4f0398a6bcbe30b5f04c10a78caac763a8b68b8378414",
+          "predicate_semantic_tokens": [
+            "atomic",
+            "ft_atomic_load_uint_relaxed",
+            "load",
+            "relaxed",
+            "tag",
+            "tp_version_tag",
+            "type",
+            "type_version",
+            "uint",
+            "version"
+          ],
+          "runtime_status": "model-projection-observed",
+          "theorem": "GuardMutation_36e0e53ce0cfe45aa7a2.guard_necessary"
+        }
+      ],
+      "negative_witness_validation": [
+        {
+          "kernel_artifact": {
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_36e0e53ce0cfe45aa7a2.vo",
+            "sha256": "18c71e65088e27e86c2149aa2a562f2a103f4c339eb9a39c863ff21cb602a783"
+          },
+          "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+          "mutation_id": "36e0e53ce0cfe45aa7a28b88be0d84c6762bec0837df0469c2f8447ba69583ee",
+          "source": {
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_36e0e53ce0cfe45aa7a2.v",
+            "sha256": "855565a6cad58147931e2ded000212b6bb3a7f321d01a066f2b0f8ba6bb90e21"
+          },
+          "status": "passed"
+        }
+      ],
+      "opcode": "LOAD_ATTR_WITH_HINT",
+      "raw_extraction": {
+        "guard_count": 5,
+        "part_count": 6,
+        "source_rule_sha256": "d6c06849729ab99e3dfd68c43bf552198782ec89291b59309279438b1aaa3303",
+        "status": "passed"
+      },
+      "repair_resolution": "proof-replayed-repair",
+      "role": "guard-repair-target",
+      "source_file": "Python/bytecodes.c",
+      "source_mutation_evaluation": {
+        "detected": true,
+        "diagnostics": [
+          "_LOAD_ATTR_WITH_HINT:hint@1/1 has 0 construction matches"
+        ],
+        "extraction_status": "failed",
+        "match_status": "not-run",
+        "same_nsir": false
+      }
+    },
+    {
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "candidate_id": "78b4aaa92eae794b3674d7a3bc3c4372f9308abded1b1ed3a3a7a64f3b991572",
+          "exact_source_recovery": true,
+          "generation": {
+            "anchor_uop": "_INIT_CALL_PY_EXACT_ARGS",
+            "catalog_size": 1,
+            "grammar_rule": "insert-existing-state-guard",
+            "guard_condition": "tstate -> py_recursion_remaining <= 1",
+            "guard_uop": "_CHECK_RECURSION_REMAINING",
+            "method": "mutated-source-existing-uop-enumeration",
+            "mutation_diff_consulted": false,
+            "original_source_consulted": false,
+            "placement": "before-state-counter-transfer"
+          },
+          "mutation_kind": "insert-existing-state-guard",
+          "patch_artifact": "repairs/call-delete-recursion-guard.78b4aaa92eae.patch",
+          "patch_published": true,
+          "patch_sha256": "a810011cf03b873529f2666c206af57c0c7768e5116429ff59eaf9c89148a455",
+          "proof_replay": {
+            "artifacts": [
+              {
+                "current_workspace_sha256": "8d505682d9118e34c5ae103946830536279c705ae48b9aaf162c3a1e04ce406d",
+                "current_workspace_status": "drifted",
+                "kind": "generated-rocq",
+                "path": "sequential/cpython_call/generated/CallPyExactArgsExtracted__artifact_b7eca04517cb2ecd35eb.v",
+                "recorded_sha256": "d125b1f7fa602ca4a77df5ed6f9abcc32deabaee10dc96966bf7ab33293649e2"
+              },
+              {
+                "current_workspace_sha256": null,
+                "current_workspace_status": "missing",
+                "kind": "generated-kernel-artifact",
+                "path": "sequential/cpython_call/generated/CallPyExactArgsExtracted__artifact_b7eca04517cb2ecd35eb.vo",
+                "recorded_sha256": "cb87669533ea79bb41484eb60a5a554e7e10506d47d803d26ba18f1633ec8e19"
+              },
+              {
+                "current_workspace_sha256": null,
+                "current_workspace_status": "missing",
+                "kind": "kernel-proof",
+                "path": "sequential/cpython_call/CallRuleCRISProof__artifact_b7eca04517cb2ecd35eb.vo",
+                "recorded_sha256": "17166695230b501866bef930c234c7c9a117585488469c727b904e83f95005a1"
+              }
+            ],
+            "current_workspace_artifact_revalidation": "not-revalidated-worktree-drift",
+            "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+            "method": "frozen-inventory-recorded-kernel-proof-replay",
+            "positive_evidence_bundle_sha256": "ffd52c6aa3963c3b8d2c1dfed2424db6519a3b67debeadc8ae4d1654a3708f74",
+            "recorded_binding_validation_status": "passed",
+            "recorded_kernel_status": "passed",
+            "status": "passed",
+            "template_id": "call.python-function-frame-entry.v1",
+            "theorem": "CallPyExactArgsExtracted__artifact_b7eca04517cb2ecd35eb.extracted_conditional_contextual_refinement"
+          },
+          "repaired_source_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+          "semantically_equivalent_recovery": true,
+          "source_preflight": {
+            "diagnostic": null,
+            "repaired_rule_sha256": "1a0ac5201b86e528bf1d878abae32bc57f3766c021a1bad935e7a025a376751f",
+            "status": "passed"
+          },
+          "status": "proof-replayed-exact-recovery"
+        }
+      ],
+      "diagnosis": {
+        "basis": {
+          "unguarded_decremented_counters": [
+            "py_recursion_remaining"
+          ]
+        },
+        "kind": "missing-state-guard",
+        "method": "mutated-source-ir-plus-sanitized-kernel-witness.v1"
+      },
+      "diagnosis_correct": true,
+      "expected_diagnosis": "missing-state-guard",
+      "human_intervention_required": false,
+      "mutated_source_sha256": "5c12e1419202ad2d47f73eadc4e62cf9ec9b65186dc602fc3895ca7a1604d6d2",
+      "mutation_id": "call-delete-recursion-guard",
+      "mutation_kind": "guard-deletion",
+      "negative_witness_inputs": [
+        {
+          "evidence_id": "a3725d7f4e8546bb253b94240972ae0d0100dd658b402e4b8455526d024f4c1e",
+          "generalization_atoms_removed": [
+            "conjunct"
+          ],
+          "mutated_predicate": "false",
+          "mutation_id": "542f98844372488dffa0eb800b31c278af4019dcdbc9debd7e6ebcb542bcdedf",
+          "mutation_kind": "conjunct-deletion",
+          "negative_obligation_sha256": "8b5e6cd7b93a0c787a2a3e1046f73f0a52ca56d4780e47471e210230dcec3583",
+          "predicate_semantic_tokens": [
+            "py_recursion_remaining",
+            "recursion",
+            "remaining"
+          ],
+          "runtime_status": "not-assessed",
+          "theorem": "GuardMutation_542f98844372488dffa0.guard_necessary"
+        }
+      ],
+      "negative_witness_validation": [
+        {
+          "kernel_artifact": {
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_542f98844372488dffa0.vo",
+            "sha256": "51ea9abe2bdb68b1fa64f5bb7d4ab1788e2c9274466be7398b3c560d8582d0f1"
+          },
+          "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+          "mutation_id": "542f98844372488dffa0eb800b31c278af4019dcdbc9debd7e6ebcb542bcdedf",
+          "source": {
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_542f98844372488dffa0.v",
+            "sha256": "4bfedb42cc0a92d45d93495cdb8eb47e337c9ecae290a8a41afa8a8de704c366"
+          },
+          "status": "passed"
+        }
+      ],
+      "opcode": "CALL_PY_EXACT_ARGS",
+      "raw_extraction": {
+        "guard_count": 5,
+        "part_count": 9,
+        "source_rule_sha256": "6d04e5a4da80ea7c00685ba2429d96cb475f551cfb403d3573d9b8ceb2543e3f",
+        "status": "passed"
+      },
+      "repair_resolution": "proof-replayed-repair",
+      "role": "guard-repair-target",
+      "source_file": "Python/bytecodes.c",
+      "source_mutation_evaluation": {
+        "detected": true,
+        "diagnostics": [
+          "CALL_PY_EXACT_ARGS expanded macro changed"
+        ],
+        "extraction_status": "failed",
+        "match_status": "not-run",
+        "same_nsir": false
+      }
+    },
+    {
+      "candidate_count": 0,
+      "candidates": [],
+      "diagnosis": {
+        "basis": {
+          "mutation_kind": "action"
+        },
+        "kind": "unsupported-non-guard",
+        "method": "control-role-classification"
+      },
+      "diagnosis_correct": true,
+      "expected_diagnosis": "unsupported-non-guard",
+      "human_intervention_required": false,
+      "mutated_source_sha256": "a43aa47cae20db6739dad574a653d820a64069897615f793b5429e3241f656a5",
+      "mutation_id": "add-int-swap-helper",
+      "mutation_kind": "action",
+      "negative_witness_inputs": [],
+      "negative_witness_validation": [],
+      "opcode": "BINARY_OP_ADD_INT",
+      "raw_extraction": null,
+      "repair_resolution": "correct-abstention",
+      "role": "non-guard-adversarial-control",
+      "source_file": "Python/bytecodes.c",
+      "source_mutation_evaluation": {
+        "detected": true,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: fast operation 'subtract' disagrees with source-derived generic operation 'add'",
+          "pure.exact-float-binary.v1: semantic boundary is helper-call",
+          "pure.exact-int-consuming-binary.v1: fast operation 'subtract' disagrees with source-derived generic operation 'add'",
+          "pure.exact-float-consuming-binary.v1: fast operation 'subtract' disagrees with source-derived generic operation 'add'",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "subscript.python-getitem-frame.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.callable-frame-entry.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.method-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.class-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: unicode-add construction variant is missing",
+          "binary.descriptor-table-dispatch.v1: binary descriptor construction variant is missing",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "extraction_status": "ok",
+        "match_status": "unsupported-pattern",
+        "same_nsir": false
+      }
+    },
+    {
+      "candidate_count": 0,
+      "candidates": [],
+      "diagnosis": {
+        "basis": {
+          "mutation_kind": "effect"
+        },
+        "kind": "unsupported-non-guard",
+        "method": "control-role-classification"
+      },
+      "diagnosis_correct": true,
+      "expected_diagnosis": "unsupported-non-guard",
+      "human_intervention_required": false,
+      "mutated_source_sha256": "00600b30098c56a914d122db09255b714c819394481b9cf333766516558e9151",
+      "mutation_id": "add-int-delete-null-exit",
+      "mutation_kind": "effect",
+      "negative_witness_inputs": [],
+      "negative_witness_validation": [],
+      "opcode": "BINARY_OP_ADD_INT",
+      "raw_extraction": null,
+      "repair_resolution": "correct-abstention",
+      "role": "non-guard-adversarial-control",
+      "source_file": "Python/bytecodes.c",
+      "source_mutation_evaluation": {
+        "detected": true,
+        "diagnostics": [
+          "pure.exact-compact-int-binary.v1: action exit profile is ()",
+          "pure.exact-float-binary.v1: semantic boundary is helper-call",
+          "pure.exact-int-consuming-binary.v1: fast action arity is 2-input/3-output, expected 2-input/1-output",
+          "pure.exact-float-consuming-binary.v1: fast action arity is 2-input/3-output, expected 2-input/1-output",
+          "sequence.unpack-exact-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-list.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "sequence.unpack-exact-two-tuple-action-deopt.v1: family/deopt target differs from UNPACK_SEQUENCE",
+          "truthiness.exact-value.v1: family/deopt target differs from TO_BOOL",
+          "comparison.exact-value.v1: family/deopt target differs from COMPARE_OP",
+          "comparison.exact-value-consuming.v1: family/deopt target differs from COMPARE_OP",
+          "subscript.direct.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "subscript.python-getitem-frame.v1: generic NB_SUBSCR operation evidence is missing or changed",
+          "load-global.ordered-cache-lookup.v1: family/deopt target differs from LOAD_GLOBAL",
+          "load-attr.versioned-direct-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.callable-frame-entry.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.method-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "load-attr.class-descriptor-cache.v1: family/deopt target differs from LOAD_ATTR",
+          "store-attr.versioned-mutation.v1: family/deopt target differs from STORE_ATTR",
+          "call.python-function-frame-entry.v1: family/deopt target differs from CALL",
+          "call.keyword-python-frame-entry.v1: extended-call construction variant is missing",
+          "call.frame-entry-missing-recursion-guard.v1: extended-call construction variant is missing",
+          "call.keyword-non-python-vectorcall.v1: extended-call construction variant is missing",
+          "call.extended-non-python-direct.v1: extended-call construction variant is missing",
+          "call.non-python-general-vectorcall.v1: family/deopt target differs from CALL",
+          "call.exact-cfunction-fastcall.v1: family/deopt target differs from CALL",
+          "call.exact-method-descriptor.v1: family/deopt target differs from CALL",
+          "call.exact-builtin-class-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-native-one-arg.v1: family/deopt target differs from CALL",
+          "call.fixed-purpose-observable-completion.v1: family/deopt target differs from CALL",
+          "call.cached-init-frame-entry.v1: family/deopt target differs from CALL",
+          "control-flow.backward-transfer.v1: control family/deopt target changed",
+          "control-flow.resume-maintenance.v1: control family/deopt target changed",
+          "send.ordered-dispatch.v1: family/deopt target differs from SEND",
+          "iterator.get-iter-ordered-marker.v1: iterator family/deopt target changed",
+          "iterator.for-iter-tagged-dispatch.v1: iterator family/deopt target changed",
+          "mutation.store-subscr-direct.v1: family/deopt target differs from STORE_SUBSCR",
+          "membership.exact-container-direct.v1: family/deopt target differs from CONTAINS_OP",
+          "binary.unicode-add-exact.v1: unicode-add construction variant is missing",
+          "binary.descriptor-table-dispatch.v1: binary descriptor construction variant is missing",
+          "truthiness.type-version-always-true.v1: family/deopt target differs from TO_BOOL",
+          "load-super-attr.compiler-certified-context.v1: family/deopt target differs from LOAD_SUPER_ATTR",
+          "load-const.producer-selected-stackref.v1: family/deopt target differs from LOAD_CONST"
+        ],
+        "extraction_status": "ok",
+        "match_status": "unsupported-pattern",
+        "same_nsir": false
+      }
+    }
+  ],
+  "claims": {
+    "not_supported": [
+      "general repair of arbitrary CPython bugs",
+      "synthesis of new Rocq theorems",
+      "repaired-binary runtime correctness",
+      "performance neutrality",
+      "cross-version repair transfer"
+    ],
+    "supported": "bounded repair of the three frozen guard mutants under the declared templates, witnesses, and repair grammar"
+  },
+  "corpus": {
+    "case_count": 8,
+    "mutation_ids": [
+      "add-int-whitespace",
+      "load-attr-cache-writer-whitespace",
+      "call-recursion-macro-whitespace",
+      "add-int-weaken-exact-compact-guards",
+      "load-attr-delete-type-version-guard",
+      "call-delete-recursion-guard",
+      "add-int-swap-helper",
+      "add-int-delete-null-exit"
+    ],
+    "roles": {
+      "guard-repair-target": 3,
+      "non-guard-adversarial-control": 2,
+      "semantic-preserving-control": 3
+    }
+  },
+  "corpus_id": "cpython-3.15-rq3-guard-repair-pilot.v1",
+  "evaluation_id": "d5f6930a928053b2bb0cbf872e33e7be968c3e2e920cb35d36bc343d30e1e4c8",
+  "information_separation": {
+    "grading_oracle_only": [
+      "original source exact equality"
+    ],
+    "proof_gate_allowed": [
+      "candidate extracted rule hash",
+      "content-addressed positive proof binding"
+    ],
+    "repair_generator_allowed": [
+      "mutated source",
+      "raw extracted rule",
+      "template admission diagnostics",
+      "sanitized kernel-negative-witness metadata",
+      "existing uop guard catalog from the mutated source"
+    ],
+    "repair_generator_withheld": [
+      "original source",
+      "injected mutation diff",
+      "original_predicate",
+      "original_guard_atom",
+      "positive proof binding"
+    ]
+  },
+  "inputs": {
+    "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
+    "guard_report_sha256": "90b3bfd9b252745084228df01b03155f5a2d590831d8b6058b09e4ffdd1f0cf4",
+    "proof_inventory_sha256": "bd8ca82655a73f8d8cfeae2232e9a4eb2cbbfd511b581da65bff97d2c1725344",
+    "source_mutation_evaluation_id": "38def4eb01148d2dcf297255b77252a283e21d9ccc8431d538b68fe41490718b",
+    "source_mutation_report_sha256": "97793a02c3c58b8711b95d5f639fd2680271b943f13ecf5875ada9cc0cd280dd"
+  },
+  "metrics": {
+    "candidate_count": 25,
+    "candidate_generation": {
+      "denominator": 3,
+      "numerator": 3,
+      "rate": 1.0
+    },
+    "case_count": 8,
+    "current_workspace_positive_artifact_revalidation": {
+      "denominator": 3,
+      "numerator": 0,
+      "rate": 0.0
+    },
+    "detection": {
+      "denominator": 3,
+      "numerator": 3,
+      "rate": 1.0
+    },
+    "diagnosis": {
+      "denominator": 3,
+      "numerator": 3,
+      "rate": 1.0
+    },
+    "exact_source_recovery": {
+      "denominator": 3,
+      "numerator": 3,
+      "rate": 1.0
+    },
+    "frozen_kernel_proof_binding_replay": {
+      "denominator": 3,
+      "numerator": 3,
+      "rate": 1.0
+    },
+    "guard_repair_target_count": 3,
+    "human_intervention": {
+      "denominator": 3,
+      "numerator": 0,
+      "rate": 0.0
+    },
+    "kernel_negative_witness": {
+      "denominator": 3,
+      "numerator": 3,
+      "rate": 1.0
+    },
+    "negative_witness_runtime_observation": {
+      "denominator": 3,
+      "numerator": 2,
+      "rate": 0.6666666666666666
+    },
+    "non_guard_correct_abstention": {
+      "denominator": 2,
+      "numerator": 2,
+      "rate": 1.0
+    },
+    "performance_evaluation": {
+      "reason": "only proof-replayed source patches are measured in pilot v1",
+      "status": "not-assessed"
+    },
+    "published_patch_count": 3,
+    "repaired_runtime_validation": {
+      "reason": "the pilot does not rebuild one CPython binary per repaired mutant",
+      "status": "not-assessed"
+    },
+    "semantic_control_false_positive": {
+      "denominator": 3,
+      "numerator": 0,
+      "rate": 0.0
+    },
+    "semantically_equivalent_recovery": {
+      "denominator": 3,
+      "numerator": 3,
+      "rate": 1.0
+    },
+    "source_preflight": {
+      "denominator": 3,
+      "numerator": 3,
+      "rate": 1.0
+    }
+  },
+  "repair_grammar_id": "diagnostic-and-existing-uop-guard-repair.v1",
+  "research_question": "To what extent can the system automatically detect, diagnose, repair, and verify intentionally corrupted CPython specialization guards?",
+  "schema_version": 1,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_version": "3.15.0b4",
+  "study_label": "RQ3-pilot-v1"
+}

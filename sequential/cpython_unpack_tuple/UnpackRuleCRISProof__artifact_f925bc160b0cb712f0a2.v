@@ -11,7 +11,7 @@ Module UnpackRuleCRISProof__artifact_f925bc160b0cb712f0a2. Section RuleCertifica
   Definition generic_run (arg : State) : itree crisE Outcome :=
     Ret (generic_unpack 2 arg).
   Definition specialized_run (arg : State) : itree crisE Outcome :=
-    Ret (CPythonSpecialization.dispatch UnpackSequenceTwoTupleExtracted__artifact_f925bc160b0cb712f0a2.extracted_semantics arg).
+    Ret (dispatch_unpack_two_tuple arg).
   Definition rule_signature :=
     fnsig "CPython.UNPACK_SEQUENCE_TWO_TUPLE.dispatch" (fntyp State Outcome).
 

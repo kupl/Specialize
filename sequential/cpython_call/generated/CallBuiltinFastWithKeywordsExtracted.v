@@ -125,7 +125,7 @@ Module CallBuiltinFastWithKeywordsExtracted.
   Defined.
 
   Definition extracted_dispatch (input : BuiltinInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_builtin extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -134,8 +134,8 @@ Module CallBuiltinFastWithKeywordsExtracted.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_builtin_matches_generic.
+    apply source_builtin_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

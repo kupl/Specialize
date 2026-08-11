@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Iterable
 
+from ..compact_long_c_verification import CompactLongCVerificationReport
 from .contracts import PROFILE_EXCLUSIONS
 from .manifest import (
     RunManifest,
@@ -77,6 +78,7 @@ def build_tcb_inventory(
     manifest: RunManifest,
     plans: Iterable[ProofPlan],
     project_root: Path,
+    c_helper_verification: CompactLongCVerificationReport | None = None,
 ) -> TCBInventory:
     """List every non-source premise trusted by the automated proof result."""
 
@@ -99,7 +101,7 @@ def build_tcb_inventory(
         }
         for entry in soundness_entries
     )
-    components = (
+    components = [
         TrustedComponent(
             component_id="cpython-cases-generator",
             category="source-front-end",
@@ -210,12 +212,33 @@ def build_tcb_inventory(
             content_sha256=sha256_file(python_binary),
             tracked_dirty=None,
         ),
-    )
+    ]
+    if c_helper_verification is not None:
+        receipt_hash = sha256_text(
+            canonical_json(c_helper_verification.to_dict())
+        )
+        components.insert(
+            2,
+            TrustedComponent(
+                component_id="compact-long-c-translation-validator",
+                category="source-translation-validator",
+                trust_role=(
+                    "binds exact CPython C helper fragments and integer "
+                    "representation to kernel-checked arithmetic theorems"
+                ),
+                identity=(
+                    "source-bound-receipts:"
+                    f"{c_helper_verification.verified_helper_count}"
+                ),
+                content_sha256=receipt_hash,
+                tracked_dirty=manifest.project_tracked_dirty,
+            ),
+        )
     inventory = TCBInventory(
         schema_version=TCB_INVENTORY_SCHEMA_VERSION,
         inventory_id="",
         run_id=manifest.run_id,
-        components=components,
+        components=tuple(components),
         selected_trusted_contract_count=len(contracts),
         selected_trusted_contracts_sha256=manifest.selected_contracts_sha256,
         excluded_runtime_feature_count=len(PROFILE_EXCLUSIONS),

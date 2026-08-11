@@ -17,7 +17,7 @@ Module CallMethodDescriptorFastWithKeywordsExtracted__artifact_37aa710260c8e35fe
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "11d93a01f237d92ca3ba57e95600376558db7dc67f5c3929b948df04f179a631".
+    "098582e223289377ab586071e46ed1655a813d3113bdc0c4553b27d8783839bd".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -35,7 +35,7 @@ Module CallMethodDescriptorFastWithKeywordsExtracted__artifact_37aa710260c8e35fe
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "9925585e65a9a5a78ab827deb7e6d802157c2cee2786765fde66b9b9ea286eec".
+    "9ddcee91742d0611089d18a5f14fbfe0e98f59e4413b466e581213bcfde44fb9".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -134,7 +134,7 @@ Module CallMethodDescriptorFastWithKeywordsExtracted__artifact_37aa710260c8e35fe
 
   Definition extracted_dispatch
       (input : MethodDescriptorInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_method_descriptor extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -143,8 +143,8 @@ Module CallMethodDescriptorFastWithKeywordsExtracted__artifact_37aa710260c8e35fe
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_method_descriptor_matches_generic.
+    apply source_method_descriptor_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

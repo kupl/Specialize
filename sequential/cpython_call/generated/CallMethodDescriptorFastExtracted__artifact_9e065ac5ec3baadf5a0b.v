@@ -35,7 +35,7 @@ Module CallMethodDescriptorFastExtracted__artifact_9e065ac5ec3baadf5a0b.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "7be6f5b0993ae1f38743fc60e0afacb922fd0dd8dba0c9cdbfba5bb26ccdf419".
+    "311c2aaac7937e2f48eabede9fec32ba3f34a253024701183a36a3f6ce231eca".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -134,7 +134,7 @@ Module CallMethodDescriptorFastExtracted__artifact_9e065ac5ec3baadf5a0b.
 
   Definition extracted_dispatch
       (input : MethodDescriptorInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_method_descriptor extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -143,8 +143,8 @@ Module CallMethodDescriptorFastExtracted__artifact_9e065ac5ec3baadf5a0b.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_method_descriptor_matches_generic.
+    apply source_method_descriptor_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

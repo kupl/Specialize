@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -4305,6 +4305,7 @@
+         macro(LOAD_ATTR_METHOD_NO_DICT) =
+             unused/1 +
+             _RECORD_TOS_TYPE +
++            _GUARD_TYPE_VERSION +
+             unused/2 +
+             _LOAD_ATTR_METHOD_NO_DICT;
+ 

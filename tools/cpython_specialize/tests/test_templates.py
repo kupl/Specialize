@@ -3178,6 +3178,97 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     self.assertIsNotNone(plan.failure_generic_observation)
                     self.assertIsNotNone(plan.failure_specialized_observation)
 
+    def test_guarded_call_ex_py_uses_positive_structural_template(self) -> None:
+        """The proposed source guard turns the old witness into a proof."""
+
+        source = self.call_extended_rules["CALL_EX_PY"]
+        keyword = self.call_extended_rules["CALL_KW_PY"]
+        recursion_part = next(
+            part
+            for part in keyword.parts
+            if isinstance(part, UopPart)
+            and part.name == "_CHECK_RECURSION_REMAINING"
+        )
+        recursion_guard = next(
+            guard
+            for guard in keyword.guards
+            if guard.uop == "_CHECK_RECURSION_REMAINING"
+        )
+        recursion_exit = next(
+            exit_
+            for exit_ in keyword.exits
+            if exit_.uop == "_CHECK_RECURSION_REMAINING"
+        )
+        frame_index = next(
+            index
+            for index, part in enumerate(source.parts)
+            if isinstance(part, UopPart) and part.name == "_PY_FRAME_EX"
+        )
+        guarded = replace(
+            source,
+            parts=(
+                source.parts[:frame_index]
+                + (recursion_part,)
+                + source.parts[frame_index:]
+            ),
+            guards=(*source.guards, recursion_guard),
+            exits=(*source.exits, recursion_exit),
+        )
+        evidence = replace(
+            self.call_extended_evidence[source.name],
+            evidence_kind="python-extended-frame-entry",
+            variant_id="extended-python-guarded",
+            execution_protocol=(
+                "tuple-normalization+extended-binding+"
+                "recursion-guard+frame-transfer"
+            ),
+            generic_operation=(
+                "python-extended-call-with-frame-and-exception-effects"
+            ),
+            failure_witness_theorem=None,
+            failure_state_predicate=None,
+            failure_generic_observation=None,
+            failure_specialized_observation=None,
+            bug_classification=None,
+        )
+
+        match = match_rule(guarded, construction_evidence=evidence)
+        self.assertEqual(match.status, MatchStatus.UNIQUE)
+        self.assertEqual(
+            match.selected_template,
+            "call.extended-python-frame-entry.v1",
+        )
+        self.assertEqual(
+            dict(match.bindings)["call_extended_kind"],
+            "ExtendedPythonGuarded",
+        )
+        plan = build_proof_plan(guarded, construction_evidence=evidence)
+        self.assertIs(plan.claim_kind, ProofClaimKind.REFINEMENT)
+        self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
+        artifact = artifact_for_plan(plan)
+        self.assertIsNotNone(artifact)
+        assert artifact is not None
+        self.assertEqual(
+            artifact.generated_rocq,
+            "sequential/cpython_call/generated/CallExPyExtracted.v",
+        )
+        self.assertEqual(
+            artifact.kernel_artifact,
+            "sequential/cpython_call/generated/CallExPyExtracted.vo",
+        )
+        generated = instantiate_rocq(
+            guarded,
+            installation_report=self.installations,
+            construction_evidence=evidence,
+        )
+        self.assertIn("Module CallExPyExtracted", generated)
+        self.assertIn("source_call_ex_py_refinement", generated)
+        self.assertIn("extracted_proof_obligations", generated)
+        self.assertIn(
+            "extracted_conditional_contextual_refinement", generated
+        )
+        self.assertNotIn("extracted_failure_region", generated)
+
     def test_non_python_general_call_uses_structural_pipeline(self) -> None:
         rule = self.call_non_python_rules["CALL_NON_PY_GENERAL"]
         evidence = self.call_non_python_evidence[rule.name]

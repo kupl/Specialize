@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -3240,6 +3240,7 @@
+         macro(STORE_ATTR_SLOT) =
+             unused/1 +
+             _RECORD_TOS_TYPE +
++            _GUARD_TYPE_VERSION +
+             _STORE_ATTR_SLOT +
+             POP_TOP;
+ 

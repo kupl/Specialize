@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -3073,6 +3073,7 @@
+         macro(LOAD_ATTR_CLASS) =
+             unused/1 +
+             _RECORD_TOS +
++            _CHECK_ATTR_CLASS +
+             unused/2 +
+             _LOAD_ATTR_CLASS +
+             _PUSH_NULL_CONDITIONAL;

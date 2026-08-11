@@ -20,7 +20,7 @@ from .registry import registered_templates
 from .schema import ProofClaimKind
 
 
-TEMPLATE_SOUNDNESS_SCHEMA_VERSION = 1
+TEMPLATE_SOUNDNESS_SCHEMA_VERSION = 2
 
 
 class TemplateSoundnessError(ValueError):
@@ -34,6 +34,18 @@ class SoundnessKind(str, Enum):
 
 
 @dataclass(frozen=True)
+class TheoremVariant:
+    theorem_source: str
+    theorem_name: str
+    generated_markers: tuple[str, ...]
+    dependency_kernel_artifact: str
+
+    def source_sha256(self, project_root: Path) -> str | None:
+        path = project_root / self.theorem_source
+        return sha256_file(path) if path.is_file() else None
+
+
+@dataclass(frozen=True)
 class TemplateSoundness:
     schema_version: int
     template_id: str
@@ -44,6 +56,7 @@ class TemplateSoundness:
     certificate_kind: str
     generated_markers: tuple[str, ...]
     dependency_kernel_artifact: str | None
+    theorem_variants: tuple[TheoremVariant, ...] = ()
 
     def source_sha256(self, project_root: Path) -> str | None:
         if self.theorem_source is None:
@@ -159,6 +172,506 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             ),
             dependency_kernel_artifact="sequential/cpython_compare_op/CompareOp.vo",
         )
+    if template_id == "truthiness.exact-value.v1":
+        return TemplateSoundness(
+            schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+            template_id=template_id,
+            claim_kind=claim_kind,
+            soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
+            theorem_source="sequential/cpython_to_bool/ToBool.v",
+            theorem_name="CPythonToBool.dispatch_matches_generic",
+            certificate_kind="CPythonToBool.truth_kind",
+            generated_markers=(
+                "Definition extracted_kind : truth_kind",
+                "Definition extracted_dispatch (s : State) : Outcome :=\n"
+                "    dispatch extracted_kind s",
+                "Proof. apply dispatch_matches_generic. Qed.",
+            ),
+            dependency_kernel_artifact="sequential/cpython_to_bool/ToBool.vo",
+        )
+    if template_id == "subscript.direct.v1":
+        return TemplateSoundness(
+            schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+            template_id=template_id,
+            claim_kind=claim_kind,
+            soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
+            theorem_source="sequential/cpython_subscr/Subscript.v",
+            theorem_name="CPythonSubscript.dispatch_matches_generic",
+            certificate_kind="CPythonSubscript.subscript_kind",
+            generated_markers=(
+                "Definition extracted_kind : subscript_kind",
+                "Definition extracted_dispatch (s : State) : Outcome :=\n"
+                "    dispatch extracted_kind s",
+                "exact (dispatch_matches_generic extracted_kind s)",
+            ),
+            dependency_kernel_artifact="sequential/cpython_subscr/Subscript.vo",
+        )
+    if template_id == "load-super-attr.compiler-certified-context.v1":
+        return TemplateSoundness(
+            schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+            template_id=template_id,
+            claim_kind=claim_kind,
+            soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
+            theorem_source="sequential/cpython_load_super_attr/LoadSuperAttr.v",
+            theorem_name="CPythonLoadSuperAttr.dispatch_matches_generic",
+            certificate_kind=(
+                "LoadSuperAttrConstructionExtracted.InstalledInput"
+            ),
+            generated_markers=(
+                "Definition extracted_kind : SuperAttrKind",
+                "dispatch extracted_kind (extracted_state input)",
+                "apply dispatch_matches_generic",
+                "apply source_installation_sound",
+            ),
+            dependency_kernel_artifact=(
+                "sequential/cpython_load_super_attr/LoadSuperAttr.vo"
+            ),
+        )
+    if template_id == "iterator.get-iter-ordered-marker.v1":
+        return TemplateSoundness(
+            schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+            template_id=template_id,
+            claim_kind=claim_kind,
+            soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
+            theorem_source="sequential/cpython_get_iter/GetIter.v",
+            theorem_name=(
+                "CPythonGetIter.dispatch_get_iter_matches_generic"
+            ),
+            certificate_kind="GetIterConstructionExtracted.InstalledInput",
+            generated_markers=(
+                "Definition extracted_kind : GetIterKind",
+                "dispatch_get_iter extracted_kind (extracted_state input)",
+                "apply dispatch_get_iter_matches_generic",
+                "apply source_installation_sound",
+            ),
+            dependency_kernel_artifact="sequential/cpython_get_iter/GetIter.vo",
+        )
+    family_dispatch = {
+        "iterator.for-iter-tagged-dispatch.v1": (
+            "sequential/cpython_for_iter/ForIter.v",
+            "CPythonForIter.dispatch_for_iter_matches_generic",
+            "ForIterConstructionExtracted.InstalledInput",
+            "dispatch_for_iter extracted_kind (extracted_state input)",
+            "apply dispatch_for_iter_matches_generic",
+            "apply source_installation_sound",
+            "sequential/cpython_for_iter/ForIter.vo",
+        ),
+        "send.ordered-dispatch.v1": (
+            "sequential/cpython_send/Send.v",
+            "CPythonSend.dispatch_send_matches_generic",
+            "SendConstructionExtracted.InstalledInput",
+            "dispatch_send extracted_kind (extracted_state input)",
+            "apply dispatch_send_matches_generic",
+            "apply source_installation_sound",
+            "sequential/cpython_send/Send.vo",
+        ),
+        "mutation.store-subscr-direct.v1": (
+            "sequential/cpython_store_subscr/StoreSubscr.v",
+            "CPythonStoreSubscr.dispatch_store_subscr_matches_generic",
+            "StoreSubscrConstructionExtracted.InstalledInput",
+            "dispatch_store_subscr extracted_kind (extracted_state input)",
+            "apply dispatch_store_subscr_matches_generic",
+            "apply source_installation_sound",
+            "sequential/cpython_store_subscr/StoreSubscr.vo",
+        ),
+        "membership.exact-container-direct.v1": (
+            "sequential/cpython_contains_op/ContainsOp.v",
+            "CPythonContainsOp.dispatch_contains_matches_generic",
+            "ContainsOpConstructionExtracted.InstalledInput",
+            "dispatch_contains extracted_kind (extracted_state input)",
+            "Definition extracted_kind : ContainsKind",
+            "apply dispatch_contains_matches_generic",
+            "sequential/cpython_contains_op/ContainsOp.vo",
+        ),
+        "binary.unicode-add-exact.v1": (
+            "sequential/cpython_unicode_add/UnicodeAdd.v",
+            "CPythonUnicodeAdd.dispatch_unicode_add_matches_generic",
+            "UnicodeAddConstructionExtracted.InstalledInput",
+            "dispatch_unicode_add extracted_kind (extracted_state input)",
+            "apply dispatch_unicode_add_matches_generic",
+            "exact (installed_precondition extracted_kind input)",
+            "sequential/cpython_unicode_add/UnicodeAdd.vo",
+        ),
+        "load-global.ordered-cache-lookup.v1": (
+            "sequential/cpython_load_global/LoadGlobal.v",
+            "CPythonLoadGlobal.dispatch_load_global_matches_generic",
+            "LoadGlobalConstructionExtracted.InstalledInput",
+            "dispatch_load_global extracted_kind",
+            "apply dispatch_load_global_matches_generic",
+            "apply source_installation_sound",
+            "sequential/cpython_load_global/LoadGlobal.vo",
+        ),
+    }
+    if template_id in family_dispatch:
+        (
+            theorem_source,
+            theorem_name,
+            certificate_kind,
+            dispatch_marker,
+            theorem_marker,
+            certificate_marker,
+            kernel_artifact,
+        ) = family_dispatch[template_id]
+        return TemplateSoundness(
+            schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+            template_id=template_id,
+            claim_kind=claim_kind,
+            soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
+            theorem_source=theorem_source,
+            theorem_name=theorem_name,
+            certificate_kind=certificate_kind,
+            generated_markers=(
+                dispatch_marker,
+                theorem_marker,
+                certificate_marker,
+            ),
+            dependency_kernel_artifact=kernel_artifact,
+        )
+    if template_id in {
+        "control-flow.backward-transfer.v1",
+        "control-flow.resume-maintenance.v1",
+    }:
+        return TemplateSoundness(
+            schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+            template_id=template_id,
+            claim_kind=claim_kind,
+            soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
+            theorem_source="sequential/cpython_control_flow/ControlFlow.v",
+            theorem_name="CPythonControlFlow.dispatch_control_matches_generic",
+            certificate_kind="ControlFlowConstructionExtracted.InstalledInput",
+            generated_markers=(
+                "dispatch_control ",
+                "(extracted_jit input) (extracted_state input)",
+                "apply dispatch_control_matches_generic",
+                "apply source_installation_sound",
+            ),
+            dependency_kernel_artifact=(
+                "sequential/cpython_control_flow/ControlFlow.vo"
+            ),
+        )
+    single_family_dispatch = {
+        "load-attr.method-descriptor-cache.v1": (
+            "sequential/cpython_load_attr/LoadAttrMethod.v",
+            "CPythonLoadAttrMethod.dispatch_matches_generic",
+            "LoadAttrMethodConstructionExtracted.InstalledInput",
+            ("dispatch (extracted_cache input) (extracted_state input)",
+             "apply dispatch_matches_generic", "apply installed_cache_sound"),
+            "sequential/cpython_load_attr/LoadAttrMethod.vo",
+        ),
+        "load-attr.class-descriptor-cache.v1": (
+            "sequential/cpython_load_attr/LoadAttrClass.v",
+            "CPythonLoadAttrClass.dispatch_matches_generic",
+            "LoadAttrClassConstructionExtracted.InstalledInput",
+            ("dispatch (extracted_cache input) (extracted_state input)",
+             "apply dispatch_matches_generic", "apply installed_cache_sound"),
+            "sequential/cpython_load_attr/LoadAttrClass.vo",
+        ),
+        "load-attr.callable-frame-entry.v1": (
+            "sequential/cpython_load_attr_callable/LoadAttrCallable.v",
+            "CPythonLoadAttrCallable.dispatch_matches_generic",
+            "LoadAttrCallableConstructionExtracted.CallableConstruction",
+            ("change (dispatch extracted_kind", "apply dispatch_matches_generic",
+             "apply source_installed_cache_sound"),
+            "sequential/cpython_load_attr_callable/LoadAttrCallable.vo",
+        ),
+        "subscript.python-getitem-frame.v1": (
+            "sequential/cpython_subscr/SubscriptGetitem.v",
+            "CPythonSubscriptGetitem.dispatch_getitem_matches_generic",
+            "SubscriptGetitemConstructionExtracted.InstalledInput",
+            ("dispatch_getitem (extracted_state input)",
+             "apply dispatch_getitem_matches_generic",
+             "apply source_runtime_cache_sound"),
+            "sequential/cpython_subscr/SubscriptGetitem.vo",
+        ),
+        "truthiness.type-version-always-true.v1": (
+            "sequential/cpython_to_bool/ToBool.v",
+            "CPythonToBool.dispatch_always_true_matches_generic",
+            "ToBoolAlwaysTrueConstructionExtracted.InstalledInput",
+            ("dispatch_always_true (extracted_cache input)",
+             "apply dispatch_always_true_matches_generic",
+             "apply extracted_cache_sound"),
+            "sequential/cpython_to_bool/ToBool.vo",
+        ),
+        "call.exact-builtin-class-one-arg.v1": (
+            "sequential/cpython_call/CallOneArg.v",
+            "CPythonCallOneArg.dispatch_one_arg_matches_generic",
+            "CallOneArgBuiltinClassConstructionExtracted.OneArgInstalledInput",
+            ("dispatch_one_arg extracted_kind (extracted_state input)",
+             "apply dispatch_one_arg_matches_generic",
+             "apply source_one_arg_runtime_sound"),
+            "sequential/cpython_call/CallOneArg.vo",
+        ),
+        "call.exact-cfunction-fastcall.v1": (
+            "sequential/cpython_call/CallBuiltinFast.v",
+            "CPythonCallBuiltinFast.dispatch_builtin_matches_generic",
+            "CallBuiltinFastConstructionExtracted.BuiltinInstalledInput",
+            ("dispatch_builtin extracted_kind (extracted_state input)",
+             "apply dispatch_builtin_matches_generic",
+             "apply source_builtin_runtime_sound"),
+            "sequential/cpython_call/CallBuiltinFast.vo",
+        ),
+        "call.exact-method-descriptor.v1": (
+            "sequential/cpython_call/CallMethodDescriptor.v",
+            "CPythonCallMethodDescriptor.dispatch_method_descriptor_matches_generic",
+            "CallMethodDescriptorConstructionExtracted.MethodDescriptorInstalledInput",
+            ("dispatch_method_descriptor extracted_kind",
+             "apply dispatch_method_descriptor_matches_generic",
+             "apply source_method_descriptor_runtime_sound"),
+            "sequential/cpython_call/CallMethodDescriptor.vo",
+        ),
+        "call.fixed-purpose-native-one-arg.v1": (
+            "sequential/cpython_call/CallFixedPurpose.v",
+            "CPythonCallFixedPurpose.dispatch_fixed_matches_generic",
+            "CallFixedPurposeOneArgConstructionExtracted.FixedPurposeInstalledInput",
+            ("dispatch_fixed extracted_kind (extracted_state input)",
+             "apply dispatch_fixed_matches_generic",
+             "apply source_fixed_runtime_sound"),
+            "sequential/cpython_call/CallFixedPurpose.vo",
+        ),
+        "call.fixed-purpose-observable-completion.v1": (
+            "sequential/cpython_call/CallPurpose.v",
+            "CPythonCallPurpose.dispatch_purpose_matches_generic",
+            "CallPurposeConstructionExtracted.InstalledInput",
+            ("dispatch_purpose ", "apply dispatch_purpose_matches_generic",
+             "apply source_contract_explicit"),
+            "sequential/cpython_call/CallPurpose.vo",
+        ),
+        "call.non-python-general-vectorcall.v1": (
+            "sequential/cpython_call/CallNonPyGeneral.v",
+            "CPythonCallNonPyGeneral.dispatch_call_non_py_general_matches_generic",
+            "CallNonPythonGeneralConstructionExtracted.NonPyInstalledInput",
+            ("dispatch_call_non_py_general (extracted_state input)",
+             "apply dispatch_call_non_py_general_matches_generic",
+             "apply source_non_py_runtime_sound"),
+            "sequential/cpython_call/CallNonPyGeneral.vo",
+        ),
+        "call.cached-init-frame-entry.v1": (
+            "sequential/cpython_call/CallAllocInit.v",
+            "CPythonCallAllocInit.dispatch_alloc_init_matches_generic",
+            "CallAllocInitConstructionExtracted.InstalledInput",
+            ("dispatch_alloc_init (extracted_state input)",
+             "apply dispatch_alloc_init_matches_generic",
+             "apply installed_init_cache_contract"),
+            "sequential/cpython_call/CallAllocInit.vo",
+        ),
+        "call.extended-non-python-direct.v1": (
+            "sequential/cpython_call/CallEx.v",
+            "CPythonCallEx.dispatch_call_ex_non_py_matches_generic",
+            "CallExConstructionExtracted.NonPyInstalledInput",
+            ("dispatch_call_ex_non_py (extracted_state input)",
+             "apply dispatch_call_ex_non_py_matches_generic",
+             "apply non_py_installed_external_contract"),
+            "sequential/cpython_call/CallEx.vo",
+        ),
+        "call.extended-python-frame-entry.v1": (
+            "sequential/cpython_call/CallEx.v",
+            "CPythonCallEx.dispatch_call_ex_py_guarded_matches_generic",
+            "CallExConstructionExtracted.PyInstalledInput",
+            ("dispatch_call_ex_py_guarded (extracted_state input)",
+             "apply dispatch_call_ex_py_guarded_matches_generic",
+             "apply py_installed_frame_contract"),
+            "sequential/cpython_call/CallEx.vo",
+        ),
+        "call.keyword-non-python-vectorcall.v1": (
+            "sequential/cpython_call/CallKw.v",
+            "CPythonCallKw.dispatch_call_kw_non_py_matches_generic",
+            "CallKwNonPythonConstructionExtracted.NonPyInstalledInput",
+            ("dispatch_call_kw_non_py (extracted_state input)",
+             "apply dispatch_call_kw_non_py_matches_generic",
+             "apply non_py_installed_vectorcall_contract"),
+            "sequential/cpython_call/CallKw.vo",
+        ),
+        "sequence.unpack-exact-tuple.v1": (
+            "sequential/cpython_unpack_tuple/UnpackSequenceTuple.v",
+            "CPythonUnpackTuple.dispatch_unpack_tuple_matches_generic",
+            "CPythonUnpackTuple.State",
+            ("dispatch_unpack_tuple oparg s",
+             "apply dispatch_unpack_tuple_matches_generic"),
+            "sequential/cpython_unpack_tuple/UnpackSequenceTuple.vo",
+        ),
+        "sequence.unpack-exact-list.v1": (
+            "sequential/cpython_unpack_tuple/UnpackSequenceTuple.v",
+            "CPythonUnpackTuple.dispatch_unpack_list_matches_generic",
+            "UnpackInstallationExtracted.ListInstalledInput",
+            ("dispatch_unpack_list oparg s",
+             "apply dispatch_unpack_list_matches_generic"),
+            "sequential/cpython_unpack_tuple/UnpackSequenceTuple.vo",
+        ),
+        "sequence.unpack-exact-two-tuple.v1": (
+            "sequential/cpython_unpack_tuple/UnpackSequenceTuple.v",
+            "CPythonUnpackTuple.dispatch_unpack_two_tuple_matches_generic",
+            "UnpackInstallationExtracted.TwoTupleInstalledInput",
+            ("dispatch_unpack_two_tuple s",
+             "apply dispatch_unpack_two_tuple_matches_generic"),
+            "sequential/cpython_unpack_tuple/UnpackSequenceTuple.vo",
+        ),
+        "binary.descriptor-table-dispatch.v1": (
+            "sequential/cpython_binary_extend/BinaryOpExtend.v",
+            "CPythonBinaryOpExtend.dispatch_extend_matches_generic",
+            "BinaryOpExtendConstructionExtracted.InstalledInput",
+            ("dispatch_extend (extracted_state input)",
+             "apply dispatch_extend_matches_generic",
+             "apply installed_action_contract"),
+            "sequential/cpython_binary_extend/BinaryOpExtend.vo",
+        ),
+    }
+    if template_id in single_family_dispatch:
+        source, theorem, certificate, markers, kernel = (
+            single_family_dispatch[template_id]
+        )
+        return TemplateSoundness(
+            schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+            template_id=template_id,
+            claim_kind=claim_kind,
+            soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
+            theorem_source=source,
+            theorem_name=theorem,
+            certificate_kind=certificate,
+            generated_markers=markers,
+            dependency_kernel_artifact=kernel,
+        )
+    variant_dispatches: dict[str, tuple[str, tuple[TheoremVariant, ...]]] = {
+        "call.python-function-frame-entry.v1": (
+            "CallPythonFrameConstructionExtracted.InstalledInput",
+            tuple(
+                TheoremVariant(
+                    theorem_source="sequential/cpython_call/CallPyExactArgs.v",
+                    theorem_name=f"CPythonCallPyExactArgs.{theorem}",
+                    generated_markers=(
+                        f"{dispatch} (extracted_state input)",
+                        f"apply {theorem}",
+                        "apply source_runtime_call_sound",
+                    ),
+                    dependency_kernel_artifact=(
+                        "sequential/cpython_call/CallPyExactArgs.vo"
+                    ),
+                )
+                for dispatch, theorem in (
+                    (
+                        "dispatch_call_py_exact_args",
+                        "dispatch_call_py_exact_args_matches_generic",
+                    ),
+                    (
+                        "dispatch_call_bound_method_exact_args",
+                        "dispatch_call_bound_method_exact_args_matches_generic",
+                    ),
+                    (
+                        "dispatch_call_py_general",
+                        "dispatch_call_py_general_matches_generic",
+                    ),
+                    (
+                        "dispatch_call_bound_method_general",
+                        "dispatch_call_bound_method_general_matches_generic",
+                    ),
+                )
+            ),
+        ),
+        "call.keyword-python-frame-entry.v1": (
+            "source-certified CALL_KW Python-frame installed input",
+            (
+                TheoremVariant(
+                    "sequential/cpython_call/CallKw.v",
+                    "CPythonCallKw.dispatch_call_kw_py_matches_generic",
+                    ("dispatch_call_kw_py (extracted_state input)",
+                     "apply dispatch_call_kw_py_matches_generic",
+                     "apply py_installed_cache_sound"),
+                    "sequential/cpython_call/CallKw.vo",
+                ),
+                TheoremVariant(
+                    "sequential/cpython_call/CallKw.v",
+                    (
+                        "CPythonCallKw."
+                        "dispatch_call_kw_bound_method_guarded_matches_generic"
+                    ),
+                    ("dispatch_call_kw_bound_method_guarded "
+                     "(extracted_state input)",
+                     "apply dispatch_call_kw_bound_method_guarded_matches_generic",
+                     "apply bound_py_installed_cache_sound"),
+                    "sequential/cpython_call/CallKw.vo",
+                ),
+            ),
+        ),
+        "load-attr.versioned-direct-cache.v1": (
+            "source-certified family cache input",
+            (
+                TheoremVariant(
+                    "sequential/cpython_load_attr/LoadAttrInstanceValue.v",
+                    "CPythonLoadAttr.dispatch_matches_generic",
+                    ("Definition extracted_dispatch (cache : Cache)",
+                     "change (dispatch cache s", "apply dispatch_matches_generic"),
+                    "sequential/cpython_load_attr/LoadAttrInstanceValue.vo",
+                ),
+                TheoremVariant(
+                    "sequential/cpython_load_attr/LoadAttrSlot.v",
+                    "CPythonLoadAttrSlot.dispatch_matches_generic",
+                    ("Definition extracted_dispatch (input : InstalledInput)",
+                     "dispatch (extracted_cache input)",
+                     "apply installed_cache_sound"),
+                    "sequential/cpython_load_attr/LoadAttrSlot.vo",
+                ),
+                TheoremVariant(
+                    "sequential/cpython_load_attr/LoadAttrWithHint.v",
+                    "CPythonLoadAttrWithHint.dispatch_matches_generic",
+                    ("Definition extracted_dispatch (input : HintInstalledInput)",
+                     "dispatch (extracted_cache input)",
+                     "apply hint_installed_cache_sound"),
+                    "sequential/cpython_load_attr/LoadAttrWithHint.vo",
+                ),
+                TheoremVariant(
+                    "sequential/cpython_load_attr/LoadAttrModule.v",
+                    "CPythonLoadAttrModule.dispatch_matches_generic",
+                    ("Definition extracted_dispatch (input : ModuleInstalledInput)",
+                     "dispatch (extracted_cache input)",
+                     "apply module_installed_cache_sound"),
+                    "sequential/cpython_load_attr/LoadAttrModule.vo",
+                ),
+            ),
+        ),
+        "store-attr.versioned-mutation.v1": (
+            "StoreAttrConstructionExtracted family installed input",
+            (
+                TheoremVariant(
+                    "sequential/cpython_store_attr/StoreAttr.v",
+                    "CPythonStoreAttr.dispatch_instance_value_matches_generic",
+                    ("dispatch_instance_value (extracted_cache input)",
+                     "apply dispatch_instance_value_matches_generic",
+                     "apply instance_value_installed_cache_sound"),
+                    "sequential/cpython_store_attr/StoreAttr.vo",
+                ),
+                TheoremVariant(
+                    "sequential/cpython_store_attr/StoreAttr.v",
+                    "CPythonStoreAttr.dispatch_matches_generic",
+                    ("Definition extracted_dispatch (input : InstalledInput)",
+                     "dispatch (extracted_cache input)",
+                     "apply installed_cache_sound"),
+                    "sequential/cpython_store_attr/StoreAttr.vo",
+                ),
+                TheoremVariant(
+                    "sequential/cpython_store_attr/StoreAttr.v",
+                    "CPythonStoreAttr.dispatch_with_hint_matches_generic",
+                    ("dispatch_with_hint (extracted_cache input)",
+                     "apply dispatch_with_hint_matches_generic",
+                     "apply with_hint_installed_cache_sound"),
+                    "sequential/cpython_store_attr/StoreAttr.vo",
+                ),
+            ),
+        ),
+    }
+    if template_id in variant_dispatches:
+        certificate, variants = variant_dispatches[template_id]
+        primary = variants[0]
+        return TemplateSoundness(
+            schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+            template_id=template_id,
+            claim_kind=claim_kind,
+            soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
+            theorem_source=primary.theorem_source,
+            theorem_name=primary.theorem_name,
+            certificate_kind=certificate,
+            generated_markers=("Definition extracted_dispatch",),
+            dependency_kernel_artifact=primary.dependency_kernel_artifact,
+            theorem_variants=variants,
+        )
     return TemplateSoundness(
         schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
         template_id=template_id,
@@ -204,6 +717,18 @@ def _report_entry(
         "certificate_kind": entry.certificate_kind,
         "generated_markers": list(entry.generated_markers),
         "dependency_kernel_artifact": entry.dependency_kernel_artifact,
+        "theorem_variants": [
+            {
+                "theorem_source": variant.theorem_source,
+                "theorem_source_sha256": variant.source_sha256(project_root),
+                "theorem_name": variant.theorem_name,
+                "generated_markers": list(variant.generated_markers),
+                "dependency_kernel_artifact": (
+                    variant.dependency_kernel_artifact
+                ),
+            }
+            for variant in entry.theorem_variants
+        ],
         "validation_status": validation_status,
         "validation_error": validation_error,
     }
@@ -331,6 +856,26 @@ def validate_template_soundness_entry(
         raise TemplateSoundnessError(
             f"{entry.template_id}: theorem source hash is invalid"
         )
+    for variant in entry.theorem_variants:
+        variant_path = project_root / variant.theorem_source
+        if not variant_path.is_file():
+            raise TemplateSoundnessError(
+                f"{entry.template_id}: variant theorem source is missing: "
+                f"{variant.theorem_source}"
+            )
+        variant_source = variant_path.read_text()
+        if not _theorem_declared(variant_source, variant.theorem_name):
+            raise TemplateSoundnessError(
+                f"{entry.template_id}: variant theorem is not declared: "
+                f"{variant.theorem_name}"
+            )
+        variant_digest = variant.source_sha256(project_root)
+        if variant_digest is None or not re.fullmatch(
+            r"[0-9a-f]{64}", variant_digest
+        ):
+            raise TemplateSoundnessError(
+                f"{entry.template_id}: variant theorem source hash is invalid"
+            )
     return entry
 
 
@@ -347,8 +892,13 @@ def validate_generated_template_instantiation(
     project_root: Path,
 ) -> TemplateSoundness:
     entry = validate_template_soundness_entry(template_id, project_root)
+    variant = selected_theorem_variant(entry, generated_source)
+    if variant is not None:
+        required_markers = entry.generated_markers + variant.generated_markers
+    else:
+        required_markers = entry.generated_markers
     missing = tuple(
-        marker for marker in entry.generated_markers if marker not in generated_source
+        marker for marker in required_markers if marker not in generated_source
     )
     if missing:
         raise TemplateSoundnessError(
@@ -356,3 +906,23 @@ def validate_generated_template_instantiation(
             + ", ".join(missing)
         )
     return entry
+
+
+def selected_theorem_variant(
+    entry: TemplateSoundness, generated_source: str
+) -> TheoremVariant | None:
+    """Return the unique reusable theorem selected by generated Rocq text."""
+
+    if not entry.theorem_variants:
+        return None
+    matches = tuple(
+        variant
+        for variant in entry.theorem_variants
+        if all(marker in generated_source for marker in variant.generated_markers)
+    )
+    if len(matches) != 1:
+        raise TemplateSoundnessError(
+            f"{entry.template_id}: generated proof selects {len(matches)} "
+            "soundness theorem variants"
+        )
+    return matches[0]

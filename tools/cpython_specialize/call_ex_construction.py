@@ -261,6 +261,17 @@ _PARTS_BY_VARIANT = {
         "_SAVE_RETURN_OFFSET",
         "_PUSH_FRAME",
     ),
+    "extended-python-guarded": (
+        "_RECORD_4OS",
+        "unused/1",
+        "_CHECK_PEP_523",
+        "_MAKE_CALLARGS_A_TUPLE",
+        "_CHECK_IS_PY_CALLABLE_EX",
+        "_CHECK_RECURSION_REMAINING",
+        "_PY_FRAME_EX",
+        "_SAVE_RETURN_OFFSET",
+        "_PUSH_FRAME",
+    ),
     "extended-non-python": (
         "unused/1",
         "_CHECK_IS_NOT_PY_CALLABLE_EX",
@@ -276,6 +287,12 @@ _GUARDS_BY_VARIANT = {
         ("_CHECK_IS_PY_CALLABLE_EX", "Py_TYPE ( func ) != & PyFunction_Type", ("3",)),
         ("_CHECK_IS_PY_CALLABLE_EX", "( ( PyFunctionObject * ) func ) -> vectorcall != _PyFunction_Vectorcall", ("3",)),
     ),
+    "extended-python-guarded": (
+        ("_CHECK_PEP_523", "IS_PEP523_HOOKED ( tstate )", ()),
+        ("_CHECK_IS_PY_CALLABLE_EX", "Py_TYPE ( func ) != & PyFunction_Type", ("3",)),
+        ("_CHECK_IS_PY_CALLABLE_EX", "( ( PyFunctionObject * ) func ) -> vectorcall != _PyFunction_Vectorcall", ("3",)),
+        ("_CHECK_RECURSION_REMAINING", "tstate -> py_recursion_remaining <= 1", ()),
+    ),
     "extended-non-python": (
         ("_CHECK_IS_NOT_PY_CALLABLE_EX", "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall", ("3",)),
     ),
@@ -283,6 +300,11 @@ _GUARDS_BY_VARIANT = {
 
 _EFFECTS_BY_VARIANT = {
     "extended-python": (
+        ("_MAKE_CALLARGS_A_TUPLE", "ERROR_NO_POP", None, "python_exception"),
+        ("_MAKE_CALLARGS_A_TUPLE", "ERROR_NO_POP", None, "python_exception"),
+        ("_PY_FRAME_EX", "ERROR_NO_POP", None, "python_exception"),
+    ),
+    "extended-python-guarded": (
         ("_MAKE_CALLARGS_A_TUPLE", "ERROR_NO_POP", None, "python_exception"),
         ("_MAKE_CALLARGS_A_TUPLE", "ERROR_NO_POP", None, "python_exception"),
         ("_PY_FRAME_EX", "ERROR_NO_POP", None, "python_exception"),
@@ -343,7 +365,7 @@ def validate_call_ex_rule(
             "tstate -> py_recursion_remaining --",
             "PySequence_Tuple",
         )
-        if variant_id == "extended-python"
+        if variant_id in {"extended-python", "extended-python-guarded"}
         else (
             "PyObject_Call",
             "PySequence_Tuple",
@@ -356,7 +378,7 @@ def validate_call_ex_rule(
     conversion_index = parts.index("_MAKE_CALLARGS_A_TUPLE")
     callable_guard = (
         "_CHECK_IS_PY_CALLABLE_EX"
-        if variant_id == "extended-python"
+        if variant_id in {"extended-python", "extended-python-guarded"}
         else "_CHECK_IS_NOT_PY_CALLABLE_EX"
     )
     return ExecutionEvidence(
@@ -471,24 +493,27 @@ def build_call_ex_construction_report(
     )
     installation_report = build_installation_report(session.cpython_root)
     targets = _discover_call_ex_targets(installation_report, selector)
-    roles = (
-        (targets.python, "extended-python"),
-        (targets.non_python, "extended-non-python"),
-    )
     execution = tuple(
-        validate_call_ex_rule(
-            extract_from_session(session, target), variant
-        )
-        for target, variant in roles
+        validate_call_ex_rule(extract_from_session(session, target))
+        for target in (targets.python, targets.non_python)
     )
-    by_variant = {item.variant_id: item for item in execution}
-    if by_variant["extended-python"].has_recursion_guard:
+    by_target = {item.target: item for item in execution}
+    python_execution = by_target[targets.python]
+    non_python_execution = by_target[targets.non_python]
+    if python_execution.variant_id not in {
+        "extended-python",
+        "extended-python-guarded",
+    }:
         raise CacheConstructionError(
-            f"{targets.python} gained a recursion guard; failure region is stale"
+            f"{targets.python} no longer has a supported Python-frame shape"
         )
-    if not by_variant["extended-python"].callargs_conversion_before_callable_guard:
+    if non_python_execution.variant_id != "extended-non-python":
+        raise CacheConstructionError(
+            f"{targets.non_python} no longer has the non-Python direct shape"
+        )
+    if not python_execution.callargs_conversion_before_callable_guard:
         raise CacheConstructionError(f"{targets.python} guard/effect order changed")
-    if by_variant["extended-non-python"].callargs_conversion_before_callable_guard:
+    if non_python_execution.callargs_conversion_before_callable_guard:
         raise CacheConstructionError(f"{targets.non_python} guard/effect order changed")
 
     generic = _generic_execution_evidence(
@@ -508,20 +533,31 @@ def build_call_ex_construction_report(
         generic_execution=generic,
         execution=execution,
         verification_results=(
-            VerificationResult(
-                target=targets.python,
-                status="refuted",
-                theorem="CPythonCallEx.call_ex_py_refinement_in_safe_region",
-                reason=(
-                    "the extracted guard admits recursion_remaining = 0; "
-                    "generic inline entry observes RecursionError while the "
-                    "specialized _PUSH_FRAME path has no recursion check"
-                ),
-                missing_source_guard="_CHECK_RECURSION_REMAINING",
-                counterexample_theorem=(
-                    "CPythonCallEx."
-                    "call_ex_py_extracted_guard_not_sufficient_for_refinement"
-                ),
+            (
+                VerificationResult(
+                    target=targets.python,
+                    status="proved",
+                    theorem="CPythonCallEx.call_ex_py_guarded_refinement",
+                    reason=None,
+                    missing_source_guard=None,
+                    counterexample_theorem=None,
+                )
+                if python_execution.has_recursion_guard
+                else VerificationResult(
+                    target=targets.python,
+                    status="refuted",
+                    theorem="CPythonCallEx.call_ex_py_refinement_in_safe_region",
+                    reason=(
+                        "the extracted guard admits recursion_remaining = 0; "
+                        "generic inline entry observes RecursionError while the "
+                        "specialized _PUSH_FRAME path has no recursion check"
+                    ),
+                    missing_source_guard="_CHECK_RECURSION_REMAINING",
+                    counterexample_theorem=(
+                        "CPythonCallEx."
+                        "call_ex_py_extracted_guard_not_sufficient_for_refinement"
+                    ),
+                )
             ),
             VerificationResult(
                 target=targets.non_python,
@@ -533,23 +569,29 @@ def build_call_ex_construction_report(
             ),
         ),
         verification_failure_regions=(
-            VerificationFailureRegion(
-                target=targets.python,
-                classification="contextual_refinement_failure",
-                profile="initial-in-profile",
-                state_predicate=(
-                    "exact built-in Python function with default vectorcall, "
-                    "PEP 523 disabled, well-formed CALL_FUNCTION_EX stack, "
-                    "and py_recursion_remaining = 0"
+            ()
+            if python_execution.has_recursion_guard
+            else (
+                VerificationFailureRegion(
+                    target=targets.python,
+                    classification="contextual_refinement_failure",
+                    profile="initial-in-profile",
+                    state_predicate=(
+                        "exact built-in Python function with default vectorcall, "
+                        "PEP 523 disabled, well-formed CALL_FUNCTION_EX stack, "
+                        "and py_recursion_remaining = 0"
+                    ),
+                    generic_observation="RecursionError at start_frame",
+                    specialized_observation=(
+                        "frame result through unchecked _PUSH_FRAME"
+                    ),
+                    witness_theorem=(
+                        "CallExConstructionExtracted."
+                        "source_call_ex_py_refinement_failure_region"
+                    ),
+                    bug_classification=False,
                 ),
-                generic_observation="RecursionError at start_frame",
-                specialized_observation="frame result through unchecked _PUSH_FRAME",
-                witness_theorem=(
-                    "CallExConstructionExtracted."
-                    "source_call_ex_py_refinement_failure_region"
-                ),
-                bug_classification=False,
-            ),
+            )
         ),
         remaining_trusted_contracts=(
             "successful PySequence_Tuple conversion preserves the logical positional argument sequence; its allocation behavior is excluded",

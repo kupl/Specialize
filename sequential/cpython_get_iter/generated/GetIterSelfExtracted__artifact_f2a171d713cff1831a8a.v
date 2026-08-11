@@ -15,7 +15,7 @@ Module GetIterSelfExtracted__artifact_f2a171d713cff1831a8a.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "3ff0f5733f9a39b6e1c914d9413a96651ef10755d5ad7b9765153a82a0148515".
+    "024c03137db092a4a550a7c8ed258a78288ed4e67f9139183732df64dd34a7da".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module GetIterSelfExtracted__artifact_f2a171d713cff1831a8a.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "c1e9bbd7482b2d7b4db1fe950960af251968b2adaabe0a7056a6b00b97055eb8".
+    "5b4ba8d27b6aa38c636ccb468012a4962b2d3f267b7f7c14e5032c69a02f47b8".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -130,7 +130,7 @@ Module GetIterSelfExtracted__artifact_f2a171d713cff1831a8a.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_get_iter extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -139,8 +139,8 @@ Module GetIterSelfExtracted__artifact_f2a171d713cff1831a8a.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_get_iter_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

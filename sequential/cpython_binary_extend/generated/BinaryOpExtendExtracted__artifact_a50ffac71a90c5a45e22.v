@@ -28,7 +28,7 @@ Module BinaryOpExtendExtracted__artifact_a50ffac71a90c5a45e22.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "3a036b1cc27e4bd82611bb2900ad582550be10a3651807b9785d361c9db6c79b".
+    "3359c72ddf87148ef2f9636656538c4a196ca659d2dcd4fd73a1d15fa735d136".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -82,12 +82,12 @@ Module BinaryOpExtendExtracted__artifact_a50ffac71a90c5a45e22.
     CPythonSpecialization.ProofObligations extracted_semantics.
   Proof. constructor; [exact extracted_guard_sufficient|exact extracted_refinement|exact extracted_deopt_preservation]. Defined.
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_extend (extracted_state input).
   Theorem extracted_conditional_contextual_refinement : forall input,
     contextual_refinement (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input. exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    intros input. apply dispatch_extend_matches_generic.
+    apply installed_action_contract.
   Qed.
   Theorem extracted_dispatch_matches_generic : forall input,
     extracted_dispatch input = extracted_generic input.

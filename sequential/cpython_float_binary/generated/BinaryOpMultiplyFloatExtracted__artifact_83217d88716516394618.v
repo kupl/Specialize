@@ -33,7 +33,7 @@ Module BinaryOpMultiplyFloatExtracted__artifact_83217d88716516394618.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "aebd3bb06ebf4e0fc1d30c75737ad4922a2feb28c58b608e1ccc2b177d501f37".
+    "b56cb5f8f5625eb588a8b940d0562a3e5318db87c91b9add9a11f6741ebcd30e".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

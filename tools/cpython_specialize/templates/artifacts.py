@@ -431,6 +431,18 @@ def artifact_for_plan(plan: ProofPlan) -> ArtifactTarget | None:
             kernel_artifact="sequential/cpython_call/CallExCRISProof.vo",
         )
 
+    if plan.template_id == "call.extended-python-frame-entry.v1":
+        if bindings.get("call_extended_kind") != "ExtendedPythonGuarded":
+            return None
+        return ArtifactTarget(
+            generated_rocq=(
+                "sequential/cpython_call/generated/CallExPyExtracted.v"
+            ),
+            kernel_artifact=(
+                "sequential/cpython_call/generated/CallExPyExtracted.vo"
+            ),
+        )
+
     if plan.template_id == "call.non-python-general-vectorcall.v1":
         if bindings.get("call_non_python_kind") != "GeneralVectorcall":
             return None

@@ -143,6 +143,17 @@ EXPECTED_PARTS = {
         _SAVE_RETURN,
         _PUSH_FRAME,
     ),
+    "extended-python-guarded": (
+        _uop("auxiliary", _EX_PEEK, _EX_PEEK, annotations=("tier2",)),
+        _SKIP,
+        _EMPTY_GUARD,
+        _uop("auxiliary", _EX_TUPLE, _EX_TUPLE),
+        _uop("guard:3", _EX_PEEK, _EX_PEEK),
+        _EMPTY_GUARD,
+        _uop("auxiliary", _EX_CONSUME, (_slot(),)),
+        _SAVE_RETURN,
+        _PUSH_FRAME,
+    ),
     "keyword-non-python-vectorcall": (
         _SKIP,
         _SKIP_TWO,
@@ -481,6 +492,41 @@ EX_PY_MISSING_RECURSION = _variant(
 )
 
 
+EX_PY_GUARDED = _variant(
+    variant_id="extended-python-guarded",
+    rocq_kind="ExtendedPythonGuarded",
+    family="CALL_FUNCTION_EX",
+    construction_kind="python-extended-frame-entry",
+    installation="exact-python-function+default-vectorcall+extended-call-selector",
+    cache="exact-python-selector-no-cache",
+    stability="default-vectorcall-selector+source-stack-precondition",
+    execution="tuple-normalization+extended-binding+recursion-guard+frame-transfer",
+    predicates=(None, None, None, None),
+    conditions=(
+        "IS_PEP523_HOOKED ( tstate )",
+        "Py_TYPE ( func ) != & PyFunction_Type",
+        "( ( PyFunctionObject * ) func ) -> vectorcall != _PyFunction_Vectorcall",
+        "tstate -> py_recursion_remaining <= 1",
+    ),
+    semantic_kinds=(
+        "no-pep523-hook",
+        "exact-python-function",
+        "default-python-vectorcall",
+        "recursion-budget",
+    ),
+    exits=("DEOPT_IF", "EXIT_IF", "EXIT_IF", "DEOPT_IF"),
+    offsets=((), (3,), (3,), ()),
+    physical_offsets=((), ("3",), ("3",), ()),
+    features=_EX_FEATURES,
+    runtime_effects=(
+        ("ERROR_NO_POP", "python_exception"),
+        ("ERROR_NO_POP", "python_exception"),
+        ("ERROR_NO_POP", "python_exception"),
+    ),
+    part_protocol="extended-tuple+recursion-guard+frame-transfer",
+)
+
+
 KW_NON_PY = _variant(
     variant_id="keyword-non-python-vectorcall",
     rocq_kind="KeywordNonPython",
@@ -667,8 +713,28 @@ CALL_EXTENDED_NON_PY = TemplateSpec(
 )
 
 
+CALL_EXTENDED_PYTHON_FRAME = TemplateSpec(
+    schema_version=TEMPLATE_SCHEMA_VERSION,
+    template_id="call.extended-python-frame-entry.v1",
+    family="CALL_FUNCTION_EX",
+    value_domain="python-extended-call-with-frame-and-exception-effects",
+    semantic_boundary="expanded-macro",
+    action_kind="macro",
+    guard_predicate="$python-extended-frame-entry",
+    operations=("python-extended-call-with-frame-and-exception-effects",),
+    helper_by_operation=(),
+    required_runtime_effects=(),
+    required_action_exit=None,
+    proof_backend="call-extended-python-frame",
+    specificity=200,
+    requires_installation_evidence=True,
+    call_extended_variants=(EX_PY_GUARDED,),
+)
+
+
 CALL_EXTENDED_TEMPLATES = (
     CALL_KEYWORD_FRAME,
+    CALL_EXTENDED_PYTHON_FRAME,
     CALL_MISSING_RECURSION,
     CALL_KEYWORD_NON_PY,
     CALL_EXTENDED_NON_PY,

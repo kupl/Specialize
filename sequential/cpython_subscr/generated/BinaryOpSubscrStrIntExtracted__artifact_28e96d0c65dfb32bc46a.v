@@ -31,7 +31,7 @@ Module BinaryOpSubscrStrIntExtracted__artifact_28e96d0c65dfb32bc46a.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "427c5361099f14e3fae69080e1b5d245d6e7ca5efda078dd5e275c96956854a4".
+    "8fe1efaca462ba0ee3ad9e9e2e87ae9b407d73548faa89182b89ab757702e54b".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -121,13 +121,13 @@ Module BinaryOpSubscrStrIntExtracted__artifact_28e96d0c65dfb32bc46a.
   Qed.
 
   Definition extracted_dispatch (s : State) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics s.
+    dispatch extracted_kind s.
 
   Theorem extracted_dispatch_matches_generic :
     forall s, extracted_dispatch s = extracted_generic s.
   Proof.
     intros s.
-    exact (extracted_conditional_contextual_refinement s).
+    exact (dispatch_matches_generic extracted_kind s).
   Qed.
 End BinaryOpSubscrStrIntExtracted__artifact_28e96d0c65dfb32bc46a.
 

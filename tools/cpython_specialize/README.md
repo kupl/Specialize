@@ -54,7 +54,7 @@ Python/specialize.c + Python/{bytecodes,ceval}.c
   -> BINARY_OP_{,INPLACE_}ADD_UNICODE exact-type/dispatch/slot/helper join;
      the in-place proof composes the installer-certified following STORE_FAST
   -> proof-pattern clustering (guard/stack/exit/semantic boundary)
-  -> opcode semantic backend + trusted contracts
+  -> opcode semantic backend + explicit residual trusted contracts
   -> guard/refinement/deopt proof-obligation report
   -> generated Rocq guard/fast/deopt rule
   -> CRIS implementation/specification modules
@@ -123,9 +123,9 @@ with `--check`, which turns CPython source drift into a build failure.
 
 | Specialization | Fast-path boundary | CRIS result |
 | --- | --- | --- |
-| `BINARY_OP_ADD_INT` | `_PyCompactLong_Add` contract | `AddIntCRISProof.add_int_ctx_refines` |
-| `BINARY_OP_MULTIPLY_INT` | `_PyCompactLong_Multiply` contract | `MultiplyIntCRISProof.multiply_int_ctx_refines` |
-| `BINARY_OP_SUBTRACT_INT` | `_PyCompactLong_Subtract` contract | `SubtractIntCRISProof.subtract_int_ctx_refines` |
+| `BINARY_OP_ADD_INT` | source-bound `_PyCompactLong_Add` C fragment + kernel-proved arithmetic; only object representation/allocation remains trusted | `AddIntCRISProof.add_int_ctx_refines` |
+| `BINARY_OP_MULTIPLY_INT` | source-bound `_PyCompactLong_Multiply` C fragment + kernel-proved arithmetic; only object representation/allocation remains trusted | `MultiplyIntCRISProof.multiply_int_ctx_refines` |
+| `BINARY_OP_SUBTRACT_INT` | source-bound `_PyCompactLong_Subtract` C fragment + kernel-proved arithmetic; only object representation/allocation remains trusted | `SubtractIntCRISProof.subtract_int_ctx_refines` |
 | `BINARY_OP_{ADD,MULTIPLY,SUBTRACT}_FLOAT` | shared successful direct-uop contract schema | `FloatBinaryCRISProof.float_binary_ctx_refines` |
 | `BINARY_OP_{,INPLACE_}ADD_UNICODE` | exact-type installer path joined to generic numeric/sequence dispatch and unicode helpers; in-place refinement is observed after the certified following `STORE_FAST` | `UnicodeAddCRISProof.unicode_add_ctx_refines` |
 | `BINARY_OP_SUBSCR_{LIST_INT,TUPLE_INT,STR_INT,USTR_INT,DICT,LIST_SLICE}` | complete macro/guard/stack/action/exception schema plus `NB_SUBSCR` installation provenance; dict and slice helper outcomes are modeled | `SubscriptCRISProof.subscript_ctx_refines` |
@@ -159,6 +159,52 @@ Run the complete checked-in pipeline with:
 ```sh
 make check-cpython-specializations CPYTHON_ROOT=/path/to/cpython
 ```
+
+For the pinned reproducibility gate, `CPYTHON_ROOT` must be an unmodified
+checkout of CPython 3.15.0b4 at commit
+`0a6fa6274a6c0ab38758302e85e1625920dbd2ad`.  The preflight rejects a version
+or commit mismatch and tracked source modifications before extraction starts.
+It prefers the repository-local `_opam/bin/rocq` and otherwise uses `rocq`
+from `PATH`.
+
+```sh
+make -f ci/cpython.mk check-cpython-environment \
+  CPYTHON_ROOT=/path/to/clean/cpython-3.15.0b4
+
+make -f ci/cpython.mk check-cpython-ci \
+  CPYTHON_ROOT=/path/to/clean/cpython-3.15.0b4
+```
+
+`check-cpython-ci` runs the complete Python regression suite, a fresh pinned
+extraction/template/kernel inventory (`91` unique matches, `89` refinement
+proofs, and `2` kernel-checked failure witnesses), a portable strict
+guard-analysis replay,
+and the content-addressed RQ1/RQ2 research-report check. The checked-in
+schema-11 guard runtime artifacts contain the original machine's absolute
+Python path; portable replay normalizes only that path while requiring the
+runtime observations and every other report and Rocq binding to agree. CI
+builds that runtime from the exact pinned checkout before starting the gate.
+The 21
+patched-interpreter A/B rebuilds are intentionally kept as a separate
+expensive research job; this gate validates their immutable manifests,
+patches, observations, and hashes rather than rebuilding all interpreters.
+
+The repository also contains the exact two-line source repair proved for the
+two recursion-guard failures. Apply
+`ci/patches/cpython-3.15.0b4-recursion-guards.patch` to the pinned checkout,
+run `make regen-cases` followed by a full CPython build, and then run:
+
+```sh
+make -f ci/cpython.mk check-cpython-repaired-ci \
+  CPYTHON_ROOT=/path/to/repaired/cpython-3.15.0b4
+```
+
+This repaired-source gate first requires `Python/bytecodes.c` to differ from
+the pinned commit by exactly that patch. It then requires `91` unique matches,
+`91` Rocq-kernel-accepted positive proofs, and a runtime A/B check showing that
+both the generic and warmed specialized paths raise `RecursionError` without
+entering the callee. The fresh proof run snapshots and restores generated
+artifacts, so a successful check leaves the CRIS-examples worktree unchanged.
 
 The extractor emits four obligations for every family member: guard
 sufficiency, guarded fast-path refinement, deopt preservation, and the final
@@ -239,8 +285,15 @@ helper/operation disagreement, missing contracts, and ambiguous equal-
 specificity templates. Missing or changed evidence never falls back to an
 opcode-name backend: it remains unsupported, ambiguous, or open.
 
-This prototype does not prove arbitrary C helper bodies. Those remain explicit
-trusted contracts or future C-verification obligations. The `LOAD_ATTR` case
+This prototype does not prove arbitrary C helper bodies. Compact-long
+add/subtract/multiply are the first narrowed exception: a source-bound verifier
+checks their exact CPython C fragments, 30-bit digit representation, signed
+64-bit intermediate type, and compiler syntax, then binds those facts to
+kernel-checked Rocq arithmetic/no-overflow theorems. The report carries three
+content-addressed receipts and leaves only `medium_value`,
+`medium_from_stwodigits`, allocation, and null-exit behavior as an explicit
+trusted contract. Other helper bodies remain explicit trusted contracts or
+future C-verification obligations. The `LOAD_ATTR` case
 also shows why guard syntax alone is insufficient: type-version/cache
 invariants must connect the optimized memory read to generic lookup that may
 otherwise execute descriptors or user code. The prototype models the
@@ -487,3 +540,36 @@ The four rules now share the name-independent
 entry, tagged virtual iteration, async helper return/jump, Python exception,
 and deoptimization. Opcode/UOP alpha-renaming preserves all seven matches,
 while installer, guard, marker, action, or effect mutations fail closed.
+
+## RQ3 guard-repair pilot
+
+The frozen CPython 3.15.0b4 pilot mutates three guards, uses three
+semantic-preserving controls and two non-guard adversarial controls, and then
+runs detection, diagnosis, bounded candidate generation, source re-extraction,
+and frozen Rocq proof-binding replay. The three target guards are recovered
+exactly; LOAD_ATTR enumerates 23 guard/placement candidates and its proof gate
+accepts only `_GUARD_TYPE_VERSION`. Only the three proof-bound repairs are
+published as C patches. Repaired-binary runtime and performance evaluation are
+deliberately not claimed. See
+[`RQ3_GUARD_REPAIR_EVALUATION.md`](RQ3_GUARD_REPAIR_EVALUATION.md) and
+`generated/evaluation/rq3_guard_repair/rq3-guard-repair-evaluation.json`.
+
+The expanded RQ3 study repeats guard deletion at 24 distinct
+`macro(opcode)::guard-uop` source occurrences. Its 15-site development corpus
+is reported separately from a repair-grammar-frozen 9-site held-out corpus.
+Detection and diagnosis succeed on all nine held-out sites; eight are recovered
+exactly and pass the frozen Rocq source-rule proof binding. One recursion case
+fails closed during candidate generation, for a held-out repair rate of 8/9.
+The 23 proof-passed repairs, out of 328 generated candidates, are the only
+published patches. See
+[`RQ3_GUARD_REPAIR_EXPANDED_EVALUATION.md`](RQ3_GUARD_REPAIR_EXPANDED_EVALUATION.md)
+and
+`generated/evaluation/rq3_guard_repair_expanded/rq3-guard-repair-expanded-evaluation.json`.
+
+A separately labeled post-held-out v2 follow-up enumerates all seven source-uop
+boundaries for the one open recursion case. Only insertion of
+`_CHECK_RECURSION_REMAINING` before `_ALLOCATE_OBJECT` matches the frozen proof
+binding and exactly recovers the original source; the other six placements are
+rejected. This is a development result informed by the v1 failure, not a
+retroactive 9/9 held-out claim. Its report and single published patch are in
+`generated/evaluation/rq3_guard_repair_v2/`.

@@ -123,7 +123,7 @@ Module LoadSuperAttrAttrExtracted.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -131,8 +131,8 @@ Module LoadSuperAttrAttrExtracted.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_observation_matches_generic :

@@ -10,7 +10,7 @@ Module CallAllocAndEnterInitExtracted__artifact_30722da33f92dcc790f6.
   Import CPythonCallAllocInit CallAllocInitConstructionExtracted__artifact_30722da33f92dcc790f6.
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "921ec48519331047f107c16c2233e2019ee43d7ff5647ec21e000133f7890572".
+    "67d010bc97a7396cb0c5b80d60bb3495c723bb0614387ebc2844066288d36fdc".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -28,7 +28,7 @@ Module CallAllocAndEnterInitExtracted__artifact_30722da33f92dcc790f6.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "2975eb2855e6e1f694d4fc04751b4f6f0c39c12869766f9cb7e0cffe908d305b".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "172d47ee5afa8827d52cd4098a9f135cc9dc3a50378fd9c1d2a3f24004306312".
+    "8d5aa4897d28aa930e5fb0ed4f4e9a85d55e9198de6c30bb3a5f64d3079559f5".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -82,12 +82,12 @@ Module CallAllocAndEnterInitExtracted__artifact_30722da33f92dcc790f6.
     CPythonSpecialization.ProofObligations extracted_semantics.
   Proof. constructor; [exact extracted_guard_sufficient|exact extracted_refinement|exact extracted_deopt_preservation]. Defined.
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_alloc_init (extracted_state input).
   Theorem extracted_conditional_contextual_refinement : forall input,
     contextual_refinement (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input. exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    intros input. apply dispatch_alloc_init_matches_generic.
+    apply installed_init_cache_contract.
   Qed.
   Theorem extracted_dispatch_matches_generic : forall input,
     extracted_dispatch input = extracted_generic input.

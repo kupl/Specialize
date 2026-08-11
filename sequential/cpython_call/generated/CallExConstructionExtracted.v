@@ -1,6 +1,6 @@
 (** Generated from CPython's CALL_FUNCTION_EX installer, cache
     layout, generic inlined-frame entry, tuple conversion, and specialized
-    macro expansion in CPython 3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da).
+    macro expansion in CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).
     Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_call Require Import CallEx.
@@ -11,8 +11,8 @@ Open Scope string_scope.
 Module CallExConstructionExtracted.
   Import CPythonCallEx.
 
-  Definition source_version : string := "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition bytecode_source_file : string :=
@@ -26,16 +26,16 @@ Module CallExConstructionExtracted.
   Definition cache_field_sizes : list nat :=
     [1].
   Definition cache_size : nat := 1.
-  Definition installer_line : nat := 2773.
-  Definition py_install_line : nat := 2785.
-  Definition non_py_install_line : nat := 2788.
-  Definition make_tuple_line : nat := 5611.
-  Definition generic_call_line : nat := 5628.
-  Definition start_frame_line : nat := 6566.
-  Definition push_frame_line : nat := 4620.
-  Definition enter_recursive_line : nat := 407.
+  Definition installer_line : nat := 2795.
+  Definition py_install_line : nat := 2807.
+  Definition non_py_install_line : nat := 2810.
+  Definition make_tuple_line : nat := 5651.
+  Definition generic_call_line : nat := 5668.
+  Definition start_frame_line : nat := 6607.
+  Definition push_frame_line : nat := 4661.
+  Definition enter_recursive_line : nat := 406.
   Definition py_macro_parts : list string :=
-    ["_RECORD_4OS"; "unused/1"; "_CHECK_PEP_523"; "_MAKE_CALLARGS_A_TUPLE"; "_CHECK_IS_PY_CALLABLE_EX"; "_PY_FRAME_EX"; "_SAVE_RETURN_OFFSET"; "_PUSH_FRAME"].
+    ["_RECORD_4OS"; "unused/1"; "_CHECK_PEP_523"; "_MAKE_CALLARGS_A_TUPLE"; "_CHECK_IS_PY_CALLABLE_EX"; "_CHECK_RECURSION_REMAINING"; "_PY_FRAME_EX"; "_SAVE_RETURN_OFFSET"; "_PUSH_FRAME"].
   Definition non_py_macro_parts : list string :=
     ["unused/1"; "_CHECK_IS_NOT_PY_CALLABLE_EX"; "_MAKE_CALLARGS_A_TUPLE"; "_CALL_FUNCTION_EX_NON_PY_GENERAL"; "_CHECK_PERIODIC_AT_END"].
   Definition remaining_trusted_contracts : list string :=
@@ -92,30 +92,26 @@ Module CallExConstructionExtracted.
         (generic_call_ex (non_py_installed_state input)).
   Proof. intros. apply call_ex_non_py_deopt_preservation. assumption. Qed.
 
-  (** This theorem names a verification-failure region.  It does not classify
-      the CPython implementation as a bug.  The generator emits it only after
-      checking that generic dispatch reaches [_Py_EnterRecursivePy], the
-      specialized macro reaches unchecked [_PUSH_FRAME], and the extracted
-      [CALL_EX_PY] guard omits [_CHECK_RECURSION_REMAINING]. *)
-  Theorem source_call_ex_py_refinement_failure_region :
-    ex_source_precondition ex_recursion_counterexample /\
-    ex_frame_contract ex_recursion_counterexample /\
-    guard_call_ex_py ex_recursion_counterexample = true /\
-    ~ contextual_refinement
-        (specialized_call_ex_py ex_recursion_counterexample)
-        (generic_call_ex ex_recursion_counterexample).
+
+  Theorem source_call_ex_py_refinement :
+    forall input,
+      guard_call_ex_py_guarded (py_installed_state input) = true ->
+      contextual_refinement
+        (specialized_call_ex_py (py_installed_state input))
+        (generic_call_ex (py_installed_state input)).
   Proof.
-    split; [exact ex_recursion_counterexample_source_well_formed|].
-    split; [exact ex_recursion_counterexample_satisfies_frame_contract|].
-    split.
-    - exact ex_extracted_guard_allows_recursion_counterexample.
-    - exact call_ex_py_extracted_guard_not_sufficient_for_refinement.
+    intros input Hguard.
+    apply call_ex_py_guarded_refinement.
+    - exact (py_installed_frame_contract input).
+    - exact Hguard.
   Qed.
+
 End CallExConstructionExtracted.
 
 Print Assumptions
   CallExConstructionExtracted.source_call_ex_py_refinement_in_safe_region.
 Print Assumptions
   CallExConstructionExtracted.source_call_ex_non_py_refinement.
+
 Print Assumptions
-  CallExConstructionExtracted.source_call_ex_py_refinement_failure_region.
+  CallExConstructionExtracted.source_call_ex_py_refinement.

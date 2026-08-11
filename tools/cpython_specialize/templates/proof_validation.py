@@ -223,6 +223,17 @@ def _positive_dispatch_theorem(
         else:
             if entry.theorem_name is not None:
                 allowed_dependencies.add(entry.theorem_name)
+                # Generated modules import their family model and normally
+                # invoke the recorded theorem without its module qualifier.
+                # Treat that exact basename as the same dependency; the
+                # template-soundness validator separately binds the fully
+                # qualified theorem name and source hash.
+                allowed_dependencies.add(entry.theorem_name.rpartition(".")[-1])
+            for variant in entry.theorem_variants:
+                allowed_dependencies.add(variant.theorem_name)
+                allowed_dependencies.add(
+                    variant.theorem_name.rpartition(".")[-1]
+                )
     if not any(dependency in proof for dependency in allowed_dependencies):
         raise PositiveProofValidationError(
             "positive theorem bypasses the conditional refinement obligations"

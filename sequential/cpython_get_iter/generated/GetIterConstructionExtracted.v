@@ -1,6 +1,6 @@
 (** Generated from [_Py_Specialize_GetIter] and
-    [_PyEval_GetIter] in CPython 3.16.0a0
-    (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
+    [_PyEval_GetIter] in CPython 3.15.0b4
+    (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_get_iter Require Import GetIter.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module GetIterConstructionExtracted.
   Import CPythonGetIter.
 
-  Definition source_version : string := "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition installation_function : string :=
@@ -21,23 +21,23 @@ Module GetIterConstructionExtracted.
   Definition generic_function : string := "_PyEval_GetIter".
 
   Definition virtual_install_line : nat :=
-    2942.
+    2964.
   Definition virtual_branch_conditions : list string :=
     ["tp -> _tp_iteritem != NULL"].
   Definition virtual_branch_directions : list bool :=
     [true].
   Definition self_install_line : nat :=
-    2946.
+    2968.
   Definition self_branch_conditions : list string :=
     ["tp -> _tp_iteritem != NULL"; "tp -> tp_iter == PyObject_SelfIter"].
   Definition self_branch_directions : list bool :=
     [false; true].
 
   Definition generic_virtual_line : nat :=
-    1120.
+    1121.
   Definition generic_null_assignment_line : nat :=
-    1125.
-  Definition generic_self_line : nat := 1126.
+    1126.
+  Definition generic_self_line : nat := 1127.
 
   Inductive SuccessfulSourcePath : GetIterKind -> Prop :=
   | source_self_path : SuccessfulSourcePath IterSelf

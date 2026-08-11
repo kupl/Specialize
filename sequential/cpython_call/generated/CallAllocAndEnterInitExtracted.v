@@ -78,12 +78,13 @@ Module CallAllocAndEnterInitExtracted.
     CPythonSpecialization.ProofObligations extracted_semantics.
   Proof. constructor; [exact extracted_guard_sufficient|exact extracted_refinement|exact extracted_deopt_preservation]. Defined.
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_alloc_init (extracted_state input).
   Theorem extracted_conditional_contextual_refinement : forall input,
     contextual_refinement (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input. exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    intros input.
+    apply dispatch_alloc_init_matches_generic.
+    apply installed_init_cache_contract.
   Qed.
   Theorem extracted_dispatch_matches_generic : forall input,
     extracted_dispatch input = extracted_generic input.

@@ -136,6 +136,11 @@ from ..contains_op_construction_rocq_codegen import (
     ContainsOpConstructionCodegenError,
     generate_contains_op_construction_rocq,
 )
+from ..compact_long_c_verification import (
+    CompactLongCVerificationError,
+    CompactLongCVerificationReport,
+    build_compact_long_c_verification_report,
+)
 from ..unicode_add_construction import build_unicode_add_construction_report
 from ..unicode_add_construction_rocq_codegen import (
     UnicodeAddConstructionCodegenError,
@@ -314,6 +319,12 @@ PURE_BINARY_OPCODES = tuple(
     f"BINARY_OP_{operation}_{domain}"
     for domain in ("INT", "FLOAT")
     for operation in ("ADD", "MULTIPLY", "SUBTRACT")
+)
+
+COMPACT_LONG_OPCODES = (
+    "BINARY_OP_ADD_INT",
+    "BINARY_OP_MULTIPLY_INT",
+    "BINARY_OP_SUBTRACT_INT",
 )
 
 UNPACK_OPCODES = (
@@ -596,6 +607,7 @@ def _summary(
     tcb_inventory: TCBInventory,
     soundness_report: dict[str, object],
     provider_statuses: tuple[EvidenceProviderStatus, ...],
+    c_helper_verification: CompactLongCVerificationReport | None,
 ) -> dict[str, object]:
     def counts(attribute: str) -> dict[str, int]:
         values = Counter(str(getattr(plan, attribute)) for plan in plans)
@@ -609,6 +621,11 @@ def _summary(
         "evidence_providers": [
             status.to_dict() for status in provider_statuses
         ],
+        "c_helper_verification": (
+            None
+            if c_helper_verification is None
+            else c_helper_verification.to_dict()
+        ),
         "discovery": discovery.to_dict(),
         "total": len(plans),
         "extraction_status": counts("extraction_status"),
@@ -730,6 +747,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
     auxiliary_outputs: list[tuple[Path, str]] = []
     artifact_owners: dict[str, str] = {}
     provider_status_by_id: dict[str, EvidenceProviderStatus] = {}
+    compact_long_c_verification: CompactLongCVerificationReport | None = None
     try:
         session = analyze_cpython(args.cpython_root)
     except (ExtractionError, OSError, subprocess.SubprocessError) as error:
@@ -749,6 +767,33 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             for opcode in opcodes
             if session.analysis.instructions[opcode].family is not None
         }
+        if set(opcodes).intersection(COMPACT_LONG_OPCODES):
+            try:
+                compact_long_c_verification = (
+                    build_compact_long_c_verification_report(
+                        args.cpython_root, args.rocq_root
+                    )
+                )
+            except (CompactLongCVerificationError, OSError) as error:
+                _emit_run_failure(
+                    args,
+                    stage="compact-long-c-verification",
+                    error=error,
+                    selection_mode=selection_mode,
+                    session=session,
+                    provider_id="compact-long-c-verification",
+                    diagnostic_source=(
+                        "compact_long_c_verification."
+                        "build_compact_long_c_verification_report"
+                    ),
+                )
+                return 2
+            _record_provider_success(
+                provider_status_by_id,
+                provider_id="compact-long-c-verification",
+                consumer_families=("BINARY_OP",),
+                consumer_capabilities=("compact-long-arithmetic",),
+            )
         selected_call_capabilities: set[str] = set()
         selected_call_kw_capabilities: set[str] = set()
         selected_load_attr_capabilities: set[str] = set()
@@ -2534,6 +2579,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     subscript_evidence=direct_subscript_evidence,
                     construction_evidence=construction_evidence,
                     source_root=args.cpython_root,
+                    c_helper_verification=compact_long_c_verification,
                 )
                 plans.append(
                     replace(
@@ -2551,6 +2597,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 subscript_evidence=direct_subscript_evidence,
                 construction_evidence=construction_evidence,
                 source_root=args.cpython_root,
+                c_helper_verification=compact_long_c_verification,
             )
             artifact = artifact_for_plan(provisional)
             if (
@@ -2585,6 +2632,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     fact_provenance_sha256=(
                         provisional.fact_provenance_sha256
                     ),
+                    c_helper_verification=compact_long_c_verification,
                 )
             except (CodegenError, ValueError) as error:
                 plans.append(
@@ -2640,6 +2688,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 kernel_artifact=kernel_relative,
                 generated_rocq_sha256=sha256_text(rocq),
                 source_root=args.cpython_root,
+                c_helper_verification=compact_long_c_verification,
             )
             plan = replace(plan, artifact_identity=artifact_identity)
             if plan.claim_kind is ProofClaimKind.REFINEMENT:
@@ -2865,7 +2914,10 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         plans=plans,
     )
     tcb_inventory = build_tcb_inventory(
-        manifest=run_manifest, plans=plans, project_root=project_root
+        manifest=run_manifest,
+        plans=plans,
+        project_root=project_root,
+        c_helper_verification=compact_long_c_verification,
     )
     tcb_errors = validate_tcb_inventory(tcb_inventory, run_manifest)
     if tcb_errors:
@@ -2906,6 +2958,11 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         "evidence_providers": [
             status.to_dict() for status in provider_statuses
         ],
+        "c_helper_verification": (
+            None
+            if compact_long_c_verification is None
+            else compact_long_c_verification.to_dict()
+        ),
         "discovery": discovery.to_dict(),
         "plans": [plan.to_dict() for plan in plans],
     }
@@ -2916,6 +2973,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         tcb_inventory,
         soundness_report,
         provider_statuses,
+        compact_long_c_verification,
     )
     try:
         validate_run(
@@ -2932,6 +2990,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             tcb_inventory,
             soundness_report,
             provider_statuses,
+            compact_long_c_verification,
             project_root=project_root,
         )
     except ReportValidationError as error:

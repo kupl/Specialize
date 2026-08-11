@@ -36,7 +36,7 @@ Module LoadAttrModuleExtracted__artifact_294154edf1462e09d0af.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "f5434693bc6455497510dd9d234e8196909c01414549c40c2e6707e288c6dd78".
+    "377539167943c6fb0ec516a3be152404c9c5ff47a43ac94ea6844abe5350468d".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -125,14 +125,14 @@ Module LoadAttrModuleExtracted__artifact_294154edf1462e09d0af.
   Qed.
 
   Definition extracted_dispatch (input : ModuleInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
-    exact Hrefine.
+    apply dispatch_matches_generic.
+    apply module_installed_cache_sound.
   Qed.
 End LoadAttrModuleExtracted__artifact_294154edf1462e09d0af.
 

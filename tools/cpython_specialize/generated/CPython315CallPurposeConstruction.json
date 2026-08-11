@@ -1,7 +1,7 @@
 {
   "bytecode_source_file": "Python/bytecodes.c",
-  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
-  "cpython_version": "3.16.0a0",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "execution": [
     {
       "deopt_target": "CALL",
@@ -41,7 +41,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4836,
+          "source_line": 4875,
           "uop": "_CALL_BUILTIN_CLASS"
         },
         {
@@ -52,7 +52,7 @@
           "uop": "_CHECK_PERIODIC_AT_END"
         }
       ],
-      "source_line": 4856,
+      "source_line": 4895,
       "target": "CALL_BUILTIN_CLASS",
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_CLASS"
     },
@@ -91,11 +91,11 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5022,
+          "source_line": 5061,
           "uop": "_CALL_ISINSTANCE"
         }
       ],
-      "source_line": 5040,
+      "source_line": 5079,
       "target": "CALL_ISINSTANCE",
       "trusted_contract": "trusted:uop:_CALL_ISINSTANCE"
     },
@@ -153,11 +153,11 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5063,
+          "source_line": 5102,
           "uop": "_CALL_LIST_APPEND"
         }
       ],
-      "source_line": 5047,
+      "source_line": 5086,
       "target": "CALL_LIST_APPEND",
       "trusted_contract": "trusted:uop:_CALL_LIST_APPEND"
     }
@@ -172,12 +172,12 @@
       "_DO_CALL",
       "_CHECK_PERIODIC_AT_END"
     ],
-    "periodic_definition_line": 532,
+    "periodic_definition_line": 521,
     "periodic_definition_source_file": "Python/ceval_macros.h",
-    "periodic_helper": "check_periodics_at_end",
-    "periodic_suppression_condition": "frame -> instr_ptr [ - 1 ] . op . code == LOAD_SPECIAL",
-    "protocol": "retained-instrumented-vectorcall-load-special-suppression",
-    "source_line": 4449,
+    "periodic_helper": "check_periodics",
+    "periodic_suppression_condition": null,
+    "protocol": "retained-instrumented-vectorcall",
+    "source_line": 4490,
     "uses_instrumented_vectorcall": true
   },
   "installations": [
@@ -196,7 +196,7 @@
       "protocol": "retained-split-guards",
       "resolution": "direct",
       "source_file": "Python/specialize.c",
-      "source_line": 1678,
+      "source_line": 1668,
       "switch_cases": [],
       "target": "CALL_BUILTIN_CLASS"
     },
@@ -215,7 +215,7 @@
       "protocol": "retained-split-guards",
       "resolution": "direct",
       "source_file": "Python/specialize.c",
-      "source_line": 1857,
+      "source_line": 1847,
       "switch_cases": [
         "METH_FASTCALL"
       ],
@@ -236,7 +236,7 @@
       "protocol": "retained-split-guards",
       "resolution": "direct",
       "source_file": "Python/specialize.c",
-      "source_line": 1735,
+      "source_line": 1725,
       "switch_cases": [
         "METH_O"
       ],
@@ -257,7 +257,7 @@
       "failed_claim": "guarded_refinement_without_periodic_quiescence",
       "generic_observation": "successful call followed by a periodic exception",
       "missing_premise": "purpose_periodic_exception = None",
-      "scope": "outside_initial_signal_quiescent_profile_when_previous_opcode_is_not_load_special",
+      "scope": "outside_initial_signal_quiescent_profile",
       "specialized_observation": "successful return without a final periodic check",
       "target": "CALL_ISINSTANCE"
     },
@@ -266,7 +266,7 @@
       "failed_claim": "guarded_refinement_without_periodic_quiescence",
       "generic_observation": "heap mutation followed by a periodic exception",
       "missing_premise": "purpose_periodic_exception = None",
-      "scope": "outside_initial_signal_quiescent_profile_when_previous_opcode_is_not_load_special",
+      "scope": "outside_initial_signal_quiescent_profile",
       "specialized_observation": "heap mutation and successful return without a final periodic check",
       "target": "CALL_LIST_APPEND"
     }

@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -4696,6 +4696,7 @@
+             _CHECK_FUNCTION_VERSION +
+             _CHECK_FUNCTION_EXACT_ARGS +
+             _CHECK_STACK_SPACE +
++            _CHECK_RECURSION_REMAINING +
+             _INIT_CALL_PY_EXACT_ARGS +
+             _SAVE_RETURN_OFFSET +
+             _PUSH_FRAME;

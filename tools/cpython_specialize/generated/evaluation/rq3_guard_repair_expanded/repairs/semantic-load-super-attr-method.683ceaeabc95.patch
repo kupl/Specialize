@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -2794,6 +2794,7 @@
+         macro(LOAD_SUPER_ATTR_METHOD) =
+             _RECORD_NOS +
+             unused/1 +
++            _GUARD_LOAD_SUPER_ATTR_METHOD +
+             _LOAD_SUPER_ATTR_METHOD;
+ 
+         op(_GUARD_NOS_TYPE_VERSION, (type_version/2, nos, unused -- nos, unused)) {

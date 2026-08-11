@@ -1,5 +1,6 @@
 From Stdlib Require Import List String ZArith Bool.
 From CRIS.common Require Import CRIS.
+From CRIS.cpython_common Require Import CompactLongCArithmetic.
 
 Import ListNotations.
 Open Scope Z_scope.
@@ -9,9 +10,11 @@ Open Scope string_scope.
 
     The model intentionally excludes reference counting, allocation failure,
     free-threaded execution, tracing/profiling, Tier 2/JIT, and signals.  Its
-    trusted boundary is the correspondence between [trusted_PyCompactLong_Add]
-    below and CPython's [_PyCompactLong_Add]. *)
+    compact-long arithmetic is source-validated against CPython C and proved
+    in [CompactLongCArithmetic].  The remaining trusted boundary is object
+    decoding, allocation, and [medium_from_stwodigits] result encoding. *)
 Module CPythonAddInt.
+  Import CompactLongCArithmetic.
 
   Inductive value : Type :=
   | VExactInt (payload : Z)
@@ -110,17 +113,26 @@ Module CPythonAddInt.
       is_compact_payload a = true /\
       is_compact_payload b = true.
 
-  (** Imaginary specification / trusted C contract.  Allocation failure is
-      excluded, so exact integer inputs return the exact mathematical sum. *)
+  (** The representation/allocation boundary left after validating the C
+      arithmetic fragment.  Allocation failure is excluded by this profile. *)
+  Definition compact_long_result (payload : Z) : value :=
+    VExactInt payload.
+
+  (** Source validation binds CPython's C helper to [eval CAdd]; the Rocq
+      theorem below discharges the arithmetic part of the old monolithic
+      helper contract. *)
   Definition trusted_PyCompactLong_Add (a b : Z) : value :=
-    VExactInt (a + b).
+    compact_long_result (eval CAdd a b).
 
   Theorem trusted_PyCompactLong_Add_contract :
     forall a b,
       is_compact_payload a = true ->
       is_compact_payload b = true ->
       trusted_PyCompactLong_Add a b = VExactInt (a + b).
-  Proof. reflexivity. Qed.
+  Proof.
+    intros a b _ _. unfold trusted_PyCompactLong_Add, compact_long_result.
+    rewrite add_denotes_mathematical_operation. reflexivity.
+  Qed.
 
   (** Deoptimization only changes interpreter-internal opcode/cache state,
       which is deliberately absent from this Python-visible [State]. *)
@@ -238,14 +250,17 @@ Module CPythonAddInt.
     fast_path_precondition.
 
   Definition trusted_PyCompactLong_Multiply (a b : Z) : value :=
-    VExactInt (a * b).
+    compact_long_result (eval CMultiply a b).
 
   Theorem trusted_PyCompactLong_Multiply_contract :
     forall a b,
       is_compact_payload a = true ->
       is_compact_payload b = true ->
       trusted_PyCompactLong_Multiply a b = VExactInt (a * b).
-  Proof. reflexivity. Qed.
+  Proof.
+    intros a b _ _. unfold trusted_PyCompactLong_Multiply, compact_long_result.
+    rewrite multiply_denotes_mathematical_operation. reflexivity.
+  Qed.
 
   Definition specialized_multiply_int (s : State) : Outcome :=
     if guard_multiply_int s then
@@ -316,14 +331,17 @@ Module CPythonAddInt.
     fast_path_precondition.
 
   Definition trusted_PyCompactLong_Subtract (a b : Z) : value :=
-    VExactInt (a - b).
+    compact_long_result (eval CSubtract a b).
 
   Theorem trusted_PyCompactLong_Subtract_contract :
     forall a b,
       is_compact_payload a = true ->
       is_compact_payload b = true ->
       trusted_PyCompactLong_Subtract a b = VExactInt (a - b).
-  Proof. reflexivity. Qed.
+  Proof.
+    intros a b _ _. unfold trusted_PyCompactLong_Subtract, compact_long_result.
+    rewrite subtract_denotes_mathematical_operation. reflexivity.
+  Qed.
 
   Definition specialized_subtract_int (s : State) : Outcome :=
     if guard_subtract_int s then

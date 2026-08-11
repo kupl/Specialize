@@ -220,6 +220,7 @@ def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, 
             "call-keyword-python-frame",
             "call-missing-recursion-witness",
             "call-keyword-non-python-vectorcall",
+            "call-extended-python-frame",
             "call-extended-non-python-direct",
         }
         else None
@@ -857,6 +858,7 @@ def _matches(template: TemplateSpec, rule: NormalizedRule) -> tuple[bool, str]:
         "call-keyword-python-frame",
         "call-missing-recursion-witness",
         "call-keyword-non-python-vectorcall",
+        "call-extended-python-frame",
         "call-extended-non-python-direct",
     }:
         return match_call_extended(template, rule)

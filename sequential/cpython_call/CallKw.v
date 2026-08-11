@@ -588,12 +588,225 @@ Module CPythonCallKw.
     apply Nat.ltb_lt. apply Nat.ltb_lt in Hrecursion. lia.
   Qed.
 
+  Definition dispatch_call_kw_bound_method_guarded
+      (s : KwState) : KwOutcome :=
+    if guard_call_kw_bound_method_guarded s
+    then specialized_call_kw_bound_method s
+    else generic_call_kw (deopt_kw s).
+
+  Theorem dispatch_call_kw_bound_method_guarded_matches_generic :
+    forall s,
+      kw_cache_sound s ->
+      dispatch_call_kw_bound_method_guarded s = generic_call_kw s.
+  Proof.
+    intros s Hsound. unfold dispatch_call_kw_bound_method_guarded.
+    destruct (guard_call_kw_bound_method_guarded s) eqn:Hguard.
+    - apply call_kw_bound_method_guarded_refinement; assumption.
+    - reflexivity.
+  Qed.
+
   Theorem call_kw_bound_method_guarded_deopt_preservation :
     forall s,
       guard_call_kw_bound_method_guarded s = false ->
       contextual_refinement
         (generic_call_kw (deopt_kw s)) (generic_call_kw s).
   Proof. reflexivity. Qed.
+
+  (** A component-wise semantics for the repaired
+      [CALL_KW_BOUND_METHOD] guard.  [PyMethodObject.im_func] may contain an
+      arbitrary callable, so method exactness and the nested Python-function
+      check are deliberately represented as separate facts. *)
+  Inductive KwBoundGuardComponent : Type :=
+  | KwBoundPep523
+  | KwBoundMethodShape
+  | KwBoundFunctionShape
+  | KwBoundFunctionVersion
+  | KwBoundSelfNull
+  | KwBoundRecursion.
+
+  Definition kw_bound_component_eqb
+      (left right : KwBoundGuardComponent) : bool :=
+    match left, right with
+    | KwBoundPep523, KwBoundPep523
+    | KwBoundMethodShape, KwBoundMethodShape
+    | KwBoundFunctionShape, KwBoundFunctionShape
+    | KwBoundFunctionVersion, KwBoundFunctionVersion
+    | KwBoundSelfNull, KwBoundSelfNull
+    | KwBoundRecursion, KwBoundRecursion => true
+    | _, _ => false
+    end.
+
+  Definition kw_bound_retained
+      (removed candidate : KwBoundGuardComponent) : bool :=
+    negb (kw_bound_component_eqb removed candidate).
+
+  Record KwBoundMutationState : Type := {
+    kw_bound_base : KwState;
+    kw_bound_method_exact : bool;
+    kw_bound_function : option py_function;
+    kw_bound_receiver : nat;
+    kw_bound_self_is_null : bool;
+  }.
+
+  Definition kw_bound_original_callable
+      (input : KwBoundMutationState) : value :=
+    if kw_bound_method_exact input then
+      match kw_bound_function input with
+      | Some function =>
+          VExactBoundMethod function (kw_bound_receiver input)
+      | None => VOther 98
+      end
+    else VOther 99.
+
+  Definition kw_bound_original_self
+      (input : KwBoundMutationState) : value :=
+    if kw_bound_self_is_null input then VNull else VArgument 97.
+
+  Definition kw_bound_original_view
+      (input : KwBoundMutationState) : kw_call_view :=
+    {| kw_view_args := [];
+       kw_view_self := kw_bound_original_self input;
+       kw_view_callable := kw_bound_original_callable input;
+       kw_view_rest := [] |}.
+
+  Definition kw_bound_expanded_view
+      (input : KwBoundMutationState) (function : py_function)
+      : kw_call_view :=
+    {| kw_view_args := [];
+       kw_view_self := VArgument (kw_bound_receiver input);
+       kw_view_callable := VExactFunction function;
+       kw_view_rest := [] |}.
+
+  Definition kw_bound_function_version_matches
+      (input : KwBoundMutationState) : bool :=
+    match kw_bound_function input with
+    | Some function =>
+        Nat.eqb (function_version function)
+          (kw_cached_function_version (kw_bound_base input))
+    | None => true
+    end.
+
+  Definition kw_bound_function_present
+      (input : KwBoundMutationState) : bool :=
+    match kw_bound_function input with Some _ => true | None => false end.
+
+  Definition guard_kw_bound_candidate_without
+      (removed : KwBoundGuardComponent)
+      (input : KwBoundMutationState) : bool :=
+    let base := kw_bound_base input in
+    (if kw_bound_retained removed KwBoundPep523
+     then negb (kw_pep523_hooked base) else true) &&
+    (if kw_bound_retained removed KwBoundMethodShape
+     then kw_bound_method_exact input else true) &&
+    (if kw_bound_retained removed KwBoundFunctionShape
+     then kw_bound_function_present input else true) &&
+    (if kw_bound_retained removed KwBoundFunctionVersion
+     then kw_bound_function_version_matches input else true) &&
+    (if kw_bound_retained removed KwBoundSelfNull
+     then kw_bound_self_is_null input else true) &&
+    (if kw_bound_retained removed KwBoundRecursion
+     then Nat.ltb 1 (kw_recursion_remaining base) else true).
+
+  Definition guard_kw_bound_candidate
+      (input : KwBoundMutationState) : bool :=
+    let base := kw_bound_base input in
+    negb (kw_pep523_hooked base) &&
+    kw_bound_method_exact input &&
+    kw_bound_function_present input &&
+    kw_bound_function_version_matches input &&
+    kw_bound_self_is_null input &&
+    Nat.ltb 1 (kw_recursion_remaining base).
+
+  Definition generic_kw_bound_candidate
+      (input : KwBoundMutationState) : KwOutcome :=
+    let base := kw_bound_base input in
+    if kw_bound_method_exact input && kw_bound_self_is_null input then
+      match kw_bound_function input with
+      | Some function =>
+          generic_kw_python_call base
+            (kw_bound_expanded_view input function) function
+      | None =>
+          apply_kw_periodic (kw_periodic_exception base)
+            (complete_kw_external_call base
+              (kw_bound_original_view input)
+              (kw_generic_external_completion base))
+      end
+    else
+      apply_kw_periodic (kw_periodic_exception base)
+        (complete_kw_external_call base
+          (kw_bound_original_view input)
+          (kw_generic_external_completion base)).
+
+  Definition specialized_kw_bound_candidate_without
+      (removed : KwBoundGuardComponent)
+      (input : KwBoundMutationState) : KwOutcome :=
+    let base := kw_bound_base input in
+    if guard_kw_bound_candidate_without removed input then
+      match kw_bound_function input with
+      | Some function =>
+          trusted_kw_frame base
+            (kw_bound_expanded_view input function) function
+      | None => raise_kw_without_pop base EInternalInvariant
+      end
+    else KwDeoptimized base.
+
+  Definition kw_bound_guard_function
+      (version generic_result frame_result : nat) : py_function :=
+    {| function_id := 79;
+       function_exact := true;
+       function_version := version;
+       function_arity := 0;
+       function_generic_completion := CallReturned generic_result;
+       function_frame_completion := CallReturned frame_result;
+       function_default_vectorcall := true |}.
+
+  Definition kw_bound_guard_witness
+      (removed : KwBoundGuardComponent) : KwBoundMutationState :=
+    let function :=
+      match removed with
+      | KwBoundFunctionVersion => kw_bound_guard_function 8 10 20
+      | _ => kw_bound_guard_function 7 10 10
+      end in
+    let base :=
+      {| kw_stack := [];
+         kw_ip := 5;
+         kw_exc := None;
+         kw_events := [];
+         kw_oparg := 0;
+         kw_names := [];
+         kw_cached_function_version := 7;
+         kw_pep523_hooked :=
+           match removed with KwBoundPep523 => true | _ => false end;
+         kw_recursion_remaining :=
+           match removed with KwBoundRecursion => 0 | _ => 2 end;
+         kw_generic_external_completion := CallReturned 10;
+         kw_raw_external_completion := CallReturned 10;
+         kw_periodic_exception := None |} in
+    {| kw_bound_base := base;
+       kw_bound_method_exact :=
+         match removed with KwBoundMethodShape => false | _ => true end;
+       kw_bound_function :=
+         match removed with
+         | KwBoundFunctionShape => None
+         | _ => Some function
+         end;
+       kw_bound_receiver := 96;
+       kw_bound_self_is_null :=
+         match removed with KwBoundSelfNull => false | _ => true end |}.
+
+  Theorem call_kw_bound_guard_necessary :
+    forall removed,
+      guard_kw_bound_candidate_without removed
+        (kw_bound_guard_witness removed) = true /\
+      guard_kw_bound_candidate (kw_bound_guard_witness removed) = false /\
+      ~ contextual_refinement
+          (specialized_kw_bound_candidate_without removed
+            (kw_bound_guard_witness removed))
+          (generic_kw_bound_candidate (kw_bound_guard_witness removed)).
+  Proof.
+    intros removed. destruct removed;
+      repeat split; try reflexivity; intros H; discriminate H.
+  Qed.
 
   Definition is_not_python_kw_callable (callable : value) : bool :=
     match callable with
@@ -743,6 +956,38 @@ Module CPythonCallKw.
         (generic_call_kw (deopt_kw s)) (generic_call_kw s).
   Proof. reflexivity. Qed.
 
+  Definition dispatch_call_kw_py (s : KwState) : KwOutcome :=
+    if guard_call_kw_py s
+    then specialized_call_kw_py s
+    else generic_call_kw (deopt_kw s).
+
+  Theorem dispatch_call_kw_py_matches_generic :
+    forall s,
+      kw_cache_sound s ->
+      dispatch_call_kw_py s = generic_call_kw s.
+  Proof.
+    intros s Hsound. unfold dispatch_call_kw_py.
+    destruct (guard_call_kw_py s) eqn:Hguard.
+    - apply call_kw_py_refinement; assumption.
+    - reflexivity.
+  Qed.
+
+  Definition dispatch_call_kw_non_py (s : KwState) : KwOutcome :=
+    if guard_call_kw_non_py s
+    then specialized_call_kw_non_py s
+    else generic_call_kw (deopt_kw s).
+
+  Theorem dispatch_call_kw_non_py_matches_generic :
+    forall s,
+      kw_external_vectorcall_contract s ->
+      dispatch_call_kw_non_py s = generic_call_kw s.
+  Proof.
+    intros s Hcontract. unfold dispatch_call_kw_non_py.
+    destruct (guard_call_kw_non_py s) eqn:Hguard.
+    - apply call_kw_non_py_refinement; assumption.
+    - reflexivity.
+  Qed.
+
   Definition recursion_counterexample_function : py_function :=
     {| function_id := 41;
        function_exact := true;
@@ -803,3 +1048,5 @@ Print Assumptions CPythonCallKw.call_kw_non_py_guard_sufficient.
 Print Assumptions CPythonCallKw.call_kw_non_py_refinement.
 Print Assumptions CPythonCallKw.call_kw_non_py_without_refinement.
 Print Assumptions CPythonCallKw.call_kw_non_py_deopt_preservation.
+Print Assumptions CPythonCallKw.dispatch_call_kw_py_matches_generic.
+Print Assumptions CPythonCallKw.dispatch_call_kw_non_py_matches_generic.

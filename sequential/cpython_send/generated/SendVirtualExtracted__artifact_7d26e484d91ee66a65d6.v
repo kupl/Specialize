@@ -32,7 +32,7 @@ Module SendVirtualExtracted__artifact_7d26e484d91ee66a65d6.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "ec39d19480c9679d6f41876db2ab5b2a8ea17b4b13e8db4f37becb269d4c89c5".
+    "a90ce417d0b568638b47a5404d4dcc604ae5c0042ae14aff376a93e3e12a9924".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -131,7 +131,7 @@ Module SendVirtualExtracted__artifact_7d26e484d91ee66a65d6.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_send extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -140,8 +140,8 @@ Module SendVirtualExtracted__artifact_7d26e484d91ee66a65d6.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_send_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

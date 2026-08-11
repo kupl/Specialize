@@ -31,7 +31,7 @@ Module ToBoolNoneExtracted__artifact_48a3b168a8f607fc715f.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "eb7eb8571d34883889c34424682a79d7f5d384a817b99bce889a6edecfd834ed".
+    "816d3ac22e8b4e29348fe0fba432b908447463a7638a33ff81d475382b7dd221".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

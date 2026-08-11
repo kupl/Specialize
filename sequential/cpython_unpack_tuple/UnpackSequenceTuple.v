@@ -261,6 +261,51 @@ Module CPythonUnpackTuple.
         (generic_unpack 2 s).
   Proof. reflexivity. Qed.
 
+  Definition dispatch_unpack_tuple (oparg : nat) (s : State) : Outcome :=
+    if guard_unpack_tuple oparg s
+    then specialized_unpack_tuple oparg s
+    else generic_unpack oparg (deopt s).
+
+  Theorem dispatch_unpack_tuple_matches_generic :
+    forall oparg s,
+      dispatch_unpack_tuple oparg s = generic_unpack oparg s.
+  Proof.
+    intros oparg s. unfold dispatch_unpack_tuple.
+    destruct (guard_unpack_tuple oparg s) eqn:Hguard.
+    - apply unpack_tuple_refinement. exact Hguard.
+    - reflexivity.
+  Qed.
+
+  Definition dispatch_unpack_list (oparg : nat) (s : State) : Outcome :=
+    if guard_unpack_list oparg s
+    then specialized_unpack_list oparg s
+    else generic_unpack oparg (deopt s).
+
+  Theorem dispatch_unpack_list_matches_generic :
+    forall oparg s,
+      dispatch_unpack_list oparg s = generic_unpack oparg s.
+  Proof.
+    intros oparg s. unfold dispatch_unpack_list.
+    destruct (guard_unpack_list oparg s) eqn:Hguard.
+    - apply unpack_list_refinement. exact Hguard.
+    - reflexivity.
+  Qed.
+
+  Definition dispatch_unpack_two_tuple (s : State) : Outcome :=
+    if guard_unpack_two_tuple s
+    then specialized_unpack_two_tuple s
+    else generic_unpack 2 (deopt s).
+
+  Theorem dispatch_unpack_two_tuple_matches_generic :
+    forall s,
+      dispatch_unpack_two_tuple s = generic_unpack 2 s.
+  Proof.
+    intros s. unfold dispatch_unpack_two_tuple.
+    destruct (guard_unpack_two_tuple s) eqn:Hguard.
+    - apply unpack_two_tuple_refinement. exact Hguard.
+    - reflexivity.
+  Qed.
+
   Definition guard_tuple_weakened (oparg : nat) (s : State) : bool :=
     match stack s with
     | VExactTuple items :: _

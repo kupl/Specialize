@@ -17,7 +17,7 @@ Module StoreAttrWithHintExtracted__artifact_3a2beb6be4c841d203fb.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "0a09c28e2c589efa7f47345de43134dbf1abfd95e1de78a16c2bbd81a20e378e".
+    "ff5380cdecf2a341cfec309d6ebb94d41e9edb8deb3928b3fac9ee5d7f047959".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -35,7 +35,7 @@ Module StoreAttrWithHintExtracted__artifact_3a2beb6be4c841d203fb.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "76146957225dc985091f89f299b62d32587ac98ef9d1ab4ed9d8a73b894fd7c4".
+    "8d5b3cd505e5188abc08af284da51c9b6ca74893e9c71d128ddd4d9c48e638ee".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -128,11 +128,15 @@ Module StoreAttrWithHintExtracted__artifact_3a2beb6be4c841d203fb.
   Qed.
 
   Definition extracted_dispatch (input : WithHintInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_with_hint (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
-  Proof. exact extracted_conditional_contextual_refinement. Qed.
+  Proof.
+    intros input.
+    apply dispatch_with_hint_matches_generic.
+    apply with_hint_installed_cache_sound.
+  Qed.
 End StoreAttrWithHintExtracted__artifact_3a2beb6be4c841d203fb.
 
 Print Assumptions StoreAttrWithHintExtracted__artifact_3a2beb6be4c841d203fb.extracted_guard_sufficient.

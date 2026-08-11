@@ -26,6 +26,26 @@ from typing import Any
 
 
 _SHARED_315_FINAL_TYPES: dict[str, dict[str, Any]] = {
+    "PyFunction_Type": {
+        "contract_id": (
+            "cpython.type-finality.PyFunction_Type.d2fa8fb0.v1"
+        ),
+        "type_symbol": "PyFunction_Type",
+        "source_file": "Objects/funcobject.c",
+        "source_file_sha256": (
+            "d2fa8fb0789bdcf0760788bc58ef73d2"
+            "de8af54c844fac8e7e8b3676dc456b37"
+        ),
+        "declaration_line": 1185,
+        "flags_line": 1205,
+        "flags_expression": (
+            "Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC | "
+            "Py_TPFLAGS_HAVE_VECTORCALL | Py_TPFLAGS_METHOD_DESCRIPTOR"
+        ),
+        "trusted_rule": (
+            "absence of Py_TPFLAGS_BASETYPE excludes proper runtime subtypes"
+        ),
+    },
     "PyGen_Type": {
         "contract_id": "cpython.type-finality.PyGen_Type.98c7ca7b.v1",
         "type_symbol": "PyGen_Type",

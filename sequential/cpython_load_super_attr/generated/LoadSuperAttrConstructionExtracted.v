@@ -1,6 +1,6 @@
 (** Generated from CPython's LOAD_SUPER_ATTR compiler lowering,
     installer, generic bytecode, specialized uops, and super lookup protocol
-    in CPython 3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
+    in CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_load_super_attr Require Import LoadSuperAttr.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module LoadSuperAttrConstructionExtracted.
   Import CPythonLoadSuperAttr.
 
-  Definition source_version : string := "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition bytecode_source_file : string :=
@@ -23,18 +23,18 @@ Module LoadSuperAttrConstructionExtracted.
   Definition installation_function : string :=
     "_Py_Specialize_LoadSuperAttr".
   Definition compiler_exclusion_line : nat :=
-    3862.
-  Definition compiler_method_line : nat := 4117.
-  Definition compiler_encoding_line : nat := 381.
-  Definition generic_op_line : nat := 2698.
-  Definition push_null_line : nat := 2294.
-  Definition attr_guard_line : nat := 2751.
-  Definition attr_action_line : nat := 2751.
-  Definition method_guard_line : nat := 2780.
-  Definition method_action_line : nat := 2788.
-  Definition super_lookup_line : nat := 12616.
-  Definition do_super_lookup_line : nat := 12485.
-  Definition super_getattro_line : nat := 12535.
+    3837.
+  Definition compiler_method_line : nat := 4062.
+  Definition compiler_encoding_line : nat := 380.
+  Definition generic_op_line : nat := 2725.
+  Definition push_null_line : nat := 2321.
+  Definition attr_guard_line : nat := 2778.
+  Definition attr_action_line : nat := 2778.
+  Definition method_guard_line : nat := 2807.
+  Definition method_action_line : nat := 2815.
+  Definition super_lookup_line : nat := 12770.
+  Definition do_super_lookup_line : nat := 12639.
+  Definition super_getattro_line : nat := 12689.
   Definition attr_install_line : nat := 484.
   Definition attr_branch_conditions : list string :=
     ["load_method"].

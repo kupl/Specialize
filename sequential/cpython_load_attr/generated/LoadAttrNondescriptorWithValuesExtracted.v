@@ -116,13 +116,14 @@ Module LoadAttrNondescriptorWithValuesExtracted.
   Qed.
 
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
   Qed.
 End LoadAttrNondescriptorWithValuesExtracted.
 

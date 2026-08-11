@@ -15,7 +15,7 @@ Module LoadAttrNondescriptorNoDictExtracted__artifact_27866903047670379b5b.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "10168626e0c1b5c96f2812d9d8a738a2da72795bdf251ab49a3808b9977b6ee9".
+    "b014160d05af39f0f044c1305a58cb170ecdace866194d9182528026b7b27e46".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module LoadAttrNondescriptorNoDictExtracted__artifact_27866903047670379b5b.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "b7ab6a2a41f08584511bb775b05013a8d539dbd3a9ee9a084ba2d2a2adb18755".
+    "7a4293235f7d0b117dbe8ee3130d556fd68be8cffeca3073487ba432199bc546".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -120,13 +120,14 @@ Module LoadAttrNondescriptorNoDictExtracted__artifact_27866903047670379b5b.
   Qed.
 
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
   Qed.
 End LoadAttrNondescriptorNoDictExtracted__artifact_27866903047670379b5b.
 

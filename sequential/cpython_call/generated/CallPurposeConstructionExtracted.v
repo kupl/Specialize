@@ -1,6 +1,6 @@
 (** Generated from CPython's fixed-purpose CALL installers,
     generic CALL macro, and three specialized macros in
-    3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_call Require Import CallPurpose.
 
@@ -11,27 +11,27 @@ Module CallPurposeConstructionExtracted.
   Import CPythonCallPurpose.
 
   Definition source_version : string :=
-    "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+    "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition bytecode_source_file : string :=
     "Python/bytecodes.c".
   Definition specialization_source_file : string :=
     "Python/specialize.c".
   Definition target_names : list string :=
     ["CALL_BUILTIN_CLASS"; "CALL_ISINSTANCE"; "CALL_LIST_APPEND"].
-  Definition installation_lines : list nat := [1678; 1857; 1735].
-  Definition execution_lines : list nat := [4856; 5040; 5047].
-  Definition generic_call_line : nat := 4449.
+  Definition installation_lines : list nat := [1668; 1847; 1725].
+  Definition execution_lines : list nat := [4895; 5079; 5086].
+  Definition generic_call_line : nat := 4490.
   Definition generic_call_protocol : string :=
-    "retained-instrumented-vectorcall-load-special-suppression".
+    "retained-instrumented-vectorcall".
   Definition generic_periodic_helper : string :=
-    "check_periodics_at_end".
+    "check_periodics".
   Definition generic_periodic_definition_source_file : string :=
     "Python/ceval_macros.h".
   Definition generic_periodic_definition_line : nat :=
-    532.
+    521.
   Definition generic_periodic_suppression_condition : string :=
-    "frame -> instr_ptr [ - 1 ] . op . code == LOAD_SPECIAL".
+    "".
   Definition verification_failure_region_targets : list string :=
     ["CALL_ISINSTANCE"; "CALL_LIST_APPEND"].
   Definition verification_failure_region_witnesses : list string :=

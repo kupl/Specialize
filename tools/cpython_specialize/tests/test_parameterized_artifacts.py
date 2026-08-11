@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import os
 import subprocess
 import tempfile
 import unittest
@@ -435,6 +436,28 @@ class ParameterizedArtifactTests(unittest.TestCase):
                 self.assertNotIn("Header", certificate_source)
                 self.assertNotIn("ConstructionExtracted", certificate_source)
                 self.assertNotIn("ALPHA_RENAMED_RULE", certificate_source)
+                if template_id == "sequence.unpack-exact-list.v1":
+                    self.assertIn(
+                        "Ret (dispatch_unpack_list arg.1 arg.2)",
+                        certificate_source,
+                    )
+                    self.assertNotIn(
+                        "CPythonSpecialization.dispatch",
+                        certificate_source,
+                    )
+                if template_id == "sequence.unpack-exact-tuple.v1":
+                    self.assertIn(
+                        ".extracted_dispatch arg.1 arg.2)",
+                        certificate_source,
+                    )
+                    self.assertIn(
+                        "extracted_dispatch_matches_generic",
+                        certificate_source,
+                    )
+                    self.assertNotIn(
+                        "extracted_framework_dispatch_matches_generic",
+                        certificate_source,
+                    )
 
     def test_direct_rule_certificate_unknown_kind_fails_closed(self) -> None:
         plan = replace(
@@ -883,7 +906,8 @@ class ParameterizedArtifactTests(unittest.TestCase):
 
     def test_real_float_family_dependency_slice_kernel_compiles(self) -> None:
         repository = Path(__file__).resolve().parents[3]
-        cpython_root = repository.parent / "cpython-3.15.0b4"
+        default = repository.parent / "cpython-3.15.0b4"
+        cpython_root = Path(os.environ.get("CPYTHON_ROOT", default))
         rocq = repository / "_opam/bin/rocq"
         if not cpython_root.is_dir():
             self.skipTest(f"CPython fixture is missing: {cpython_root}")
@@ -893,6 +917,23 @@ class ParameterizedArtifactTests(unittest.TestCase):
         # Other integration tests may have rebuilt a canonical .vo against a
         # temporary generated theorem. Re-establish this test's declared
         # dependency graph instead of depending on ambient build order.
+        environment = os.environ.copy()
+        environment["PATH"] = (
+            f"{rocq.parent}{os.pathsep}{environment.get('PATH', '')}"
+        )
+        # A clean all-supported run temporarily adds content-addressed modules
+        # to the generated Rocq project. Rebuild the project file, then remove
+        # its dependency cache so this canonical-target test is independent of
+        # that prior build order.
+        subprocess.run(
+            ["make", "-B", "Makefile.coq"],
+            cwd=repository,
+            check=True,
+            capture_output=True,
+            text=True,
+            env=environment,
+        )
+        (repository / ".Makefile.coq.d").unlink(missing_ok=True)
         subprocess.run(
             [
                 "make",
@@ -905,6 +946,7 @@ class ParameterizedArtifactTests(unittest.TestCase):
             check=True,
             capture_output=True,
             text=True,
+            env=environment,
         )
 
         session = analyze_cpython(cpython_root)

@@ -461,16 +461,14 @@ def render_rule_certificate(
         if arity_mode == "fixed":
             input_type = "State"
             generic_expression = "generic_unpack 2 arg"
-            specialized_expression = (
-                "CPythonSpecialization.dispatch "
-                f"{extracted_module}.extracted_semantics arg"
-            )
+            specialized_expression = "dispatch_unpack_two_tuple arg"
         else:
             input_type = "(nat * State)"
             generic_expression = "generic_unpack arg.1 arg.2"
             specialized_expression = (
-                "CPythonSpecialization.dispatch "
-                f"({extracted_module}.extracted_semantics arg.1) arg.2"
+                f"{extracted_module}.extracted_dispatch arg.1 arg.2"
+                if suffix == "TUPLE"
+                else "dispatch_unpack_list arg.1 arg.2"
             )
         return path, _direct_rule_source(
             module_name=module_name,
@@ -483,7 +481,9 @@ def render_rule_certificate(
             generic_expression=generic_expression,
             specialized_expression=specialized_expression,
             refinement_theorem=(
-                "extracted_framework_dispatch_matches_generic"
+                "extracted_dispatch_matches_generic"
+                if suffix == "TUPLE" and arity_mode != "fixed"
+                else "extracted_framework_dispatch_matches_generic"
             ),
         )
 

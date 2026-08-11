@@ -63,10 +63,7 @@ Module UnpackSequenceTupleExtracted.
     else Deoptimized (deopt s).
 
   Definition extracted_dispatch (oparg : nat) (s : State) : Outcome :=
-    match extracted_specialized_unpack oparg s with
-    | Deoptimized s' => generic_unpack oparg s'
-    | out => out
-    end.
+    dispatch_unpack_tuple oparg s.
 
   Theorem extracted_guard_matches_hand_model :
     forall oparg s,
@@ -155,22 +152,7 @@ Module UnpackSequenceTupleExtracted.
     forall oparg s,
       extracted_dispatch oparg s = generic_unpack oparg s.
   Proof.
-    intros oparg s.
-    destruct (extracted_guard oparg s) eqn:Hguard.
-    - pose proof Hguard as Hmanual.
-      rewrite extracted_guard_matches_hand_model in Hmanual.
-      destruct (unpack_tuple_guard_sufficient oparg s Hmanual)
-        as (items & rest & Hstack & Harity).
-      unfold extracted_dispatch, extracted_specialized_unpack.
-      rewrite Hguard.
-      rewrite Hstack.
-      unfold generic_unpack, finish_if_arity.
-      rewrite Hstack.
-      rewrite Harity.
-      reflexivity.
-    - unfold extracted_dispatch, extracted_specialized_unpack.
-      rewrite Hguard.
-      reflexivity.
+    apply dispatch_unpack_tuple_matches_generic.
   Qed.
 End UnpackSequenceTupleExtracted.
 

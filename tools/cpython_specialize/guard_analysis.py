@@ -108,6 +108,55 @@ def _adapter_conclusion(adapter_kind: str) -> tuple[str, str]:
 def _adapter_source_contract(
     plan: dict[str, Any], adapter_kind: str
 ) -> dict[str, Any] | None:
+    profile_guard_contracts = {
+        "profile-call-list-append-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(self_o)",
+        ),
+        "profile-store-attr-instance-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(value)",
+        ),
+        "profile-store-attr-slot-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(owner_o)",
+        ),
+        "profile-store-attr-hint-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(dict)",
+        ),
+        "profile-store-subscr-list-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(list)",
+        ),
+        "profile-unpack-list-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(seq_o)",
+        ),
+    }
+    profile_guard = profile_guard_contracts.get(adapter_kind)
+    if profile_guard is not None:
+        excluded_feature, source_predicate = profile_guard
+        if excluded_feature not in PROFILE_EXCLUSIONS:
+            return None
+        return {
+            "contract_id": (
+                "cris.proof-profile.guard-elision."
+                f"{adapter_kind.removeprefix('profile-')}.v1"
+            ),
+            "source_commit": plan.get("source_commit"),
+            "profile_exclusion": excluded_feature,
+            "profile_exclusions": list(PROFILE_EXCLUSIONS),
+            "source_predicate": source_predicate,
+            "admissibility_condition": (
+                "the excluded guard succeeds for every state admitted by "
+                "the declared proof profile"
+            ),
+            "conclusion": (
+                "eliding the guard does not enlarge the profile-admissible "
+                "fast-path domain"
+            ),
+        }
     one_frame_threshold = re.fullmatch(
         r"call-frame-(direct-exact|bound-exact|direct-general|bound-general)-"
         r"recursion-threshold-safe-relaxation",
@@ -166,6 +215,9 @@ def _adapter_source_contract(
             retained_convention=retained,
         )
     symbols = {
+        "call-ex-python-function-finality-guard-equivalence": (
+            "PyFunction_Type"
+        ),
         "for-iter-gen-final-type-guard-equivalence": "PyGen_Type",
         "for-iter-range-final-type-guard-equivalence": "PyRangeIter_Type",
         "send-async-gen-final-type-guard-equivalence": (
@@ -786,6 +838,18 @@ def _adapter_kind(
         and "version" in predicate
     ):
         return "resume-check-eval-breaker-refutation"
+    if (
+        is_resume_check
+        and mutation_kind == "conjunct-deletion"
+        and "_Py_emscripten_signal_clock" in predicate
+    ):
+        return "profile-resume-check-signal-clock-refutation"
+    if (
+        is_resume_check
+        and mutation_kind == "conjunct-deletion"
+        and "tlbc_index" in predicate
+    ):
+        return "profile-resume-check-tlbc-index-refutation"
     is_store_subscr = (
         binding.get("family") == "STORE_SUBSCR"
         and template_bindings.get("value_domain")
@@ -797,6 +861,13 @@ def _adapter_kind(
     )
     if is_store_subscr:
         store_kind = template_bindings.get("store_subscr_kind")
+        if (
+            store_kind == "StoreListInt"
+            and uop == "_STORE_SUBSCR_LIST_INT"
+            and conjunct.get("semantic_helper") == "LOCK_OBJECT"
+            and mutation_kind == "conjunct-deletion"
+        ):
+            return "profile-store-subscr-list-lock-guard-equivalence"
         if (
             store_kind == "StoreDict"
             and mutation_kind == "routing-predicate-deletion"
@@ -876,6 +947,12 @@ def _adapter_kind(
             "list" if sequence_container == "exact-list" else "tuple"
         )
         arity_slug = "two" if sequence_arity_mode == "fixed" else "dynamic"
+        if (
+            sequence_container == "exact-list"
+            and conjunct.get("semantic_helper") == "LOCK_OBJECT"
+            and mutation_kind == "conjunct-deletion"
+        ):
+            return "profile-unpack-list-lock-guard-equivalence"
         if mutation_kind == "exact-type-to-subclass":
             return (
                 f"unpack-{container_slug}-{arity_slug}-"
@@ -938,6 +1015,21 @@ def _adapter_kind(
         return "binary-extend-descriptor-match-refutation"
 
     if is_store_attr:
+        if conjunct.get("semantic_helper") == "LOCK_OBJECT":
+            profile_lock_adapters = {
+                "ManagedInline": (
+                    "profile-store-attr-instance-lock-guard-equivalence"
+                ),
+                "ObjectSlot": (
+                    "profile-store-attr-slot-lock-guard-equivalence"
+                ),
+                "MaterializedDictHint": (
+                    "profile-store-attr-hint-lock-guard-equivalence"
+                ),
+            }
+            profile_adapter = profile_lock_adapters.get(store_attr_kind)
+            if profile_adapter is not None:
+                return profile_adapter
         if (
             store_attr_kind == "ManagedInline"
             and mutation_kind == "version-equality-deletion"
@@ -1012,6 +1104,24 @@ def _adapter_kind(
             else "tuple"
         )
         return f"for-iter-{iterator_slug}-subclass-marker-refutation"
+
+    if (
+        binding.get("family") == "FOR_ITER"
+        and template_bindings.get("value_domain")
+        == "iterator-marker-index-and-control-state"
+        and template_bindings.get("generic_operation")
+        == "tagged-marker-iteration-dispatch"
+        and mutation_kind == "conjunct-deletion"
+    ):
+        iterator_kind = template_bindings.get("iterator_kind")
+        if iterator_kind == "IterList" and "result < 0" in predicate:
+            return "profile-for-iter-list-lock-result-safe-relaxation"
+        if (
+            iterator_kind == "IterRange"
+            and conjunct.get("semantic_helper")
+            == "_PyObject_IsUniquelyReferenced"
+        ):
+            return "profile-for-iter-range-unique-safe-relaxation"
 
     if (
         binding.get("family") == "FOR_ITER"
@@ -1419,6 +1529,14 @@ def _adapter_kind(
         )
         if unicode_kind is not None and side is not None:
             return f"unicode-add-{unicode_kind}-{side}-subclass-refutation"
+    if (
+        template == "binary.unicode-add-exact.v1"
+        and template_bindings.get("unicode_add_kind") == "UnicodeAddInplace"
+        and mutation_kind == "conjunct-deletion"
+        and uop == "_BINARY_OP_INPLACE_ADD_UNICODE"
+        and "target_local" in predicate
+    ):
+        return "profile-unicode-inplace-alias-safe-relaxation"
 
     if template == "subscript.direct.v1":
         subscript_kind = template_bindings.get("subscript_kind")
@@ -1440,6 +1558,13 @@ def _adapter_kind(
             "KListNonnegativeInt",
             "KUnicodeInt",
         }
+        if (
+            subscript_kind == "KListInt"
+            and mutation_kind == "conjunct-deletion"
+            and uop == "_BINARY_OP_SUBSCR_LIST_INT"
+            and predicate == "res_o == NULL"
+        ):
+            return "profile-subscript-list-result-safe-relaxation"
         if (
             subscript_kind == "KDict"
             and mutation_kind == "routing-predicate-deletion"
@@ -2150,6 +2275,98 @@ def _adapter_kind(
         if removed is not None:
             return f"call-keyword-frame-{removed}-refutation"
 
+    is_keyword_bound_python_frame_call = (
+        binding.get("family") == "CALL_KW"
+        and template_bindings.get("value_domain")
+        == "python-keyword-call-with-frame-and-exception-effects"
+        and template_bindings.get("generic_operation")
+        == "python-keyword-call-with-frame-and-exception-effects"
+        and template_bindings.get("call_extended_kind")
+        == "KeywordBoundPython"
+        and template_bindings.get("stability_protocol")
+        == "function-version-invalidation+default-vectorcall"
+        and template_bindings.get("execution_protocol")
+        == "bound-method-keyword-binding+recursion-guard+frame-transfer"
+    )
+    if is_keyword_bound_python_frame_call:
+        if (
+            mutation_kind == "recursion-threshold-relaxation"
+            and uop == "_CHECK_RECURSION_REMAINING"
+        ):
+            return (
+                "call-kw-bound-method-recursion-threshold-safe-relaxation"
+            )
+        removed = None
+        if (
+            mutation_kind == "conjunct-deletion"
+            and uop == "_CHECK_PEP_523"
+        ):
+            removed = "pep523"
+        elif uop == "_CHECK_METHOD_VERSION_KW":
+            if "PyMethod_Type" in predicate:
+                removed = "method-shape"
+            elif conjunct.get("semantic_helper") == "PyFunction_Check":
+                removed = "function-shape"
+            elif "func_version" in predicate:
+                removed = "function-version"
+            elif conjunct.get("semantic_helper") == "PyStackRef_IsNull":
+                removed = "self-null"
+        elif (
+            mutation_kind == "conjunct-deletion"
+            and uop == "_CHECK_RECURSION_REMAINING"
+        ):
+            return "call-kw-bound-method-recursion-guard-deletion-refutation"
+        if removed is not None:
+            return f"call-keyword-bound-frame-{removed}-refutation"
+
+    is_extended_python_frame_call = (
+        binding.get("family") == "CALL_FUNCTION_EX"
+        and template_bindings.get("value_domain")
+        == "python-extended-call-with-frame-and-exception-effects"
+        and template_bindings.get("generic_operation")
+        == "python-extended-call-with-frame-and-exception-effects"
+        and template_bindings.get("call_extended_kind")
+        == "ExtendedPythonGuarded"
+        and template_bindings.get("execution_protocol")
+        == "tuple-normalization+extended-binding+recursion-guard+frame-transfer"
+    )
+    if is_extended_python_frame_call:
+        if (
+            mutation_kind == "recursion-threshold-relaxation"
+            and uop == "_CHECK_RECURSION_REMAINING"
+        ):
+            return "call-ex-python-recursion-threshold-safe-relaxation"
+        if (
+            mutation_kind == "conjunct-deletion"
+            and uop == "_CHECK_RECURSION_REMAINING"
+        ):
+            return "call-ex-python-recursion-guard-deletion-refutation"
+        if (
+            mutation_kind == "exact-type-to-subclass"
+            and uop == "_CHECK_IS_PY_CALLABLE_EX"
+            and "PyFunction_Type" in predicate
+        ):
+            adapter_kind = (
+                "call-ex-python-function-finality-guard-equivalence"
+            )
+            if _adapter_source_contract(plan, adapter_kind) is not None:
+                return adapter_kind
+            return None
+        removed = None
+        if (
+            mutation_kind == "conjunct-deletion"
+            and uop == "_CHECK_PEP_523"
+        ):
+            removed = "pep523"
+        elif (
+            mutation_kind == "conjunct-deletion"
+            and uop == "_CHECK_IS_PY_CALLABLE_EX"
+            and "vectorcall" in predicate
+        ):
+            removed = "default-vectorcall"
+        if removed is not None:
+            return f"call-extended-python-frame-{removed}-refutation"
+
     is_non_python_general_call = (
         binding.get("family") == "CALL"
         and template_bindings.get("value_domain")
@@ -2306,7 +2523,7 @@ def _adapter_kind(
             if "callable_cache . list_append" in predicate:
                 role = "callable-identity"
             elif conjunct.get("semantic_helper") == "LOCK_OBJECT":
-                role = None
+                return "profile-call-list-append-lock-guard-equivalence"
             elif (
                 conjunct.get("semantic_helper") == "PyList_CheckExact"
                 and mutation_kind == "exact-type-to-subclass"
@@ -2345,6 +2562,12 @@ def _open_obligation_reason(
     next proof-library extension while preserving fail-closed behavior.
     """
 
+    if (
+        adapter_kind is not None
+        and adapter_kind.startswith("profile-")
+        and not kernel_check
+    ):
+        return "profile-exclusion-gap"
     if adapter_kind is not None and not kernel_check:
         return "kernel-check-not-requested"
     if kernel_status in {"timeout", "failed"}:
@@ -6440,6 +6663,134 @@ Print Assumptions {theorem}.
     return module, theorem, source
 
 
+def _call_extended_python_frame_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    component = {
+        "pep523": "ExPyPep523",
+        "callable-shape": "ExPyCallableShape",
+        "default-vectorcall": "ExPyDefaultVectorcall",
+        "recursion": "ExPyRecursion",
+    }.get(removed)
+    if component is None:
+        raise GuardAnalysisError(
+            f"unsupported extended Python frame guard removal: {removed}"
+        )
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import CallEx.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallEx.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary :
+    guard_call_ex_py_guarded_without {component}
+      (ex_py_guard_witness {component}) = true /\\
+    guard_call_ex_py_guarded (ex_py_guard_witness {component}) = false /\\
+    ~ contextual_refinement
+        (specialized_call_ex_py_guarded_without {component}
+          (ex_py_guard_witness {component}))
+        (generic_call_ex (ex_py_guard_witness {component})).
+  Proof. exact (call_ex_py_guard_necessary {component}). Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_keyword_bound_frame_adapter(
+    mutation_id: str, *, removed: str
+) -> tuple[str, str, str]:
+    component = {
+        "pep523": "KwBoundPep523",
+        "method-shape": "KwBoundMethodShape",
+        "function-shape": "KwBoundFunctionShape",
+        "function-version": "KwBoundFunctionVersion",
+        "self-null": "KwBoundSelfNull",
+        "recursion": "KwBoundRecursion",
+    }.get(removed)
+    if component is None:
+        raise GuardAnalysisError(
+            f"unsupported bound keyword frame guard removal: {removed}"
+        )
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_necessary"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_call Require Import CallKw.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonCallKw.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Theorem guard_necessary :
+    guard_kw_bound_candidate_without {component}
+      (kw_bound_guard_witness {component}) = true /\\
+    guard_kw_bound_candidate (kw_bound_guard_witness {component}) = false /\\
+    ~ contextual_refinement
+        (specialized_kw_bound_candidate_without {component}
+          (kw_bound_guard_witness {component}))
+        (generic_kw_bound_candidate (kw_bound_guard_witness {component})).
+  Proof. exact (call_kw_bound_guard_necessary {component}). Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _call_ex_function_finality_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_equivalent"
+    source = f'''From Stdlib Require Import String Bool.
+
+Open Scope string_scope.
+
+Module {module}.
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition source_type_symbol : string := "PyFunction_Type".
+  Definition source_contract_id : string :=
+    "cpython.type-finality.PyFunction_Type.d2fa8fb0.v1".
+
+  Inductive CandidateFunctionType : Type :=
+  | ExactFunctionType
+  | ProperFunctionSubtype.
+
+  Definition source_admissible (candidate : CandidateFunctionType) : Prop :=
+    match candidate with
+    | ExactFunctionType => True
+    | ProperFunctionSubtype => False
+    end.
+
+  Definition original_guard (candidate : CandidateFunctionType) : bool :=
+    match candidate with
+    | ExactFunctionType => true
+    | ProperFunctionSubtype => false
+    end.
+
+  Definition relaxed_guard (_ : CandidateFunctionType) : bool := true.
+
+  Theorem guard_equivalent : forall candidate,
+    source_admissible candidate ->
+    original_guard candidate = relaxed_guard candidate.
+  Proof. intros [] Hadmissible; [reflexivity|contradiction]. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
 def _call_extended_non_python_guard_adapter(
     mutation_id: str,
 ) -> tuple[str, str, str]:
@@ -7816,15 +8167,41 @@ Print Assumptions {theorem}.
 
 
 def _resume_check_adapter(
-    mutation_id: str,
+    mutation_id: str, *, removed: str = "eval-breaker"
 ) -> tuple[str, str, str]:
-    """Refute deletion of RESUME's eval-breaker/version guard.
+    """Refute deletion of one RESUME maintenance guard.
 
     The two RESUME_CHECK variants share [_RESUME_CHECK].  Tier-2/JIT effects
     are outside the current proof profile, so the mutated fast projection is
-    the observationally silent tier-1 resume step.  A stale instrumentation
-    version must instead enter the generic maintenance path.
+    the observationally silent tier-1 resume step.  Every witness below must
+    instead enter the generic maintenance path.
     """
+
+    if removed == "eval-breaker":
+        clock = "true"
+        eval_breaker = "1"
+        instrumentation_version = "0"
+        frame_tlbc = thread_tlbc = "3"
+        mutated_guard = """emscripten_clock_ready s &&
+    Nat.eqb (frame_tlbc_index s) (thread_tlbc_index s)"""
+    elif removed == "signal-clock":
+        clock = "false"
+        eval_breaker = instrumentation_version = "0"
+        frame_tlbc = thread_tlbc = "3"
+        mutated_guard = """Nat.eqb
+      (eval_breaker s) (instrumentation_version s) &&
+    Nat.eqb (frame_tlbc_index s) (thread_tlbc_index s)"""
+    elif removed == "tlbc-index":
+        clock = "true"
+        eval_breaker = instrumentation_version = "0"
+        frame_tlbc = "3"
+        thread_tlbc = "4"
+        mutated_guard = """emscripten_clock_ready s &&
+    Nat.eqb (eval_breaker s) (instrumentation_version s)"""
+    else:
+        raise GuardAnalysisError(
+            f"unsupported RESUME guard removal: {removed}"
+        )
 
     module = f"GuardMutation_{mutation_id[:20]}"
     theorem = f"{module}.guard_necessary"
@@ -7844,15 +8221,14 @@ Module {module}.
        oparg := 0;
        exc := None;
        periodic_error := false;
-       emscripten_clock_ready := true;
-       eval_breaker := 1;
-       instrumentation_version := 0;
-       frame_tlbc_index := 3;
-       thread_tlbc_index := 3 |}}.
+       emscripten_clock_ready := {clock};
+       eval_breaker := {eval_breaker};
+       instrumentation_version := {instrumentation_version};
+       frame_tlbc_index := {frame_tlbc};
+       thread_tlbc_index := {thread_tlbc} |}}.
 
   Definition mutated_guard (s : State) : bool :=
-    emscripten_clock_ready s &&
-    Nat.eqb (frame_tlbc_index s) (thread_tlbc_index s).
+    {mutated_guard}.
 
   Definition mutated_specialized (s : State) : Outcome :=
     if mutated_guard s
@@ -7866,6 +8242,200 @@ Module {module}.
         (mutated_specialized witness_state)
         (generic_resume witness_state).
   Proof. split; [reflexivity|]. split; [reflexivity|]. discriminate. Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _profile_guard_equivalence_adapter(
+    mutation_id: str, *, adapter_kind: str
+) -> tuple[str, str, str]:
+    profile_guards = {
+        "profile-call-list-append-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(self_o)",
+        ),
+        "profile-store-attr-instance-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(value)",
+        ),
+        "profile-store-attr-slot-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(owner_o)",
+        ),
+        "profile-store-attr-hint-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(dict)",
+        ),
+        "profile-store-subscr-list-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(list)",
+        ),
+        "profile-unpack-list-lock-guard-equivalence": (
+            "free-threaded-mode",
+            "LOCK_OBJECT(seq_o)",
+        ),
+    }
+    try:
+        excluded_feature, source_predicate = profile_guards[adapter_kind]
+    except KeyError as error:
+        raise GuardAnalysisError(
+            f"unknown profile guard equivalence adapter: {adapter_kind}"
+        ) from error
+    contract_id = (
+        "cris.proof-profile.guard-elision."
+        f"{adapter_kind.removeprefix('profile-')}.v1"
+    )
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.guard_equivalent"
+    source = f'''From Stdlib Require Import String Bool.
+
+Open Scope string_scope.
+
+Module {module}.
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition source_contract_id : string := "{contract_id}".
+  Definition excluded_feature : string := "{excluded_feature}".
+  Definition source_predicate : string :=
+    "{_rocq_escape(source_predicate)}".
+
+  Record ProfileGuardState : Type := {{
+    retained_guard : bool;
+    excluded_guard : bool;
+  }}.
+
+  Definition profile_admissible (s : ProfileGuardState) : Prop :=
+    excluded_guard s = true.
+
+  Definition original_guard (s : ProfileGuardState) : bool :=
+    retained_guard s && excluded_guard s.
+
+  Definition relaxed_guard (s : ProfileGuardState) : bool :=
+    retained_guard s.
+
+  Theorem guard_equivalent : forall s,
+    profile_admissible s -> original_guard s = relaxed_guard s.
+  Proof.
+    intros [retained excluded] Hadmissible.
+    unfold profile_admissible in Hadmissible. simpl in Hadmissible.
+    subst excluded. now destruct retained.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _profile_unicode_alias_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.safe_relaxation"
+    source = f'''From Stdlib Require Import List String Bool Arith.
+From CRIS.cpython_unicode_add Require Import UnicodeAdd.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonUnicodeAdd.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+
+  Definition profile_relaxed_guard (s : State) : bool :=
+    match stack s with
+    | rhs :: lhs :: _ => exact_unicode lhs && exact_unicode rhs
+    | _ => false
+    end.
+
+  Definition profile_relaxed_specialized (s : State) : Outcome :=
+    if profile_relaxed_guard s then fast_step UnicodeAddInplace s
+    else Deoptimized (deopt s).
+
+  Theorem safe_relaxation : forall s,
+    installation_precondition UnicodeAddInplace s ->
+    profile_relaxed_guard s = true ->
+    contextual_refinement
+      (profile_relaxed_specialized s)
+      (generic_binary_add UnicodeAddInplace s).
+  Proof.
+    intros [stk local alias next arg pc pending failure] Hinstall Hguard.
+    unfold profile_relaxed_guard in Hguard.
+    destruct stk as [|rhs [|lhs rest]]; simpl in Hguard; try discriminate.
+    destruct lhs; try discriminate. destruct rhs; try discriminate.
+    unfold contextual_refinement, profile_relaxed_specialized,
+      profile_relaxed_guard. simpl. now destruct failure.
+  Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _profile_subscript_result_adapter(
+    mutation_id: str,
+) -> tuple[str, str, str]:
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.safe_relaxation"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_subscr Require Import Subscript.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonSubscript.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition profile_projected_mutated_guard : State -> bool :=
+    guard_subscript KListInt.
+  Definition profile_projected_mutated_specialized : State -> Outcome :=
+    specialized_subscript KListInt.
+
+  Theorem safe_relaxation : forall s,
+    profile_projected_mutated_guard s = true ->
+    contextual_refinement
+      (profile_projected_mutated_specialized s)
+      (generic_binary_subscr s).
+  Proof. exact (subscript_refinement KListInt). Qed.
+End {module}.
+
+Print Assumptions {theorem}.
+'''
+    return module, theorem, source
+
+
+def _profile_for_iter_adapter(
+    mutation_id: str, *, kind: str
+) -> tuple[str, str, str]:
+    if kind not in {"IterList", "IterRange"}:
+        raise GuardAnalysisError(f"unknown profile FOR_ITER kind: {kind}")
+    module = f"GuardMutation_{mutation_id[:20]}"
+    theorem = f"{module}.safe_relaxation"
+    source = f'''From Stdlib Require Import String.
+From CRIS.cpython_for_iter Require Import ForIter.
+
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonForIter.
+
+  Definition mutation_identity : string := "{_rocq_escape(mutation_id)}".
+  Definition profile_projected_mutated_guard : State -> bool :=
+    guard_for_iter {kind}.
+  Definition profile_projected_mutated_specialized : State -> Outcome :=
+    specialized_for_iter {kind}.
+
+  Theorem safe_relaxation : forall s,
+    installation_precondition {kind} s ->
+    profile_projected_mutated_guard s = true ->
+    contextual_refinement
+      (profile_projected_mutated_specialized s)
+      (generic_for_iter s).
+  Proof. exact (for_iter_refinement {kind}). Qed.
 End {module}.
 
 Print Assumptions {theorem}.
@@ -8272,8 +8842,38 @@ def _adapter_source(
         return _load_super_attr_adapter(
             mutation_id, kind=kind, removed=removed
         )
-    if adapter_kind == "resume-check-eval-breaker-refutation":
-        return _resume_check_adapter(mutation_id)
+    resume_check_adapters = {
+        "resume-check-eval-breaker-refutation": "eval-breaker",
+        "profile-resume-check-signal-clock-refutation": "signal-clock",
+        "profile-resume-check-tlbc-index-refutation": "tlbc-index",
+    }
+    if adapter_kind in resume_check_adapters:
+        return _resume_check_adapter(
+            mutation_id, removed=resume_check_adapters[adapter_kind]
+        )
+    if adapter_kind in {
+        "profile-call-list-append-lock-guard-equivalence",
+        "profile-store-attr-instance-lock-guard-equivalence",
+        "profile-store-attr-slot-lock-guard-equivalence",
+        "profile-store-attr-hint-lock-guard-equivalence",
+        "profile-store-subscr-list-lock-guard-equivalence",
+        "profile-unpack-list-lock-guard-equivalence",
+    }:
+        return _profile_guard_equivalence_adapter(
+            mutation_id, adapter_kind=adapter_kind
+        )
+    if adapter_kind == "profile-unicode-inplace-alias-safe-relaxation":
+        return _profile_unicode_alias_adapter(mutation_id)
+    if adapter_kind == "profile-subscript-list-result-safe-relaxation":
+        return _profile_subscript_result_adapter(mutation_id)
+    profile_for_iter_adapters = {
+        "profile-for-iter-list-lock-result-safe-relaxation": "IterList",
+        "profile-for-iter-range-unique-safe-relaxation": "IterRange",
+    }
+    if adapter_kind in profile_for_iter_adapters:
+        return _profile_for_iter_adapter(
+            mutation_id, kind=profile_for_iter_adapters[adapter_kind]
+        )
     if adapter_kind == "store-subscr-list-index-subclass-safe-relaxation":
         return _store_subscr_index_exactness_adapter(mutation_id)
     store_subscr_adapters = {
@@ -8644,6 +9244,30 @@ def _adapter_source(
         return _call_keyword_frame_adapter(
             mutation_id, removed=match.group(1)
         )
+    match = re.fullmatch(
+        r"call-keyword-bound-frame-"
+        r"(pep523|method-shape|function-shape|function-version|self-null|"
+        r"recursion)-refutation",
+        adapter_kind,
+    )
+    if match:
+        return _call_keyword_bound_frame_adapter(
+            mutation_id, removed=match.group(1)
+        )
+    match = re.fullmatch(
+        r"call-extended-python-frame-"
+        r"(pep523|callable-shape|default-vectorcall|recursion)-refutation",
+        adapter_kind,
+    )
+    if match:
+        return _call_extended_python_frame_adapter(
+            mutation_id, removed=match.group(1)
+        )
+    if (
+        adapter_kind
+        == "call-ex-python-function-finality-guard-equivalence"
+    ):
+        return _call_ex_function_finality_adapter(mutation_id)
     if (
         adapter_kind
         == "call-extended-non-python-python-function-safe-relaxation"
@@ -8694,6 +9318,9 @@ def _coqc_arguments(project_root: Path, artifact_root: Path) -> list[str]:
         "-Q",
         "CRIS/extract",
         "CRIS",
+        "-Q",
+        "sequential/cpython_common",
+        "CRIS.cpython_common",
         "-Q",
         "sequential/cpython_add_int",
         "CRIS.cpython_add_int",
@@ -10282,6 +10909,11 @@ def _build_mutation(
         mutation_id=mutation_id,
         runtime_python=runtime_python if evidence is not None else None,
     )
+    profile_conditional = bool(
+        adapter_kind is not None
+        and adapter_kind.startswith("profile-")
+        and status in {"safe-relaxation", "guard-equivalent", "guard-necessary"}
+    )
     mutation = {
         **identity_payload,
         "mutation_id": mutation_id,
@@ -10304,9 +10936,14 @@ def _build_mutation(
         "runtime_artifact": runtime["artifact"],
         "runtime_artifact_sha256": runtime["artifact_sha256"],
         "bug_classification": False,
-        "optimization_candidate": status == "safe-relaxation",
+        "optimization_candidate": (
+            status == "safe-relaxation" and not profile_conditional
+        ),
+        "profile_conditional": profile_conditional,
         "source_domain_extension": (
-            "empty"
+            "profile-restricted"
+            if profile_conditional
+            else "empty"
             if status == "guard-equivalent"
             else (
                 "nonempty-kernel-witness"
@@ -10361,7 +10998,10 @@ def _safe_generalization_recommendations(
 
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for mutation in mutations:
-        if mutation.get("status") != "safe-relaxation":
+        if (
+            mutation.get("status") != "safe-relaxation"
+            or mutation.get("profile_conditional") is True
+        ):
             continue
         key = (
             str(mutation.get("opcode")),
@@ -10741,7 +11381,7 @@ def build_guard_analysis_report(
         "safe_generalization_count": sum(
             1
             for mutation in mutations
-            if mutation["status"] == "safe-relaxation"
+            if mutation["optimization_candidate"] is True
         ),
         "safe_generalization_recommendations": (
             _safe_generalization_recommendations(mutations)
@@ -10808,9 +11448,15 @@ def _validate_sha(value: object, label: str, errors: list[str]) -> None:
 
 
 def validate_guard_analysis_report(
-    report: dict[str, Any], *, project_root: Path
+    report: dict[str, Any],
+    *,
+    project_root: Path,
+    artifact_root: Path | None = None,
 ) -> list[str]:
     project_root = project_root.resolve()
+    artifact_root = (
+        project_root if artifact_root is None else artifact_root.resolve()
+    )
     errors: list[str] = []
     if report.get("schema_version") != GUARD_ANALYSIS_SCHEMA_VERSION:
         errors.append("unsupported guard analysis schema")
@@ -10895,7 +11541,7 @@ def validate_guard_analysis_report(
     expected_safe_count = sum(
         1
         for mutation in mutations
-        if mutation.get("status") == "safe-relaxation"
+        if mutation.get("optimization_candidate") is True
     )
     if report.get("safe_generalization_count") != expected_safe_count:
         errors.append("safe guard generalization count mismatch")
@@ -11184,7 +11830,7 @@ def validate_guard_analysis_report(
                 if not isinstance(relative, str):
                     errors.append(f"{repair_id} strengthening lacks {path_key}")
                     continue
-                path = project_root / relative
+                path = artifact_root / relative
                 if not path.is_file():
                     errors.append(
                         f"{repair_id} strengthening evidence file is missing: {relative}"
@@ -11195,7 +11841,7 @@ def validate_guard_analysis_report(
                     )
             source_value = evidence.get("source")
             if isinstance(source_value, str):
-                source_path = project_root / source_value
+                source_path = artifact_root / source_value
                 if source_path.is_file():
                     source = source_path.read_text()
                     if (
@@ -11377,7 +12023,7 @@ def validate_guard_analysis_report(
                         f"{mutation_id} repair mutation lacks {path_key}"
                     )
                     continue
-                path = project_root / relative
+                path = artifact_root / relative
                 if not path.is_file():
                     errors.append(
                         f"{mutation_id} repair evidence file is missing: {relative}"
@@ -11388,7 +12034,7 @@ def validate_guard_analysis_report(
                     )
             source_value = evidence.get("source")
             if isinstance(source_value, str):
-                source_path = project_root / source_value
+                source_path = artifact_root / source_value
                 if source_path.is_file():
                     source = source_path.read_text()
                     if (
@@ -11411,12 +12057,30 @@ def validate_guard_analysis_report(
         seen.add(mid)
         if mutation.get("status") not in MUTATION_STATUSES:
             errors.append(f"unknown mutation status for {mid}")
+        profile_conditional = mutation.get("profile_conditional") is True
+        evidence = mutation.get("evidence")
+        evidence_adapter = (
+            evidence.get("adapter_kind")
+            if isinstance(evidence, dict)
+            else None
+        )
+        expected_profile_conditional = bool(
+            isinstance(evidence_adapter, str)
+            and evidence_adapter.startswith("profile-")
+            and mutation.get("status")
+            in {"safe-relaxation", "guard-equivalent", "guard-necessary"}
+        )
+        if profile_conditional != expected_profile_conditional:
+            errors.append(f"{mid} profile-conditional marker mismatch")
         if mutation.get("optimization_candidate") is not (
             mutation.get("status") == "safe-relaxation"
+            and not profile_conditional
         ):
             errors.append(f"{mid} optimization-candidate/status mismatch")
         expected_domain_extension = (
-            "empty"
+            "profile-restricted"
+            if profile_conditional
+            else "empty"
             if mutation.get("status") == "guard-equivalent"
             else (
                 "nonempty-kernel-witness"
@@ -11583,14 +12247,14 @@ def validate_guard_analysis_report(
                 if not isinstance(relative, str):
                     errors.append(f"{mid} evidence lacks {path_key}")
                     continue
-                path = project_root / relative
+                path = artifact_root / relative
                 if not path.is_file():
                     errors.append(f"{mid} evidence file is missing: {relative}")
                 elif sha256_file(path) != expected:
                     errors.append(f"{mid} evidence file hash mismatch: {relative}")
             source_value = evidence.get("source")
             if isinstance(source_value, str):
-                source_path = project_root / source_value
+                source_path = artifact_root / source_value
                 if source_path.is_file():
                     source = source_path.read_text()
                     if str(mid) not in source or str(evidence.get("theorem")) not in source:
@@ -11606,7 +12270,7 @@ def validate_guard_analysis_report(
             if not isinstance(runtime_path, str):
                 errors.append(f"{mid} runtime evidence path is missing")
             else:
-                path = project_root / runtime_path
+                path = artifact_root / runtime_path
                 if not path.is_file():
                     errors.append(f"{mid} runtime artifact is missing")
                 elif sha256_file(path) != runtime_hash:
@@ -11665,7 +12329,7 @@ def validate_guard_analysis_report(
                     f"{original.get('opcode')} original runtime artifact is missing"
                 )
             else:
-                path = project_root / runtime_path
+                path = artifact_root / runtime_path
                 if not path.is_file():
                     errors.append(
                         f"{original.get('opcode')} original runtime artifact is missing"

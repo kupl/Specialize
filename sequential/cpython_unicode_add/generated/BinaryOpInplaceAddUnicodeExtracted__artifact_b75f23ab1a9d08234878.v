@@ -33,7 +33,7 @@ Module BinaryOpInplaceAddUnicodeExtracted__artifact_b75f23ab1a9d08234878.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "1067eaed0ee48970c5f6ffc1437d17ce3ac054ccb98415e7e2cf0bc3942db4b1".
+    "e92d0cd0bee02851360e4cf84f4cf58f89096ccb6378195b30e8c4e2f4b44771".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -123,7 +123,7 @@ Module BinaryOpInplaceAddUnicodeExtracted__artifact_b75f23ab1a9d08234878.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_unicode_add extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -132,8 +132,8 @@ Module BinaryOpInplaceAddUnicodeExtracted__artifact_b75f23ab1a9d08234878.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_unicode_add_matches_generic.
+    exact (installed_precondition extracted_kind input).
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

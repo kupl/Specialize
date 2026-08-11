@@ -124,11 +124,15 @@ Module StoreAttrWithHintExtracted.
   Qed.
 
   Definition extracted_dispatch (input : WithHintInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_with_hint (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
-  Proof. exact extracted_conditional_contextual_refinement. Qed.
+  Proof.
+    intros input.
+    apply dispatch_with_hint_matches_generic.
+    apply with_hint_installed_cache_sound.
+  Qed.
 End StoreAttrWithHintExtracted.
 
 Print Assumptions StoreAttrWithHintExtracted.extracted_guard_sufficient.

@@ -10,6 +10,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch as mock_patch
 
+from ci.cpython_guard_replay import portable_guard_report_errors
 from tools.cpython_specialize.guard_ab_evaluation import (
     _CALL_PY_EXACT_ARGS_RECURSION,
     _CALL_PY_GENERAL_RECURSION,
@@ -149,9 +150,23 @@ class GuardABEvaluationTests(unittest.TestCase):
             / "tools/cpython_specialize/generated/evaluation/"
             "CPython315GuardAdequacyMinimality.json"
         )
-        cls.report = load_guard_report(
-            cls.report_path, project_root=cls.project_root
-        )
+        # The frozen report's original-guard [.vo] bytes embed their build
+        # path and are absent or different in a clean checkout.  The CI guard
+        # replay recompiles and stable-compares those bindings; this A/B suite
+        # consumes the same portable validation so it can test the downstream
+        # patch/evaluation layer on any machine.
+        with mock_patch(
+            "tools.cpython_specialize.guard_ab_evaluation."
+            "validate_guard_analysis_report",
+            side_effect=lambda report, *, project_root: (
+                portable_guard_report_errors(
+                    report, project_root=project_root
+                )
+            ),
+        ):
+            cls.report = load_guard_report(
+                cls.report_path, project_root=cls.project_root
+            )
         cls.manifest, cls.patch_text = materialize_guard_patch(
             cls.report, MUTATION_ID, cls.cpython_root
         )
@@ -657,7 +672,16 @@ class GuardABEvaluationTests(unittest.TestCase):
             with self.assertRaisesRegex(
                 GuardABEvaluationError, "reuses an output path"
             ):
-                _materialize_family(args)
+                with mock_patch(
+                    "tools.cpython_specialize.guard_ab_evaluation."
+                    "validate_guard_analysis_report",
+                    side_effect=lambda report, *, project_root: (
+                        portable_guard_report_errors(
+                            report, project_root=project_root
+                        )
+                    ),
+                ):
+                    _materialize_family(args)
 
 
     def test_manifest_and_patch_tampering_fail_closed(self) -> None:

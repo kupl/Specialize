@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+from ..compact_long_c_verification import CompactLongCVerificationReport
 from ..ir import SpecializationRule
 from .contracts import PROFILE_EXCLUSIONS, requirements_for
 from .evidence import (
@@ -86,6 +87,7 @@ def build_proof_plan(
     kernel_artifact: str | None = None,
     generated_rocq_sha256: str | None = None,
     source_root: Path | None = None,
+    c_helper_verification: CompactLongCVerificationReport | None = None,
 ) -> ProofPlan:
     nsir = normalize_rule(
         rule,
@@ -144,7 +146,12 @@ def build_proof_plan(
     fact_provenance_digest = None
     fact_provenance_status = "not-run"
     try:
-        requirements = requirements_for(template, rule, construction_evidence)
+        requirements = requirements_for(
+            template,
+            rule,
+            construction_evidence,
+            c_helper_verification=c_helper_verification,
+        )
         profile_exclusions = tuple(
             dict.fromkeys(
                 exclusion

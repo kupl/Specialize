@@ -28,10 +28,18 @@ from tools.cpython_specialize.templates.manifest import _contract_registry_hash
 class ContractLintTests(unittest.TestCase):
     def _contract(self, **changes: object) -> ContractRequirement:
         base = ContractRequirement(
-            contract_id="cpython.compact-long.add.v1",
-            source_contract="trusted:_PyCompactLong_Add",
-            semantic_boundary="exact-compact-int-add",
-            provenance="Python/bytecodes.c:123; reviewed logical model",
+            contract_id="cpython.compact-long-representation.add.v1",
+            source_contract=(
+                "trusted:medium_value+medium_from_stwodigits/"
+                "object-representation-allocation-and-null-exit"
+            ),
+            semantic_boundary=(
+                "compact-long-object-representation-allocation-and-null-exit"
+            ),
+            provenance=(
+                "Python/bytecodes.c:123; source-bound C verification receipt "
+                + "a" * 64
+            ),
             exclusions=PROFILE_EXCLUSIONS,
             preconditions=(
                 ContractPredicate(
@@ -40,13 +48,18 @@ class ContractLintTests(unittest.TestCase):
                 ContractPredicate(
                     "right", "python-value-domain", "exact-compact-int"
                 ),
-                ContractPredicate("fast-expression", "binary-operation", "add"),
+                ContractPredicate(
+                    "c-arithmetic",
+                    "verification-status",
+                    "source-bound-kernel-proved",
+                ),
+                ContractPredicate("c-arithmetic", "binary-operation", "add"),
                 ContractPredicate("result-allocation", "outcome", "success"),
             ),
             postconditions=(
                 ContractPredicate("result", "python-value-domain", "exact-int"),
                 ContractPredicate(
-                    "result", "denotes-binary-operation", "add"
+                    "result", "denotes-verified-c-arithmetic", "add"
                 ),
             ),
         )
@@ -127,7 +140,9 @@ class ContractLintTests(unittest.TestCase):
                 self._plan(
                     "BINARY_OP_ADD_INT_ALT",
                     self._contract(
-                        contract_id="cpython.compact-long.add-alt.v1",
+                        contract_id=(
+                            "cpython.compact-long-representation.add-alt.v1"
+                        ),
                         exclusions=PROFILE_EXCLUSIONS + ("extra-effect",),
                     ),
                     profile=PROFILE_EXCLUSIONS + ("extra-effect",),
@@ -161,7 +176,7 @@ class ContractLintTests(unittest.TestCase):
             postconditions=(
                 ContractPredicate("result", "python-value-domain", "exact-int"),
                 ContractPredicate(
-                    "result", "denotes-binary-operation", "subtract"
+                    "result", "denotes-verified-c-arithmetic", "subtract"
                 ),
             ),
         )
@@ -194,11 +209,13 @@ class ContractLintTests(unittest.TestCase):
     def test_overlapping_helper_contracts_reject_contradictory_posts(self) -> None:
         alternate = replace(
             self._contract(),
-            contract_id="cpython.compact-long.add-alternate.v1",
+            contract_id=(
+                "cpython.compact-long-representation.add-alternate.v1"
+            ),
             postconditions=(
                 ContractPredicate("result", "python-value-domain", "exact-float"),
                 ContractPredicate(
-                    "result", "denotes-binary-operation", "add"
+                    "result", "denotes-verified-c-arithmetic", "add"
                 ),
             ),
         )

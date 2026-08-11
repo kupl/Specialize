@@ -15,7 +15,7 @@ Module ToBoolAlwaysTrueExtracted__artifact_8000d278ee8fae748b2d.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "49d1d3af6211c3eaf8b374dccbfd7666a5ca78faf1bf89f5b59b3844d1b6cc2f".
+    "c4f4b1a8b0514c95eb0773196251f5493f25d2d971f33d07893415f10a17b2d5".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module ToBoolAlwaysTrueExtracted__artifact_8000d278ee8fae748b2d.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "8ef24907372ddb126c842558d4e7f18a2e46d214a9160b5209c4197eaefeee75".
+    "1e9cf45a173edd300281543fd2c8bd75a15e783218d17cbcfa80168ffef3b990".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -140,7 +140,7 @@ Module ToBoolAlwaysTrueExtracted__artifact_8000d278ee8fae748b2d.
   Defined.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_always_true (extracted_cache input) (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -149,8 +149,8 @@ Module ToBoolAlwaysTrueExtracted__artifact_8000d278ee8fae748b2d.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_always_true_matches_generic.
+    apply extracted_cache_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

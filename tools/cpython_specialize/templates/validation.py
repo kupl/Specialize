@@ -4,6 +4,11 @@ from collections import Counter
 from pathlib import Path
 from typing import Iterable, Mapping
 
+from ..compact_long_c_verification import (
+    CompactLongCVerificationError,
+    CompactLongCVerificationReport,
+    validate_compact_long_c_verification_identity,
+)
 from .discovery import DiscoveryInventory
 from .manifest import RunManifest, selected_contracts_hash, sha256_file
 from .tcb import TCBInventory, validate_tcb_inventory
@@ -618,6 +623,7 @@ def validate_summary(
     tcb_inventory: TCBInventory,
     template_soundness: Mapping[str, object],
     provider_statuses: tuple[EvidenceProviderStatus, ...],
+    c_helper_verification: CompactLongCVerificationReport | None,
     *,
     project_root: Path,
 ) -> None:
@@ -630,6 +636,11 @@ def validate_summary(
         "evidence_providers": [
             status.to_dict() for status in provider_statuses
         ],
+        "c_helper_verification": (
+            None
+            if c_helper_verification is None
+            else c_helper_verification.to_dict()
+        ),
         "discovery": discovery.to_dict(),
         "total": len(plans),
         "extraction_status": _status_counts(plans, "extraction_status"),
@@ -650,6 +661,13 @@ def validate_summary(
     provider_errors = provider_status_errors(provider_statuses)
     if provider_errors:
         raise ReportValidationError("\n".join(provider_errors))
+    if c_helper_verification is not None:
+        try:
+            validate_compact_long_c_verification_identity(
+                c_helper_verification
+            )
+        except CompactLongCVerificationError as error:
+            raise ReportValidationError(str(error)) from error
     if dict(report) != expected:
         raise ReportValidationError(
             "report summary is inconsistent with validated proof plans"

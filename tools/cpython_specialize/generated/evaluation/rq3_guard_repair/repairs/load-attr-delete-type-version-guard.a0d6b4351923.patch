@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -3023,6 +3023,7 @@
+         macro(LOAD_ATTR_WITH_HINT) =
+             unused/1 +
+             _RECORD_TOS_TYPE +
++            _GUARD_TYPE_VERSION +
+             _LOAD_ATTR_WITH_HINT +
+             POP_TOP +
+             unused/5 +

@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -4361,6 +4361,7 @@
+         macro(LOAD_ATTR_METHOD_LAZY_DICT) =
+             unused/1 +
+             _RECORD_TOS_TYPE +
++            _GUARD_TYPE_VERSION +
+             _CHECK_ATTR_METHOD_LAZY_DICT +
+             unused/1 +
+             _LOAD_ATTR_METHOD_LAZY_DICT;

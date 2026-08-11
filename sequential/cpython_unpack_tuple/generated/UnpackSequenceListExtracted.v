@@ -127,13 +127,10 @@ Module UnpackSequenceListExtracted.
 
   Theorem extracted_framework_dispatch_matches_generic :
     forall oparg s,
-      CPythonSpecialization.dispatch (extracted_semantics oparg) s =
+      dispatch_unpack_list oparg s =
       generic_unpack oparg s.
   Proof.
-    intros oparg s. change (contextual_refinement
-      (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
-      (generic_unpack oparg s)).
-    apply extracted_conditional_contextual_refinement.
+    apply dispatch_unpack_list_matches_generic.
   Qed.
 End UnpackSequenceListExtracted.
 

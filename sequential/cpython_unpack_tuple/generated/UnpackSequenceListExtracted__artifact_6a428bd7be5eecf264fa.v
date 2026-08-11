@@ -32,7 +32,7 @@ Module UnpackSequenceListExtracted__artifact_6a428bd7be5eecf264fa.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "0620d741b59d515ace5450efc3ce137005bd1ab610e331d762c67435549ca85e".
+    "d40913f67f2b0ab560e9bc9701c568ec895a89b5c9ada46f66793a7daff8cd77".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -131,13 +131,10 @@ Module UnpackSequenceListExtracted__artifact_6a428bd7be5eecf264fa.
 
   Theorem extracted_framework_dispatch_matches_generic :
     forall oparg s,
-      CPythonSpecialization.dispatch (extracted_semantics oparg) s =
+      dispatch_unpack_list oparg s =
       generic_unpack oparg s.
   Proof.
-    intros oparg s. change (contextual_refinement
-      (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
-      (generic_unpack oparg s)).
-    apply extracted_conditional_contextual_refinement.
+    apply dispatch_unpack_list_matches_generic.
   Qed.
 End UnpackSequenceListExtracted__artifact_6a428bd7be5eecf264fa.
 

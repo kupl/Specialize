@@ -32,7 +32,7 @@ Module CallListAppendExtracted__artifact_35023783b5344a6dd036.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "8b0bdedf4e84f55afdd55125384f4f2ae41834993be368ea8f8910aa41cd6d04".
+    "a71fa9fc11f8c4f8515014eb515cad23135e09d2925e9316f816746da030698d".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -118,7 +118,7 @@ Module CallListAppendExtracted__artifact_35023783b5344a6dd036.
   Defined.
 
   Definition extracted_dispatch (input : Input) : PurposeOutcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_purpose CallListAppend (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -126,8 +126,9 @@ Module CallListAppendExtracted__artifact_35023783b5344a6dd036.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_purpose_matches_generic.
+    - apply source_precondition_sound.
+    - apply source_contract_explicit.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

@@ -1,7 +1,7 @@
 (** Generated from [_Py_Specialize_Send],
     [_SEND], [_PyEval_GetIter], and
-    [codegen_visit_expr_impl] in CPython 3.16.0a0
-    (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
+    [codegen_visit_expr] in CPython 3.15.0b4
+    (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_send Require Import Send.
 
@@ -11,8 +11,8 @@ Open Scope string_scope.
 Module SendConstructionExtracted.
   Import CPythonSend.
 
-  Definition source_version : string := "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition installation_function : string :=
@@ -21,29 +21,29 @@ Module SendConstructionExtracted.
     "Python/bytecodes.c".
   Definition generic_op : string := "_SEND".
 
-  Definition gen_install_line : nat := 2755.
+  Definition gen_install_line : nat := 2777.
   Definition gen_branch_conditions : list string :=
     ["tp == & PyGen_Type || tp == & PyCoro_Type"].
   Definition gen_branch_directions : list bool :=
     [true].
-  Definition virtual_install_line : nat := 2759.
+  Definition virtual_install_line : nat := 2781.
   Definition virtual_branch_conditions : list string :=
     ["tp == & PyGen_Type || tp == & PyCoro_Type"; "tp -> _tp_iteritem != NULL"].
   Definition virtual_branch_directions : list bool :=
     [false; true].
-  Definition async_gen_install_line : nat := 2763.
+  Definition async_gen_install_line : nat := 2785.
   Definition async_gen_branch_conditions : list string :=
     ["tp == & PyGen_Type || tp == & PyCoro_Type"; "tp -> _tp_iteritem != NULL"; "tp == & _PyAsyncGenASend_Type"].
   Definition async_gen_branch_directions : list bool :=
     [false; false; true].
 
-  Definition generic_op_line : nat := 1671.
-  Definition generic_generator_line : nat := 1674.
-  Definition generic_virtual_line : nat := 1691.
+  Definition generic_op_line : nat := 1668.
+  Definition generic_generator_line : nat := 1671.
+  Definition generic_virtual_line : nat := 1688.
   Definition get_iter_tagged_zero_line : nat :=
-    1120.
-  Definition await_case_line : nat := 5541.
-  Definition await_null_push_line : nat := 5544.
+    1121.
+  Definition await_case_line : nat := 5448.
+  Definition await_null_push_line : nat := 5451.
 
   Inductive SuccessfulSourcePath : SendKind -> Prop :=
   | source_gen_path : SuccessfulSourcePath SendGen

@@ -339,6 +339,119 @@ Module CPythonCallEx.
         (generic_call_ex s) (generic_call_ex s).
   Proof. reflexivity. Qed.
 
+  (** Each source guard of the repaired [CALL_EX_PY] macro is represented
+      independently.  This model is used by the mutation audit: removing one
+      component keeps every other source guard in place and executes the same
+      unchecked Python-frame body as the specialization. *)
+  Inductive ExPyGuardComponent : Type :=
+  | ExPyPep523
+  | ExPyCallableShape
+  | ExPyDefaultVectorcall
+  | ExPyRecursion.
+
+  Definition ex_py_component_eqb
+      (left right : ExPyGuardComponent) : bool :=
+    match left, right with
+    | ExPyPep523, ExPyPep523
+    | ExPyCallableShape, ExPyCallableShape
+    | ExPyDefaultVectorcall, ExPyDefaultVectorcall
+    | ExPyRecursion, ExPyRecursion => true
+    | _, _ => false
+    end.
+
+  Definition ex_py_retained
+      (removed candidate : ExPyGuardComponent) : bool :=
+    negb (ex_py_component_eqb removed candidate).
+
+  Definition unchecked_ex_default_vectorcall (callable : value) : bool :=
+    match callable with
+    | VExactFunction function => function_default_vectorcall function
+    | _ => true
+    end.
+
+  Definition guard_call_ex_py_guarded_without
+      (removed : ExPyGuardComponent) (s : ExState) : bool :=
+    match decode_ex_call s with
+    | Some view =>
+        let callable := ex_view_callable view in
+        (if ex_py_retained removed ExPyPep523
+         then negb (ex_pep523_hooked s) else true) &&
+        (if ex_py_retained removed ExPyCallableShape
+         then match callable with VExactFunction _ => true | _ => false end
+         else true) &&
+        (if ex_py_retained removed ExPyDefaultVectorcall
+         then unchecked_ex_default_vectorcall callable else true) &&
+        (if ex_py_retained removed ExPyRecursion
+         then Nat.ltb 1 (ex_recursion_remaining s) else true)
+    | None => false
+    end.
+
+  Definition specialized_call_ex_py_guarded_without
+      (removed : ExPyGuardComponent) (s : ExState) : ExOutcome :=
+    if guard_call_ex_py_guarded_without removed s then
+      match decode_ex_call s with
+      | Some view =>
+          match callargs_conversion_error s with
+          | Some error => raise_ex_without_pop s error
+          | None =>
+              match ex_view_callable view with
+              | VExactFunction function =>
+                  complete_ex_python s view function
+                    (function_frame_completion function)
+              | _ => raise_ex_without_pop s EInternalInvariant
+              end
+          end
+      | None => raise_ex_without_pop s EInternalInvariant
+      end
+    else ExDeoptimized s.
+
+  Definition ex_guard_function (default_vectorcall : bool) : py_function :=
+    {| function_id := 73;
+       function_exact := true;
+       function_version := 1;
+       function_arity := 0;
+       function_generic_completion := CallReturned 10;
+       function_frame_completion := CallReturned 10;
+       function_default_vectorcall := default_vectorcall |}.
+
+  Definition ex_py_guard_witness
+      (removed : ExPyGuardComponent) : ExState :=
+    let callable :=
+      match removed with
+      | ExPyCallableShape => VOther 99
+      | ExPyDefaultVectorcall => VExactFunction (ex_guard_function false)
+      | _ => VExactFunction (ex_guard_function true)
+      end in
+    {| ex_stack := [VNull; VArgument 1; VNull; callable];
+       ex_ip := 5;
+       ex_exc := None;
+       ex_events := [];
+       ex_arguments := [];
+       ex_callargs_exact_tuple := true;
+       ex_tuple_conversion_error := None;
+       ex_kwargs_exact_dict := true;
+       ex_pep523_hooked :=
+         match removed with ExPyPep523 => true | _ => false end;
+       ex_recursion_remaining :=
+         match removed with ExPyRecursion => 0 | _ => 2 end;
+       ex_generic_external_completion := CallReturned 10;
+       ex_direct_external_completion := CallReturned 10;
+       ex_periodic_exception := None |}.
+
+  Theorem call_ex_py_guard_necessary :
+    forall removed,
+      guard_call_ex_py_guarded_without removed
+        (ex_py_guard_witness removed) = true /\
+      guard_call_ex_py_guarded (ex_py_guard_witness removed) = false /\
+      ~ contextual_refinement
+          (specialized_call_ex_py_guarded_without removed
+            (ex_py_guard_witness removed))
+          (generic_call_ex (ex_py_guard_witness removed)).
+  Proof.
+    intros removed. destruct removed;
+      repeat split; try reflexivity; intros H; discriminate H.
+  Qed.
+
   Definition guard_call_ex_non_py (s : ExState) : bool :=
     match decode_ex_call s with
     | Some view =>
@@ -483,6 +596,42 @@ Module CPythonCallEx.
         (generic_call_ex (deopt_ex s)) (generic_call_ex s).
   Proof. reflexivity. Qed.
 
+  (** Family-level dispatch for the repaired Python-frame specialization.
+      Generated adapters instantiate this theorem with source-derived
+      [PyInstalledInput] records instead of re-proving the generic dispatch
+      combinator for every CPython revision. *)
+  Definition dispatch_call_ex_py_guarded (s : ExState) : ExOutcome :=
+    if guard_call_ex_py_guarded s
+    then specialized_call_ex_py s
+    else generic_call_ex (deopt_ex s).
+
+  Theorem dispatch_call_ex_py_guarded_matches_generic :
+    forall s,
+      ex_frame_contract s ->
+      dispatch_call_ex_py_guarded s = generic_call_ex s.
+  Proof.
+    intros s Hcontract. unfold dispatch_call_ex_py_guarded.
+    destruct (guard_call_ex_py_guarded s) eqn:Hguard.
+    - apply call_ex_py_guarded_refinement; assumption.
+    - reflexivity.
+  Qed.
+
+  Definition dispatch_call_ex_non_py (s : ExState) : ExOutcome :=
+    if guard_call_ex_non_py s
+    then specialized_call_ex_non_py s
+    else generic_call_ex (deopt_ex s).
+
+  Theorem dispatch_call_ex_non_py_matches_generic :
+    forall s,
+      ex_external_call_contract s ->
+      dispatch_call_ex_non_py s = generic_call_ex s.
+  Proof.
+    intros s Hcontract. unfold dispatch_call_ex_non_py.
+    destruct (guard_call_ex_non_py s) eqn:Hguard.
+    - apply call_ex_non_py_refinement; assumption.
+    - reflexivity.
+  Qed.
+
   Definition ex_recursion_counterexample_function : py_function :=
     {| function_id := 73;
        function_exact := true;
@@ -544,3 +693,5 @@ Print Assumptions CPythonCallEx.call_ex_non_py_refinement.
 Print Assumptions
   CPythonCallEx.call_ex_non_py_without_python_exclusion_refinement.
 Print Assumptions CPythonCallEx.call_ex_non_py_deopt_preservation.
+Print Assumptions CPythonCallEx.dispatch_call_ex_py_guarded_matches_generic.
+Print Assumptions CPythonCallEx.dispatch_call_ex_non_py_matches_generic.

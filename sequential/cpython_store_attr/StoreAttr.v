@@ -467,6 +467,38 @@ Module CPythonStoreAttr.
         (generic_store_attr (deopt s)) (generic_store_attr s).
   Proof. reflexivity. Qed.
 
+  Definition dispatch_instance_value (cache : Cache) (s : State) : Outcome :=
+    if guard_instance_value cache s
+    then specialized_instance_value cache s
+    else generic_store_attr (deopt s).
+
+  Theorem dispatch_instance_value_matches_generic :
+    forall cache s,
+      instance_value_cache_sound cache s ->
+      dispatch_instance_value cache s = generic_store_attr s.
+  Proof.
+    intros cache s Hsound. unfold dispatch_instance_value.
+    destruct (guard_instance_value cache s) eqn:Hguard.
+    - apply instance_value_guarded_refinement; assumption.
+    - reflexivity.
+  Qed.
+
+  Definition dispatch_with_hint (cache : Cache) (s : State) : Outcome :=
+    if guard_with_hint cache s
+    then specialized_with_hint cache s
+    else generic_store_attr (deopt s).
+
+  Theorem dispatch_with_hint_matches_generic :
+    forall cache s,
+      with_hint_cache_sound cache s ->
+      dispatch_with_hint cache s = generic_store_attr s.
+  Proof.
+    intros cache s Hsound. unfold dispatch_with_hint.
+    destruct (guard_with_hint cache s) eqn:Hguard.
+    - apply with_hint_guarded_refinement; assumption.
+    - reflexivity.
+  Qed.
+
   Definition dispatch (cache : Cache) (s : State) : Outcome :=
     match specialized cache s with
     | Deoptimized s' => generic_store_attr s'
@@ -529,6 +561,8 @@ Print Assumptions CPythonStoreAttr.instance_value_guarded_refinement.
 Print Assumptions CPythonStoreAttr.instance_value_deopt_preservation.
 Print Assumptions CPythonStoreAttr.with_hint_guard_sufficient.
 Print Assumptions CPythonStoreAttr.with_hint_guarded_refinement.
+Print Assumptions CPythonStoreAttr.dispatch_instance_value_matches_generic.
+Print Assumptions CPythonStoreAttr.dispatch_with_hint_matches_generic.
 Print Assumptions CPythonStoreAttr.with_hint_deopt_preservation.
 Print Assumptions
   CPythonStoreAttr.version_and_lock_without_routing_contract_is_unsound.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..compact_long_c_verification import CompactLongCVerificationReport
 from ..ir import SpecializationRule
 from ..installations import InstallationReport
 from ..rocq_codegen import CodegenError, generate_template_rocq
@@ -33,6 +34,7 @@ def instantiate_rocq(
     subscript_evidence: SubscriptEvidence | None = None,
     construction_evidence: ConstructionEvidence | None = None,
     fact_provenance_sha256: str | None = None,
+    c_helper_verification: CompactLongCVerificationReport | None = None,
 ) -> str:
     result = match_rule(
         rule,
@@ -52,7 +54,12 @@ def instantiate_rocq(
         )
     template = template_by_id(result.selected_template)
     try:
-        requirements_for(template, rule, construction_evidence)
+        requirements_for(
+            template,
+            rule,
+            construction_evidence,
+            c_helper_verification=c_helper_verification,
+        )
     except ValueError as error:
         raise CodegenError(f"unresolved trusted contract: {error}") from error
     generated = generate_template_rocq(

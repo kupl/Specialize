@@ -33,7 +33,7 @@ Module ContainsOpDictExtracted__artifact_c4a4ec8d9071a426f0d1.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "0475b0d7a6a60134681320b1cc988d21da56b09096cd4ab46f140d87149cbdf0".
+    "b4610e2583a074e99893f4d205f62bba48804e582d894cf5117e3a09ada62508".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -121,7 +121,7 @@ Module ContainsOpDictExtracted__artifact_c4a4ec8d9071a426f0d1.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_contains extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -130,8 +130,7 @@ Module ContainsOpDictExtracted__artifact_c4a4ec8d9071a426f0d1.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_contains_matches_generic.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

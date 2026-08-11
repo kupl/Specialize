@@ -3,18 +3,18 @@
     "callable_binding": {
       "expression": "PyStackRef_AsPyObjectBorrow ( callable_st )",
       "name": "callable",
-      "source_line": 1877
+      "source_line": 1867
     },
     "function": "_Py_Specialize_Call",
     "function_binding": {
       "expression": "( ( PyMethodObject * ) callable ) -> im_func",
       "name": "func",
-      "source_line": 1898
+      "source_line": 1888
     },
-    "function_branch_line": 1899,
+    "function_branch_line": 1889,
     "function_condition": "PyFunction_Check ( func )",
-    "function_source_line": 1875,
-    "method_branch_line": 1897,
+    "function_source_line": 1865,
+    "method_branch_line": 1887,
     "method_condition": "PyMethod_Check ( callable )",
     "source_file": "Python/specialize.c",
     "specialize_py_call": {
@@ -25,7 +25,7 @@
         "true"
       ],
       "callee": "specialize_py_call",
-      "source_line": 1900
+      "source_line": 1890
     }
   },
   "bound_method_execution": {
@@ -94,7 +94,7 @@
     "opcode_number": 145,
     "runtime_effects": [],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4638,
+    "source_line": 4677,
     "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_EXACT_ARGS"
   },
   "bound_method_general_execution": {
@@ -156,12 +156,12 @@
         "classification": "python_exception",
         "condition": null,
         "primitive": "ERROR_NO_POP",
-        "source_line": 4452,
+        "source_line": 4493,
         "uop": "_PY_FRAME_GENERAL"
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4521,
+    "source_line": 4562,
     "trusted_contract": "trusted:macro:CALL_BOUND_METHOD_GENERAL"
   },
   "cache_layout": [
@@ -184,18 +184,18 @@
   ],
   "cache_layout_source": "Include/internal/pycore_code.h",
   "cache_size": 3,
-  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
-  "cpython_version": "3.16.0a0",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "dispatcher": {
     "callable_binding": {
       "expression": "PyStackRef_AsPyObjectBorrow ( callable_st )",
       "name": "callable",
-      "source_line": 1877
+      "source_line": 1867
     },
-    "exact_function_branch_line": 1886,
+    "exact_function_branch_line": 1876,
     "exact_function_condition": "PyFunction_Check ( callable )",
     "function": "_Py_Specialize_Call",
-    "function_source_line": 1875,
+    "function_source_line": 1865,
     "source_file": "Python/specialize.c",
     "specialize_py_call": {
       "arguments": [
@@ -205,7 +205,7 @@
         "false"
       ],
       "callee": "specialize_py_call",
-      "source_line": 1887
+      "source_line": 1877
     }
   },
   "execution": {
@@ -261,7 +261,7 @@
     "opcode_number": 164,
     "runtime_effects": [],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4653,
+    "source_line": 4692,
     "trusted_contract": "trusted:macro:CALL_PY_EXACT_ARGS"
   },
   "general_execution": {
@@ -309,12 +309,12 @@
         "classification": "python_exception",
         "condition": null,
         "primitive": "ERROR_NO_POP",
-        "source_line": 4452,
+        "source_line": 4493,
         "uop": "_PY_FRAME_GENERAL"
       }
     ],
     "source_file": "Python/bytecodes.c",
-    "source_line": 4490,
+    "source_line": 4531,
     "trusted_contract": "trusted:macro:CALL_PY_GENERAL"
   },
   "installation": {
@@ -328,7 +328,7 @@
         "condition": "bound_method"
       }
     ],
-    "bound_method_general_selector_origin_line": 1791,
+    "bound_method_general_selector_origin_line": 1781,
     "bound_method_selector_facts": [
       {
         "branch_taken": true,
@@ -339,9 +339,9 @@
         "condition": "bound_method"
       }
     ],
-    "bound_method_selector_origin_line": 1787,
+    "bound_method_selector_origin_line": 1777,
     "cache_write": {
-      "source_line": 1784,
+      "source_line": 1774,
       "target": "cache -> func_version",
       "value": "version",
       "writer": "write_u32"
@@ -351,7 +351,7 @@
         "condition": "! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) )",
         "failure_return": "- 1",
         "feature_condition": [],
-        "source_line": 1763,
+        "source_line": 1753,
         "specialization_failure": "SPEC_FAIL_CALL_PEP_523",
         "success_assumption": "not (! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ))"
       },
@@ -359,7 +359,7 @@
         "condition": "func -> vectorcall != _PyFunction_Vectorcall",
         "failure_return": "- 1",
         "feature_condition": [],
-        "source_line": 1767,
+        "source_line": 1757,
         "specialization_failure": "SPEC_FAIL_CALL_VECTORCALL",
         "success_assumption": "not (func -> vectorcall != _PyFunction_Vectorcall)"
       },
@@ -367,7 +367,7 @@
         "condition": "kind == SPEC_FAIL_CODE_NOT_OPTIMIZED",
         "failure_return": "- 1",
         "feature_condition": [],
-        "source_line": 1772,
+        "source_line": 1762,
         "specialization_failure": "SPEC_FAIL_CODE_NOT_OPTIMIZED",
         "success_assumption": "not (kind == SPEC_FAIL_CODE_NOT_OPTIMIZED)"
       },
@@ -375,15 +375,15 @@
         "condition": "! _PyFunction_IsVersionValid ( version )",
         "failure_return": "- 1",
         "feature_condition": [],
-        "source_line": 1780,
+        "source_line": 1770,
         "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
         "success_assumption": "not (! _PyFunction_IsVersionValid ( version ))"
       }
     ],
     "final_return": "0",
-    "final_return_line": 1794,
+    "final_return_line": 1784,
     "function": "specialize_py_call",
-    "function_source_line": 1756,
+    "function_source_line": 1746,
     "general_selector_facts": [
       {
         "branch_taken": false,
@@ -394,14 +394,14 @@
         "condition": "bound_method"
       }
     ],
-    "general_selector_origin_line": 1791,
+    "general_selector_origin_line": 1781,
     "install_call": {
       "arguments": [
         "instr",
         "opcode"
       ],
       "callee": "specialize",
-      "source_line": 1793
+      "source_line": 1783
     },
     "selector_facts": [
       {
@@ -413,49 +413,49 @@
         "condition": "bound_method"
       }
     ],
-    "selector_origin_line": 1787,
-    "simple_function_branch_line": 1776,
+    "selector_origin_line": 1777,
+    "simple_function_branch_line": 1766,
     "simple_function_condition": "kind == SIMPLE_FUNCTION",
     "source_bindings": [
       {
         "expression": "( _PyCallCache * ) ( instr + 1 )",
         "name": "cache",
-        "source_line": 1759
+        "source_line": 1749
       },
       {
         "expression": "( PyCodeObject * ) func -> func_code",
         "name": "code",
-        "source_line": 1760
+        "source_line": 1750
       },
       {
         "expression": "function_kind ( code )",
         "name": "kind",
-        "source_line": 1761
+        "source_line": 1751
       },
       {
         "expression": "- 1",
         "name": "argcount",
-        "source_line": 1771
+        "source_line": 1761
       },
       {
         "expression": "code -> co_argcount",
         "name": "argcount",
-        "source_line": 1777
+        "source_line": 1767
       },
       {
         "expression": "_PyFunction_GetVersionForCurrentState ( func )",
         "name": "version",
-        "source_line": 1779
+        "source_line": 1769
       },
       {
         "expression": "bound_method ? CALL_BOUND_METHOD_EXACT_ARGS : CALL_PY_EXACT_ARGS",
         "name": "opcode",
-        "source_line": 1787
+        "source_line": 1777
       },
       {
         "expression": "bound_method ? CALL_BOUND_METHOD_GENERAL : CALL_PY_GENERAL",
         "name": "opcode",
-        "source_line": 1791
+        "source_line": 1781
       }
     ],
     "source_file": "Python/specialize.c"
@@ -464,14 +464,13 @@
     "clear_function": "func_clear_version",
     "clear_line": 349,
     "mutator_clear_lines": [
-      441,
-      455,
-      491,
-      530,
-      700,
-      852,
-      900,
-      1184
+      453,
+      462,
+      495,
+      528,
+      688,
+      775,
+      818
     ],
     "mutators": [
       "PyFunction_SetDefaults",
@@ -480,8 +479,7 @@
       "PyFunction_SetClosure",
       "func_set_code",
       "func_set_defaults",
-      "func_set_kwdefaults",
-      "func_clear"
+      "func_set_kwdefaults"
     ],
     "relevant_fields": [
       "func_closure",

@@ -16,6 +16,9 @@ from tools.cpython_specialize.templates.policy import (
 from tools.cpython_specialize.templates.policy_cli import main as policy_cli_main
 from tools.cpython_specialize.templates.validation import REPORT_SCHEMA_VERSION
 from tools.cpython_specialize.templates.manifest import canonical_json, sha256_text
+from tools.cpython_specialize.templates.template_soundness import (
+    TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
+)
 
 
 def _plan(
@@ -109,7 +112,7 @@ def _report(
         "diagnostic": None,
     }
     soundness_payload = {
-        "schema_version": 1,
+        "schema_version": TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
         "entries": [
             {
                 "template_id": template_id,

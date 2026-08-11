@@ -14,7 +14,7 @@ Module SendGenExtracted__artifact_f87228963c9926d20ea8.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "68587ddedc42a52b13e7d00881df219522d2467f7ccc92a9a39e822a3053df0d".
+    "e6a4cf852bec6d18f38dc994ed45d03d9186f66fdd86c745b109c3c082a7c6fb".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -32,7 +32,7 @@ Module SendGenExtracted__artifact_f87228963c9926d20ea8.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "e9db1b2e3889d09679ed3325649b73a8cfed5364ad23c655c599281d6a2bc8bb".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "fd73d8f9ea6d1005daf697e1cdb62bdf2e3d507489b27bc4557beb837f5145b7".
+    "500341cd0cbe1fc2e88cbec9c04a7099e34a366caa1132b548f7db6c094b023e".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -131,7 +131,7 @@ Module SendGenExtracted__artifact_f87228963c9926d20ea8.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_send extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -140,8 +140,8 @@ Module SendGenExtracted__artifact_f87228963c9926d20ea8.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_send_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

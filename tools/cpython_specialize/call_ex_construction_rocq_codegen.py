@@ -33,12 +33,13 @@ def generate_call_ex_construction_rocq(
     non_py_target = report.targets.non_python
     if set(execution) != {py_target, non_py_target}:
         raise CallExConstructionCodegenError("CALL_EX execution targets changed")
+    py_guarded = execution[py_target].has_recursion_guard
     if (
-        execution[py_target].variant_id != "extended-python"
+        execution[py_target].variant_id
+        != ("extended-python-guarded" if py_guarded else "extended-python")
         or execution[non_py_target].variant_id != "extended-non-python"
-        or results[py_target].status != "refuted"
+        or results[py_target].status != ("proved" if py_guarded else "refuted")
         or results[non_py_target].status != "proved"
-        or execution[py_target].has_recursion_guard
         or not execution[py_target].callargs_conversion_before_callable_guard
         or execution[non_py_target].callargs_conversion_before_callable_guard
     ):
@@ -56,7 +57,11 @@ def generate_call_ex_construction_rocq(
     ):
         raise CallExConstructionCodegenError("CALL_EX generic evidence changed")
     failure_regions = report.verification_failure_regions
-    if (
+    if py_guarded and failure_regions:
+        raise CallExConstructionCodegenError(
+            "guarded CALL_EX_PY retains a verification-failure region"
+        )
+    if not py_guarded and (
         len(failure_regions) != 1
         or failure_regions[0].target != py_target
         or failure_regions[0].bug_classification
@@ -66,7 +71,53 @@ def generate_call_ex_construction_rocq(
         )
     paths = {path.target: path for path in report.installer.paths}
 
-    return f'''(** Generated from CPython's CALL_FUNCTION_EX installer, cache
+    if py_guarded:
+        py_classification_theorem = '''
+  Theorem source_call_ex_py_refinement :
+    forall input,
+      guard_call_ex_py_guarded (py_installed_state input) = true ->
+      contextual_refinement
+        (specialized_call_ex_py (py_installed_state input))
+        (generic_call_ex (py_installed_state input)).
+  Proof.
+    intros input Hguard.
+    apply call_ex_py_guarded_refinement.
+    - exact (py_installed_frame_contract input).
+    - exact Hguard.
+  Qed.
+'''
+        py_classification_print = '''
+Print Assumptions
+  CallExConstructionExtracted.source_call_ex_py_refinement.
+'''
+    else:
+        py_classification_theorem = '''
+  (** This theorem names a verification-failure region.  It does not classify
+      the CPython implementation as a bug.  The generator emits it only after
+      checking that generic dispatch reaches [_Py_EnterRecursivePy], the
+      specialized macro reaches unchecked [_PUSH_FRAME], and the extracted
+      [CALL_EX_PY] guard omits [_CHECK_RECURSION_REMAINING]. *)
+  Theorem source_call_ex_py_refinement_failure_region :
+    ex_source_precondition ex_recursion_counterexample /\\
+    ex_frame_contract ex_recursion_counterexample /\\
+    guard_call_ex_py ex_recursion_counterexample = true /\\
+    ~ contextual_refinement
+        (specialized_call_ex_py ex_recursion_counterexample)
+        (generic_call_ex ex_recursion_counterexample).
+  Proof.
+    split; [exact ex_recursion_counterexample_source_well_formed|].
+    split; [exact ex_recursion_counterexample_satisfies_frame_contract|].
+    split.
+    - exact ex_extracted_guard_allows_recursion_counterexample.
+    - exact call_ex_py_extracted_guard_not_sufficient_for_refinement.
+  Qed.
+'''
+        py_classification_print = '''
+Print Assumptions
+  CallExConstructionExtracted.source_call_ex_py_refinement_failure_region.
+'''
+
+    return (f'''(** Generated from CPython's CALL_FUNCTION_EX installer, cache
     layout, generic inlined-frame entry, tuple conversion, and specialized
     macro expansion in CPython {report.cpython_version} ({report.commit}).
     Do not edit. *)
@@ -160,31 +211,12 @@ Module CallExConstructionExtracted.
         (generic_call_ex (non_py_installed_state input)).
   Proof. intros. apply call_ex_non_py_deopt_preservation. assumption. Qed.
 
-  (** This theorem names a verification-failure region.  It does not classify
-      the CPython implementation as a bug.  The generator emits it only after
-      checking that generic dispatch reaches [_Py_EnterRecursivePy], the
-      specialized macro reaches unchecked [_PUSH_FRAME], and the extracted
-      [CALL_EX_PY] guard omits [_CHECK_RECURSION_REMAINING]. *)
-  Theorem source_call_ex_py_refinement_failure_region :
-    ex_source_precondition ex_recursion_counterexample /\\
-    ex_frame_contract ex_recursion_counterexample /\\
-    guard_call_ex_py ex_recursion_counterexample = true /\\
-    ~ contextual_refinement
-        (specialized_call_ex_py ex_recursion_counterexample)
-        (generic_call_ex ex_recursion_counterexample).
-  Proof.
-    split; [exact ex_recursion_counterexample_source_well_formed|].
-    split; [exact ex_recursion_counterexample_satisfies_frame_contract|].
-    split.
-    - exact ex_extracted_guard_allows_recursion_counterexample.
-    - exact call_ex_py_extracted_guard_not_sufficient_for_refinement.
-  Qed.
+{py_classification_theorem}
 End CallExConstructionExtracted.
 
 Print Assumptions
   CallExConstructionExtracted.source_call_ex_py_refinement_in_safe_region.
 Print Assumptions
   CallExConstructionExtracted.source_call_ex_non_py_refinement.
-Print Assumptions
-  CallExConstructionExtracted.source_call_ex_py_refinement_failure_region.
-'''
+{py_classification_print}
+''').rstrip() + "\n"

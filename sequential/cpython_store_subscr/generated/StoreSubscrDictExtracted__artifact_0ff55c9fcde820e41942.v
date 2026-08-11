@@ -15,7 +15,7 @@ Module StoreSubscrDictExtracted__artifact_0ff55c9fcde820e41942.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "3cca5c457c2f0f5b550a7eb4276a7abf2b43405734a03eab41351d7362791a5d".
+    "d7c533fc73f4b0c3e0a5a688ab07cea3f81c09cf5c812d6a9023d2deda9d110a".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module StoreSubscrDictExtracted__artifact_0ff55c9fcde820e41942.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "f734a3901264d4f71229570867ef090a3e6ccf250f3e7122dbe7284f1ad6ac2a".
+    "e09d2c350c8b7240819ab7d7b526f8f7c374230c0c9ec64262abe723ef96c2aa".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -132,7 +132,7 @@ Module StoreSubscrDictExtracted__artifact_0ff55c9fcde820e41942.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_store_subscr extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -141,8 +141,8 @@ Module StoreSubscrDictExtracted__artifact_0ff55c9fcde820e41942.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_store_subscr_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

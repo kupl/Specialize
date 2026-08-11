@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -3787,6 +3787,7 @@
+         macro(GET_ITER_SELF) =
+             _RECORD_TOS_TYPE +
+             unused/1 +
++            _GUARD_ITERATOR +
+             PUSH_NULL;
+ 
+         op(_GUARD_ITER_VIRTUAL, (iterable -- iterable)) {

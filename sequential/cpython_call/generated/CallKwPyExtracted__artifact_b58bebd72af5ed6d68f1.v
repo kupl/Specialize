@@ -16,7 +16,7 @@ Module CallKwPyExtracted__artifact_b58bebd72af5ed6d68f1.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "de6c42147092880deb0f0748be81d98df69bd052646adb25b03ed7755d01698c".
+    "b9f6ec1891b5b38fdb58eb03bfc92372bddc377dd783a7dcffe3f14719ba3eec".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -34,7 +34,7 @@ Module CallKwPyExtracted__artifact_b58bebd72af5ed6d68f1.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "85520e9fda7eb219633ab6ba90189a2d761cd4df0878c82f517b756a786adcd1".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "adffd0beec47a351e49674d21d0909f8ba193d199df09a1ba7012dc946dfd88b".
+    "bbbd594dbf34affe0c06043bdb189d5afba97a2e831007e402674c64a84276dc".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -122,7 +122,7 @@ Module CallKwPyExtracted__artifact_b58bebd72af5ed6d68f1.
   Defined.
 
   Definition extracted_dispatch (input : PyInstalledInput) : KwOutcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_call_kw_py (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -130,8 +130,8 @@ Module CallKwPyExtracted__artifact_b58bebd72af5ed6d68f1.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_call_kw_py_matches_generic.
+    apply py_installed_cache_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

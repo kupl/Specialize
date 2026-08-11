@@ -66,20 +66,47 @@ PURE_BINARY_CONTRACT_CATALOG = tuple(
         (
             ContractPredicate("left", "python-value-domain", value_domain),
             ContractPredicate("right", "python-value-domain", value_domain),
-            ContractPredicate("fast-expression", "binary-operation", operation),
+            (
+                ContractPredicate(
+                    "c-arithmetic",
+                    "verification-status",
+                    "source-bound-kernel-proved",
+                )
+                if template_id == "pure.exact-compact-int-binary.v1"
+                else ContractPredicate(
+                    "fast-expression", "binary-operation", operation
+                )
+            ),
+            *(
+                (
+                    ContractPredicate(
+                        "c-arithmetic", "binary-operation", operation
+                    ),
+                )
+                if template_id == "pure.exact-compact-int-binary.v1"
+                else ()
+            ),
             ContractPredicate("result-allocation", "outcome", "success"),
         ),
         (
             ContractPredicate("result", "python-value-domain", result_domain),
-            ContractPredicate("result", "denotes-binary-operation", operation),
+            ContractPredicate(
+                "result",
+                (
+                    "denotes-verified-c-arithmetic"
+                    if template_id == "pure.exact-compact-int-binary.v1"
+                    else "denotes-binary-operation"
+                ),
+                operation,
+            ),
         ),
     )
     for contract_id, template_id, helper, value_domain, result_domain, operation in (
         *(
             (
-                f"cpython.compact-long.{operation}.v1",
+                f"cpython.compact-long-representation.{operation}.v1",
                 "pure.exact-compact-int-binary.v1",
-                f"_PyCompactLong_{operation.title()}",
+                None,
                 "exact-compact-int",
                 "exact-int",
                 operation,

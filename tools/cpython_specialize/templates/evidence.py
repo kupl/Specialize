@@ -5348,7 +5348,47 @@ def call_extended_construction_evidence(
         ):
             raise ValueError("CALL_FUNCTION_EX execution evidence changed")
         generic = report.generic_execution
-        if execution.variant_id == "extended-python":
+        if execution.variant_id == "extended-python-guarded":
+            if (
+                regions
+                or not execution.has_recursion_guard
+                or not execution.callargs_conversion_before_callable_guard
+                or result.status != "proved"
+                or result.missing_source_guard is not None
+                or not all(
+                    (
+                        generic.generic_uses_inline_frame_entry,
+                        generic.generic_entry_checks_recursion,
+                        generic.specialized_push_decrements_without_check,
+                        generic.tuple_conversion_argument_preservation_contract_required,
+                    )
+                )
+            ):
+                raise ValueError("guarded CALL_FUNCTION_EX evidence changed")
+            variant = "extended-python-guarded"
+            evidence_kind = "python-extended-frame-entry"
+            installation = (
+                "exact-python-function+default-vectorcall+extended-call-selector"
+            )
+            execution_protocol = (
+                "tuple-normalization+extended-binding+"
+                "recursion-guard+frame-transfer"
+            )
+            generic_operation = (
+                "python-extended-call-with-frame-and-exception-effects"
+            )
+            failure = None
+            provenance = (
+                f"{report.installer.source_file}:{path.source_line}:{path.function}",
+                f"{execution.source_file}:{execution.source_line}:tuple+guarded-frame-entry",
+                f"{generic.bytecode_source_file}:{generic.generic_call_line}:generic-recursion-check",
+                f"{generic.bytecode_source_file}:{generic.push_frame_line}:guarded-push-frame",
+                f"{generic.ceval_macro_source_file}:{generic.enter_recursive_line}:recursive-entry",
+            )
+            contracts = report.remaining_trusted_contracts[:3]
+            producer = "exact-python-selector-no-cache"
+            stability = "default-vectorcall-selector+source-stack-precondition"
+        elif execution.variant_id == "extended-python":
             if (
                 len(regions) != 1
                 or execution.has_recursion_guard

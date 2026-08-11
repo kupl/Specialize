@@ -1,5 +1,5 @@
 (** Generated from STORE_ATTR construction, cache layout, and execution
-    sources in CPython 3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
+    sources in CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Arith.
 From CRIS.cpython_store_attr Require Import StoreAttr.
 
@@ -9,8 +9,8 @@ Open Scope string_scope.
 Module StoreAttrConstructionExtracted.
   Import CPythonStoreAttr.
 
-  Definition source_version : string := "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition construction_source_file : string :=
     "Python/specialize.c".
   Definition execution_source_file : string :=
@@ -20,8 +20,8 @@ Module StoreAttrConstructionExtracted.
   Definition construction_function : string :=
     "_Py_Specialize_StoreAttr".
   Definition construction_case : string := "OBJECT_SLOT".
-  Definition construction_source_line : nat := 1065.
-  Definition install_source_line : nat := 1090.
+  Definition construction_source_line : nat := 1062.
+  Definition install_source_line : nat := 1087.
   Definition descriptor_analysis_function : string :=
     "analyze_descriptor_store".
   Definition cache_field_names : list string :=
@@ -45,7 +45,7 @@ Module StoreAttrConstructionExtracted.
   Definition instance_value_install_source_line : nat :=
     658.
   Definition instance_value_target_origin_line : nat :=
-    1117.
+    1114.
   Definition instance_value_target_origin_cases : list string :=
     ["ABSENT"].
   Definition instance_value_routing_conditions : list string :=
@@ -69,7 +69,7 @@ Module StoreAttrConstructionExtracted.
   Definition with_hint_install_source_line : nat :=
     690.
   Definition with_hint_target_origin_line : nat :=
-    1117.
+    1114.
   Definition with_hint_target_origin_cases : list string :=
     ["ABSENT"].
   Definition with_hint_routing_conditions : list string :=

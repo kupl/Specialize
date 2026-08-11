@@ -18,7 +18,7 @@ Module LoadAttrSlotExtracted__artifact_74f727f981581db7842c.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "4fa9be9adfaecb5260e16b7cf889b44e7f26024dc82dd6f2d544676fbcb6c96f".
+    "c5a6d7b0275a9c719ef7d45daa0fa7eb4c748045adad5e68461ed25bc5bf72ca".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -36,7 +36,7 @@ Module LoadAttrSlotExtracted__artifact_74f727f981581db7842c.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "2ee5359b415fd09cbafb6d5a01e7f2164028ef88140e812f361cc5ae3cd8b5c6".
+    "f2233c73ce803a4833528b50f4d7fbb832b24adf8741f8df89b8ca26814d6cda".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -123,14 +123,14 @@ Module LoadAttrSlotExtracted__artifact_74f727f981581db7842c.
   Qed.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
-    exact Hrefine.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
   Qed.
 End LoadAttrSlotExtracted__artifact_74f727f981581db7842c.
 

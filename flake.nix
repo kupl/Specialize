@@ -39,6 +39,9 @@
           buildInputs = pkgs.lib.attrValues set ++ [
             coqPackages.coq-lsp
             pkgs.coqtail-mcp
+            pkgs.git
+            pkgs.gnumake
+            pkgs.python3
           ];
         };
       }

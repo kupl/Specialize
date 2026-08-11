@@ -2192,10 +2192,7 @@ Module UnpackSequenceTupleExtracted.
     else Deoptimized (deopt s).
 
   Definition extracted_dispatch (oparg : nat) (s : State) : Outcome :=
-    match extracted_specialized_unpack oparg s with
-    | Deoptimized s' => generic_unpack oparg s'
-    | out => out
-    end.
+    dispatch_unpack_tuple oparg s.
 
   Theorem extracted_guard_matches_hand_model :
     forall oparg s,
@@ -2284,22 +2281,7 @@ Module UnpackSequenceTupleExtracted.
     forall oparg s,
       extracted_dispatch oparg s = generic_unpack oparg s.
   Proof.
-    intros oparg s.
-    destruct (extracted_guard oparg s) eqn:Hguard.
-    - pose proof Hguard as Hmanual.
-      rewrite extracted_guard_matches_hand_model in Hmanual.
-      destruct (unpack_tuple_guard_sufficient oparg s Hmanual)
-        as (items & rest & Hstack & Harity).
-      unfold extracted_dispatch, extracted_specialized_unpack.
-      rewrite Hguard.
-      rewrite Hstack.
-      unfold generic_unpack, finish_if_arity.
-      rewrite Hstack.
-      rewrite Harity.
-      reflexivity.
-    - unfold extracted_dispatch, extracted_specialized_unpack.
-      rewrite Hguard.
-      reflexivity.
+    apply dispatch_unpack_tuple_matches_generic.
   Qed.
 End UnpackSequenceTupleExtracted.
 
@@ -2454,13 +2436,10 @@ Module UnpackSequenceListExtracted.
 
   Theorem extracted_framework_dispatch_matches_generic :
     forall oparg s,
-      CPythonSpecialization.dispatch (extracted_semantics oparg) s =
+      dispatch_unpack_list oparg s =
       generic_unpack oparg s.
   Proof.
-    intros oparg s. change (contextual_refinement
-      (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
-      (generic_unpack oparg s)).
-    apply extracted_conditional_contextual_refinement.
+    apply dispatch_unpack_list_matches_generic.
   Qed.
 End UnpackSequenceListExtracted.
 
@@ -2585,10 +2564,10 @@ Module UnpackSequenceTwoTupleExtracted.
 
   Theorem extracted_framework_dispatch_matches_generic :
     forall s,
-      CPythonSpecialization.dispatch extracted_semantics s =
+      dispatch_unpack_two_tuple s =
       generic_unpack extracted_oparg s.
   Proof.
-    intros s. exact (extracted_conditional_contextual_refinement s).
+    apply dispatch_unpack_two_tuple_matches_generic.
   Qed.
 End UnpackSequenceTwoTupleExtracted.
 
@@ -3928,7 +3907,7 @@ Module ToBoolAlwaysTrueExtracted.
   Defined.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_always_true (extracted_cache input) (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -3937,8 +3916,8 @@ Module ToBoolAlwaysTrueExtracted.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_always_true_matches_generic.
+    apply extracted_cache_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -4410,14 +4389,14 @@ Module LoadAttrSlotExtracted.
   Qed.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
-    exact Hrefine.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
   Qed.
 End LoadAttrSlotExtracted.
 
@@ -4582,11 +4561,15 @@ Module StoreAttrSlotExtracted.
   Qed.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
-  Proof. exact extracted_conditional_contextual_refinement. Qed.
+  Proof.
+    intros input.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
+  Qed.
 End StoreAttrSlotExtracted.
 
 Print Assumptions StoreAttrSlotExtracted.extracted_guard_sufficient.
@@ -4670,6 +4653,12 @@ def _generate_store_attr_managed(
             raise CodegenError(f"{target} lost action {fragment}")
     if rule.runtime_effects:
         raise CodegenError(f"{target} gained an unmodeled runtime effect")
+
+    dispatch_name = {
+        "specialized_instance_value": "dispatch_instance_value",
+        "specialized_with_hint": "dispatch_with_hint",
+    }[specialized_name]
+    dispatch_theorem = f"{dispatch_name}_matches_generic"
 
     return f'''(** The specialization installation path and its ABSENT descriptor
     provenance were checked through Python/specialize.c. *)
@@ -4778,11 +4767,15 @@ Module {generated_module}.
   Qed.
 
   Definition extracted_dispatch (input : {input_type}) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    {dispatch_name} (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
-  Proof. exact extracted_conditional_contextual_refinement. Qed.
+  Proof.
+    intros input.
+    apply {dispatch_theorem}.
+    apply {installed_cache_sound}.
+  Qed.
 End {generated_module}.
 
 Print Assumptions {generated_module}.extracted_guard_sufficient.
@@ -5111,14 +5104,14 @@ Module LoadAttrWithHintExtracted.
   Qed.
 
   Definition extracted_dispatch (input : HintInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
-    exact Hrefine.
+    apply dispatch_matches_generic.
+    apply hint_installed_cache_sound.
   Qed.
 End LoadAttrWithHintExtracted.
 
@@ -5305,14 +5298,14 @@ Module LoadAttrModuleExtracted.
   Qed.
 
   Definition extracted_dispatch (input : ModuleInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
-    exact Hrefine.
+    apply dispatch_matches_generic.
+    apply module_installed_cache_sound.
   Qed.
 End LoadAttrModuleExtracted.
 
@@ -5652,13 +5645,14 @@ Module {spec.generated_module}.
   Qed.
 
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
   Qed.
 End {spec.generated_module}.
 
@@ -5892,11 +5886,15 @@ Module {spec.generated_module}.
   Qed.
 
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
-  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+  Proof.
+    intros input.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
+  Qed.
 End {spec.generated_module}.
 
 Print Assumptions {spec.generated_module}.extracted_guard_sufficient.
@@ -6107,13 +6105,13 @@ Module {spec.generated_module}.
   Qed.
 
   Definition extracted_dispatch (s : State) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics s.
+    dispatch extracted_kind s.
 
   Theorem extracted_dispatch_matches_generic :
     forall s, extracted_dispatch s = extracted_generic s.
   Proof.
     intros s.
-    exact (extracted_conditional_contextual_refinement s).
+    exact (dispatch_matches_generic extracted_kind s).
   Qed.
 End {spec.generated_module}.
 
@@ -6398,7 +6396,7 @@ Module BinaryOpSubscrGetitemExtracted.
   Defined.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_getitem (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -6407,8 +6405,8 @@ Module BinaryOpSubscrGetitemExtracted.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_getitem_matches_generic.
+    apply source_runtime_cache_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -6914,6 +6912,9 @@ def _render_python_call(
         if fragment not in action.body:
             raise CodegenError(f"{target} lost frame evidence: {fragment}")
 
+    dispatch_name = spec.specialized_name.replace("specialized_", "dispatch_")
+    dispatch_theorem = f"{dispatch_name}_matches_generic"
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -7023,7 +7024,7 @@ Module {spec.module_name}.
   Defined.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    {dispatch_name} (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -7032,8 +7033,8 @@ Module {spec.module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply {dispatch_theorem}.
+    apply source_runtime_call_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -7459,7 +7460,7 @@ Module {module_name}.
   Defined.
 
   Definition extracted_dispatch (input : BuiltinInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_builtin extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -7468,8 +7469,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_builtin_matches_generic.
+    apply source_builtin_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -7811,7 +7812,7 @@ Module {module_name}.
   Defined.
 
   Definition extracted_dispatch (input : ExtractedInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_fixed extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -7820,8 +7821,9 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_fixed_matches_generic.
+    - apply source_fixed_precondition_sound.
+    - apply source_fixed_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -8155,7 +8157,7 @@ Module {module_name}.
   Defined.
 
   Definition extracted_dispatch (input : ExtractedInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_one_arg extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -8164,8 +8166,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_one_arg_matches_generic.
+    apply source_one_arg_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -8748,7 +8750,7 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : MethodDescriptorInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_method_descriptor extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -8757,8 +8759,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_method_descriptor_matches_generic.
+    apply source_method_descriptor_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -9089,7 +9091,7 @@ Module CallNonPyGeneralExtracted.
   Defined.
 
   Definition extracted_dispatch (input : NonPyInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_call_non_py_general (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -9098,8 +9100,8 @@ Module CallNonPyGeneralExtracted.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_call_non_py_general_matches_generic.
+    apply source_non_py_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -9350,7 +9352,7 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_get_iter extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -9359,8 +9361,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_get_iter_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -9793,7 +9795,7 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_for_iter extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -9802,8 +9804,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_for_iter_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -10154,7 +10156,7 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_send extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -10163,8 +10165,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_send_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -10494,7 +10496,7 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -10502,8 +10504,8 @@ Module {module_name}.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_observation_matches_generic :
@@ -10848,7 +10850,7 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_unicode_add extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -10857,8 +10859,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_unicode_add_matches_generic.
+    exact (installed_precondition extracted_kind input).
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -11141,7 +11143,7 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_contains extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -11150,8 +11152,7 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_contains_matches_generic.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -11495,7 +11496,8 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_load_global extracted_kind
+      (extracted_cache input) (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -11504,8 +11506,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_load_global_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -11918,7 +11920,7 @@ Module {module_name}.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_store_subscr extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -11927,8 +11929,8 @@ Module {module_name}.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_store_subscr_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -12068,7 +12070,7 @@ Module CallExNonPyGeneralExtracted.
   Defined.
 
   Definition extracted_dispatch (input : Input) : ExOutcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_call_ex_non_py (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -12076,8 +12078,8 @@ Module CallExNonPyGeneralExtracted.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_call_ex_non_py_matches_generic.
+    apply non_py_installed_external_contract.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -12355,6 +12357,32 @@ def _generate_final_rule(
     else:
         raise CodegenError(f"final-rule backend unavailable: {rule.name}")
 
+    if module == "CallAllocAndEnterInitExtracted":
+        dispatch_name = (
+            "dispatch_alloc_init_consuming"
+            if guard == "guard_alloc_init_consuming"
+            else "dispatch_alloc_init"
+        )
+        dispatch_expression = f"{dispatch_name} (extracted_state input)"
+        dispatch_proof = (
+            f"apply {dispatch_name}_matches_generic.\n"
+            "    apply installed_init_cache_contract."
+        )
+    elif module == "BinaryOpExtendExtracted":
+        dispatch_expression = "dispatch_extend (extracted_state input)"
+        dispatch_proof = (
+            "apply dispatch_extend_matches_generic.\n"
+            "    apply installed_action_contract."
+        )
+    else:
+        dispatch_expression = (
+            "CPythonSpecialization.dispatch extracted_semantics input"
+        )
+        dispatch_proof = (
+            "exact (CPythonSpecialization.conditional_contextual_refinement\n"
+            "      extracted_semantics extracted_proof_obligations input)."
+        )
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String.
@@ -12416,12 +12444,11 @@ Module {module}.
     CPythonSpecialization.ProofObligations extracted_semantics.
   Proof. constructor; [exact extracted_guard_sufficient|exact extracted_refinement|exact extracted_deopt_preservation]. Defined.
   Definition extracted_dispatch (input : Input) : {outcome} :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    {dispatch_expression}.
   Theorem extracted_conditional_contextual_refinement : forall input,
     {refinement} (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input. exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    intros input. {dispatch_proof}
   Qed.
   Theorem extracted_dispatch_matches_generic : forall input,
     extracted_dispatch input = extracted_generic input.
@@ -12516,6 +12543,20 @@ def _render_call_kw(
         if is_python
         else "non-instrumented-keyword-vectorcall-equivalence+shared-periodic-outcome"
     )
+    if is_bound:
+        family_dispatch = "dispatch_call_kw_bound_method_guarded"
+        family_dispatch_theorem = (
+            "dispatch_call_kw_bound_method_guarded_matches_generic"
+        )
+        family_contract = "bound_py_installed_cache_sound"
+    elif is_python:
+        family_dispatch = "dispatch_call_kw_py"
+        family_dispatch_theorem = "dispatch_call_kw_py_matches_generic"
+        family_contract = "py_installed_cache_sound"
+    else:
+        family_dispatch = "dispatch_call_kw_non_py"
+        family_dispatch_theorem = "dispatch_call_kw_non_py_matches_generic"
+        family_contract = "non_py_installed_vectorcall_contract"
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -12620,7 +12661,7 @@ Module {module_name}.
   Defined.
 
   Definition extracted_dispatch (input : {input_type}) : KwOutcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    {family_dispatch} (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -12628,8 +12669,8 @@ Module {module_name}.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply {family_dispatch_theorem}.
+    apply {family_contract}.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -12796,6 +12837,157 @@ def _generate_call_ex_non_py_template(rule: SpecializationRule) -> str:
     ):
         raise CodegenError("non-Python extended-call structure changed")
     return _render_call_ex_non_py(rule)
+
+
+def _generate_call_ex_py_template(rule: SpecializationRule) -> str:
+    """Render guarded Python CALL_FUNCTION_EX from source structure."""
+
+    try:
+        evidence = validate_call_ex_rule(rule)
+    except CacheConstructionError as error:
+        raise CodegenError(str(error)) from error
+    if (
+        rule.family != "CALL_FUNCTION_EX"
+        or rule.deopt.target != "CALL_FUNCTION_EX"
+        or rule.fast_action.kind != "macro"
+        or evidence.variant_id != "extended-python-guarded"
+        or not evidence.has_recursion_guard
+        or len(rule.parts) != 9
+        or len(rule.guards) != 4
+        or not evidence.callargs_conversion_before_callable_guard
+    ):
+        raise CodegenError("guarded Python extended-call structure changed")
+
+    return f'''(** Generated by [tools.cpython_specialize] from
+    {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_call Require Import CallEx.
+From CRIS.cpython_call.generated Require Import CallExConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module CallExPyExtracted.
+  Import CPythonCallEx CallExConstructionExtracted.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition macro_parts : list string :=
+    {_string_list([getattr(part, "name", "flush") for part in rule.parts])}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition guard_logical_slot_offsets : list (list nat) :=
+    {_nat_lists(tuple(guard.stack_offsets for guard in rule.guards))}.
+  Definition guard_physical_offset_expressions : list (list string) :=
+    {_string_lists(tuple(guard.stack_offset_expressions for guard in rule.guards))}.
+  Definition runtime_effects : list string :=
+    {_string_list([
+        f"{effect.uop}:{effect.primitive}:{effect.classification}"
+        for effect in rule.runtime_effects
+    ])}.
+  Definition required_fast_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+
+  Definition Input : Type := PyInstalledInput.
+  Definition extracted_state (input : Input) : ExState :=
+    py_installed_state input.
+  Definition extracted_guard (input : Input) : bool :=
+    guard_call_ex_py_guarded (extracted_state input).
+  Definition extracted_specialized (input : Input) : ExOutcome :=
+    specialized_call_ex_py (extracted_state input).
+  Definition extracted_generic (input : Input) : ExOutcome :=
+    generic_call_ex (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+  Definition extracted_fast_path_precondition (input : Input) : Prop :=
+    ex_py_guarded_fast_path_precondition (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply call_ex_py_guarded_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply source_call_ex_py_refinement. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    apply call_ex_py_guarded_deopt_preservation. exact Hguard.
+  Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := ExOutcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch (input : Input) : ExOutcome :=
+    dispatch_call_ex_py_guarded (extracted_state input).
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input) (extracted_generic input).
+  Proof.
+    intros input.
+    apply dispatch_call_ex_py_guarded_matches_generic.
+    apply py_installed_frame_contract.
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_call_ex (extracted_state input).
+  Proof.
+    intros input. exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End CallExPyExtracted.
+
+Print Assumptions CallExPyExtracted.extracted_guard_sufficient.
+Print Assumptions CallExPyExtracted.extracted_refinement.
+Print Assumptions CallExPyExtracted.extracted_deopt_preservation.
+Print Assumptions
+  CallExPyExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions CallExPyExtracted.extracted_dispatch_matches_generic.
+'''
 
 
 def _generate_missing_recursion_witness_template(
@@ -13129,7 +13321,7 @@ Module {module_name}.
   Defined.
 
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_control {kind} (extracted_jit input) (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -13137,8 +13329,8 @@ Module {module_name}.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_control_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -13368,7 +13560,7 @@ Module {module_name}.
   Defined.
 
   Definition extracted_dispatch (input : Input) : PurposeOutcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_purpose {kind} (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -13376,8 +13568,9 @@ Module {module_name}.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_purpose_matches_generic.
+    - apply source_precondition_sound.
+    - apply source_contract_explicit.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
@@ -13635,6 +13828,7 @@ TEMPLATE_ROCQ_BACKENDS: dict[str, RocqBackend] = {
     "call-keyword-python-frame": _generate_call_kw_template,
     "call-missing-recursion-witness": _generate_missing_recursion_witness_template,
     "call-keyword-non-python-vectorcall": _generate_call_kw_non_py_template,
+    "call-extended-python-frame": _generate_call_ex_py_template,
     "call-extended-non-python-direct": _generate_call_ex_non_py_template,
     "call-non-python-general-vectorcall": _generate_call_non_py_general_template,
     "call-exact-cfunction-fastcall": _generate_call_builtin_fast_template,

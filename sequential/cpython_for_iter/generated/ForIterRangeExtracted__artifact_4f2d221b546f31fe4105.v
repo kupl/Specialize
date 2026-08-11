@@ -33,7 +33,7 @@ Module ForIterRangeExtracted__artifact_4f2d221b546f31fe4105.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "476656f6a80340d7b0573394cc594335c5dcbf186113d50dca0aba0f87a5b50b".
+    "626f971be93a95b5e56203a66ec1a2a2245bf831f9fa30d15d85069db04bb28a".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -132,7 +132,7 @@ Module ForIterRangeExtracted__artifact_4f2d221b546f31fe4105.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_for_iter extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -141,8 +141,8 @@ Module ForIterRangeExtracted__artifact_4f2d221b546f31fe4105.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_for_iter_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

@@ -1,5 +1,5 @@
 {
-  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
   "construction_source_file": "Python/specialize.c",
   "constructions": [
     {
@@ -70,21 +70,21 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2868,
+          "source_line": 2895,
           "uop": "_GUARD_TYPE_VERSION"
         },
         {
           "name": "func_version",
           "offset": 3,
           "size": 2,
-          "source_line": 3062,
+          "source_line": 3089,
           "uop": "_LOAD_ATTR_PROPERTY_FRAME"
         },
         {
           "name": "fget",
           "offset": 5,
           "size": 4,
-          "source_line": 3062,
+          "source_line": 3089,
           "uop": "_LOAD_ATTR_PROPERTY_FRAME"
         }
       ],
@@ -94,7 +94,7 @@
         "f -> func_version != func_version",
         "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )"
       ],
-      "execution_source_line": 3076,
+      "execution_source_line": 3103,
       "failure_checks": [
         {
           "condition": "fget == NULL",
@@ -281,21 +281,21 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2868,
+          "source_line": 2895,
           "uop": "_GUARD_TYPE_VERSION"
         },
         {
           "name": "func_version",
           "offset": 3,
           "size": 2,
-          "source_line": 3085,
+          "source_line": 3112,
           "uop": "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME"
         },
         {
           "name": "getattribute",
           "offset": 5,
           "size": 4,
-          "source_line": 3085,
+          "source_line": 3112,
           "uop": "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME"
         }
       ],
@@ -305,7 +305,7 @@
         "f -> func_version != func_version",
         "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )"
       ],
-      "execution_source_line": 3104,
+      "execution_source_line": 3131,
       "failure_checks": [
         {
           "condition": "! function_check_args ( descr , 2 , LOAD_ATTR )",
@@ -405,7 +405,7 @@
       "target_opcode": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN"
     }
   ],
-  "cpython_version": "3.16.0a0",
+  "cpython_version": "3.15.0b4",
   "layout_source_file": "Include/internal/pycore_code.h",
   "schema_version": 1,
   "total_constructions": 2

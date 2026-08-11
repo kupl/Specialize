@@ -2,6 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..compact_long_c_verification import (
+    CompactLongCVerificationReport,
+    REMAINING_COMPACT_LONG_BOUNDARY,
+)
 from ..ir import SpecializationRule
 from .evidence import ConstructionEvidence
 from .families.truthiness import resolve_truthiness_variant
@@ -324,9 +328,66 @@ def _pure_binary_predicates(
 
 
 def requirement_for(
-    template: TemplateSpec, rule: SpecializationRule
+    template: TemplateSpec,
+    rule: SpecializationRule,
+    *,
+    c_helper_verification: CompactLongCVerificationReport | None = None,
 ) -> ContractRequirement:
     contract = approved_contract(template, rule)
+    if (
+        template.value_domain == "exact-compact-int"
+        and c_helper_verification is not None
+    ):
+        if contract.helper is None:
+            raise ValueError("compact-long contract has no C helper")
+        receipt = c_helper_verification.receipt_for(
+            contract.helper, contract.operation
+        )
+        return ContractRequirement(
+            contract_id=(
+                f"cpython.compact-long-representation."
+                f"{contract.operation}.v1"
+            ),
+            source_contract=REMAINING_COMPACT_LONG_BOUNDARY,
+            semantic_boundary=(
+                "compact-long-object-representation-allocation-and-null-exit"
+            ),
+            provenance=(
+                f"{contract.provenance}; source-bound C verification receipt "
+                f"{receipt.receipt_id}; {receipt.source_file}:"
+                f"{receipt.source_start_line}-{receipt.source_end_line} "
+                f"sha256={receipt.source_body_sha256}; Rocq theorems "
+                f"{receipt.rocq_arithmetic_theorem}, "
+                f"{receipt.rocq_no_overflow_theorem}; "
+                f"{receipt.rocq_source} sha256={receipt.rocq_source_sha256}"
+            ),
+            exclusions=contract.exclusions,
+            preconditions=(
+                ContractPredicate(
+                    "left", "python-value-domain", "exact-compact-int"
+                ),
+                ContractPredicate(
+                    "right", "python-value-domain", "exact-compact-int"
+                ),
+                ContractPredicate(
+                    "c-arithmetic",
+                    "verification-status",
+                    "source-bound-kernel-proved",
+                ),
+                ContractPredicate(
+                    "c-arithmetic", "binary-operation", contract.operation
+                ),
+                ContractPredicate("result-allocation", "outcome", "success"),
+            ),
+            postconditions=(
+                ContractPredicate("result", "python-value-domain", "exact-int"),
+                ContractPredicate(
+                    "result",
+                    "denotes-verified-c-arithmetic",
+                    contract.operation,
+                ),
+            ),
+        )
     preconditions, postconditions = _pure_binary_predicates(contract)
     return ContractRequirement(
         contract_id=contract.contract_id,
@@ -343,6 +404,8 @@ def requirements_for(
     template: TemplateSpec,
     rule: SpecializationRule,
     construction_evidence: ConstructionEvidence | None = None,
+    *,
+    c_helper_verification: CompactLongCVerificationReport | None = None,
 ) -> tuple[ContractRequirement, ...]:
     if template.proof_backend == "load-const-producer-selected-stackref":
         if rule.fast_action.kind != "uop":
@@ -1543,6 +1606,7 @@ def requirements_for(
         "call-keyword-python-frame",
         "call-missing-recursion-witness",
         "call-keyword-non-python-vectorcall",
+        "call-extended-python-frame",
         "call-extended-non-python-direct",
     }:
         if (
@@ -1582,6 +1646,9 @@ def requirements_for(
             "call-keyword-non-python-vectorcall": {
                 "keyword-non-python-vectorcall",
                 "keyword-non-python-vectorcall-consuming",
+            },
+            "call-extended-python-frame": {
+                "extended-python-guarded"
             },
             "call-extended-non-python-direct": {
                 "extended-non-python-direct"
@@ -1665,6 +1732,21 @@ def requirements_for(
                         else "the extracted non-Python path performs raw keyword "
                         "vectorcall with the same result and periodic observation"
                     ),
+                    True,
+                ),
+            )
+        elif template.proof_backend == "call-extended-python-frame":
+            final_specs = (
+                (
+                    "generic-extended-python-call-observation",
+                    "the generic model retains tuple conversion, recursion checks, "
+                    "Python-call events, returns, and exceptions",
+                    False,
+                ),
+                (
+                    "specialized-extended-python-frame-entry",
+                    "the extracted guarded macro normalizes the argument tuple, "
+                    "checks recursion, binds the extended call, and enters the frame",
                     True,
                 ),
             )
@@ -2422,7 +2504,13 @@ def requirements_for(
             )
         return tuple(requirements)
     if template.proof_backend != "subscript-hybrid-getitem":
-        return (requirement_for(template, rule),)
+        return (
+            requirement_for(
+                template,
+                rule,
+                c_helper_verification=c_helper_verification,
+            ),
+        )
     expected_source_contract = f"trusted:macro:{rule.name}"
     if rule.fast_action.trusted_contract != expected_source_contract:
         raise ValueError(

@@ -126,7 +126,7 @@ Module CallTupleOneExtracted.
   Defined.
 
   Definition extracted_dispatch (input : ExtractedInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_one_arg extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -135,8 +135,8 @@ Module CallTupleOneExtracted.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_one_arg_matches_generic.
+    apply source_one_arg_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

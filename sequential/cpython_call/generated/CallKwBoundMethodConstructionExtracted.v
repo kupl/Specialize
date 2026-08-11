@@ -1,5 +1,5 @@
 (** Generated from one source-isolated CPython CALL_KW
-    capability in 3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da).  Do not edit. *)
+    capability in 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_call Require Import CallKw.
 
@@ -8,24 +8,40 @@ Open Scope string_scope.
 
 Module CallKwBoundMethodConstructionExtracted.
   Import CPythonCallKw.
-  Definition source_version : string := "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
 
-  (** Emitted only after checking the generic recursion entry, the unchecked
-      [_PUSH_FRAME], and the absence of the recursion guard in this rule. *)
-  Theorem source_call_kw_bound_method_refinement_refuted :
-    guard_call_kw_bound_method bound_method_recursion_counterexample = true /\
-    ~ contextual_refinement
+  Record BoundPyInstalledInput : Type := {
+    bound_py_installed_state : KwState;
+    bound_py_installed_cache_sound :
+      kw_cache_sound bound_py_installed_state;
+  }.
+
+  Theorem source_call_kw_bound_method_refinement :
+    forall input,
+      guard_call_kw_bound_method_guarded
+        (bound_py_installed_state input) = true ->
+      contextual_refinement
         (specialized_call_kw_bound_method
-          bound_method_recursion_counterexample)
-        (generic_call_kw bound_method_recursion_counterexample).
+          (bound_py_installed_state input))
+        (generic_call_kw (bound_py_installed_state input)).
   Proof.
-    split.
-    - exact bound_method_extracted_guard_allows_recursion_counterexample.
-    - exact
-        call_kw_bound_method_extracted_guard_not_sufficient_for_refinement.
+    intros input Hguard. apply call_kw_bound_method_guarded_refinement.
+    - exact (bound_py_installed_cache_sound input).
+    - exact Hguard.
+  Qed.
+
+  Theorem source_call_kw_bound_method_deopt_preservation :
+    forall input,
+      guard_call_kw_bound_method_guarded
+        (bound_py_installed_state input) = false ->
+      contextual_refinement
+        (generic_call_kw (deopt_kw (bound_py_installed_state input)))
+        (generic_call_kw (bound_py_installed_state input)).
+  Proof.
+    intros. apply call_kw_bound_method_guarded_deopt_preservation. assumption.
   Qed.
 End CallKwBoundMethodConstructionExtracted.
 
 Print Assumptions
-  CallKwBoundMethodConstructionExtracted.source_call_kw_bound_method_refinement_refuted.
+  CallKwBoundMethodConstructionExtracted.source_call_kw_bound_method_refinement.

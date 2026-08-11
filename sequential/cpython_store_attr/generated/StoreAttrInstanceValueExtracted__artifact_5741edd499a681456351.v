@@ -17,7 +17,7 @@ Module StoreAttrInstanceValueExtracted__artifact_5741edd499a681456351.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "a12ce8dee10238b55a5236645156af252caf435fb0b904e9c5262f90af0fbc28".
+    "e3e80fc5ae3f9c180b3f4fb224c95c554c74f220ba9be4fbf2a4fe7e1446afc1".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -35,7 +35,7 @@ Module StoreAttrInstanceValueExtracted__artifact_5741edd499a681456351.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "dd9b0dc20ccd5727af937e958bf95f1e5d33fa0c56792b6e16edce184334dab7".
+    "011651432d293086564cd715adbd5988f1acb7e8486a35dad3f8661fe786d447".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -128,11 +128,15 @@ Module StoreAttrInstanceValueExtracted__artifact_5741edd499a681456351.
   Qed.
 
   Definition extracted_dispatch (input : InstanceValueInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_instance_value (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
-  Proof. exact extracted_conditional_contextual_refinement. Qed.
+  Proof.
+    intros input.
+    apply dispatch_instance_value_matches_generic.
+    apply instance_value_installed_cache_sound.
+  Qed.
 End StoreAttrInstanceValueExtracted__artifact_5741edd499a681456351.
 
 Print Assumptions StoreAttrInstanceValueExtracted__artifact_5741edd499a681456351.extracted_guard_sufficient.

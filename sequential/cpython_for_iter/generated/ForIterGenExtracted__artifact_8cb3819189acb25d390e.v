@@ -15,7 +15,7 @@ Module ForIterGenExtracted__artifact_8cb3819189acb25d390e.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "fd18bfd4b0d3f9fc7a9b22dd1059a84563a8dc8d759ff91e2385d55727a29269".
+    "d21063f1e2a6b23234297b6244e787b81dd8cd0b5c5b58079da497d5f799b233".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module ForIterGenExtracted__artifact_8cb3819189acb25d390e.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "e9db1b2e3889d09679ed3325649b73a8cfed5364ad23c655c599281d6a2bc8bb".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "7dddfb4544887b46943e5471a6a94e24413e5b5a1fd09c65cd50ad1f16a5eb13".
+    "7c18e6828555b0251925f7bf1e051a4482f8ef88497110b21f647421e0345590".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -132,7 +132,7 @@ Module ForIterGenExtracted__artifact_8cb3819189acb25d390e.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_for_iter extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -141,8 +141,8 @@ Module ForIterGenExtracted__artifact_8cb3819189acb25d390e.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_for_iter_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

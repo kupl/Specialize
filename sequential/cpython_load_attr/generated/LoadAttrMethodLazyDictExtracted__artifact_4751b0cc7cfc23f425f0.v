@@ -15,7 +15,7 @@ Module LoadAttrMethodLazyDictExtracted__artifact_4751b0cc7cfc23f425f0.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "fa20d65ccf9e9f7b876e93fcea5bfe9522417c8f87b5a5237f739e5ab6a8011f".
+    "c1a6786c0d8f5f28dc3870ba11bcad31ae0161a03a9f0eab70875b47fd7b361a".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module LoadAttrMethodLazyDictExtracted__artifact_4751b0cc7cfc23f425f0.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "da8d2eaed4c4b39f51b159ac5bc3b69e099085c044cc4fd5a4a85d293ab96892".
+    "8999960d90b170696d73a78fa7ddc5b6632bb676287c747e274605bf4f252b36".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -120,13 +120,14 @@ Module LoadAttrMethodLazyDictExtracted__artifact_4751b0cc7cfc23f425f0.
   Qed.
 
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
   Qed.
 End LoadAttrMethodLazyDictExtracted__artifact_4751b0cc7cfc23f425f0.
 

@@ -15,7 +15,7 @@ Module CallPyGeneralExtracted__artifact_81c26ffe4e07f541f84e.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "23e5ac23b724040dc0d4210cb66dbd39748476c3ea12275a1b85af4205961ab8".
+    "62c09a4b3dfeb1754962a96ebe65ae8ff3320f69deadbdc482cdcac3af458646".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module CallPyGeneralExtracted__artifact_81c26ffe4e07f541f84e.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "85520e9fda7eb219633ab6ba90189a2d761cd4df0878c82f517b756a786adcd1".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "778191832b0c7264256caa8ea8f31abece45a646ae5c888d9e592d0fa593f684".
+    "5322422c3b0758c77e562f960ed69d4f9ae4e2f620507e39faad4afded912447".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -127,7 +127,7 @@ Module CallPyGeneralExtracted__artifact_81c26ffe4e07f541f84e.
   Defined.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_call_py_general (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -136,8 +136,8 @@ Module CallPyGeneralExtracted__artifact_81c26ffe4e07f541f84e.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_call_py_general_matches_generic.
+    apply source_runtime_call_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

@@ -11,7 +11,7 @@ Module UnpackRuleCRISProof__artifact_5a0fd04c4fb642b48dca. Section RuleCertifica
   Definition generic_run (arg : (nat * State)) : itree crisE Outcome :=
     Ret (generic_unpack arg.1 arg.2).
   Definition specialized_run (arg : (nat * State)) : itree crisE Outcome :=
-    Ret (CPythonSpecialization.dispatch (UnpackSequenceTupleExtracted__artifact_5a0fd04c4fb642b48dca.extracted_semantics arg.1) arg.2).
+    Ret (UnpackSequenceTupleExtracted__artifact_5a0fd04c4fb642b48dca.extracted_dispatch arg.1 arg.2).
   Definition rule_signature :=
     fnsig "CPython.UNPACK_SEQUENCE_TUPLE.dispatch" (fntyp (nat * State) Outcome).
 
@@ -50,7 +50,7 @@ Module UnpackRuleCRISProof__artifact_5a0fd04c4fb642b48dca. Section RuleCertifica
     unfold generic_run, specialized_run.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
-    rewrite UnpackSequenceTupleExtracted__artifact_5a0fd04c4fb642b48dca.extracted_framework_dispatch_matches_generic.
+    rewrite UnpackSequenceTupleExtracted__artifact_5a0fd04c4fb642b48dca.extracted_dispatch_matches_generic.
     cStep. iSplit; et.
   Qed.
 

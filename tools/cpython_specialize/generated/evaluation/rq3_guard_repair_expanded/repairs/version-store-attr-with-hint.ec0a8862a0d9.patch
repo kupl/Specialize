@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -3219,6 +3219,7 @@
+         macro(STORE_ATTR_WITH_HINT) =
+             unused/1 +
+             _RECORD_TOS_TYPE +
++            _GUARD_TYPE_VERSION +
+             _STORE_ATTR_WITH_HINT +
+             POP_TOP;
+ 

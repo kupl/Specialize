@@ -118,7 +118,7 @@ Module CallKwNonPyExtracted.
   Defined.
 
   Definition extracted_dispatch (input : NonPyInstalledInput) : KwOutcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_call_kw_non_py (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -126,8 +126,8 @@ Module CallKwNonPyExtracted.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_call_kw_non_py_matches_generic.
+    apply non_py_installed_vectorcall_contract.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

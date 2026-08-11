@@ -1,0 +1,1412 @@
+{
+  "added_opcodes": [],
+  "baseline": {
+    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "kernel_check_requested": true,
+    "run_id": "4d2ed29b742fd786fc23c40fa51bd6a30c183a2412a0d4bdbf5cc314f152046d",
+    "version": "3.15.0b4"
+  },
+  "candidate": {
+    "commit": "219768ff531fc0686de623139562ee9f9537df98",
+    "kernel_check_requested": true,
+    "run_id": "4c540e4f7e9e4d51863191e5cda61a1673ab9e563e788df4d0be155b67000e0e",
+    "version": "3.16.0a0"
+  },
+  "inputs": {
+    "baseline_report_sha256": "bc8428a9877ba29019a269e503d9e08b0dc7b69546a7303771174489f260bd70",
+    "candidate_report_sha256": "3e98e640b8b0919dacda9be8c1371e69fb55be1b7daf726aa54b7c5e96e6e490"
+  },
+  "interpretation": {
+    "same_nsir_fingerprint": "The normalized source obligation is unchanged; source hashes and the generated proof instance are still refreshed.",
+    "same_template": "The reusable theorem family matched the candidate source. This is not a proof until the candidate-generated Rocq artifact passes the kernel.",
+    "template_update_required": "The source was extracted, but changed actions, control effects, or construction evidence no longer satisfy the old matcher."
+  },
+  "migration_id": "63d8dd9a6d588d3fd4bcea3e289a8688ead78c740dcbc378fec75d47f2cb1733",
+  "removed_opcodes": [],
+  "rules": [
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "pure.exact-float-binary.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "pure.exact-float-binary.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_ADD_FLOAT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "pure.exact-compact-int-binary.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "pure.exact-compact-int-binary.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_ADD_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "binary.unicode-add-exact.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "binary.unicode-add-exact.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_ADD_UNICODE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "binary.descriptor-table-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "binary.descriptor-table-dispatch.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_EXTEND",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "binary.unicode-add-exact.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "binary.unicode-add-exact.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_INPLACE_ADD_UNICODE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "pure.exact-float-binary.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "pure.exact-float-binary.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_MULTIPLY_FLOAT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "pure.exact-compact-int-binary.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "pure.exact-compact-int-binary.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_MULTIPLY_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "subscript.direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "subscript.direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_SUBSCR_DICT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "subscript.python-getitem-frame.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unsupported-pattern",
+      "candidate_proof_status": "not-run",
+      "candidate_template_id": null,
+      "classification": "template-update-required",
+      "diagnostics": [
+        "subscript.python-getitem-frame.v1: getitem construction/invalidation evidence is missing"
+      ],
+      "opcode": "BINARY_OP_SUBSCR_GETITEM",
+      "same_nsir_fingerprint": false,
+      "same_template": false
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "subscript.direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "subscript.direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_SUBSCR_LIST_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "subscript.direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "subscript.direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_SUBSCR_LIST_SLICE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "subscript.direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "subscript.direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_SUBSCR_STR_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "subscript.direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "subscript.direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_SUBSCR_TUPLE_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "subscript.direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "subscript.direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_SUBSCR_USTR_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "pure.exact-float-binary.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "pure.exact-float-binary.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_SUBTRACT_FLOAT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "pure.exact-compact-int-binary.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "pure.exact-compact-int-binary.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "BINARY_OP_SUBTRACT_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.cached-init-frame-entry.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.cached-init-frame-entry.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_ALLOC_AND_ENTER_INIT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.python-function-frame-entry.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unsupported-pattern",
+      "candidate_proof_status": "not-run",
+      "candidate_template_id": null,
+      "classification": "template-update-required",
+      "diagnostics": [
+        "call.python-function-frame-entry.v1: Python-call frame action changed"
+      ],
+      "opcode": "CALL_BOUND_METHOD_EXACT_ARGS",
+      "same_nsir_fingerprint": false,
+      "same_template": false
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.python-function-frame-entry.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.python-function-frame-entry.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_BOUND_METHOD_GENERAL",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.fixed-purpose-observable-completion.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.fixed-purpose-observable-completion.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_BUILTIN_CLASS",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-cfunction-fastcall.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-cfunction-fastcall.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_BUILTIN_FAST",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-cfunction-fastcall.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-cfunction-fastcall.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.fixed-purpose-native-one-arg.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.fixed-purpose-native-one-arg.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_BUILTIN_O",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.extended-non-python-direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.extended-non-python-direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_EX_NON_PY_GENERAL",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "verification-failure-region",
+      "baseline_template_id": "call.frame-entry-missing-recursion-guard.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "verification-failure-region",
+      "candidate_template_id": "call.frame-entry-missing-recursion-guard.v1",
+      "classification": "automatic-counterexample",
+      "diagnostics": [
+        "refinement refutation accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_EX_PY",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.fixed-purpose-observable-completion.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.fixed-purpose-observable-completion.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_ISINSTANCE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "verification-failure-region",
+      "baseline_template_id": "call.frame-entry-missing-recursion-guard.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "verification-failure-region",
+      "candidate_template_id": "call.frame-entry-missing-recursion-guard.v1",
+      "classification": "automatic-counterexample",
+      "diagnostics": [
+        "refinement refutation accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_KW_BOUND_METHOD",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.keyword-non-python-vectorcall.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.keyword-non-python-vectorcall.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_KW_NON_PY",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.keyword-python-frame-entry.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.keyword-python-frame-entry.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_KW_PY",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.fixed-purpose-native-one-arg.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.fixed-purpose-native-one-arg.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_LEN",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.fixed-purpose-observable-completion.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.fixed-purpose-observable-completion.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_LIST_APPEND",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-method-descriptor.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-method-descriptor.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_METHOD_DESCRIPTOR_FAST",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-method-descriptor.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-method-descriptor.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-method-descriptor.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-method-descriptor.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_METHOD_DESCRIPTOR_NOARGS",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-method-descriptor.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-method-descriptor.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_METHOD_DESCRIPTOR_O",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.non-python-general-vectorcall.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.non-python-general-vectorcall.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_NON_PY_GENERAL",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.python-function-frame-entry.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unsupported-pattern",
+      "candidate_proof_status": "not-run",
+      "candidate_template_id": null,
+      "classification": "template-update-required",
+      "diagnostics": [
+        "call.python-function-frame-entry.v1: Python-call frame action changed"
+      ],
+      "opcode": "CALL_PY_EXACT_ARGS",
+      "same_nsir_fingerprint": false,
+      "same_template": false
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.python-function-frame-entry.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.python-function-frame-entry.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_PY_GENERAL",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-builtin-class-one-arg.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-builtin-class-one-arg.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_STR_1",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-builtin-class-one-arg.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-builtin-class-one-arg.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_TUPLE_1",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "call.exact-builtin-class-one-arg.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "call.exact-builtin-class-one-arg.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CALL_TYPE_1",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "comparison.exact-value.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "comparison.exact-value.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "COMPARE_OP_FLOAT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "comparison.exact-value.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "comparison.exact-value.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "COMPARE_OP_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "comparison.exact-value.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "comparison.exact-value.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "COMPARE_OP_STR",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "membership.exact-container-direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "membership.exact-container-direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CONTAINS_OP_DICT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "membership.exact-container-direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "membership.exact-container-direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "CONTAINS_OP_SET",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unsupported-pattern",
+      "candidate_proof_status": "not-run",
+      "candidate_template_id": null,
+      "classification": "template-update-required",
+      "diagnostics": [
+        "iterator.for-iter-tagged-dispatch.v1: iterator action/control effects changed"
+      ],
+      "opcode": "FOR_ITER_GEN",
+      "same_nsir_fingerprint": false,
+      "same_template": false
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "FOR_ITER_LIST",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "FOR_ITER_RANGE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "FOR_ITER_TUPLE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "FOR_ITER_VIRTUAL",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "iterator.get-iter-ordered-marker.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "iterator.get-iter-ordered-marker.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "GET_ITER_SELF",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "iterator.get-iter-ordered-marker.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "iterator.get-iter-ordered-marker.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "GET_ITER_VIRTUAL",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "control-flow.backward-transfer.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "control-flow.backward-transfer.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "JUMP_BACKWARD_JIT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "control-flow.backward-transfer.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "control-flow.backward-transfer.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "JUMP_BACKWARD_NO_JIT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.class-descriptor-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.class-descriptor-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_CLASS",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.class-descriptor-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.class-descriptor-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.callable-frame-entry.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unsupported-pattern",
+      "candidate_proof_status": "not-run",
+      "candidate_template_id": null,
+      "classification": "template-update-required",
+      "diagnostics": [
+        "load-attr.callable-frame-entry.v1: callable LOAD_ATTR frame action changed"
+      ],
+      "opcode": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "same_nsir_fingerprint": false,
+      "same_template": false
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.versioned-direct-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.versioned-direct-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_INSTANCE_VALUE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.method-descriptor-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.method-descriptor-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.method-descriptor-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.method-descriptor-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_METHOD_NO_DICT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.method-descriptor-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.method-descriptor-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "same_nsir_fingerprint": false,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.versioned-direct-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.versioned-direct-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_MODULE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.method-descriptor-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.method-descriptor-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.method-descriptor-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.method-descriptor-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "same_nsir_fingerprint": false,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.callable-frame-entry.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unsupported-pattern",
+      "candidate_proof_status": "not-run",
+      "candidate_template_id": null,
+      "classification": "template-update-required",
+      "diagnostics": [
+        "load-attr.callable-frame-entry.v1: callable LOAD_ATTR frame action changed"
+      ],
+      "opcode": "LOAD_ATTR_PROPERTY",
+      "same_nsir_fingerprint": false,
+      "same_template": false
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.versioned-direct-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.versioned-direct-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_SLOT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-attr.versioned-direct-cache.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-attr.versioned-direct-cache.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_ATTR_WITH_HINT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-global.ordered-cache-lookup.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-global.ordered-cache-lookup.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_GLOBAL_BUILTIN",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-global.ordered-cache-lookup.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-global.ordered-cache-lookup.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_GLOBAL_MODULE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-super-attr.compiler-certified-context.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-super-attr.compiler-certified-context.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_SUPER_ATTR_ATTR",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "load-super-attr.compiler-certified-context.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "load-super-attr.compiler-certified-context.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "LOAD_SUPER_ATTR_METHOD",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "control-flow.resume-maintenance.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "control-flow.resume-maintenance.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "RESUME_CHECK",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "control-flow.resume-maintenance.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "control-flow.resume-maintenance.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "RESUME_CHECK_JIT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "send.ordered-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "send.ordered-dispatch.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "SEND_ASYNC_GEN",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "send.ordered-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unsupported-pattern",
+      "candidate_proof_status": "not-run",
+      "candidate_template_id": null,
+      "classification": "template-update-required",
+      "diagnostics": [
+        "send.ordered-dispatch.v1: SEND action/control effects changed"
+      ],
+      "opcode": "SEND_GEN",
+      "same_nsir_fingerprint": false,
+      "same_template": false
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "send.ordered-dispatch.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "send.ordered-dispatch.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "SEND_VIRTUAL",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "store-attr.versioned-mutation.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "store-attr.versioned-mutation.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "STORE_ATTR_INSTANCE_VALUE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "store-attr.versioned-mutation.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "store-attr.versioned-mutation.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "STORE_ATTR_SLOT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "store-attr.versioned-mutation.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "store-attr.versioned-mutation.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "STORE_ATTR_WITH_HINT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "mutation.store-subscr-direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "mutation.store-subscr-direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "STORE_SUBSCR_DICT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "mutation.store-subscr-direct.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "mutation.store-subscr-direct.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "STORE_SUBSCR_LIST_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "truthiness.type-version-always-true.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "truthiness.type-version-always-true.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "TO_BOOL_ALWAYS_TRUE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "truthiness.exact-value.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "truthiness.exact-value.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "TO_BOOL_BOOL",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "truthiness.exact-value.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "truthiness.exact-value.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "TO_BOOL_INT",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "truthiness.exact-value.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "truthiness.exact-value.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "TO_BOOL_LIST",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "truthiness.exact-value.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "truthiness.exact-value.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "TO_BOOL_NONE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "truthiness.exact-value.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "truthiness.exact-value.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "TO_BOOL_STR",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "sequence.unpack-exact-list.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "sequence.unpack-exact-list.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "UNPACK_SEQUENCE_LIST",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "sequence.unpack-exact-tuple.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "sequence.unpack-exact-tuple.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "UNPACK_SEQUENCE_TUPLE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    },
+    {
+      "baseline_proof_status": "proved",
+      "baseline_template_id": "sequence.unpack-exact-two-tuple.v1",
+      "candidate_extraction_status": "ok",
+      "candidate_match_status": "unique",
+      "candidate_proof_status": "proved",
+      "candidate_template_id": "sequence.unpack-exact-two-tuple.v1",
+      "classification": "automatically-reproved",
+      "diagnostics": [
+        "generated theorem accepted by the Rocq kernel"
+      ],
+      "opcode": "UNPACK_SEQUENCE_TWO_TUPLE",
+      "same_nsir_fingerprint": true,
+      "same_template": true
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "added": 0,
+    "automatic_proof_rate": 0.9010989010989011,
+    "baseline_total": 91,
+    "candidate_total": 91,
+    "classifications": {
+      "automatic-counterexample": 2,
+      "automatically-reproved": 82,
+      "template-update-required": 7
+    },
+    "common": 91,
+    "kernel_proved": 82,
+    "removed": 0,
+    "same_nsir_fingerprint": 82,
+    "same_template": 84,
+    "template_reuse_rate": 0.9230769230769231,
+    "unchanged_nsir_rate": 0.9010989010989011
+  }
+}

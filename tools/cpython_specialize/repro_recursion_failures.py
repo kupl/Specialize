@@ -293,21 +293,37 @@ def _run_coordinator(args: argparse.Namespace) -> int:
         specialized = by_mode.get("specialized", {})
         control_observation = control.get("observation", {})
         specialized_observation = specialized.get("observation", {})
-        reproduced = (
+        common = (
             control.get("status") == "observed"
             and specialized.get("status") == "observed"
             and control_observation.get("kind") == "recursion-error"
-            and specialized_observation.get("kind") == "returned"
-            and control.get("target_hits_after_boundary") == 0
-            and specialized.get("target_hits_after_boundary")
-            == specialized.get("target_hits_before_boundary", 0) + 1
-            and control.get("opcode_stable") is True
-            and specialized.get("opcode_stable") is True
+            and control.get("target_hits_after_boundary")
+            == control.get("target_hits_before_boundary")
         )
+        if args.expect == "failure-region":
+            expectation_met = (
+                common
+                and specialized_observation.get("kind") == "returned"
+                and specialized.get("target_hits_after_boundary")
+                == specialized.get("target_hits_before_boundary", 0) + 1
+                and control.get("opcode_stable") is True
+                and specialized.get("opcode_stable") is True
+            )
+        else:
+            expectation_met = (
+                common
+                and specialized_observation.get("kind") == "recursion-error"
+                and specialized.get("target_hits_after_boundary")
+                == specialized.get("target_hits_before_boundary")
+            )
         comparisons.append(
             {
                 "case": case,
-                "reproduced": reproduced,
+                "expectation": args.expect,
+                "expectation_met": expectation_met,
+                "reproduced": (
+                    expectation_met if args.expect == "failure-region" else False
+                ),
                 "control_status": control.get("status"),
                 "control_observation": control_observation,
                 "specialized_status": specialized.get("status"),
@@ -318,12 +334,18 @@ def _run_coordinator(args: argparse.Namespace) -> int:
     payload = {
         "schema_version": 1,
         "purpose": "CPython specialization recursion-boundary reproduction",
+        "expected_behavior": args.expect,
         "results": results,
         "comparisons": comparisons,
-        "all_reproduced": all(item["reproduced"] for item in comparisons),
+        "all_expectations_met": all(
+            item["expectation_met"] for item in comparisons
+        ),
     }
+    payload["all_reproduced"] = (
+        args.expect == "failure-region" and payload["all_expectations_met"]
+    )
     print(json.dumps(payload, indent=2, sort_keys=True))
-    if payload["all_reproduced"]:
+    if payload["all_expectations_met"]:
         return 0
     if any(result.get("status") == "unsupported-interpreter" for result in results):
         return 2
@@ -337,6 +359,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--warmup", type=int, default=100)
     parser.add_argument("--recursion-limit", type=int, default=200)
+    parser.add_argument(
+        "--expect",
+        choices=("failure-region", "guarded-equivalence"),
+        default="failure-region",
+        help=(
+            "expected relation between generic and warmed specialized paths"
+        ),
+    )
     parser.add_argument(
         "--allow-other-version",
         action="store_true",

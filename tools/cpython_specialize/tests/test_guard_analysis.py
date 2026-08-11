@@ -751,7 +751,7 @@ class GuardAnalysisTests(unittest.TestCase):
             )
             is not None
         ]
-        self.assertEqual(len(selected), 256)
+        self.assertEqual(len(selected), 270)
         self.assertTrue(
             all(mutation["status"] == "open-obligation" for mutation in selected)
         )
@@ -1228,6 +1228,14 @@ class GuardAnalysisTests(unittest.TestCase):
                 "unpack-tuple-two-exactness-refutation",
                 "unpack-tuple-two-arity-refutation",
                 "resume-check-eval-breaker-refutation",
+                "profile-resume-check-signal-clock-refutation",
+                "profile-resume-check-tlbc-index-refutation",
+                "profile-call-list-append-lock-guard-equivalence",
+                "profile-for-iter-range-unique-safe-relaxation",
+                "profile-store-attr-hint-lock-guard-equivalence",
+                "profile-store-subscr-list-lock-guard-equivalence",
+                "profile-subscript-list-result-safe-relaxation",
+                "profile-unpack-list-lock-guard-equivalence",
                 "store-subscr-list-index-subclass-safe-relaxation",
                 "store-subscr-dict-mapping-presence-refutation",
                 "store-subscr-dict-mapping-function-refutation",
@@ -1874,6 +1882,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-purpose-observable-list-append-callable-identity-refutation",
                 "call-purpose-observable-list-append-self-presence-refutation",
                 "call-purpose-observable-list-append-receiver-subtype-safe-relaxation",
+                "profile-call-list-append-lock-guard-equivalence",
             },
         }
         for opcode, expected_kinds in expected.items():
@@ -2269,9 +2278,11 @@ class GuardAnalysisTests(unittest.TestCase):
             "STORE_ATTR_INSTANCE_VALUE": {
                 "store-attr-managed-inline-version-refutation",
                 "store-attr-managed-inline-layout-refutation",
+                "profile-store-attr-instance-lock-guard-equivalence",
             },
             "STORE_ATTR_SLOT": {
                 "store-attr-object-slot-version-refutation",
+                "profile-store-attr-slot-lock-guard-equivalence",
             },
             "STORE_ATTR_WITH_HINT": {
                 "store-attr-dict-hint-version-refutation",
@@ -2279,6 +2290,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "store-attr-dict-hint-layout-refutation",
                 "store-attr-dict-hint-key-identity-refutation",
                 "store-attr-dict-hint-nonnull-refutation",
+                "profile-store-attr-hint-lock-guard-equivalence",
             },
         }
         for opcode, expected_kinds in expected.items():
@@ -2352,13 +2364,15 @@ class GuardAnalysisTests(unittest.TestCase):
         }
         expected = {
             "FOR_ITER_LIST": {
-                "for-iter-list-subclass-marker-refutation"
+                "for-iter-list-subclass-marker-refutation",
+                "profile-for-iter-list-lock-result-safe-relaxation",
             },
             "FOR_ITER_TUPLE": {
                 "for-iter-tuple-subclass-marker-refutation"
             },
             "FOR_ITER_RANGE": {
-                "for-iter-range-final-type-guard-equivalence"
+                "for-iter-range-final-type-guard-equivalence",
+                "profile-for-iter-range-unique-safe-relaxation",
             },
             "FOR_ITER_VIRTUAL": {"for-iter-virtual-marker-refutation"},
             "FOR_ITER_GEN": {
@@ -2537,9 +2551,9 @@ class GuardAnalysisTests(unittest.TestCase):
             self.assertEqual(
                 routed,
                 {
-                    0: None,
+                    0: "profile-resume-check-signal-clock-refutation",
                     1: "resume-check-eval-breaker-refutation",
-                    2: None,
+                    2: "profile-resume-check-tlbc-index-refutation",
                 },
             )
             profile_gaps = {
@@ -2567,6 +2581,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "store-subscr-list-index-noncompact-unbounded-refutation",
                 "store-subscr-list-container-subclass-refutation",
                 "store-subscr-list-bounds-refutation",
+                "profile-store-subscr-list-lock-guard-equivalence",
             },
         }
         for opcode, expected_kinds in expected.items():
@@ -2668,6 +2683,7 @@ class GuardAnalysisTests(unittest.TestCase):
             "UNPACK_SEQUENCE_LIST": {
                 "unpack-list-dynamic-exactness-refutation",
                 "unpack-list-dynamic-arity-refutation",
+                "profile-unpack-list-lock-guard-equivalence",
             },
             "UNPACK_SEQUENCE_TUPLE": {
                 "unpack-tuple-dynamic-exactness-refutation",
@@ -3197,7 +3213,15 @@ class GuardAnalysisTests(unittest.TestCase):
             }
             for uop, expected_kind in expected_by_uop.items():
                 self.assertEqual(actual[uop], expected_kind)
-            self.assertIsNone(actual.get("_BINARY_OP_INPLACE_ADD_UNICODE"))
+            if opcode == "BINARY_OP_INPLACE_ADD_UNICODE":
+                self.assertEqual(
+                    actual.get("_BINARY_OP_INPLACE_ADD_UNICODE"),
+                    "profile-unicode-inplace-alias-safe-relaxation",
+                )
+            else:
+                self.assertIsNone(
+                    actual.get("_BINARY_OP_INPLACE_ADD_UNICODE")
+                )
 
         inplace_alias = next(
             mutation
@@ -3257,6 +3281,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "subscript-list-int-index-noncompact-exact-refutation",
                 "subscript-list-int-index-noncompact-unbounded-refutation",
                 "subscript-list-int-index-subclass-safe-relaxation",
+                "profile-subscript-list-result-safe-relaxation",
             },
             "BINARY_OP_SUBSCR_LIST_SLICE": {
                 "subscript-list-slice-container-subclass-refutation",
@@ -3841,6 +3866,138 @@ class GuardAnalysisTests(unittest.TestCase):
             ),
             errors,
         )
+
+    def test_repaired_call_guards_route_to_kernel_checked_components(
+        self,
+    ) -> None:
+        source_commit = "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
+        call_ex_plan = {
+            "source_commit": source_commit,
+            "positive_proof_binding": {"family": "CALL_FUNCTION_EX"},
+            "template_bindings": [
+                ("value_domain", "python-extended-call-with-frame-and-exception-effects"),
+                ("generic_operation", "python-extended-call-with-frame-and-exception-effects"),
+                ("call_extended_kind", "ExtendedPythonGuarded"),
+                (
+                    "execution_protocol",
+                    "tuple-normalization+extended-binding+recursion-guard+frame-transfer",
+                ),
+            ],
+        }
+        call_kw_plan = {
+            "source_commit": source_commit,
+            "positive_proof_binding": {"family": "CALL_KW"},
+            "template_bindings": [
+                ("value_domain", "python-keyword-call-with-frame-and-exception-effects"),
+                ("generic_operation", "python-keyword-call-with-frame-and-exception-effects"),
+                ("call_extended_kind", "KeywordBoundPython"),
+                (
+                    "stability_protocol",
+                    "function-version-invalidation+default-vectorcall",
+                ),
+                (
+                    "execution_protocol",
+                    "bound-method-keyword-binding+recursion-guard+frame-transfer",
+                ),
+            ],
+        }
+        cases = (
+            (
+                call_ex_plan,
+                {"uop": "_CHECK_PEP_523", "predicate": "IS_PEP523_HOOKED ( tstate )", "index": 0},
+                "conjunct-deletion",
+                "call-extended-python-frame-pep523-refutation",
+            ),
+            (
+                call_ex_plan,
+                {"uop": "_CHECK_IS_PY_CALLABLE_EX", "predicate": "Py_TYPE ( func ) != & PyFunction_Type", "index": 1},
+                "exact-type-to-subclass",
+                "call-ex-python-function-finality-guard-equivalence",
+            ),
+            (
+                call_ex_plan,
+                {"uop": "_CHECK_IS_PY_CALLABLE_EX", "predicate": "func -> vectorcall != _PyFunction_Vectorcall", "index": 2},
+                "conjunct-deletion",
+                "call-extended-python-frame-default-vectorcall-refutation",
+            ),
+            (
+                call_ex_plan,
+                {"uop": "_CHECK_RECURSION_REMAINING", "predicate": "tstate -> py_recursion_remaining <= 1", "index": 3},
+                "recursion-threshold-relaxation",
+                "call-ex-python-recursion-threshold-safe-relaxation",
+            ),
+            (
+                call_ex_plan,
+                {"uop": "_CHECK_RECURSION_REMAINING", "predicate": "tstate -> py_recursion_remaining <= 1", "index": 3},
+                "conjunct-deletion",
+                "call-ex-python-recursion-guard-deletion-refutation",
+            ),
+            (
+                call_kw_plan,
+                {"uop": "_CHECK_PEP_523", "predicate": "IS_PEP523_HOOKED ( tstate )", "index": 0},
+                "conjunct-deletion",
+                "call-keyword-bound-frame-pep523-refutation",
+            ),
+            (
+                call_kw_plan,
+                {"uop": "_CHECK_METHOD_VERSION_KW", "predicate": "Py_TYPE ( callable_o ) != & PyMethod_Type", "index": 1},
+                "conjunct-deletion",
+                "call-keyword-bound-frame-method-shape-refutation",
+            ),
+            (
+                call_kw_plan,
+                {"uop": "_CHECK_METHOD_VERSION_KW", "semantic_helper": "PyFunction_Check", "predicate": "! PyFunction_Check ( func )", "index": 2},
+                "version-equality-deletion",
+                "call-keyword-bound-frame-function-shape-refutation",
+            ),
+            (
+                call_kw_plan,
+                {"uop": "_CHECK_METHOD_VERSION_KW", "predicate": "func -> func_version != func_version", "index": 3},
+                "version-equality-deletion",
+                "call-keyword-bound-frame-function-version-refutation",
+            ),
+            (
+                call_kw_plan,
+                {"uop": "_CHECK_METHOD_VERSION_KW", "semantic_helper": "PyStackRef_IsNull", "predicate": "! PyStackRef_IsNull ( null )", "index": 4},
+                "version-equality-deletion",
+                "call-keyword-bound-frame-self-null-refutation",
+            ),
+            (
+                call_kw_plan,
+                {"uop": "_CHECK_RECURSION_REMAINING", "predicate": "tstate -> py_recursion_remaining <= 1", "index": 5},
+                "recursion-threshold-relaxation",
+                "call-kw-bound-method-recursion-threshold-safe-relaxation",
+            ),
+            (
+                call_kw_plan,
+                {"uop": "_CHECK_RECURSION_REMAINING", "predicate": "tstate -> py_recursion_remaining <= 1", "index": 5},
+                "conjunct-deletion",
+                "call-kw-bound-method-recursion-guard-deletion-refutation",
+            ),
+        )
+        routed = [
+            _adapter_kind(plan, conjunct, mutation_kind)
+            for plan, conjunct, mutation_kind, _ in cases
+        ]
+        self.assertEqual(routed, [expected for *_, expected in cases])
+
+        newly_added = sorted(
+            kind
+            for kind in set(routed)
+            if kind is not None
+            and not kind.startswith("call-ex-python-recursion-")
+            and not kind.startswith("call-kw-bound-method-recursion-")
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            artifact_root = Path(directory)
+            for index, adapter_kind in enumerate(newly_added):
+                evidence = _compile_adapter(
+                    project_root=self.project_root,
+                    artifact_root=artifact_root,
+                    mutation_id=f"{index:064x}",
+                    adapter_kind=adapter_kind,
+                )
+                self.assertEqual(evidence["kernel_status"], "passed")
 
     def test_validator_rejects_tampered_guard_strengthening(self) -> None:
         from tools.cpython_specialize.guard_analysis import _identity

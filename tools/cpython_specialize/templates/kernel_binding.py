@@ -9,6 +9,7 @@ from pathlib import Path
 from .schema import ProofPlan
 from .template_soundness import (
     TemplateSoundnessError,
+    selected_theorem_variant,
     validate_template_soundness_entry,
 )
 
@@ -162,7 +163,22 @@ def _validate_template_soundness_dependency(
         )
     except TemplateSoundnessError as error:
         raise KernelBindingError(f"template soundness inventory failed: {error}") from error
-    target = entry.dependency_kernel_artifact
+    source_path = project_root / Path(generated_kernel).with_suffix(".v")
+    if not source_path.is_file():
+        raise KernelBindingError(
+            f"generated Rocq source is missing: {source_path.relative_to(project_root)}"
+        )
+    try:
+        variant = selected_theorem_variant(entry, source_path.read_text())
+    except TemplateSoundnessError as error:
+        raise KernelBindingError(
+            f"template soundness variant selection failed: {error}"
+        ) from error
+    target = (
+        variant.dependency_kernel_artifact
+        if variant is not None
+        else entry.dependency_kernel_artifact
+    )
     if target is None:
         return
     path = find_dependency_path(graph, generated_kernel, target)

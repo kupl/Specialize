@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -3049,6 +3049,7 @@
+         macro(LOAD_ATTR_SLOT) =
+             unused/1 +
+             _RECORD_TOS_TYPE +
++            _GUARD_TYPE_VERSION +
+             _LOAD_ATTR_SLOT +  // NOTE: This action may also deopt
+             POP_TOP +
+             unused/5 +

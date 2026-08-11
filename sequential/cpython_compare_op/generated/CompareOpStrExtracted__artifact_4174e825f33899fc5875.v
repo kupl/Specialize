@@ -32,7 +32,7 @@ Module CompareOpStrExtracted__artifact_4174e825f33899fc5875.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "50b3c9bcb9d55a3c398b4c73d22bc3bbe426e60a53d5d223b58f0269d7b529ac".
+    "e1b563975461b98357fde2e0cefec9a0924a1e39516f28a2ed570ebe79394e6e".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

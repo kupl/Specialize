@@ -119,7 +119,7 @@ Module BinaryOpInplaceAddUnicodeExtracted__artifact_922d7d46f371ef9bd900.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_unicode_add extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -128,8 +128,8 @@ Module BinaryOpInplaceAddUnicodeExtracted__artifact_922d7d46f371ef9bd900.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_unicode_add_matches_generic.
+    exact (installed_precondition extracted_kind input).
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

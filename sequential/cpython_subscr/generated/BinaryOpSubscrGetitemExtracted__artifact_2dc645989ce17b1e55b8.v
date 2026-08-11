@@ -15,7 +15,7 @@ Module BinaryOpSubscrGetitemExtracted__artifact_2dc645989ce17b1e55b8.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "ed8bd40325f00405f64863cf14e166d89844352d2f4482c0302756671b1af545".
+    "aa398b3b8a1197723761a8ec2df735fdd411f2978f0f84461bf998febf37144c".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module BinaryOpSubscrGetitemExtracted__artifact_2dc645989ce17b1e55b8.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "e9db1b2e3889d09679ed3325649b73a8cfed5364ad23c655c599281d6a2bc8bb".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "2e868d5b78db0c9de07ae03935fea82149a9c931434e1819d5f4b967a0020542".
+    "5c3c07a5b0c7c5713afdc5544444f28eb76d31161964a0aa516cfa6ec2f7493b".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -125,7 +125,7 @@ Module BinaryOpSubscrGetitemExtracted__artifact_2dc645989ce17b1e55b8.
   Defined.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_getitem (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -134,8 +134,8 @@ Module BinaryOpSubscrGetitemExtracted__artifact_2dc645989ce17b1e55b8.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_getitem_matches_generic.
+    apply source_runtime_cache_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

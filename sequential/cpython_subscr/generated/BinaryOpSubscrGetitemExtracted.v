@@ -121,7 +121,7 @@ Module BinaryOpSubscrGetitemExtracted.
   Defined.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_getitem (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -130,8 +130,8 @@ Module BinaryOpSubscrGetitemExtracted.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_getitem_matches_generic.
+    apply source_runtime_cache_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

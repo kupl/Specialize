@@ -15,7 +15,7 @@ Module GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "b88e7d51cb4c093a0f7bb256e3778829c09a6a0899a6cc80aca5f105c080ba80".
+    "e70fa24b3c69c9661a8f45124309ba348415ef5675433d855b8a6818c0cc79e4".
   Definition proof_binding_fast_action_kind : string :=
     "macro".
   Definition proof_binding_fast_action_uop : string :=
@@ -33,7 +33,7 @@ Module GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "4957382a32f58d94355c8bafd7e1a5ecf90a494d0c3b650a11719cac8b03cb3c".
+    "7524ac27bb1f2d10f209aa638836f1b4c88872d034eab4664a561a60185ea343".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -130,7 +130,7 @@ Module GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_get_iter extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -139,8 +139,8 @@ Module GetIterVirtualExtracted__artifact_bc332ee631a0f59dd283.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_get_iter_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

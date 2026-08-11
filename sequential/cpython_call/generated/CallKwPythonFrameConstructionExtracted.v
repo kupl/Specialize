@@ -1,5 +1,5 @@
 (** Generated from one source-isolated CPython CALL_KW
-    capability in 3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da).  Do not edit. *)
+    capability in 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_call Require Import CallKw.
 
@@ -8,8 +8,8 @@ Open Scope string_scope.
 
 Module CallKwPythonFrameConstructionExtracted.
   Import CPythonCallKw.
-  Definition source_version : string := "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
 
   Record PyInstalledInput : Type := {
     py_installed_state : KwState;

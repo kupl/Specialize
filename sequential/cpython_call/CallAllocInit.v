@@ -104,6 +104,36 @@ Module CPythonCallAllocInit.
     contextual_refinement (generic_call (deopt s)) (generic_call s).
   Proof. intros; reflexivity. Qed.
 
+  Definition dispatch_alloc_init (s : State) : Outcome :=
+    if guard_alloc_init s
+    then specialized_call s
+    else generic_call (deopt s).
+
+  Theorem dispatch_alloc_init_matches_generic : forall s,
+    init_cache_contract s ->
+    dispatch_alloc_init s = generic_call s.
+  Proof.
+    intros s Hcontract. unfold dispatch_alloc_init.
+    destruct (guard_alloc_init s) eqn:Hguard.
+    - apply refinement; assumption.
+    - reflexivity.
+  Qed.
+
+  Definition dispatch_alloc_init_consuming (s : State) : Outcome :=
+    if guard_alloc_init_consuming s
+    then specialized_call_consuming s
+    else generic_call (deopt s).
+
+  Theorem dispatch_alloc_init_consuming_matches_generic : forall s,
+    init_cache_contract s ->
+    dispatch_alloc_init_consuming s = generic_call s.
+  Proof.
+    intros s Hcontract. unfold dispatch_alloc_init_consuming.
+    destruct (guard_alloc_init_consuming s) eqn:Hguard.
+    - apply refinement_consuming; assumption.
+    - reflexivity.
+  Qed.
+
   (** Guard-minimality model shared by the split 3.15 protocol and the
       consuming 3.14 protocol.  A removed component is replaced by [true];
       all other source guards remain live. *)
@@ -223,3 +253,7 @@ Module CPythonCallAllocInit.
     consuming_guard_necessary GuardStackSpace.
   Proof. repeat split; try reflexivity; discriminate. Qed.
 End CPythonCallAllocInit.
+
+Print Assumptions CPythonCallAllocInit.dispatch_alloc_init_matches_generic.
+Print Assumptions
+  CPythonCallAllocInit.dispatch_alloc_init_consuming_matches_generic.

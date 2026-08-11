@@ -33,7 +33,7 @@ Module LoadGlobalModuleExtracted__artifact_fc9830fb558ee9144ed0.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "4cd4a485ac0680d9c25a5f4cb8d0a4c43abdc6d948df521a729e1052c1ca8b38".
+    "ae864d1d1dd9951bd8c9606e325a505ef1f9b0bac6005da65bbd92a38a49298e".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -129,7 +129,8 @@ Module LoadGlobalModuleExtracted__artifact_fc9830fb558ee9144ed0.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_load_global extracted_kind
+      (extracted_cache input) (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -138,8 +139,8 @@ Module LoadGlobalModuleExtracted__artifact_fc9830fb558ee9144ed0.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_load_global_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

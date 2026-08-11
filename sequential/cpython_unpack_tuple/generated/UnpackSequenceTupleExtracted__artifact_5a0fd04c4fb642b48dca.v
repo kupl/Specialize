@@ -31,7 +31,7 @@ Module UnpackSequenceTupleExtracted__artifact_5a0fd04c4fb642b48dca.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "c78c69435e41d11295785a657500b8cebcba35a4349042202fa6f4a7caa8a46d".
+    "5a23ed7d8069ecd0a59eefe988a62548e62695a878484fcf231e6eb244e885a5".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -67,10 +67,7 @@ Module UnpackSequenceTupleExtracted__artifact_5a0fd04c4fb642b48dca.
     else Deoptimized (deopt s).
 
   Definition extracted_dispatch (oparg : nat) (s : State) : Outcome :=
-    match extracted_specialized_unpack oparg s with
-    | Deoptimized s' => generic_unpack oparg s'
-    | out => out
-    end.
+    dispatch_unpack_tuple oparg s.
 
   Theorem extracted_guard_matches_hand_model :
     forall oparg s,
@@ -159,22 +156,7 @@ Module UnpackSequenceTupleExtracted__artifact_5a0fd04c4fb642b48dca.
     forall oparg s,
       extracted_dispatch oparg s = generic_unpack oparg s.
   Proof.
-    intros oparg s.
-    destruct (extracted_guard oparg s) eqn:Hguard.
-    - pose proof Hguard as Hmanual.
-      rewrite extracted_guard_matches_hand_model in Hmanual.
-      destruct (unpack_tuple_guard_sufficient oparg s Hmanual)
-        as (items & rest & Hstack & Harity).
-      unfold extracted_dispatch, extracted_specialized_unpack.
-      rewrite Hguard.
-      rewrite Hstack.
-      unfold generic_unpack, finish_if_arity.
-      rewrite Hstack.
-      rewrite Harity.
-      reflexivity.
-    - unfold extracted_dispatch, extracted_specialized_unpack.
-      rewrite Hguard.
-      reflexivity.
+    apply dispatch_unpack_tuple_matches_generic.
   Qed.
 End UnpackSequenceTupleExtracted__artifact_5a0fd04c4fb642b48dca.
 

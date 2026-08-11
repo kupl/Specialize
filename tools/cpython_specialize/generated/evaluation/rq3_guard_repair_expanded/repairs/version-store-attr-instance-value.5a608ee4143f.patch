@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -3176,6 +3176,7 @@
+             unused/1 +
+             _RECORD_TOS_TYPE +
+             _LOCK_OBJECT +
++            _GUARD_TYPE_VERSION_LOCKED +
+             _GUARD_DORV_NO_DICT +
+             _STORE_ATTR_INSTANCE_VALUE +
+             POP_TOP;

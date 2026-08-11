@@ -32,7 +32,7 @@ Module JumpBackwardNoJitExtracted__artifact_c83b73f22bda30f46d1f.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "270c682dab94175565a951abb4e5e55674ebcf35c17760ec00250ed6fad48c66".
+    "836604b6dbc476a28f229bed543edceba9250fcedd13c197958ba9c76924c444".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -119,7 +119,7 @@ Module JumpBackwardNoJitExtracted__artifact_c83b73f22bda30f46d1f.
   Defined.
 
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_control JumpBackwardNoJit (extracted_jit input) (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -127,8 +127,8 @@ Module JumpBackwardNoJitExtracted__artifact_c83b73f22bda30f46d1f.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_control_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

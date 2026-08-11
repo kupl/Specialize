@@ -1,0 +1,70 @@
+name: CPython specialization verifier
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpython-specialize-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pinned-proof-pipeline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out CRIS examples and framework
+        uses: actions/checkout@v6.0.2
+        with:
+          submodules: recursive
+
+      - name: Install Nix
+        uses: DeterminateSystems/determinate-nix-action@v3.21.0
+
+      - name: Check out pinned CPython
+        uses: actions/checkout@v6.0.2
+        with:
+          repository: python/cpython
+          ref: 0a6fa6274a6c0ab38758302e85e1625920dbd2ad
+          path: .ci-cpython
+
+      - name: Build the pinned CPython runtime
+        run: |
+          nix develop --accept-flake-config --command \
+            bash -euo pipefail -c '
+              cd "$1"
+              ./configure
+              make -j2
+            ' bash "$GITHUB_WORKSPACE/.ci-cpython"
+
+      - name: Run the fail-closed verifier gate
+        run: >-
+          nix develop --accept-flake-config --command
+          make -f ci/cpython.mk check-cpython-ci
+          CPYTHON_ROOT="$GITHUB_WORKSPACE/.ci-cpython"
+
+      - name: Apply the proved recursion-guard repair
+        run: |
+          git -C "$GITHUB_WORKSPACE/.ci-cpython" apply --check \
+            "$GITHUB_WORKSPACE/ci/patches/cpython-3.15.0b4-recursion-guards.patch"
+          git -C "$GITHUB_WORKSPACE/.ci-cpython" apply \
+            "$GITHUB_WORKSPACE/ci/patches/cpython-3.15.0b4-recursion-guards.patch"
+
+      - name: Regenerate and rebuild the repaired interpreter
+        run: |
+          nix develop --accept-flake-config --command \
+            bash -euo pipefail -c '
+              cd "$1"
+              make -j2 regen-cases
+              make -j2
+            ' bash "$GITHUB_WORKSPACE/.ci-cpython"
+
+      - name: Prove and runtime-check the repaired source
+        run: >-
+          nix develop --accept-flake-config --command
+          make -f ci/cpython.mk check-cpython-repaired-ci
+          CPYTHON_ROOT="$GITHUB_WORKSPACE/.ci-cpython"

@@ -19,8 +19,8 @@
   ],
   "cache_layout_source": "Include/internal/pycore_code.h",
   "cache_size": 3,
-  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
-  "cpython_version": "3.16.0a0",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "execution": [
     {
       "deopt_target": "CALL_KW",
@@ -77,12 +77,12 @@
           "classification": "python_exception",
           "condition": "temp == NULL",
           "primitive": "ERROR_IF",
-          "source_line": 5465,
+          "source_line": 5504,
           "uop": "_PY_FRAME_KW"
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5502,
+      "source_line": 5541,
       "target": "CALL_KW_PY",
       "trusted_contract": "trusted:macro:CALL_KW_PY",
       "variant_id": "keyword-python"
@@ -136,9 +136,14 @@
             "oparg + 2",
             "oparg + 1"
           ]
+        ],
+        [
+          "_CHECK_RECURSION_REMAINING",
+          "tstate -> py_recursion_remaining <= 1",
+          []
         ]
       ],
-      "has_recursion_guard": false,
+      "has_recursion_guard": true,
       "macro_parts": [
         "_RECORD_CALLABLE_KW",
         "unused/1",
@@ -146,6 +151,7 @@
         "_CHECK_METHOD_VERSION_KW",
         "_EXPAND_METHOD_KW",
         "flush",
+        "_CHECK_RECURSION_REMAINING",
         "_PY_FRAME_KW",
         "_SAVE_RETURN_OFFSET",
         "_PUSH_FRAME"
@@ -156,15 +162,15 @@
           "classification": "python_exception",
           "condition": "temp == NULL",
           "primitive": "ERROR_IF",
-          "source_line": 5465,
+          "source_line": 5504,
           "uop": "_PY_FRAME_KW"
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5533,
+      "source_line": 5572,
       "target": "CALL_KW_BOUND_METHOD",
       "trusted_contract": "trusted:macro:CALL_KW_BOUND_METHOD",
-      "variant_id": "keyword-bound-method"
+      "variant_id": "keyword-bound-python"
     },
     {
       "deopt_target": "CALL_KW",
@@ -210,7 +216,7 @@
           "classification": "python_exception",
           "condition": "res_o == NULL",
           "primitive": "ERROR_IF",
-          "source_line": 5576,
+          "source_line": 5616,
           "uop": "_CALL_KW_NON_PY"
         },
         {
@@ -222,7 +228,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5599,
+      "source_line": 5639,
       "target": "CALL_KW_NON_PY",
       "trusted_contract": "trusted:uop:_CALL_KW_NON_PY",
       "variant_id": "keyword-non-python"
@@ -231,18 +237,18 @@
   "generic_recursion": {
     "bytecode_source_file": "Python/bytecodes.c",
     "ceval_macro_source_file": "Python/ceval_macros.h",
-    "enter_recursive_line": 407,
-    "frame_op_line": 5465,
+    "enter_recursive_line": 406,
+    "frame_op_line": 5504,
     "generic_entry_checks_recursion": true,
-    "generic_op_line": 5410,
+    "generic_op_line": 5449,
     "generic_uses_inline_frame_entry": true,
-    "push_frame_line": 4620,
-    "recursion_guard_line": 4603,
+    "push_frame_line": 4661,
+    "recursion_guard_line": 4644,
     "specialized_push_decrements_without_check": true
   },
   "installer": {
     "dispatcher": "_Py_Specialize_CallKw",
-    "dispatcher_line": 1917,
+    "dispatcher_line": 1907,
     "distinguishes_bound_method": true,
     "non_python_fallback": true,
     "paths": [
@@ -254,8 +260,8 @@
           }
         ],
         "function": "specialize_py_call_kw",
-        "origin_line": 1824,
-        "source_line": 1824,
+        "origin_line": 1814,
+        "source_line": 1814,
         "target": "CALL_KW_PY"
       },
       {
@@ -266,8 +272,8 @@
           }
         ],
         "function": "specialize_py_call_kw",
-        "origin_line": 1824,
-        "source_line": 1824,
+        "origin_line": 1814,
+        "source_line": 1814,
         "target": "CALL_KW_BOUND_METHOD"
       },
       {
@@ -282,13 +288,13 @@
           }
         ],
         "function": "_Py_Specialize_CallKw",
-        "origin_line": 1939,
-        "source_line": 1939,
+        "origin_line": 1929,
+        "source_line": 1929,
         "target": "CALL_KW_NON_PY"
       }
     ],
     "python_installer": "specialize_py_call_kw",
-    "python_installer_line": 1799,
+    "python_installer_line": 1789,
     "requires_default_vectorcall": true,
     "requires_optimized_code": true,
     "requires_specialization_enabled": true,
@@ -306,8 +312,7 @@
       "PyFunction_SetClosure",
       "func_set_code",
       "func_set_defaults",
-      "func_set_kwdefaults",
-      "func_clear"
+      "func_set_kwdefaults"
     ],
     "source_file": "Objects/funcobject.c"
   },
@@ -333,12 +338,12 @@
       "theorem": "CPythonCallKw.call_kw_py_refinement"
     },
     {
-      "counterexample_theorem": "CPythonCallKw.call_kw_bound_method_extracted_guard_not_sufficient_for_refinement",
-      "missing_source_guard": "_CHECK_RECURSION_REMAINING",
-      "reason": "the extracted guard admits recursion_remaining = 0, while generic inline entry raises RecursionError and specialized _PUSH_FRAME does not check before entering",
-      "status": "refuted",
+      "counterexample_theorem": null,
+      "missing_source_guard": null,
+      "reason": null,
+      "status": "proved",
       "target": "CALL_KW_BOUND_METHOD",
-      "theorem": "CPythonCallKw.call_kw_bound_method_refinement_in_safe_region"
+      "theorem": "CPythonCallKw.call_kw_bound_method_guarded_refinement"
     },
     {
       "counterexample_theorem": null,

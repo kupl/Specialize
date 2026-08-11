@@ -117,14 +117,14 @@ Module LoadAttrSlotExtracted.
   Qed.
 
   Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
     intros input.
-    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
-    exact Hrefine.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.
   Qed.
 End LoadAttrSlotExtracted.
 

@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -5012,6 +5012,7 @@
+             _RECORD_CALLABLE +
+             unused/1 +
+             unused/2 +
++            _GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS +
+             _CALL_BUILTIN_FAST_WITH_KEYWORDS +
+             _POP_TOP_OPARG +
+             POP_TOP +

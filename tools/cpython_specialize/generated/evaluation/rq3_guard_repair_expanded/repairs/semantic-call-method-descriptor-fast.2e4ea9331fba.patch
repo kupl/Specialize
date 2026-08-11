@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -5402,6 +5402,7 @@
+         macro(CALL_METHOD_DESCRIPTOR_FAST) =
+             unused/1 +
+             unused/2 +
++            _GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST +
+             _CALL_METHOD_DESCRIPTOR_FAST +
+             _POP_TOP_OPARG +
+             POP_TOP +

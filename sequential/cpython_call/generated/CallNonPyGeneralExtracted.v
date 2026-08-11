@@ -123,7 +123,7 @@ Module CallNonPyGeneralExtracted.
   Defined.
 
   Definition extracted_dispatch (input : NonPyInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_call_non_py_general (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -132,8 +132,8 @@ Module CallNonPyGeneralExtracted.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_call_non_py_general_matches_generic.
+    apply source_non_py_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

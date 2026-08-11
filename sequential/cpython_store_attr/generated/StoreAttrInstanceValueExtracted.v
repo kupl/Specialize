@@ -124,11 +124,15 @@ Module StoreAttrInstanceValueExtracted.
   Qed.
 
   Definition extracted_dispatch (input : InstanceValueInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_instance_value (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
-  Proof. exact extracted_conditional_contextual_refinement. Qed.
+  Proof.
+    intros input.
+    apply dispatch_instance_value_matches_generic.
+    apply instance_value_installed_cache_sound.
+  Qed.
 End StoreAttrInstanceValueExtracted.
 
 Print Assumptions StoreAttrInstanceValueExtracted.extracted_guard_sufficient.

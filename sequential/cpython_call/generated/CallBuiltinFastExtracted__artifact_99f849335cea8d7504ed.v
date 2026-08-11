@@ -17,7 +17,7 @@ Module CallBuiltinFastExtracted__artifact_99f849335cea8d7504ed.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "089f8c20978bae40643af32c39b9a387ed0de78fefd41b1557e43588752d5577".
+    "9a0f393b5fdb1253aebbc457575799bc0922f9239dc2859b9982bd7fb86ff9b3".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -35,7 +35,7 @@ Module CallBuiltinFastExtracted__artifact_99f849335cea8d7504ed.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "1c0f35fc7447a0cd02b1ab02083c1f87db781e28385eeb7c61450d98b955a4d2".
+    "e2f04fd17cbe47efce9373a7a2225e957fcbd8691a72e9182cc30bfa4bbbe028".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -129,7 +129,7 @@ Module CallBuiltinFastExtracted__artifact_99f849335cea8d7504ed.
   Defined.
 
   Definition extracted_dispatch (input : BuiltinInstalledInput) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_builtin extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -138,8 +138,8 @@ Module CallBuiltinFastExtracted__artifact_99f849335cea8d7504ed.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_builtin_matches_generic.
+    apply source_builtin_runtime_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

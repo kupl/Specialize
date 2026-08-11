@@ -32,7 +32,7 @@ Module ResumeCheckJitExtracted__artifact_a28f2bca84fe46621082.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "e27f3b584223cdb4b2554338768bfbbadf44798280fe22bd484207ef361b6a39".
+    "e4011ffd650c0ad48e802325692bb24edb4a19a64dadc886ffad549d030ba43e".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -119,7 +119,7 @@ Module ResumeCheckJitExtracted__artifact_a28f2bca84fe46621082.
   Defined.
 
   Definition extracted_dispatch (input : Input) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_control ResumeCheckJit (extracted_jit input) (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -127,8 +127,8 @@ Module ResumeCheckJitExtracted__artifact_a28f2bca84fe46621082.
         (extracted_dispatch input) (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_control_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

@@ -33,7 +33,7 @@ Module ForIterListExtracted__artifact_a85c9e4674e5dd22bac8.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "b1fbcbd54407cc6c2ba69eb37395e537c0bcb2a4afce2afc92164c98e97538e8".
+    "c2a0c38c4ec1a68ee42feea911039f3120a8c90759a3bcb74b0522a886b1be47".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -132,7 +132,7 @@ Module ForIterListExtracted__artifact_a85c9e4674e5dd22bac8.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_for_iter extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -141,8 +141,8 @@ Module ForIterListExtracted__artifact_a85c9e4674e5dd22bac8.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_for_iter_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

@@ -5,9 +5,13 @@ from pathlib import Path
 import tempfile
 
 from tools.cpython_specialize.templates.registry import registered_templates
+from tools.cpython_specialize.templates.proof_validation import (
+    _positive_dispatch_theorem,
+)
 from tools.cpython_specialize.templates.template_soundness import (
     SoundnessKind,
     TemplateSoundnessError,
+    selected_theorem_variant,
     soundness_for,
     template_soundness_report,
     template_soundness_inventory,
@@ -28,6 +32,63 @@ class TemplateSoundnessTests(unittest.TestCase):
             {entry.template_id for entry in template_soundness_inventory()},
             {template.template_id for template in registered_templates()},
         )
+
+    def test_positive_validator_accepts_each_call_frame_theorem_variant(
+        self,
+    ) -> None:
+        for theorem in (
+            "dispatch_call_py_exact_args_matches_generic",
+            "dispatch_call_bound_method_exact_args_matches_generic",
+            "dispatch_call_py_general_matches_generic",
+            "dispatch_call_bound_method_general_matches_generic",
+        ):
+            with self.subTest(theorem=theorem):
+                source = f"""
+Theorem extracted_conditional_contextual_refinement :
+  forall input,
+    contextual_refinement (dispatch input) (generic input).
+Proof.
+  intros input. apply {theorem}.
+Qed.
+"""
+                _positive_dispatch_theorem(
+                    source,
+                    "call.python-function-frame-entry.v1",
+                )
+
+    def test_call_kw_python_soundness_selects_direct_and_bound_variants(
+        self,
+    ) -> None:
+        entry = soundness_for("call.keyword-python-frame-entry.v1")
+        self.assertEqual(len(entry.theorem_variants), 2)
+        for variant in entry.theorem_variants:
+            with self.subTest(theorem=variant.theorem_name):
+                validate_generated_template_instantiation(
+                    entry.template_id,
+                    "\n".join(
+                        entry.generated_markers + variant.generated_markers
+                    ),
+                    project_root=self.project_root,
+                )
+
+    def test_load_attr_soundness_selects_each_dependency_artifact(self) -> None:
+        entry = soundness_for("load-attr.versioned-direct-cache.v1")
+        expected = {
+            "LoadAttrInstanceValue.vo",
+            "LoadAttrSlot.vo",
+            "LoadAttrWithHint.vo",
+            "LoadAttrModule.vo",
+        }
+        selected = set()
+        for variant in entry.theorem_variants:
+            with self.subTest(theorem=variant.theorem_name):
+                source = "\n".join(
+                    entry.generated_markers + variant.generated_markers
+                )
+                actual = selected_theorem_variant(entry, source)
+                self.assertIsNotNone(actual)
+                selected.add(Path(actual.dependency_kernel_artifact).name)
+        self.assertEqual(selected, expected)
 
     def test_compact_int_uses_structural_parameterized_theorem(self) -> None:
         entry = soundness_for("pure.exact-compact-int-binary.v1")
@@ -139,6 +200,141 @@ class TemplateSoundnessTests(unittest.TestCase):
                 entry = validate_generated_template_instantiation(
                     "pure.exact-float-binary.v1",
                     (generated / filename).read_text(),
+                    project_root=self.project_root,
+                )
+                self.assertIs(
+                    entry.soundness_kind,
+                    SoundnessKind.STRUCTURAL_PARAMETERIZED,
+                )
+
+    def test_truthiness_and_subscript_use_family_parameterized_theorems(
+        self,
+    ) -> None:
+        expected = {
+            "truthiness.exact-value.v1": (
+                "CPythonToBool.dispatch_matches_generic",
+                "CPythonToBool.truth_kind",
+            ),
+            "subscript.direct.v1": (
+                "CPythonSubscript.dispatch_matches_generic",
+                "CPythonSubscript.subscript_kind",
+            ),
+            "load-super-attr.compiler-certified-context.v1": (
+                "CPythonLoadSuperAttr.dispatch_matches_generic",
+                "LoadSuperAttrConstructionExtracted.InstalledInput",
+            ),
+            "iterator.get-iter-ordered-marker.v1": (
+                "CPythonGetIter.dispatch_get_iter_matches_generic",
+                "GetIterConstructionExtracted.InstalledInput",
+            ),
+            "iterator.for-iter-tagged-dispatch.v1": (
+                "CPythonForIter.dispatch_for_iter_matches_generic",
+                "ForIterConstructionExtracted.InstalledInput",
+            ),
+            "send.ordered-dispatch.v1": (
+                "CPythonSend.dispatch_send_matches_generic",
+                "SendConstructionExtracted.InstalledInput",
+            ),
+            "mutation.store-subscr-direct.v1": (
+                "CPythonStoreSubscr.dispatch_store_subscr_matches_generic",
+                "StoreSubscrConstructionExtracted.InstalledInput",
+            ),
+            "control-flow.backward-transfer.v1": (
+                "CPythonControlFlow.dispatch_control_matches_generic",
+                "ControlFlowConstructionExtracted.InstalledInput",
+            ),
+            "control-flow.resume-maintenance.v1": (
+                "CPythonControlFlow.dispatch_control_matches_generic",
+                "ControlFlowConstructionExtracted.InstalledInput",
+            ),
+            "membership.exact-container-direct.v1": (
+                "CPythonContainsOp.dispatch_contains_matches_generic",
+                "ContainsOpConstructionExtracted.InstalledInput",
+            ),
+            "binary.unicode-add-exact.v1": (
+                "CPythonUnicodeAdd.dispatch_unicode_add_matches_generic",
+                "UnicodeAddConstructionExtracted.InstalledInput",
+            ),
+            "load-global.ordered-cache-lookup.v1": (
+                "CPythonLoadGlobal.dispatch_load_global_matches_generic",
+                "LoadGlobalConstructionExtracted.InstalledInput",
+            ),
+        }
+        for template_id, (theorem, certificate) in expected.items():
+            with self.subTest(template_id=template_id):
+                entry = soundness_for(template_id)
+                self.assertIs(
+                    entry.soundness_kind,
+                    SoundnessKind.STRUCTURAL_PARAMETERIZED,
+                )
+                self.assertEqual(entry.theorem_name, theorem)
+                self.assertEqual(entry.certificate_kind, certificate)
+
+        generated_cases = (
+            (
+                "truthiness.exact-value.v1",
+                "sequential/cpython_to_bool/generated/ToBoolIntExtracted.v",
+            ),
+            (
+                "subscript.direct.v1",
+                "sequential/cpython_subscr/generated/"
+                "BinaryOpSubscrListIntExtracted.v",
+            ),
+            (
+                "load-super-attr.compiler-certified-context.v1",
+                "sequential/cpython_load_super_attr/generated/"
+                "LoadSuperAttrAttrExtracted.v",
+            ),
+            (
+                "iterator.get-iter-ordered-marker.v1",
+                "sequential/cpython_get_iter/generated/"
+                "GetIterSelfExtracted.v",
+            ),
+            (
+                "iterator.for-iter-tagged-dispatch.v1",
+                "sequential/cpython_for_iter/generated/"
+                "ForIterListExtracted.v",
+            ),
+            (
+                "send.ordered-dispatch.v1",
+                "sequential/cpython_send/generated/SendGenExtracted.v",
+            ),
+            (
+                "mutation.store-subscr-direct.v1",
+                "sequential/cpython_store_subscr/generated/"
+                "StoreSubscrDictExtracted.v",
+            ),
+            (
+                "control-flow.backward-transfer.v1",
+                "sequential/cpython_control_flow/generated/"
+                "JumpBackwardJitExtracted.v",
+            ),
+            (
+                "control-flow.resume-maintenance.v1",
+                "sequential/cpython_control_flow/generated/"
+                "ResumeCheckExtracted.v",
+            ),
+            (
+                "membership.exact-container-direct.v1",
+                "sequential/cpython_contains_op/generated/"
+                "ContainsOpDictExtracted.v",
+            ),
+            (
+                "binary.unicode-add-exact.v1",
+                "sequential/cpython_unicode_add/generated/"
+                "BinaryOpAddUnicodeExtracted.v",
+            ),
+            (
+                "load-global.ordered-cache-lookup.v1",
+                "sequential/cpython_load_global/generated/"
+                "LoadGlobalModuleExtracted.v",
+            ),
+        )
+        for template_id, relative in generated_cases:
+            with self.subTest(generated=relative):
+                entry = validate_generated_template_instantiation(
+                    template_id,
+                    (self.project_root / relative).read_text(),
                     project_root=self.project_root,
                 )
                 self.assertIs(

@@ -33,7 +33,7 @@ Module ForIterVirtualExtracted__artifact_c6c2722e60364bbb49ba.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "6a96606c2db825793f2913e427d3478b8149d9360c9f66a13e673253eb971381".
+    "e0358db360fb82513ea659d52cfe1d065f008a029d22123e3a545f5b4d1c1cea".
 
   Definition source_version : string :=
     "3.15.0b4".
@@ -132,7 +132,7 @@ Module ForIterVirtualExtracted__artifact_c6c2722e60364bbb49ba.
 
   Definition extracted_dispatch
       (input : InstalledInput extracted_kind) : Outcome :=
-    CPythonSpecialization.dispatch extracted_semantics input.
+    dispatch_for_iter extracted_kind (extracted_state input).
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -141,8 +141,8 @@ Module ForIterVirtualExtracted__artifact_c6c2722e60364bbb49ba.
         (extracted_generic input).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      extracted_semantics extracted_proof_obligations input).
+    apply dispatch_for_iter_matches_generic.
+    apply source_installation_sound.
   Qed.
 
   Theorem extracted_dispatch_matches_generic :

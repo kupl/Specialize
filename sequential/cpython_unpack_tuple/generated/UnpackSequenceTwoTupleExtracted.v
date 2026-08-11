@@ -101,10 +101,10 @@ Module UnpackSequenceTwoTupleExtracted.
 
   Theorem extracted_framework_dispatch_matches_generic :
     forall s,
-      CPythonSpecialization.dispatch extracted_semantics s =
+      dispatch_unpack_two_tuple s =
       generic_unpack extracted_oparg s.
   Proof.
-    intros s. exact (extracted_conditional_contextual_refinement s).
+    apply dispatch_unpack_two_tuple_matches_generic.
   Qed.
 End UnpackSequenceTwoTupleExtracted.
 

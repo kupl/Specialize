@@ -1,6 +1,6 @@
 (** Generated from CPython's unicode-add installation,
     generic number/sequence protocol, exact-unicode slots, and fast uops in
-    CPython 3.16.0a0 (8ed1479619a3487af72a7c44bf61c9711370d4da). Do not edit. *)
+    CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_unicode_add Require Import UnicodeAdd.
 
@@ -10,37 +10,37 @@ Open Scope string_scope.
 Module UnicodeAddConstructionExtracted.
   Import CPythonUnicodeAdd.
 
-  Definition source_version : string := "3.16.0a0".
-  Definition source_commit : string := "8ed1479619a3487af72a7c44bf61c9711370d4da".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition installation_function : string :=
     "_Py_Specialize_BinaryOp".
-  Definition generic_op_line : nat := 5915.
+  Definition generic_op_line : nat := 5956.
   Definition generic_success_cleanup_protocol : string :=
     "retained-inputs+cleanup-uops".
-  Definition add_dispatch_line : nat := 318.
-  Definition inplace_dispatch_line : nat := 331.
+  Definition add_dispatch_line : nat := 327.
+  Definition inplace_dispatch_line : nat := 340.
   Definition add_protocol_line : nat := 1140.
   Definition inplace_protocol_line : nat := 1309.
-  Definition concat_helper_line : nat := 11690.
-  Definition append_helper_line : nat := 11739.
-  Definition plain_fast_line : nat := 946.
+  Definition concat_helper_line : nat := 11300.
+  Definition append_helper_line : nat := 11349.
+  Definition plain_fast_line : nat := 945.
   Definition plain_error_primitive : string :=
     "ERROR_NO_POP".
   Definition plain_preserves_inputs_until_error : bool :=
     true.
   Definition plain_output_arity : nat := 3.
-  Definition inplace_fast_line : nat := 969.
+  Definition inplace_fast_line : nat := 968.
   Definition inplace_output_arity : nat := 1.
   Definition inplace_guard_exit_primitive : string :=
     "EXIT_IF".
-  Definition plain_install_line : nat := 2368.
+  Definition plain_install_line : nat := 2390.
   Definition plain_branch_conditions : list string :=
     ["! Py_IS_TYPE ( lhs , Py_TYPE ( rhs ) )"; "PyUnicode_CheckExact ( lhs )"; "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs"].
   Definition plain_branch_directions : list bool :=
     [false; true; false].
-  Definition inplace_install_line : nat := 2365.
+  Definition inplace_install_line : nat := 2387.
   Definition inplace_branch_conditions : list string :=
     ["! Py_IS_TYPE ( lhs , Py_TYPE ( rhs ) )"; "PyUnicode_CheckExact ( lhs )"; "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs"].
   Definition inplace_branch_directions : list bool :=

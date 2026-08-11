@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -2941,6 +2941,7 @@
+         macro(LOAD_ATTR_INSTANCE_VALUE) =
+             unused/1 + // Skip over the counter
+             _RECORD_TOS_TYPE +
++            _GUARD_TYPE_VERSION +
+             _CHECK_MANAGED_OBJECT_HAS_VALUES +
+             _LOAD_ATTR_INSTANCE_VALUE +
+             POP_TOP +

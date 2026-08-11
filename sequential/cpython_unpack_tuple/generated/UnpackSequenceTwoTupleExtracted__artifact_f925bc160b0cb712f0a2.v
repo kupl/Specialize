@@ -32,7 +32,7 @@ Module UnpackSequenceTwoTupleExtracted__artifact_f925bc160b0cb712f0a2.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "5c95b3480b1dddfcc7964d24c9aed295cf4958f733bb094d4bae8f2169bebbb4".
+    "028feb973b5b344c94cd25afbf9b96e48bfffa06d90d49c310dfca1f43c584e9".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -105,10 +105,10 @@ Module UnpackSequenceTwoTupleExtracted__artifact_f925bc160b0cb712f0a2.
 
   Theorem extracted_framework_dispatch_matches_generic :
     forall s,
-      CPythonSpecialization.dispatch extracted_semantics s =
+      dispatch_unpack_two_tuple s =
       generic_unpack extracted_oparg s.
   Proof.
-    intros s. exact (extracted_conditional_contextual_refinement s).
+    apply dispatch_unpack_two_tuple_matches_generic.
   Qed.
 End UnpackSequenceTwoTupleExtracted__artifact_f925bc160b0cb712f0a2.
 

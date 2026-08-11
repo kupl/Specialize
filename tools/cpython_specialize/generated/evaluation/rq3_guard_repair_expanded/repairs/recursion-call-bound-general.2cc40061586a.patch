@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -4566,6 +4566,7 @@
+             _CHECK_METHOD_VERSION +
+             _EXPAND_METHOD +
+             flush + // so that self is in the argument array
++            _CHECK_RECURSION_REMAINING +
+             _PY_FRAME_GENERAL +
+             _SAVE_RETURN_OFFSET +
+             _PUSH_FRAME;

@@ -32,7 +32,7 @@ Module BinaryOpSubtractIntExtracted__artifact_b3ac1a96dcc1e60a664b.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "9f1b83935b123556046bf4d317b671e9b7bc4d2cf0b443637c46018447ffe264".
+    "d7c201b7ed9f5da62aa0e3e57ce14c457f850f21bbd4ed0a9e06b855bdbed42c".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

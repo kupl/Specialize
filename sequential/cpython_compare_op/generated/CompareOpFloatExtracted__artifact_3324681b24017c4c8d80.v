@@ -32,7 +32,7 @@ Module CompareOpFloatExtracted__artifact_3324681b24017c4c8d80.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "053853700c6aab671d1789f74f9576143651e056ae3e27280d6ef2045fec74cd".
+    "c88bb85a0a98b7faf36049cc97bf7ecf9bbd902a8ed224f26842f5d610574da7".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

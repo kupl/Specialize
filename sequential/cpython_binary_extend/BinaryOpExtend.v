@@ -78,6 +78,21 @@ Module CPythonBinaryOpExtend.
     contextual_refinement (generic_binary_op (deopt s)) (generic_binary_op s).
   Proof. intros; reflexivity. Qed.
 
+  Definition dispatch_extend (s : State) : Outcome :=
+    if guard_extend s
+    then specialized_extend s
+    else generic_binary_op (deopt s).
+
+  Theorem dispatch_extend_matches_generic : forall s,
+    action_contract s ->
+    dispatch_extend s = generic_binary_op s.
+  Proof.
+    intros s Hcontract. unfold dispatch_extend.
+    destruct (guard_extend s) eqn:Hguard.
+    - apply refinement; assumption.
+    - reflexivity.
+  Qed.
+
   (** RQ2 mutation semantics for deleting [_GUARD_BINARY_OP_EXTEND]'s
       descriptor/type match.  The action contract is intentionally scoped by
       that match: outside it, the cached descriptor action may implement a

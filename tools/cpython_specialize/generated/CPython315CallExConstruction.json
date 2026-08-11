@@ -11,8 +11,8 @@
   ],
   "cache_layout_source": "Include/internal/pycore_code.h",
   "cache_size": 1,
-  "commit": "8ed1479619a3487af72a7c44bf61c9711370d4da",
-  "cpython_version": "3.16.0a0",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "execution": [
     {
       "callargs_conversion_before_callable_guard": true,
@@ -37,15 +37,21 @@
           [
             "3"
           ]
+        ],
+        [
+          "_CHECK_RECURSION_REMAINING",
+          "tstate -> py_recursion_remaining <= 1",
+          []
         ]
       ],
-      "has_recursion_guard": false,
+      "has_recursion_guard": true,
       "macro_parts": [
         "_RECORD_4OS",
         "unused/1",
         "_CHECK_PEP_523",
         "_MAKE_CALLARGS_A_TUPLE",
         "_CHECK_IS_PY_CALLABLE_EX",
+        "_CHECK_RECURSION_REMAINING",
         "_PY_FRAME_EX",
         "_SAVE_RETURN_OFFSET",
         "_PUSH_FRAME"
@@ -56,29 +62,29 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5611,
+          "source_line": 5651,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5611,
+          "source_line": 5651,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5731,
+          "source_line": 5771,
           "uop": "_PY_FRAME_EX"
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5754,
+      "source_line": 5794,
       "target": "CALL_EX_PY",
       "trusted_contract": "trusted:macro:CALL_EX_PY",
-      "variant_id": "extended-python"
+      "variant_id": "extended-python-guarded"
     },
     {
       "callargs_conversion_before_callable_guard": false,
@@ -107,21 +113,21 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5611,
+          "source_line": 5651,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5611,
+          "source_line": 5651,
           "uop": "_MAKE_CALLARGS_A_TUPLE"
         },
         {
           "classification": "python_exception",
           "condition": "result_o == NULL",
           "primitive": "ERROR_IF",
-          "source_line": 5769,
+          "source_line": 5810,
           "uop": "_CALL_FUNCTION_EX_NON_PY_GENERAL"
         },
         {
@@ -133,7 +139,7 @@
         }
       ],
       "source_file": "Python/bytecodes.c",
-      "source_line": 5785,
+      "source_line": 5826,
       "target": "CALL_EX_NON_PY_GENERAL",
       "trusted_contract": "trusted:macro:CALL_EX_NON_PY_GENERAL",
       "variant_id": "extended-non-python"
@@ -142,21 +148,21 @@
   "generic_execution": {
     "bytecode_source_file": "Python/bytecodes.c",
     "ceval_macro_source_file": "Python/ceval_macros.h",
-    "enter_recursive_line": 407,
-    "generic_call_line": 5628,
+    "enter_recursive_line": 406,
+    "generic_call_line": 5668,
     "generic_entry_checks_recursion": true,
     "generic_uses_inline_frame_entry": true,
-    "make_tuple_line": 5611,
-    "push_frame_line": 4620,
-    "python_frame_line": 5731,
+    "make_tuple_line": 5651,
+    "push_frame_line": 4661,
+    "python_frame_line": 5771,
     "specialized_push_decrements_without_check": true,
-    "start_frame_line": 6566,
+    "start_frame_line": 6607,
     "tuple_conversion_argument_preservation_contract_required": true
   },
   "installer": {
     "exact_python_selector": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall",
     "function": "_Py_Specialize_CallFunctionEx",
-    "function_line": 2773,
+    "function_line": 2795,
     "non_python_fallback": true,
     "paths": [
       {
@@ -167,15 +173,15 @@
           }
         ],
         "function": "_Py_Specialize_CallFunctionEx",
-        "origin_line": 2785,
-        "source_line": 2785,
+        "origin_line": 2807,
+        "source_line": 2807,
         "target": "CALL_EX_PY"
       },
       {
         "branch_facts": [],
         "function": "_Py_Specialize_CallFunctionEx",
-        "origin_line": 2788,
-        "source_line": 2788,
+        "origin_line": 2810,
+        "source_line": 2810,
         "target": "CALL_EX_NON_PY_GENERAL"
       }
     ],
@@ -194,26 +200,15 @@
     "non_python": "CALL_EX_NON_PY_GENERAL",
     "python": "CALL_EX_PY"
   },
-  "verification_failure_regions": [
-    {
-      "bug_classification": false,
-      "classification": "contextual_refinement_failure",
-      "generic_observation": "RecursionError at start_frame",
-      "profile": "initial-in-profile",
-      "specialized_observation": "frame result through unchecked _PUSH_FRAME",
-      "state_predicate": "exact built-in Python function with default vectorcall, PEP 523 disabled, well-formed CALL_FUNCTION_EX stack, and py_recursion_remaining = 0",
-      "target": "CALL_EX_PY",
-      "witness_theorem": "CallExConstructionExtracted.source_call_ex_py_refinement_failure_region"
-    }
-  ],
+  "verification_failure_regions": [],
   "verification_results": [
     {
-      "counterexample_theorem": "CPythonCallEx.call_ex_py_extracted_guard_not_sufficient_for_refinement",
-      "missing_source_guard": "_CHECK_RECURSION_REMAINING",
-      "reason": "the extracted guard admits recursion_remaining = 0; generic inline entry observes RecursionError while the specialized _PUSH_FRAME path has no recursion check",
-      "status": "refuted",
+      "counterexample_theorem": null,
+      "missing_source_guard": null,
+      "reason": null,
+      "status": "proved",
       "target": "CALL_EX_PY",
-      "theorem": "CPythonCallEx.call_ex_py_refinement_in_safe_region"
+      "theorem": "CPythonCallEx.call_ex_py_guarded_refinement"
     },
     {
       "counterexample_theorem": null,
