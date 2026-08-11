@@ -129,7 +129,7 @@ from tools.cpython_specialize.extractor import (
     extract_from_session,
     extract_specialization,
 )
-from tools.cpython_specialize.ir import FlushPart
+from tools.cpython_specialize.ir import SCHEMA_VERSION, FlushPart
 from tools.cpython_specialize.installations import build_installation_report
 from tools.cpython_specialize.installation_certificates import (
     build_installation_certificate_report,
@@ -274,6 +274,31 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertEqual(self.rule.fast_action.semantic_operation, "add")
         self.assertEqual(self.rule.fast_action.inputs, ("left", "right"))
         self.assertIn("_PyCompactLong_Add", self.rule.fast_action.body)
+
+    def test_fast_action_assertions_are_typed_and_stack_bound(self) -> None:
+        self.assertEqual(
+            [
+                (
+                    item.predicate,
+                    item.semantic_kind,
+                    item.stack_operands,
+                    item.stack_offsets,
+                    item.stack_offset_expressions,
+                )
+                for item in self.rule.fast_action.preconditions
+            ],
+            [
+                ("PyLong_CheckExact", "exact-int", ("left",), (1,), ("1",)),
+                ("PyLong_CheckExact", "exact-int", ("right",), (0,), ("0",)),
+                (
+                    "_PyLong_BothAreCompact",
+                    "compact-int-pair",
+                    ("left", "right"),
+                    (1, 0),
+                    ("1", "0"),
+                ),
+            ],
+        )
 
     def test_excluded_allocation_exit_is_preserved_in_ir(self) -> None:
         allocation_exit = next(
@@ -497,6 +522,10 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertIn("Definition extracted_dispatch", generated)
         self.assertIn("Theorem extracted_add_int_refinement", generated)
         self.assertIn("Definition extracted_proof_obligations", generated)
+        self.assertIn("Definition extracted_action_precondition", generated)
+        self.assertIn("Theorem extracted_guard_sufficient", generated)
+        self.assertNotIn("add_int_guard_sufficient", generated)
+        self.assertNotIn("CPythonAddInt.fast_path_precondition", generated)
         self.assertIn("extracted_conditional_contextual_refinement", generated)
         self.assertIn("Theorem extracted_dispatch_matches_generic", generated)
 
@@ -2632,7 +2661,9 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 cwd=repository,
                 check=True,
             )
-            self.assertIn('"schema_version": 8', output.read_text())
+            self.assertIn(
+                f'"schema_version": {SCHEMA_VERSION}', output.read_text()
+            )
             self.assertIn('"name": "BINARY_OP_MULTIPLY_INT"', output.read_text())
 
     def test_multi_uop_fast_path_is_preserved_as_macro_contract(self) -> None:

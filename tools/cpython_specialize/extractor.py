@@ -11,6 +11,7 @@ from typing import Any, Iterable
 
 from .ir import (
     SCHEMA_VERSION,
+    ActionPrecondition,
     CacheEntry,
     DeoptEdge,
     ExitCondition,
@@ -44,6 +45,22 @@ _PURE_BINARY_HELPER_OPERATIONS = {
 _PURE_BINARY_RESULT_HELPERS = frozenset(
     (*_PURE_BINARY_HELPER_OPERATIONS, "_PyFloat_FromDouble_ConsumeInputs")
 )
+
+# Local conversions that preserve the identity of a stack value.  This list
+# is intentionally semantic rather than name-heuristic: following an
+# arbitrary call on the right-hand side of an assignment as though it were an
+# alias could bind an assertion to the wrong stack slot.
+_ACTION_ALIAS_HELPERS = frozenset(
+    {
+        "PyStackRef_AsPyObjectBorrow",
+        "PyStackRef_AsPyObjectSteal",
+    }
+)
+
+_ACTION_ASSERTION_SEMANTICS = {
+    ("PyLong_CheckExact", 1): "exact-int",
+    ("_PyLong_BothAreCompact", 2): "compact-int-pair",
+}
 
 
 class ExtractionError(RuntimeError):
@@ -406,6 +423,175 @@ def _physical_stack_offset(items: list[Any]) -> str:
     return " + ".join(symbolic) if symbolic else "0"
 
 
+def _balanced_call_contents(
+    tokens: list[str], open_index: int, context: str
+) -> tuple[list[str], int]:
+    if open_index >= len(tokens) or tokens[open_index] != "(":
+        raise ExtractionError(f"{context}: malformed call")
+    depth = 1
+    cursor = open_index + 1
+    contents: list[str] = []
+    while cursor < len(tokens) and depth:
+        token = tokens[cursor]
+        if token == "(":
+            depth += 1
+        elif token == ")":
+            depth -= 1
+            if depth == 0:
+                return contents, cursor
+        contents.append(token)
+        cursor += 1
+    raise ExtractionError(f"{context}: unterminated call")
+
+
+def _split_arguments(tokens: list[str]) -> tuple[tuple[str, ...], ...]:
+    if not tokens:
+        return ()
+    arguments: list[tuple[str, ...]] = []
+    current: list[str] = []
+    depth = 0
+    for token in tokens:
+        if token in {"(", "[", "{"}:
+            depth += 1
+        elif token in {")", "]", "}"}:
+            depth -= 1
+        if token == "," and depth == 0:
+            arguments.append(tuple(current))
+            current = []
+        else:
+            current.append(token)
+    arguments.append(tuple(current))
+    return tuple(arguments)
+
+
+def _resolve_action_alias(
+    name: str, aliases: dict[str, str], stack_names: set[str]
+) -> str | None:
+    seen: set[str] = set()
+    current = name
+    while current in aliases and current not in seen:
+        seen.add(current)
+        current = aliases[current]
+    return current if current in stack_names else None
+
+
+def _action_operand(
+    expression: tuple[str, ...],
+    aliases: dict[str, str],
+    stack_names: set[str],
+) -> tuple[str, str] | None:
+    candidates: list[tuple[str, str]] = []
+    for token in expression:
+        resolved = _resolve_action_alias(token, aliases, stack_names)
+        if resolved is not None:
+            candidates.append((token, resolved))
+    unique = tuple(dict.fromkeys(candidates))
+    if len(unique) != 1:
+        return None
+    return unique[0]
+
+
+def _action_aliases(uop: Any) -> dict[str, str]:
+    tokens = _token_texts(uop)
+    stack_names = {item.name for item in uop.stack.inputs}
+    aliases: dict[str, str] = {}
+    for index, token in enumerate(tokens):
+        if token != "=" or index == 0 or index + 1 >= len(tokens):
+            continue
+        local = tokens[index - 1]
+        helper = tokens[index + 1]
+        if (
+            helper not in _ACTION_ALIAS_HELPERS
+            or index + 2 >= len(tokens)
+            or tokens[index + 2] != "("
+        ):
+            continue
+        arguments, _ = _balanced_call_contents(
+            tokens, index + 2, f"{uop.name}: alias {local}"
+        )
+        split = _split_arguments(arguments)
+        if len(split) != 1:
+            continue
+        operand = _action_operand(split[0], aliases, stack_names)
+        if operand is not None:
+            aliases[local] = operand[1]
+    return aliases
+
+
+def _extract_action_preconditions(uop: Any) -> tuple[ActionPrecondition, ...]:
+    token_objects = list(uop.body.tokens())
+    tokens = [token.text for token in token_objects]
+    aliases = _action_aliases(uop)
+    stack_inputs = list(uop.stack.inputs)
+    stack_names = {item.name for item in stack_inputs}
+    input_indices = {item.name: index for index, item in enumerate(stack_inputs)}
+    preconditions: list[ActionPrecondition] = []
+
+    index = 0
+    while index < len(tokens):
+        if tokens[index] != "assert":
+            index += 1
+            continue
+        if index + 1 >= len(tokens) or tokens[index + 1] != "(":
+            raise ExtractionError(f"{uop.name}: malformed assert")
+        condition, close_index = _balanced_call_contents(
+            tokens, index + 1, f"{uop.name}: assert"
+        )
+
+        predicate: str | None = None
+        argument_tokens: tuple[tuple[str, ...], ...] = ()
+        if len(condition) >= 3 and condition[1] == "(":
+            nested, nested_close = _balanced_call_contents(
+                condition, 1, f"{uop.name}: assert predicate"
+            )
+            if nested_close == len(condition) - 1:
+                predicate = condition[0]
+                argument_tokens = _split_arguments(nested)
+
+        source_operands: list[str] = []
+        stack_operands: list[str] = []
+        all_operands_resolved = True
+        for argument in argument_tokens:
+            operand = _action_operand(argument, aliases, stack_names)
+            if operand is None:
+                all_operands_resolved = False
+                continue
+            source_operand, stack_operand = operand
+            source_operands.append(source_operand)
+            stack_operands.append(stack_operand)
+
+        semantic_kind = _ACTION_ASSERTION_SEMANTICS.get(
+            (predicate, len(argument_tokens)), "unresolved"
+        )
+        if not all_operands_resolved or len(stack_operands) != len(argument_tokens):
+            semantic_kind = "unresolved"
+
+        offsets = tuple(
+            len(stack_inputs) - input_indices[name] - 1
+            for name in stack_operands
+        )
+        physical_offsets = tuple(
+            _physical_stack_offset(stack_inputs[input_indices[name] + 1 :])
+            for name in stack_operands
+        )
+        preconditions.append(
+            ActionPrecondition(
+                predicate=predicate,
+                condition=" ".join(condition),
+                semantic_kind=semantic_kind,
+                operands=tuple(source_operands),
+                stack_operands=tuple(stack_operands),
+                stack_offsets=offsets,
+                stack_offset_expressions=physical_offsets,
+                source_line=getattr(
+                    token_objects[index], "line", uop.body.open.line
+                ),
+            )
+        )
+        index = close_index + 1
+    return tuple(preconditions)
+
+
 def _guard_operands_and_offsets(
     uop: Any,
 ) -> tuple[tuple[str, ...], tuple[int, ...], tuple[str, ...]]:
@@ -561,6 +747,7 @@ def _extract_fast_action(
                 f"/* {uop.name} */ {' '.join(_token_texts(uop))}" for uop in uops
             ),
             trusted_contract=f"trusted:macro:{opcode_name}",
+            preconditions=(),
         )
     if len(candidates) != 1:
         raise ExtractionError(f"{opcode_name}: duplicate fast uop {expected_name}")
@@ -582,6 +769,7 @@ def _extract_fast_action(
         trusted_contract=(
             f"trusted:{helper}" if helper is not None else f"trusted:uop:{uop.name}"
         ),
+        preconditions=_extract_action_preconditions(uop),
     )
 
 

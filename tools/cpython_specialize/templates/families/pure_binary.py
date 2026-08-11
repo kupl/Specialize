@@ -40,6 +40,11 @@ EXACT_INT_BINARY = TemplateSpec(
     action_input_arity=2,
     action_output_arity=3,
     stack_protocol="binary-separate-cleanup",
+    required_action_preconditions=(
+        ("exact-int", (1,), ("1",)),
+        ("exact-int", (0,), ("0",)),
+        ("compact-int-pair", (1, 0), ("1", "0")),
+    ),
 )
 
 
@@ -234,6 +239,24 @@ def match_pure_binary(template: TemplateSpec, rule: NormalizedRule) -> tuple[boo
         return False, (
             f"action features are {rule.action.semantic_features!r}, expected "
             f"{template.required_action_features!r}"
+        )
+
+    action_preconditions = tuple(
+        (
+            precondition.semantic_kind,
+            precondition.stack_offsets,
+            precondition.physical_offsets,
+        )
+        for precondition in rule.action.preconditions
+    )
+    if (
+        template.required_action_preconditions
+        and action_preconditions != template.required_action_preconditions
+    ):
+        return False, (
+            "fast-action assertions are "
+            f"{action_preconditions!r}, expected source preconditions "
+            f"{template.required_action_preconditions!r}"
         )
 
     operation = rule.action.semantic_operation

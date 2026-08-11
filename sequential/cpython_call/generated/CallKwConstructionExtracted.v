@@ -35,14 +35,6 @@ Module CallKwConstructionExtracted.
     CallKwNonPythonConstructionExtracted.source_call_kw_non_py_deopt_preservation.
 
 
-  Definition BoundPyInstalledInput :=
-    CallKwBoundMethodConstructionExtracted.BoundPyInstalledInput.
-  Definition bound_py_installed_state :=
-    CallKwBoundMethodConstructionExtracted.bound_py_installed_state.
-  Definition bound_py_installed_cache_sound :=
-    CallKwBoundMethodConstructionExtracted.bound_py_installed_cache_sound.
-  Definition source_call_kw_bound_method_refinement :=
-    CallKwBoundMethodConstructionExtracted.source_call_kw_bound_method_refinement.
-  Definition source_call_kw_bound_method_deopt_preservation :=
-    CallKwBoundMethodConstructionExtracted.source_call_kw_bound_method_deopt_preservation.
+  Definition source_call_kw_bound_method_refinement_refuted :=
+    CallKwBoundMethodConstructionExtracted.source_call_kw_bound_method_refinement_refuted.
 End CallKwConstructionExtracted.

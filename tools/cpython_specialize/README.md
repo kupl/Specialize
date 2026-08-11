@@ -10,8 +10,9 @@ for `Python/bytecodes.c`.
 ```text
 Python/bytecodes.c
   -> CPython cases_generator analysis
-  -> specialization IR v7 (JSON, including inline-cache operands and
-     symbolic physical offsets for variable-width stack slots)
+  -> specialization IR v9 (JSON, including inline-cache operands,
+     symbolic physical offsets for variable-width stack slots, and typed
+     fast-action assertion preconditions)
 Python/specialize.c + Include/internal/pycore_code.h
   -> cache-construction IR + physical-layout join
 Python/specialize.c + Objects/typeobject.c + Python/bytecodes.c
@@ -67,6 +68,15 @@ uops and stack effects, every `EXIT_IF`/`DEOPT_IF`, structured
 direct fast-uop body, optional semantic helper, and deopt target.
 Allocation-failure and free-threaded exits are retained even when the current
 proof profile excludes them.
+
+For compact-integer fast actions, explicit `assert(...)` calls are extracted
+as typed `ActionPrecondition` facts. Local object aliases are traced back to
+logical and physical stack offsets; the compact-integer template then proves
+that the extracted runtime guard implies those source-derived facts. Unknown,
+deleted, added, or structurally changed assertions fail closed instead of
+silently reusing the old guard-sufficiency proof. Predicate-to-model lowering
+is still an explicit trusted mapping, and assertions do not describe implicit
+helper preconditions that are absent from the source.
 
 The installation extractor inventories all 78 installation sites in the
 pinned revision. It resolves direct opcode constants, local assignments,
@@ -573,3 +583,14 @@ binding and exactly recovers the original source; the other six placements are
 rejected. This is a development result informed by the v1 failure, not a
 retroactive 9/9 held-out claim. Its report and single published patch are in
 `generated/evaluation/rq3_guard_repair_v2/`.
+
+The primary v2 generalization scope is recursion/state guard placement. Two
+macros absent from every v1 repair target are detected, diagnosed, enumerated,
+proof-gated, and exactly recovered (2/2), with no human intervention. The scoped
+report is in `generated/evaluation/rq3_guard_repair_v2_recursion_scope/`.
+
+An immutable broader v2.1 exploratory report is retained separately rather than
+deleted. It includes five out-of-scope PEP-523 mutations that remain open due to
+diagnostic-priority interference. That appendix is in
+`generated/evaluation/rq3_guard_repair_v2_generalization/`; it is not part of
+the primary recursion/state claim.

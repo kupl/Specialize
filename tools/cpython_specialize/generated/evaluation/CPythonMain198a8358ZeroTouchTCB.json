@@ -1,0 +1,115 @@
+{
+  "components": [
+    {
+      "category": "source-front-end",
+      "component_id": "cpython-cases-generator",
+      "content_sha256": "66d15caa59f0a420af94262a5d1a28831fa5130042516fdeae20f55ffc28f3a7",
+      "identity": "198a83581cfdcf9f6c4050e3d1567ab49af754eb",
+      "tracked_dirty": false,
+      "trust_role": "parses bytecodes.c into the analyzer model consumed by the extractor"
+    },
+    {
+      "category": "custom-verifier",
+      "component_id": "specialization-proof-implementation",
+      "content_sha256": "cd921fb14212071a82a77295b0c8b8eef3d10002cab430c8aa82c305ea2ffd4b",
+      "identity": "ee124af9217b66e82342dcb959109403871d32f1",
+      "tracked_dirty": true,
+      "trust_role": "extracts, normalizes, matches, generates, and validates proof plans"
+    },
+    {
+      "category": "source-translation-validator",
+      "component_id": "compact-long-c-translation-validator",
+      "content_sha256": "3b990237ca40df177ed7d42b73b78be88aa3cd8a5519b9a65e2a86de717ea4ee",
+      "identity": "source-bound-receipts:3",
+      "tracked_dirty": true,
+      "trust_role": "binds exact CPython C helper fragments and integer representation to kernel-checked arithmetic theorems"
+    },
+    {
+      "category": "proof-schema",
+      "component_id": "structural-template-registry",
+      "content_sha256": "55ff18bff8e88b85a62ff9b50ee1d53789c3ca3d88915297a67fa9bae3158128",
+      "identity": "registered-templates",
+      "tracked_dirty": true,
+      "trust_role": "selects the proof schema from normalized source structure"
+    },
+    {
+      "category": "proof-schema",
+      "component_id": "template-soundness-theorems",
+      "content_sha256": "199d3823d6442ec2fff0339698f2df3c7535735a2c5ddcbe768230fb03d5d2ab",
+      "identity": "registered-template-soundness:49",
+      "tracked_dirty": true,
+      "trust_role": "supplies parameterized obligation-lifting and structural template soundness theorems"
+    },
+    {
+      "category": "imaginary-specification",
+      "component_id": "trusted-contract-registry",
+      "content_sha256": "e6dd4b7dd72810099020cc46c3b5cdfee20a78800b3788e4cb72cec653f254c5",
+      "identity": "approved-contracts",
+      "tracked_dirty": true,
+      "trust_role": "axiomatizes approved C helper and cache boundaries"
+    },
+    {
+      "category": "imaginary-specification",
+      "component_id": "selected-trusted-contracts",
+      "content_sha256": "5388faa5f8f1c2be00794d4c18fdb753d1eb85fac99e8602d8a1d6a7191572c5",
+      "identity": "count=232",
+      "tracked_dirty": null,
+      "trust_role": "records the exact contract subset consumed by this run"
+    },
+    {
+      "category": "scope-assumption",
+      "component_id": "proof-profile",
+      "content_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
+      "identity": "cpython-specialization-initial-exclusions.v1",
+      "tracked_dirty": true,
+      "trust_role": "defines runtime features excluded from the initial model"
+    },
+    {
+      "category": "semantic-definition",
+      "component_id": "contextual-observation-boundary",
+      "content_sha256": "3e0f601ba3bb48c712ab155c43927e1007058c4a503fd94897eb5f5e846f5422",
+      "identity": "cris-conditional-contextual-refinement.v1",
+      "tracked_dirty": true,
+      "trust_role": "defines conditional contextual refinement and dispatch"
+    },
+    {
+      "category": "semantic-definition",
+      "component_id": "template-core-interface",
+      "content_sha256": "e0906a968f252417183a5caa5c713e299f70b120d1555c5f36c048ca5b0036f1",
+      "identity": "TemplateCore.v",
+      "tracked_dirty": true,
+      "trust_role": "defines state/outcome/observation and reusable conditional specialization refinement"
+    },
+    {
+      "category": "proof-framework",
+      "component_id": "cris-framework",
+      "content_sha256": "c0f0c00821ba5fab77d0a793a86299fb3322b85d19d16e7e007b98d8666a91fe",
+      "identity": "adcc126604a37dd70e7f29ac3ce083242bc059d2",
+      "tracked_dirty": false,
+      "trust_role": "supplies contextual-refinement definitions and lemmas"
+    },
+    {
+      "category": "proof-kernel",
+      "component_id": "rocq-kernel",
+      "content_sha256": "5948052d31c665228b388974b87a376eda3925867651fe0ba707d9d6616170c5",
+      "identity": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+      "tracked_dirty": null,
+      "trust_role": "checks generated theorem and witness artifacts"
+    },
+    {
+      "category": "generator-runtime",
+      "component_id": "python-runtime",
+      "content_sha256": "1643dacd9feaedc58f3cc581e4d22577dfe25c09b10282936186ccf0f2e61118",
+      "identity": "3.12.3",
+      "tracked_dirty": null,
+      "trust_role": "executes analyzer, extractor, matcher, and validators"
+    }
+  ],
+  "excluded_runtime_feature_count": 6,
+  "inventory_id": "ff750cc50a457ef71ffa964f861f96420b7eceb8e65f829432bcadada3ab3121",
+  "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
+  "run_id": "fd958dc25915ec46482f1205f6153b460cf47ac3e1ac2d9d09a5ceed33deee88",
+  "schema_version": 1,
+  "selected_trusted_contract_count": 232,
+  "selected_trusted_contracts_sha256": "5388faa5f8f1c2be00794d4c18fdb753d1eb85fac99e8602d8a1d6a7191572c5"
+}

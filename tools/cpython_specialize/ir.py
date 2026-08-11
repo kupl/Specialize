@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 
 @dataclass(frozen=True)
@@ -109,6 +109,31 @@ class RuntimeEffect:
 
 
 @dataclass(frozen=True)
+class ActionPrecondition:
+    """One explicit source assertion required by a fast-action uop.
+
+    ``operands`` preserves the local names used by the assertion while
+    ``stack_operands`` records the result of following simple local aliases
+    back to the cases-generator stack inputs.  The logical and physical
+    offsets make that binding independent of source variable spelling.
+
+    Unknown assertions are preserved with ``semantic_kind="unresolved"``.
+    A proof template must reject them unless it has an explicit meaning for
+    the predicate; silently dropping a new assertion would make the derived
+    guard-sufficiency theorem unsound.
+    """
+
+    predicate: str | None
+    condition: str
+    semantic_kind: str
+    operands: tuple[str, ...]
+    stack_operands: tuple[str, ...]
+    stack_offsets: tuple[int, ...]
+    stack_offset_expressions: tuple[str, ...]
+    source_line: int
+
+
+@dataclass(frozen=True)
 class FastAction:
     kind: str
     uop: str
@@ -119,6 +144,7 @@ class FastAction:
     source_line: int
     body: str
     trusted_contract: str
+    preconditions: tuple[ActionPrecondition, ...] = ()
 
 
 @dataclass(frozen=True)

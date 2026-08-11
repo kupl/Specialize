@@ -11,23 +11,39 @@
     {
       "category": "custom-verifier",
       "component_id": "specialization-proof-implementation",
-      "content_sha256": "72688074539b64075f3d2eaff12a5189db539a844b77b677484a84f051c9fcce",
-      "identity": "8a29ce47c4626d1a5cd3aa1d9fe7ac8e2995390e",
+      "content_sha256": "96c162c834afd744819d764628951bbd56ee2aa94288269472223dbbc251fa90",
+      "identity": "ee124af9217b66e82342dcb959109403871d32f1",
       "tracked_dirty": true,
       "trust_role": "extracts, normalizes, matches, generates, and validates proof plans"
     },
     {
+      "category": "source-translation-validator",
+      "component_id": "compact-long-c-translation-validator",
+      "content_sha256": "240014169dc1eb52845e77ce18c55a3a000d978a9452c9c6904ed82f9958f65f",
+      "identity": "source-bound-receipts:3",
+      "tracked_dirty": true,
+      "trust_role": "binds exact CPython C helper fragments and integer representation to kernel-checked arithmetic theorems"
+    },
+    {
       "category": "proof-schema",
       "component_id": "structural-template-registry",
-      "content_sha256": "ce0dc09ab2d3025611868ea820b05861dbdae016ecb8571afda8c7b8544eea18",
+      "content_sha256": "940768c995ace277d4918adff2434b1b4573b9f4431aa75ecd9387a7dff176aa",
       "identity": "registered-templates",
       "tracked_dirty": true,
       "trust_role": "selects the proof schema from normalized source structure"
     },
     {
+      "category": "proof-schema",
+      "component_id": "template-soundness-theorems",
+      "content_sha256": "49af0754290affcdaa05b8ecee6f069bd85fad20ea111d011f02c3b5f832bb03",
+      "identity": "registered-template-soundness:49",
+      "tracked_dirty": true,
+      "trust_role": "supplies parameterized obligation-lifting and structural template soundness theorems"
+    },
+    {
       "category": "imaginary-specification",
       "component_id": "trusted-contract-registry",
-      "content_sha256": "1dd31223d41eafa30c1280021c89936b2a82ccc114bd223f0b4e49f1e1d6a6bc",
+      "content_sha256": "e6dd4b7dd72810099020cc46c3b5cdfee20a78800b3788e4cb72cec653f254c5",
       "identity": "approved-contracts",
       "tracked_dirty": true,
       "trust_role": "axiomatizes approved C helper and cache boundaries"
@@ -35,7 +51,7 @@
     {
       "category": "imaginary-specification",
       "component_id": "selected-trusted-contracts",
-      "content_sha256": "1391a144946ee0362a83bfba88bcf065166c40d1fbf9bb2e2a87226f791178fd",
+      "content_sha256": "6f82d2fb68d597732ff1a1f785be0b2f604b72c39ba744df3bef611c40e9baa6",
       "identity": "count=260",
       "tracked_dirty": null,
       "trust_role": "records the exact contract subset consumed by this run"
@@ -55,6 +71,14 @@
       "identity": "cris-conditional-contextual-refinement.v1",
       "tracked_dirty": true,
       "trust_role": "defines conditional contextual refinement and dispatch"
+    },
+    {
+      "category": "semantic-definition",
+      "component_id": "template-core-interface",
+      "content_sha256": "e0906a968f252417183a5caa5c713e299f70b120d1555c5f36c048ca5b0036f1",
+      "identity": "TemplateCore.v",
+      "tracked_dirty": true,
+      "trust_role": "defines state/outcome/observation and reusable conditional specialization refinement"
     },
     {
       "category": "proof-framework",
@@ -82,10 +106,10 @@
     }
   ],
   "excluded_runtime_feature_count": 6,
-  "inventory_id": "009456f9e7ca1f2f96a82311df167238265e85dead5eb40360e0fe7f56c6b762",
+  "inventory_id": "b9501335a660d3769f1eb9e4110089fdc4034ea56acb620c3f27159a44035097",
   "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
-  "run_id": "4d2ed29b742fd786fc23c40fa51bd6a30c183a2412a0d4bdbf5cc314f152046d",
+  "run_id": "12bf30a99b579f3e8413129f194bcd6169623a582182273e73d436de87205afb",
   "schema_version": 1,
   "selected_trusted_contract_count": 260,
-  "selected_trusted_contracts_sha256": "1391a144946ee0362a83bfba88bcf065166c40d1fbf9bb2e2a87226f791178fd"
+  "selected_trusted_contracts_sha256": "6f82d2fb68d597732ff1a1f785be0b2f604b72c39ba744df3bef611c40e9baa6"
 }

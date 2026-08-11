@@ -13,15 +13,32 @@ Open Scope Z_scope.
 Module CompactIntBinaryTemplate.
   Import CPythonAddInt.
 
+  (** Logical shape obtained by lowering the three reviewed fast-action
+      assertions: exact left, exact right, and both compact.  A generated
+      instance supplies the source-derived predicate and proves that its
+      extracted assertions have exactly this shape. *)
+  Definition source_action_precondition (s : State) : Prop :=
+    exists lhs rhs rest,
+      stack s = VExactInt rhs :: VExactInt lhs :: rest /\
+      is_compact_payload lhs = true /\
+      is_compact_payload rhs = true.
+
   Record Instance : Type := {
     operation : int_operator;
     generic : State -> Outcome;
     helper : Z -> Z -> value;
     extracted_guard : State -> bool;
     extracted_specialized : State -> Outcome;
+    action_precondition : State -> Prop;
 
     guard_binding :
       forall s, extracted_guard s = guard_add_int s;
+    action_precondition_binding :
+      forall s,
+        action_precondition s <-> source_action_precondition s;
+    guard_sufficiency :
+      forall s,
+        extracted_guard s = true -> action_precondition s;
     specialized_binding :
       forall s,
         extracted_specialized s =
@@ -44,7 +61,7 @@ Module CompactIntBinaryTemplate.
   }.
 
   Definition fast_path_precondition (instance : Instance) (s : State) : Prop :=
-    CPythonAddInt.fast_path_precondition s.
+    action_precondition instance s.
 
   Theorem guard_sufficient :
     forall instance s,
@@ -52,10 +69,7 @@ Module CompactIntBinaryTemplate.
       fast_path_precondition instance s.
   Proof.
     intros instance s Hguard.
-    unfold fast_path_precondition.
-    rewrite (guard_binding instance s) in Hguard.
-    apply add_int_guard_sufficient.
-    exact Hguard.
+    apply (guard_sufficiency instance s Hguard).
   Qed.
 
   Theorem guarded_refinement :
@@ -67,6 +81,7 @@ Module CompactIntBinaryTemplate.
   Proof.
     intros instance s Hguard.
     pose proof (guard_sufficient instance s Hguard) as Hpre.
+    apply (proj1 (action_precondition_binding instance s)) in Hpre.
     destruct Hpre as
       (lhs & rhs & rest & Hstack & Hlhs_compact & Hrhs_compact).
     unfold contextual_refinement, outcome_observes.
@@ -177,6 +192,7 @@ Module CompactIntBinaryTemplate.
     intros instance s.
     destruct (extracted_guard instance s) eqn:Hguard.
     - pose proof (guard_sufficient instance s Hguard) as Hpre.
+      apply (proj1 (action_precondition_binding instance s)) in Hpre.
       destruct Hpre as
         (lhs & rhs & rest & Hstack & Hlhs_compact & Hrhs_compact).
       unfold dispatch.

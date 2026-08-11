@@ -13,7 +13,7 @@
     "dispatch_source_file": "Python/ceval.c",
     "error_no_pop": true,
     "generic_op": "_BINARY_OP",
-    "generic_op_line": 5956,
+    "generic_op_line": 5954,
     "inplace_add_function_line": 1309,
     "inplace_dispatch_helper": "PyNumber_InPlaceAdd",
     "inplace_dispatch_line": 340,

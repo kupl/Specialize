@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -5185,6 +5185,7 @@
+             unused/1 +
+             unused/2 +
+             _GUARD_CALLABLE_METHOD_DESCRIPTOR_O +
++            _CHECK_RECURSION_LIMIT +
+             _CALL_METHOD_DESCRIPTOR_O +
+             POP_TOP +
+             POP_TOP +

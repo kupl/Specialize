@@ -5,8 +5,8 @@ from enum import Enum
 from typing import Any
 
 
-TEMPLATE_SCHEMA_VERSION = 2
-PROOF_PLAN_SCHEMA_VERSION = 11
+TEMPLATE_SCHEMA_VERSION = 3
+PROOF_PLAN_SCHEMA_VERSION = 12
 
 FAILURE_MODEL_BOUNDARY_SCHEMA_VERSION = 1
 FAILURE_MODEL_ID = "cpython-specialization-extracted-nsir.v1"
@@ -187,6 +187,9 @@ class PositiveProofBinding:
     fast_action_helper: str
     fast_action_operation: str
     fast_action_body_sha256: str
+    action_precondition_facts: tuple[
+        tuple[str, str, str, str, str, str, str, int], ...
+    ]
     obligations: tuple[str, ...]
     contracts: tuple[ContractRequirement, ...]
     profile_exclusions: tuple[str, ...]
@@ -834,6 +837,9 @@ class TemplateSpec:
     always_true_variants: tuple[AlwaysTrueVariantSpec, ...] = ()
     load_super_attr_variants: tuple[LoadSuperAttrVariantSpec, ...] = ()
     load_const_variants: tuple[LoadConstVariantSpec, ...] = ()
+    required_action_preconditions: tuple[
+        tuple[str, tuple[int, ...], tuple[str, ...]], ...
+    ] = ()
     claim_kind: ProofClaimKind = ProofClaimKind.REFINEMENT
 
     def to_dict(self) -> dict[str, Any]:

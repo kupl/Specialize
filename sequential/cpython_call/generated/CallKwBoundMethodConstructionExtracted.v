@@ -11,37 +11,21 @@ Module CallKwBoundMethodConstructionExtracted.
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
 
-  Record BoundPyInstalledInput : Type := {
-    bound_py_installed_state : KwState;
-    bound_py_installed_cache_sound :
-      kw_cache_sound bound_py_installed_state;
-  }.
-
-  Theorem source_call_kw_bound_method_refinement :
-    forall input,
-      guard_call_kw_bound_method_guarded
-        (bound_py_installed_state input) = true ->
-      contextual_refinement
+  (** Emitted only after checking the generic recursion entry, the unchecked
+      [_PUSH_FRAME], and the absence of the recursion guard in this rule. *)
+  Theorem source_call_kw_bound_method_refinement_refuted :
+    guard_call_kw_bound_method bound_method_recursion_counterexample = true /\
+    ~ contextual_refinement
         (specialized_call_kw_bound_method
-          (bound_py_installed_state input))
-        (generic_call_kw (bound_py_installed_state input)).
+          bound_method_recursion_counterexample)
+        (generic_call_kw bound_method_recursion_counterexample).
   Proof.
-    intros input Hguard. apply call_kw_bound_method_guarded_refinement.
-    - exact (bound_py_installed_cache_sound input).
-    - exact Hguard.
-  Qed.
-
-  Theorem source_call_kw_bound_method_deopt_preservation :
-    forall input,
-      guard_call_kw_bound_method_guarded
-        (bound_py_installed_state input) = false ->
-      contextual_refinement
-        (generic_call_kw (deopt_kw (bound_py_installed_state input)))
-        (generic_call_kw (bound_py_installed_state input)).
-  Proof.
-    intros. apply call_kw_bound_method_guarded_deopt_preservation. assumption.
+    split.
+    - exact bound_method_extracted_guard_allows_recursion_counterexample.
+    - exact
+        call_kw_bound_method_extracted_guard_not_sufficient_for_refinement.
   Qed.
 End CallKwBoundMethodConstructionExtracted.
 
 Print Assumptions
-  CallKwBoundMethodConstructionExtracted.source_call_kw_bound_method_refinement.
+  CallKwBoundMethodConstructionExtracted.source_call_kw_bound_method_refinement_refuted.

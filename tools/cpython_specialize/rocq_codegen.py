@@ -1527,6 +1527,40 @@ def _proof_binding_metadata(
         separators=(",", ":"),
         ensure_ascii=True,
     )
+    action_precondition_facts = json.dumps(
+        [
+            (
+                precondition.predicate or "",
+                precondition.condition,
+                precondition.semantic_kind,
+                json.dumps(
+                    precondition.operands,
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                ),
+                json.dumps(
+                    precondition.stack_operands,
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                ),
+                json.dumps(
+                    precondition.stack_offsets,
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                ),
+                json.dumps(
+                    precondition.stack_offset_expressions,
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                ),
+                precondition.source_line,
+            )
+            for precondition in rule.fast_action.preconditions
+        ],
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
     macro_parts = json.dumps(
         [getattr(part, "name", "flush") for part in rule.parts],
         sort_keys=True,
@@ -1566,6 +1600,8 @@ def _proof_binding_metadata(
     {_rocq_string(rule.fast_action.semantic_operation or "")}.
   Definition proof_binding_fast_action_body_sha256 : string :=
     {_rocq_string(hashlib.sha256(rule.fast_action.body.encode("utf-8")).hexdigest())}.
+  Definition proof_binding_action_precondition_facts_sha256 : string :=
+    {_rocq_string(hashlib.sha256(action_precondition_facts.encode("utf-8")).hexdigest())}.
   Definition proof_binding_guard_facts_sha256 : string :=
     {_rocq_string(hashlib.sha256(guard_facts.encode("utf-8")).hexdigest())}.
   Definition proof_binding_macro_parts_sha256 : string :=
@@ -1580,6 +1616,30 @@ def _proof_binding_metadata(
     {_rocq_string(fact_provenance_sha256)}.
 '''
     return generated[:insertion] + metadata + generated[insertion:]
+
+
+_COMPACT_INT_ACTION_PRECONDITIONS = (
+    ("PyLong_CheckExact", "exact-int", (1,), ("1",)),
+    ("PyLong_CheckExact", "exact-int", (0,), ("0",)),
+    ("_PyLong_BothAreCompact", "compact-int-pair", (1, 0), ("1", "0")),
+)
+
+
+def _validate_compact_int_action_preconditions(rule: SpecializationRule) -> None:
+    extracted = tuple(
+        (
+            precondition.predicate,
+            precondition.semantic_kind,
+            precondition.stack_offsets,
+            precondition.stack_offset_expressions,
+        )
+        for precondition in rule.fast_action.preconditions
+    )
+    if extracted != _COMPACT_INT_ACTION_PRECONDITIONS:
+        raise CodegenError(
+            "compact-int fast-action assertions changed: "
+            f"{extracted!r}; expected {_COMPACT_INT_ACTION_PRECONDITIONS!r}"
+        )
 
 
 def _generate_int_binary(rule: SpecializationRule) -> str:
@@ -1662,12 +1722,48 @@ def _generate_int_binary(rule: SpecializationRule) -> str:
         ):
             raise CodegenError("exact-int consuming failure protocol changed")
         guard_destruct = "as (lhs & rhs & rest & Hstack)."
+        action_precondition_block = ""
+        semantics_precondition = f"CPythonAddInt.{spec.precondition_name}"
     else:
+        _validate_compact_int_action_preconditions(rule)
         if len(action_part.stack.outputs) != 3:
             raise CodegenError("compact-int action output protocol changed")
         guard_destruct = (
             "as (lhs & rhs & rest & Hstack & Hlhs & Hrhs)."
         )
+        action_precondition_block = '''
+  (** Derived from the three source [assert] statements in the fast action. *)
+  Definition extracted_action_precondition (s : State) : Prop :=
+    exists lhs rhs rest,
+      stack s = VExactInt rhs :: VExactInt lhs :: rest /\\
+      is_compact_payload lhs = true /\\
+      is_compact_payload rhs = true.
+
+  Theorem extracted_action_precondition_binding :
+    forall s,
+      extracted_action_precondition s <->
+      CompactIntBinaryTemplate.source_action_precondition s.
+  Proof. intros s; reflexivity. Qed.
+
+  Theorem extracted_guard_sufficient :
+    forall s,
+      extracted_guard s = true ->
+      extracted_action_precondition s.
+  Proof.
+    intros [stk pc pending] Hguard.
+    destruct stk as [|rhs tail].
+    { discriminate. }
+    destruct tail as [|lhs rest].
+    { discriminate. }
+    apply andb_true_iff in Hguard as [Hlhs Hrhs].
+    destruct (is_exact_compact_int_true lhs Hlhs) as (a & -> & Ha).
+    destruct (is_exact_compact_int_true rhs Hrhs) as (b & -> & Hb).
+    exists a, b, rest.
+    split; first reflexivity.
+    split; assumption.
+  Qed.
+'''
+        semantics_precondition = "extracted_action_precondition"
 
     guards = sorted(rule.guards, key=lambda guard: guard.stack_offsets[0], reverse=True)
     guard_terms = [
@@ -1748,8 +1844,14 @@ def _generate_int_binary(rule: SpecializationRule) -> str:
        CompactIntBinaryTemplate.extracted_guard := extracted_guard;
        CompactIntBinaryTemplate.extracted_specialized :=
          {extracted_specialized};
+       CompactIntBinaryTemplate.action_precondition :=
+         extracted_action_precondition;
        CompactIntBinaryTemplate.guard_binding :=
          extracted_guard_matches_hand_model;
+       CompactIntBinaryTemplate.action_precondition_binding :=
+         extracted_action_precondition_binding;
+       CompactIntBinaryTemplate.guard_sufficiency :=
+         extracted_guard_sufficient;
        CompactIntBinaryTemplate.specialized_binding :=
          fun _ => eq_refl;
        CompactIntBinaryTemplate.helper_contract := {helper_contract};
@@ -1772,7 +1874,7 @@ def _generate_int_binary(rule: SpecializationRule) -> str:
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
-From Stdlib Require Import List String ZArith.
+From Stdlib Require Import List String ZArith Bool.
 From CRIS.cpython_add_int Require Import BinaryOpAddInt.
 From CRIS.cpython_common Require Import {template_import}.
 
@@ -1835,6 +1937,7 @@ Module {spec.generated_module}.
   Theorem extracted_specialized_matches_hand_model :
     forall s, {extracted_specialized} s = {spec.model_specialized_name} s.
   Proof. reflexivity. Qed.
+{action_precondition_block}
 {template_instance}
 
   Theorem {extracted_refinement} :
@@ -1852,7 +1955,7 @@ Module {spec.generated_module}.
        CPythonSpecialization.Outcome := CPythonAddInt.Outcome;
        CPythonSpecialization.guard := extracted_guard;
        CPythonSpecialization.fast_path_precondition :=
-         CPythonAddInt.{spec.precondition_name};
+         {semantics_precondition};
        CPythonSpecialization.specialized := {extracted_specialized};
        CPythonSpecialization.generic := {spec.generic_name};
        CPythonSpecialization.deopt := CPythonAddInt.deopt;

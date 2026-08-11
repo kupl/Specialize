@@ -186,6 +186,7 @@ Definition proof_binding_fast_action_uop : string := "_FAST".
 Definition proof_binding_fast_action_helper : string := "".
 Definition proof_binding_fast_action_operation : string := "".
 Definition proof_binding_fast_action_body_sha256 : string := "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd".
+Definition proof_binding_action_precondition_facts_sha256 : string := "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
 Definition proof_binding_guard_facts_sha256 : string := "c19c6785b755e4ac4cafc5d02af04271295a0c822628821f5abbcee241e01efd".
 Definition proof_binding_macro_parts_sha256 : string := "a4f674f6a0270adb6fbb4ac5465e283cfc2296a4d38a0661579b61ca7eacd1d4".
 Definition proof_binding_state_counter_access_facts_sha256 : string := "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
@@ -250,7 +251,7 @@ Print Assumptions
             base, artifact_identity=artifact_identity_for_plan(base)
         )
         binding = PositiveProofBinding(
-            schema_version=3,
+            schema_version=4,
             template_id=base.template_id or "",
             template_bindings=base.template_bindings,
             nsir_fingerprint=base.nsir_fingerprint,
@@ -272,6 +273,7 @@ Print Assumptions
             fast_action_helper="",
             fast_action_operation="",
             fast_action_body_sha256="d" * 64,
+            action_precondition_facts=(),
             obligations=obligations,
             contracts=base.contracts,
             profile_exclusions=base.profile_exclusions,

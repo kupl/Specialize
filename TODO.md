@@ -220,6 +220,19 @@ zero-touch 결과를 합쳐 하나의 재사용률로 보고하지 않는다.
   공통 guard sufficiency/refinement/deopt/conditional-dispatch theorem을 재사용한다.
   generated semantics record는 source-binding validator가 각 필드를 독립 확인할 수
   있도록 명시적으로 유지한다.
+- [x] `Python/bytecodes.c`의 fast-action uop에 명시된 `assert(...)`를 자동 추출해
+  typed `ActionPrecondition` IR로 보존하고, guard-sufficiency의 우변을 수동 작성하는
+  범위를 줄인다. 첫 pilot는 `_BINARY_OP_ADD_INT`의
+  `PyLong_CheckExact(left_o)`, `PyLong_CheckExact(right_o)`,
+  `_PyLong_BothAreCompact(left_o, right_o)`로 한다. local alias
+  (`left_o = PyStackRef_AsPyObjectBorrow(left)`)를 logical/physical stack offset까지
+  역추적하고, predicate 의미 매핑 뒤 source-derived runtime guard가 추출된 action
+  precondition을 함의하는 Rocq side condition을 생성한다. assert 삭제·predicate
+  변경·alias 변경·새 assert 추가 mutation은 기존 proof를 fail-closed해야 한다.
+  이 IR은 **명시된 assertion의 전제만** 나타내며, helper 내부나 소스에 적히지 않은
+  암묵적 precondition의 완전한 추론으로 간주하지 않는다. 그런 전제는 계속 별도
+  C 검증 또는 명시적 trusted contract로 남긴다. pilot은 add에 더해 같은
+  compact-int template을 쓰는 multiply/subtract까지 재생성·kernel-check되었다.
 - [ ] pilot 통과 뒤 91개 production rule의 모든 template family로 확장한다.
   공통 obligation-lifting만 쓰는 family를 구조별 parameterized theorem으로 순차
   이전하는 작업을 포함한다.

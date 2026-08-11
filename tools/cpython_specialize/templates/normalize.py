@@ -15,7 +15,7 @@ from .evidence import (
 )
 
 
-NSIR_SCHEMA_VERSION = 1
+NSIR_SCHEMA_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -61,6 +61,15 @@ class NormalizedEffect:
 
 
 @dataclass(frozen=True)
+class NormalizedActionPrecondition:
+    predicate: str | None
+    semantic_kind: str
+    stack_offsets: tuple[int, ...]
+    physical_offsets: tuple[str, ...]
+    condition: str | None
+
+
+@dataclass(frozen=True)
 class NormalizedAction:
     kind: str
     semantic_boundary: str
@@ -70,6 +79,7 @@ class NormalizedAction:
     output_arity: int
     trusted_contract: str
     semantic_features: tuple[str, ...]
+    preconditions: tuple[NormalizedActionPrecondition, ...]
 
 
 @dataclass(frozen=True)
@@ -1101,5 +1111,21 @@ def normalize_rule(
             output_arity=len(rule.fast_action.outputs),
             trusted_contract=rule.fast_action.trusted_contract,
             semantic_features=_action_features(rule),
+            preconditions=tuple(
+                NormalizedActionPrecondition(
+                    predicate=precondition.predicate,
+                    semantic_kind=precondition.semantic_kind,
+                    stack_offsets=precondition.stack_offsets,
+                    physical_offsets=(
+                        precondition.stack_offset_expressions
+                    ),
+                    condition=(
+                        precondition.condition
+                        if precondition.semantic_kind == "unresolved"
+                        else None
+                    ),
+                )
+                for precondition in rule.fast_action.preconditions
+            ),
         ),
     )

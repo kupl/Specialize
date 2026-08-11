@@ -477,7 +477,7 @@
     "op": "_BINARY_OP",
     "preserves_inputs_on_error": true,
     "source_file": "Python/bytecodes.c",
-    "source_line": 5956,
+    "source_line": 5954,
     "success_cleanup_protocol": "retained-inputs+cleanup-uops"
   },
   "guard_step": {

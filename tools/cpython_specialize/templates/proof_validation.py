@@ -17,7 +17,7 @@ from .fact_provenance import fact_provenance_sha256
 from .template_soundness import TemplateSoundnessError, soundness_for
 
 
-POSITIVE_PROOF_BINDING_SCHEMA_VERSION = 3
+POSITIVE_PROOF_BINDING_SCHEMA_VERSION = 4
 
 
 class PositiveProofValidationError(ValueError):
@@ -118,6 +118,21 @@ def build_positive_proof_binding(
         fast_action_helper=rule.fast_action.helper or "",
         fast_action_operation=rule.fast_action.semantic_operation or "",
         fast_action_body_sha256=_sha256_text(rule.fast_action.body),
+        action_precondition_facts=tuple(
+            (
+                precondition.predicate or "",
+                precondition.condition,
+                precondition.semantic_kind,
+                _canonical_json(precondition.operands),
+                _canonical_json(precondition.stack_operands),
+                _canonical_json(precondition.stack_offsets),
+                _canonical_json(
+                    precondition.stack_offset_expressions
+                ),
+                precondition.source_line,
+            )
+            for precondition in rule.fast_action.preconditions
+        ),
         obligations=obligations,
         contracts=contracts,
         profile_exclusions=profile_exclusions,
@@ -302,6 +317,9 @@ def validate_positive_proof_source(
         "proof_binding_fast_action_helper": binding.fast_action_helper,
         "proof_binding_fast_action_operation": binding.fast_action_operation,
         "proof_binding_fast_action_body_sha256": binding.fast_action_body_sha256,
+        "proof_binding_action_precondition_facts_sha256": _sha256_text(
+            _canonical_json(binding.action_precondition_facts)
+        ),
         "proof_binding_guard_facts_sha256": _sha256_text(
             _canonical_json(binding.guard_facts)
         ),

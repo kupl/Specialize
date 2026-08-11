@@ -16,7 +16,7 @@ Module UnicodeAddConstructionExtracted.
     "Python/specialize.c".
   Definition installation_function : string :=
     "_Py_Specialize_BinaryOp".
-  Definition generic_op_line : nat := 5956.
+  Definition generic_op_line : nat := 5954.
   Definition generic_success_cleanup_protocol : string :=
     "retained-inputs+cleanup-uops".
   Definition add_dispatch_line : nat := 327.

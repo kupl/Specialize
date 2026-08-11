@@ -170,6 +170,24 @@ def _guard_facts(
     )
 
 
+def _action_precondition_facts(
+    rule: SpecializationRule,
+) -> tuple[tuple[str, str, str, str, str, str, str, int], ...]:
+    return tuple(
+        (
+            precondition.predicate or "",
+            precondition.condition,
+            precondition.semantic_kind,
+            _canonical_json(precondition.operands),
+            _canonical_json(precondition.stack_operands),
+            _canonical_json(precondition.stack_offsets),
+            _canonical_json(precondition.stack_offset_expressions),
+            precondition.source_line,
+        )
+        for precondition in rule.fast_action.preconditions
+    )
+
+
 def _validate_common_binding(
     binding: PositiveProofBinding | FailureWitnessBinding,
     *,
@@ -231,6 +249,11 @@ def _validate_positive_binding(
             "fast action body hash",
             binding.fast_action_body_sha256,
             _sha256_text(rule.fast_action.body),
+        ),
+        (
+            "fast action preconditions",
+            binding.action_precondition_facts,
+            _action_precondition_facts(rule),
         ),
         ("contracts", binding.contracts, contracts),
         ("source evidence", binding.source_evidence, source_evidence),
