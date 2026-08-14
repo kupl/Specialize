@@ -1,0 +1,2396 @@
+{
+  "certificate": {
+    "kernel_artifact": "sequential/cpython_common/generated/CPython315LoadAttrCacheInvariantExtracted.vo",
+    "kernel_artifact_sha256": "dd6279125d92a08ba529a203ef77b199ea799912acbae4647f40ec255a9c4ea2",
+    "kernel_check_status": "passed",
+    "protocol_kernel_artifacts": [
+      {
+        "kernel_artifact": "sequential/cpython_load_attr/LoadAttrInstanceValue.vo",
+        "kernel_artifact_sha256": "1862375cd86d534e0c53a92c7a41298d1596fc934af6fe4b13dbc5ba7cdd3fc3",
+        "source": "sequential/cpython_load_attr/LoadAttrInstanceValue.v"
+      },
+      {
+        "kernel_artifact": "sequential/cpython_load_attr/LoadAttrCacheInvariant.vo",
+        "kernel_artifact_sha256": "ea3a5fafc9d75d1b16740cf5d0887ee48cd52950b590dfe8d09161b9b2b0acd2",
+        "source": "sequential/cpython_load_attr/LoadAttrCacheInvariant.v"
+      },
+      {
+        "kernel_artifact": "sequential/cpython_load_attr/LoadAttrSlot.vo",
+        "kernel_artifact_sha256": "0bb4101b287f0257c6b806889607d1060c1be5b6e3bc7ed8003a1afe24d2ad11",
+        "source": "sequential/cpython_load_attr/LoadAttrSlot.v"
+      }
+    ],
+    "source": "sequential/cpython_common/generated/CPython315LoadAttrCacheInvariantExtracted.v",
+    "source_binding_sha256": "dfd60e4775cea60c298eeff7d244e298824c7fe9fec48a623ce3fc8432f73e2e",
+    "source_sha256": "aaed41a221bb3d35501281c1f8c8db868eb40ea42cbd2571b2b9239c80e64b31",
+    "theorem_count": 24
+  },
+  "claim_boundary": "minimal installer/version/layout/classification invariant; cached-vs-generic outcome agreement is a separate trusted action contract",
+  "descriptor_classification_transition": {
+    "captured_classification_consumed": true,
+    "captured_value_line": 988,
+    "consumer_parameter_line": 790,
+    "consumer_switch_line": 799,
+    "function": "analyze_descriptor_load",
+    "provenance_class": "source-derived-and-kernel-linked",
+    "return_classifications": [
+      "DUNDER_CLASS",
+      "GETATTRIBUTE_IS_PYTHON_FUNCTION",
+      "GETSET_OVERRIDDEN"
+    ],
+    "source_file": "Python/specialize.c",
+    "source_line": 558,
+    "source_sha256": "372091addcc5d351b6960ecd9e181ef6ea4af7f367f6d0b5aa655c2a2f7334ce"
+  },
+  "instances": [
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "PyType_Check ( owner )"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "( PyTypeObject * ) owner",
+              "name": "cls",
+              "source_line": 1171
+            },
+            {
+              "expression": "0",
+              "name": "meta_version",
+              "source_line": 1177
+            },
+            {
+              "expression": "classify_descriptor ( metadescriptor , false )",
+              "name": "metakind",
+              "source_line": 1179
+            },
+            {
+              "expression": "NULL",
+              "name": "descr",
+              "source_line": 1193
+            },
+            {
+              "expression": "0",
+              "name": "kind",
+              "source_line": 1194
+            },
+            {
+              "expression": "0",
+              "name": "tp_version",
+              "source_line": 1195
+            },
+            {
+              "expression": "analyze_descriptor_load ( cls , name , & descr , & tp_version )",
+              "name": "kind",
+              "source_line": 1196
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "descr",
+              "execution_uop": "_LOAD_ATTR_CLASS",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "descr"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_CHECK_ATTR_CLASS",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_CLASS",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "PyType_Check ( owner )"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "( PyTypeObject * ) owner",
+              "name": "cls",
+              "source_line": 1171
+            },
+            {
+              "expression": "0",
+              "name": "meta_version",
+              "source_line": 1177
+            },
+            {
+              "expression": "classify_descriptor ( metadescriptor , false )",
+              "name": "metakind",
+              "source_line": 1179
+            },
+            {
+              "expression": "NULL",
+              "name": "descr",
+              "source_line": 1193
+            },
+            {
+              "expression": "0",
+              "name": "kind",
+              "source_line": 1194
+            },
+            {
+              "expression": "0",
+              "name": "tp_version",
+              "source_line": 1195
+            },
+            {
+              "expression": "analyze_descriptor_load ( cls , name , & descr , & tp_version )",
+              "name": "kind",
+              "source_line": 1196
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "descr",
+              "execution_uop": "_LOAD_ATTR_CLASS",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "descr"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( ( ( PyTypeObject * ) owner_o ) -> tp_version_tag ) != type_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "meta_version"
+            },
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_CHECK_ATTR_CLASS",
+              "layout_field": "keys_version",
+              "offset": 3,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "Py_IS_TYPE ( descr , & PyFunction_Type )"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "function_get_version ( descr , LOAD_ATTR )",
+              "name": "version",
+              "source_line": 921
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "getattribute",
+              "execution_uop": "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "descr"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "f -> func_version != func_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            },
+            {
+              "execution_name": "func_version",
+              "execution_uop": "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME",
+              "layout_field": "keys_version",
+              "offset": 3,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "PyUnicode_CheckExact ( name )",
+            "index != DKIX_ERROR",
+            "index >= 0",
+            "_PyObject_InlineValues ( owner ) -> valid"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )",
+            "attr_o == NULL"
+          ],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "_PyDictKeys_StringLookupSplit ( keys , name )",
+              "name": "index",
+              "source_line": 642
+            },
+            {
+              "expression": "value_addr - ( char * ) owner",
+              "name": "offset",
+              "source_line": 651
+            },
+            {
+              "expression": "( uint16_t ) offset",
+              "name": "index",
+              "source_line": 656
+            }
+          ],
+          "provenance_class": "source-checked-but-semantically-trusted",
+          "status": "trusted",
+          "writer_reader_joins": [
+            {
+              "execution_name": "offset",
+              "execution_uop": "_LOAD_ATTR_INSTANCE_VALUE",
+              "layout_field": "index",
+              "offset": 3,
+              "size": 1,
+              "writer": "direct_uint16",
+              "written_value": "( uint16_t ) offset"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_INSTANCE_VALUE",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "descr != NULL",
+            "( is_method && kind == METHOD ) || ( ! is_method && kind == NON_DESCRIPTOR )",
+            "_PyDictKeys_StringLookup ( ( ( PyHeapTypeObject * ) owner_cls ) -> ht_cached_keys , name ) < 0",
+            "( ( uint16_t ) dictoffset ) == dictoffset"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "dict != NULL"
+          ],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "Py_TYPE ( owner )",
+              "name": "owner_cls",
+              "source_line": 1267
+            },
+            {
+              "expression": "PyType_GetFlags ( owner_cls )",
+              "name": "tp_flags",
+              "source_line": 1279
+            },
+            {
+              "expression": "MANAGED_DICT_OFFSET",
+              "name": "dictoffset",
+              "source_line": 1295
+            },
+            {
+              "expression": "owner_cls -> tp_dictoffset",
+              "name": "dictoffset",
+              "source_line": 1298
+            },
+            {
+              "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
+              "name": "dict",
+              "source_line": 1309
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "dictoffset",
+              "execution_uop": "_CHECK_ATTR_METHOD_LAZY_DICT",
+              "layout_field": "dict_offset",
+              "offset": 3,
+              "size": 1,
+              "writer": "direct_uint16",
+              "written_value": "( uint16_t ) dictoffset"
+            },
+            {
+              "execution_name": "descr",
+              "execution_uop": "_LOAD_ATTR_METHOD_LAZY_DICT",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "descr"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "descr != NULL",
+            "( is_method && kind == METHOD ) || ( ! is_method && kind == NON_DESCRIPTOR )",
+            "_PyDictKeys_StringLookup ( ( ( PyHeapTypeObject * ) owner_cls ) -> ht_cached_keys , name ) < 0",
+            "( ( uint16_t ) dictoffset ) == dictoffset"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "Py_TYPE ( owner )",
+              "name": "owner_cls",
+              "source_line": 1267
+            },
+            {
+              "expression": "PyType_GetFlags ( owner_cls )",
+              "name": "tp_flags",
+              "source_line": 1279
+            },
+            {
+              "expression": "MANAGED_DICT_OFFSET",
+              "name": "dictoffset",
+              "source_line": 1295
+            },
+            {
+              "expression": "owner_cls -> tp_dictoffset",
+              "name": "dictoffset",
+              "source_line": 1298
+            },
+            {
+              "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
+              "name": "dict",
+              "source_line": 1309
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "descr",
+              "execution_uop": "_LOAD_ATTR_METHOD_NO_DICT",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "descr"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_METHOD_NO_DICT",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "descr != NULL",
+            "( is_method && kind == METHOD ) || ( ! is_method && kind == NON_DESCRIPTOR )",
+            "_PyDictKeys_StringLookup ( ( ( PyHeapTypeObject * ) owner_cls ) -> ht_cached_keys , name ) < 0",
+            "( ( uint16_t ) dictoffset ) == dictoffset"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid )",
+            "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version"
+          ],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "Py_TYPE ( owner )",
+              "name": "owner_cls",
+              "source_line": 1267
+            },
+            {
+              "expression": "PyType_GetFlags ( owner_cls )",
+              "name": "tp_flags",
+              "source_line": 1279
+            },
+            {
+              "expression": "MANAGED_DICT_OFFSET",
+              "name": "dictoffset",
+              "source_line": 1295
+            },
+            {
+              "expression": "owner_cls -> tp_dictoffset",
+              "name": "dictoffset",
+              "source_line": 1298
+            },
+            {
+              "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
+              "name": "dict",
+              "source_line": 1309
+            }
+          ],
+          "provenance_class": "source-checked-but-semantically-trusted",
+          "status": "trusted",
+          "writer_reader_joins": [
+            {
+              "execution_name": "descr",
+              "execution_uop": "_LOAD_ATTR_METHOD_WITH_VALUES",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "descr"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            },
+            {
+              "execution_name": "keys_version",
+              "execution_uop": "_GUARD_KEYS_VERSION",
+              "layout_field": "keys_version",
+              "offset": 3,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "shared_keys_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": false,
+          "provenance_class": "source-profile-not-applicable",
+          "status": "not-applicable"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "index != DKIX_ERROR"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version",
+            "attr_o == NULL"
+          ],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "_PyDict_LookupIndexAndValue ( dict , name , & value )",
+              "name": "index",
+              "source_line": 420
+            },
+            {
+              "expression": "_PyDict_GetKeysVersionForCurrentState ( _PyInterpreterState_GET ( ) , dict )",
+              "name": "keys_version",
+              "source_line": 433
+            },
+            {
+              "expression": "( uint16_t ) index",
+              "name": "index",
+              "source_line": 443
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "index",
+              "execution_uop": "_LOAD_ATTR_MODULE",
+              "layout_field": "index",
+              "offset": 3,
+              "size": 1,
+              "writer": "direct_uint16",
+              "written_value": "( uint16_t ) index"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "dict_version",
+              "execution_uop": "_LOAD_ATTR_MODULE",
+              "layout_field": "version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "keys_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_MODULE",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "descr != NULL",
+            "( is_method && kind == METHOD ) || ( ! is_method && kind == NON_DESCRIPTOR )",
+            "_PyDictKeys_StringLookup ( ( ( PyHeapTypeObject * ) owner_cls ) -> ht_cached_keys , name ) < 0",
+            "( ( uint16_t ) dictoffset ) == dictoffset"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "Py_TYPE ( owner )",
+              "name": "owner_cls",
+              "source_line": 1267
+            },
+            {
+              "expression": "PyType_GetFlags ( owner_cls )",
+              "name": "tp_flags",
+              "source_line": 1279
+            },
+            {
+              "expression": "MANAGED_DICT_OFFSET",
+              "name": "dictoffset",
+              "source_line": 1295
+            },
+            {
+              "expression": "owner_cls -> tp_dictoffset",
+              "name": "dictoffset",
+              "source_line": 1298
+            },
+            {
+              "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
+              "name": "dict",
+              "source_line": 1309
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "descr",
+              "execution_uop": "_LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "descr"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "descr != NULL",
+            "( is_method && kind == METHOD ) || ( ! is_method && kind == NON_DESCRIPTOR )",
+            "_PyDictKeys_StringLookup ( ( ( PyHeapTypeObject * ) owner_cls ) -> ht_cached_keys , name ) < 0",
+            "( ( uint16_t ) dictoffset ) == dictoffset"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid )",
+            "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version"
+          ],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "Py_TYPE ( owner )",
+              "name": "owner_cls",
+              "source_line": 1267
+            },
+            {
+              "expression": "PyType_GetFlags ( owner_cls )",
+              "name": "tp_flags",
+              "source_line": 1279
+            },
+            {
+              "expression": "MANAGED_DICT_OFFSET",
+              "name": "dictoffset",
+              "source_line": 1295
+            },
+            {
+              "expression": "owner_cls -> tp_dictoffset",
+              "name": "dictoffset",
+              "source_line": 1298
+            },
+            {
+              "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
+              "name": "dict",
+              "source_line": 1309
+            }
+          ],
+          "provenance_class": "source-checked-but-semantically-trusted",
+          "status": "trusted",
+          "writer_reader_joins": [
+            {
+              "execution_name": "descr",
+              "execution_uop": "_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "descr"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            },
+            {
+              "execution_name": "keys_version",
+              "execution_uop": "_GUARD_KEYS_VERSION",
+              "layout_field": "keys_version",
+              "offset": 3,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "shared_keys_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "Py_TYPE ( descr ) == & PyProperty_Type",
+            "tp_version != 0"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "( ( _PyPropertyObject * ) descr ) -> prop_get",
+              "name": "fget",
+              "source_line": 825
+            },
+            {
+              "expression": "function_get_version ( fget , LOAD_ATTR )",
+              "name": "func_version",
+              "source_line": 852
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "fget",
+              "execution_uop": "_LOAD_ATTR_PROPERTY_FRAME",
+              "layout_field": "descr",
+              "offset": 5,
+              "size": 4,
+              "writer": "write_ptr",
+              "written_value": "fget"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "f -> func_version != func_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "type_version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            },
+            {
+              "execution_name": "func_version",
+              "execution_uop": "_LOAD_ATTR_PROPERTY_FRAME",
+              "layout_field": "keys_version",
+              "offset": 3,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "func_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_PROPERTY",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 2,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [
+            "dmem -> type == Py_T_OBJECT_EX || dmem -> type == _Py_T_OBJECT",
+            "offset > 0",
+            "offset == ( uint16_t ) offset"
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "attr_o == NULL",
+            "attr_o == NULL"
+          ],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "dmem -> offset",
+              "name": "offset",
+              "source_line": 868
+            },
+            {
+              "expression": "( uint16_t ) offset",
+              "name": "index",
+              "source_line": 887
+            },
+            {
+              "expression": "offsetof ( PyObject , ob_type )",
+              "name": "offset",
+              "source_line": 894
+            },
+            {
+              "expression": "( uint16_t ) offset",
+              "name": "index",
+              "source_line": 896
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "index",
+              "execution_uop": "_LOAD_ATTR_SLOT",
+              "layout_field": "index",
+              "offset": 3,
+              "size": 1,
+              "writer": "direct_uint16",
+              "written_value": "( uint16_t ) offset"
+            },
+            {
+              "execution_name": "index",
+              "execution_uop": "_LOAD_ATTR_SLOT",
+              "layout_field": "index",
+              "offset": 3,
+              "size": 1,
+              "writer": "direct_uint16",
+              "written_value": "( uint16_t ) offset"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            },
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_SLOT",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    },
+    {
+      "construction_instance_count": 1,
+      "minimal_invariant": {
+        "captured_classification": {
+          "consumed_by_kernel_model": true,
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived"
+        },
+        "layout_validity": {
+          "installer_assertions": [],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "dict == NULL",
+            "hint >= ( size_t ) FT_ATOMIC_LOAD_SSIZE_RELAXED ( dk -> dk_nentries )",
+            "FT_ATOMIC_LOAD_PTR_RELAXED ( ep -> me_key ) != name",
+            "attr_o == NULL"
+          ],
+          "status": "derived"
+        },
+        "name_descriptor_or_slot_location": {
+          "installer_resolution_steps": [
+            {
+              "expression": "_PyDict_LookupIndex ( dict , name )",
+              "name": "index",
+              "source_line": 680
+            },
+            {
+              "expression": "( uint16_t ) index",
+              "name": "index",
+              "source_line": 688
+            }
+          ],
+          "provenance_class": "source-derived-and-kernel-linked",
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "hint",
+              "execution_uop": "_LOAD_ATTR_WITH_HINT",
+              "layout_field": "index",
+              "offset": 3,
+              "size": 1,
+              "writer": "direct_uint16",
+              "written_value": "( uint16_t ) index"
+            }
+          ]
+        },
+        "version_snapshot": {
+          "provenance_class": "source-derived-and-kernel-linked",
+          "runtime_guards": [
+            "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
+          ],
+          "status": "derived",
+          "writer_reader_joins": [
+            {
+              "execution_name": "type_version",
+              "execution_uop": "_GUARD_TYPE_VERSION",
+              "layout_field": "version",
+              "offset": 1,
+              "size": 2,
+              "writer": "write_u32",
+              "written_value": "tp_version"
+            }
+          ]
+        }
+      },
+      "opcode": "LOAD_ATTR_WITH_HINT",
+      "profile_exclusions": [
+        "free-threaded-memory-ordering"
+      ],
+      "separate_action_contract": {
+        "boundary": "cached-result-agrees-with-generic-attribute-lookup",
+        "provenance_class": "source-checked-but-semantically-trusted",
+        "reason": "outcome equivalence is not smuggled into the minimal cache invariant",
+        "status": "trusted"
+      }
+    }
+  ],
+  "invalidation_transitions": {
+    "cached_slot_mutation": {
+      "catalog_functions": [
+        {
+          "end_line": 2943,
+          "function": "delitem_common",
+          "normalized_body_sha256": "77569dce4a13cd35fecd2d1c01424c260afd8de79809136ecaa0bcb0b2c985b8",
+          "required_fragments": [
+            "STORE_SPLIT_VALUE ( mp , ix , NULL )",
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( mp -> ma_keys -> dk_version , 0 )",
+            "dictkeys_set_index ( mp -> ma_keys , hashpos , DKIX_DUMMY )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2907,
+          "transition": "CachedSlotInvalidated-or-KeysVersionInvalidated"
+        },
+        {
+          "end_line": 3069,
+          "function": "clear_embedded_values",
+          "normalized_body_sha256": "83867500b3d63ed71a2da76b6ac2b81e33a4fd3daaea9e4832bd027996f47059",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_PTR_RELEASE ( values -> values [ i ] , NULL )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 3060,
+          "transition": "CachedSlotInvalidated"
+        },
+        {
+          "end_line": 3115,
+          "function": "clear_lock_held",
+          "normalized_body_sha256": "bf4fd4dcaf09322fce45c9f6471e747b1b7dd8b06a15d8f9625b6e4bb8ae3f64",
+          "required_fragments": [
+            "clear_embedded_values ( oldvalues , oldkeys -> dk_nentries )",
+            "FT_ATOMIC_STORE_PTR_RELEASE ( oldvalues -> values [ i ] , NULL )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 3075,
+          "transition": "CachedSlotInvalidated-or-container-replaced"
+        }
+      ],
+      "runtime_observation": "non-null cached-location guard",
+      "status": "derived",
+      "transition": "CachedSlotInvalidated"
+    },
+    "inline_layout_mutation": {
+      "catalog_functions": [
+        {
+          "end_line": 2123,
+          "function": "invalidate_and_clear_inline_values",
+          "normalized_body_sha256": "5d671fe19be51898d247cb4af7e39a98661981e742625a0eb74cbe44d506b780",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT8 ( values -> valid , 0 )",
+            "FT_ATOMIC_STORE_PTR_RELEASE ( values -> values [ i ] , NULL )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2119,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "end_line": 2289,
+          "function": "dictresize",
+          "normalized_body_sha256": "9a7b92fb5a6a87e04a7b78ba9ebcf704e82d54e3f6f1c9d033deb37fdedc5fba",
+          "required_fragments": [
+            "invalidate_and_clear_inline_values ( oldvalues )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2144,
+          "transition": "InlineLayoutInvalidated-or-container-replaced"
+        },
+        {
+          "end_line": 7712,
+          "function": "clear_inline_values",
+          "normalized_body_sha256": "53edd3e264c8232bf60ba350aa7b4ed14f27f66cab04eaba3d80ba60f8aaa043",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT8 ( values -> valid , 0 )",
+            "Py_CLEAR ( values -> values [ i ] )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7707,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "end_line": 7725,
+          "function": "set_dict_inline_values",
+          "normalized_body_sha256": "8d62824e8cb01731ef70638e316aa5fe126aa4a519943b0cef602eadbaec7dda",
+          "required_fragments": [
+            "clear_inline_values ( values )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7718,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "end_line": 7914,
+          "function": "detach_dict_from_object",
+          "normalized_body_sha256": "d29365fe4808b493f5eb155371980a0020a1d439b1a9b4b91b90836a9af978cc",
+          "required_fragments": [
+            "invalidate_and_clear_inline_values ( _PyObject_InlineValues ( obj ) )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7888,
+          "transition": "InlineLayoutInvalidated"
+        }
+      ],
+      "runtime_observation": "inline-values-valid guard",
+      "status": "derived",
+      "transition": "InlineLayoutInvalidated"
+    },
+    "keys_version_mutation": {
+      "catalog_functions": [
+        {
+          "end_line": 1904,
+          "function": "insert_combined_dict",
+          "normalized_body_sha256": "a360e319652c52cb3bf8d6d2137e94dd9bed253e2676ee352bdc88ca690c45d9",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( mp -> ma_keys -> dk_version , 0 )",
+            "dictkeys_set_index ( mp -> ma_keys , hashpos , mp -> ma_keys -> dk_nentries )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 1869,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "end_line": 1935,
+          "function": "insert_split_key",
+          "normalized_body_sha256": "d0df3f2ad0d1fb63ade972706f96698a2509e459482382096d33fb42465634eb",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( keys -> dk_version , 0 )",
+            "ix = keys -> dk_nentries",
+            "dictkeys_set_index ( keys , hashpos , ix )",
+            "split_keys_entry_added ( keys )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 1910,
+          "transition": "SharedKeysAppendRelationPreserved+KeysVersionInvalidated"
+        },
+        {
+          "end_line": 2943,
+          "function": "delitem_common",
+          "normalized_body_sha256": "77569dce4a13cd35fecd2d1c01424c260afd8de79809136ecaa0bcb0b2c985b8",
+          "required_fragments": [
+            "STORE_SPLIT_VALUE ( mp , ix , NULL )",
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( mp -> ma_keys -> dk_version , 0 )",
+            "dictkeys_set_index ( mp -> ma_keys , hashpos , DKIX_DUMMY )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2907,
+          "transition": "CachedSlotInvalidated-or-KeysVersionInvalidated"
+        },
+        {
+          "end_line": 5093,
+          "function": "dict_popitem_impl",
+          "normalized_body_sha256": "de19d70e9929756094c7dd1c17e48cb7d2f7fbd0fff721fb6df151bdb5d2585a",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( self -> ma_keys -> dk_version , 0 )",
+            "dictkeys_set_index ( self -> ma_keys , j , DKIX_DUMMY )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 4957,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "end_line": 5102,
+          "function": "_PyDict_ClearKeysVersionLockHeld",
+          "normalized_body_sha256": "c8c261cc4fa688e0be21447aa784fffd394aaa992064f689cc6cc629a2117467",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( mp -> ma_keys -> dk_version , 0 )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 5099,
+          "transition": "KeysVersionInvalidated"
+        }
+      ],
+      "runtime_observation": "dictionary keys-version guard",
+      "status": "derived",
+      "transition": "KeysVersionCleared"
+    },
+    "relevant_mutator_coverage": {
+      "catalog_sha256": "eaad91e95ad081eb07f473cc32d5151b67363b9eb0f852cc57cf72eea5abda7c",
+      "classified_function_count": 27,
+      "classified_write_counts": {
+        "inline-layout-validity-write": 3,
+        "keys-version-field-write": 7,
+        "name-to-index-write": 8,
+        "type-version-clear-call": 3,
+        "type-version-field-write": 1,
+        "value-location-write": 12
+      },
+      "classified_write_site_count": 34,
+      "criterion": "every write to a runtime-observed type/key version, inline-layout validity, split-value slot, or name-to-index field is inside a classified function body",
+      "exhaustive": true,
+      "status": "source-bound-certificate"
+    },
+    "shared_keys_owner_mutation": {
+      "catalog_functions": [
+        {
+          "end_line": 1935,
+          "function": "insert_split_key",
+          "normalized_body_sha256": "d0df3f2ad0d1fb63ade972706f96698a2509e459482382096d33fb42465634eb",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( keys -> dk_version , 0 )",
+            "ix = keys -> dk_nentries",
+            "dictkeys_set_index ( keys , hashpos , ix )",
+            "split_keys_entry_added ( keys )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 1910,
+          "transition": "SharedKeysAppendRelationPreserved+KeysVersionInvalidated"
+        },
+        {
+          "end_line": 7464,
+          "function": "store_instance_attr_lock_held",
+          "normalized_body_sha256": "76c6e369a7a478eccf1bbea518afc72fa9b2bf0fed1268d5511d10763d5b1119",
+          "required_fragments": [
+            "insert_split_key ( keys , name , hash )",
+            "FT_ATOMIC_STORE_PTR_RELEASE ( values -> values [ ix ] , Py_XNewRef ( value ) )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7373,
+          "transition": "SharedKeysAppendRelationPreserved+ExactNameRelationRevalidated"
+        }
+      ],
+      "provenance_class": "source-derived-and-kernel-linked",
+      "reason": "appending a different shared key preserves every existing name-to-index relation; same-name value writes revalidate the cached slot, while deletion, layout replacement, and type mutation make a location/layout/version guard fail",
+      "status": "derived",
+      "transition": "SharedKeysAppendRelationPreserved",
+      "type_version_invalidation_required": false
+    },
+    "source_mutator_catalog": {
+      "catalog_sha256": "eaad91e95ad081eb07f473cc32d5151b67363b9eb0f852cc57cf72eea5abda7c",
+      "central_transition_call_sites": {
+        "clear_inline_values": [
+          {
+            "caller": "set_dict_inline_values",
+            "source_file": "Objects/dictobject.c",
+            "source_line": 7725
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/dictobject.c",
+            "source_line": 7929
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/dictobject.c",
+            "source_line": 7954
+          }
+        ],
+        "insert_split_key": [
+          {
+            "caller": "insertdict",
+            "source_file": "Objects/dictobject.c",
+            "source_line": 1977
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/dictobject.c",
+            "source_line": 4808
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/dictobject.c",
+            "source_line": 7227
+          },
+          {
+            "caller": "store_instance_attr_lock_held",
+            "source_file": "Objects/dictobject.c",
+            "source_line": 7387
+          }
+        ],
+        "invalidate_and_clear_inline_values": [
+          {
+            "caller": "dictresize",
+            "source_file": "Objects/dictobject.c",
+            "source_line": 2217
+          },
+          {
+            "caller": "detach_dict_from_object",
+            "source_file": "Objects/dictobject.c",
+            "source_line": 7910
+          }
+        ],
+        "set_version_unlocked": [
+          {
+            "caller": "type_modified_unlocked",
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1233
+          },
+          {
+            "caller": "type_mro_modified",
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1316
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1339
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1442
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1451
+          },
+          {
+            "caller": "fini_static_type",
+            "source_file": "Objects/typeobject.c",
+            "source_line": 6936
+          }
+        ],
+        "type_modified_unlocked": [
+          {
+            "caller": "type_modified_unlocked",
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1206
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1251
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1744
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 1971
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 3687
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 6517
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 6712
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 12526
+          }
+        ],
+        "type_mro_modified": [
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 3680
+          },
+          {
+            "caller": null,
+            "source_file": "Objects/typeobject.c",
+            "source_line": 3683
+          }
+        ]
+      },
+      "classified_write_counts": {
+        "inline-layout-validity-write": 3,
+        "keys-version-field-write": 7,
+        "name-to-index-write": 8,
+        "type-version-clear-call": 3,
+        "type-version-field-write": 1,
+        "value-location-write": 12
+      },
+      "classified_write_sites": [
+        {
+          "field": "keys-version-field-write",
+          "function": "new_keys_object",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 843,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "name-to-index-write",
+          "function": "new_keys_object",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 844,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "value-location-write",
+          "function": "new_dict_with_shared_keys",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 981,
+          "transition": "new-value-array-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "keys-version-field-write",
+          "function": "insert_combined_dict",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 1883,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "field": "name-to-index-write",
+          "function": "insert_combined_dict",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 1886,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "field": "keys-version-field-write",
+          "function": "insert_split_key",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 1925,
+          "transition": "SharedKeysAppendRelationPreserved+KeysVersionInvalidated"
+        },
+        {
+          "field": "name-to-index-write",
+          "function": "insert_split_key",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 1928,
+          "transition": "SharedKeysAppendRelationPreserved+KeysVersionInvalidated"
+        },
+        {
+          "field": "value-location-write",
+          "function": "_PyDict_InsertSplitValue",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 1947,
+          "transition": "ValueOnlyRelationPreserved"
+        },
+        {
+          "field": "value-location-write",
+          "function": "_PyDict_InsertSplitValue",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 1953,
+          "transition": "ValueOnlyRelationPreserved"
+        },
+        {
+          "field": "value-location-write",
+          "function": "insertdict",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2013,
+          "transition": "ExactNameRelationRevalidated"
+        },
+        {
+          "field": "name-to-index-write",
+          "function": "insert_to_emptydict",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2058,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "name-to-index-write",
+          "function": "build_indices_generic",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2096,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "name-to-index-write",
+          "function": "build_indices_unicode",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2112,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "inline-layout-validity-write",
+          "function": "invalidate_and_clear_inline_values",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2120,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "field": "value-location-write",
+          "function": "invalidate_and_clear_inline_values",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2122,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "field": "value-location-write",
+          "function": "delitem_common",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2917,
+          "transition": "CachedSlotInvalidated-or-KeysVersionInvalidated"
+        },
+        {
+          "field": "keys-version-field-write",
+          "function": "delitem_common",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2924,
+          "transition": "CachedSlotInvalidated-or-KeysVersionInvalidated"
+        },
+        {
+          "field": "name-to-index-write",
+          "function": "delitem_common",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 2925,
+          "transition": "CachedSlotInvalidated-or-KeysVersionInvalidated"
+        },
+        {
+          "field": "value-location-write",
+          "function": "clear_embedded_values",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 3064,
+          "transition": "CachedSlotInvalidated"
+        },
+        {
+          "field": "value-location-write",
+          "function": "clear_lock_held",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 3109,
+          "transition": "CachedSlotInvalidated-or-container-replaced"
+        },
+        {
+          "field": "value-location-write",
+          "function": "copy_values",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 4416,
+          "transition": "new-value-array-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "keys-version-field-write",
+          "function": "dict_popitem_impl",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 4986,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "field": "name-to-index-write",
+          "function": "dict_popitem_impl",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 5026,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "field": "keys-version-field-write",
+          "function": "_PyDict_ClearKeysVersionLockHeld",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 5102,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "field": "inline-layout-validity-write",
+          "function": "_PyObject_InitInlineValues",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 7266,
+          "transition": "new-inline-layout-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "value-location-write",
+          "function": "_PyObject_InitInlineValues",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 7268,
+          "transition": "new-inline-layout-construction-not-live-cache-mutation"
+        },
+        {
+          "field": "value-location-write",
+          "function": "store_instance_attr_lock_held",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 7445,
+          "transition": "SharedKeysAppendRelationPreserved+ExactNameRelationRevalidated"
+        },
+        {
+          "field": "inline-layout-validity-write",
+          "function": "clear_inline_values",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 7708,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "field": "value-location-write",
+          "function": "clear_inline_values",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 7710,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "field": "keys-version-field-write",
+          "function": "_PyDictKeys_GetVersionForCurrentState",
+          "source_file": "Objects/dictobject.c",
+          "source_line": 8111,
+          "transition": "keys-version-allocation-not-live-cache-mutation"
+        },
+        {
+          "field": "type-version-field-write",
+          "function": "set_version_unlocked",
+          "source_file": "Objects/typeobject.c",
+          "source_line": 1154,
+          "transition": "central-type-version-write-callsite-classified"
+        },
+        {
+          "field": "type-version-clear-call",
+          "function": "type_modified_unlocked",
+          "source_file": "Objects/typeobject.c",
+          "source_line": 1233,
+          "transition": "TypeVersionInvalidated+RecursiveSubclassVersionInvalidated"
+        },
+        {
+          "field": "type-version-clear-call",
+          "function": "type_mro_modified",
+          "source_file": "Objects/typeobject.c",
+          "source_line": 1316,
+          "transition": "TypeVersionInvalidated"
+        },
+        {
+          "field": "type-version-clear-call",
+          "function": "fini_static_type",
+          "source_file": "Objects/typeobject.c",
+          "source_line": 6936,
+          "transition": "profile-excluded-dead-type-finalization"
+        }
+      ],
+      "functions": [
+        {
+          "end_line": 1162,
+          "function": "set_version_unlocked",
+          "normalized_body_sha256": "6ad1d31d38336a1b164e49dbdce34acecf7e3bda4079315a32c3db2a153eabac",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT_RELAXED ( tp -> tp_version_tag , version )"
+          ],
+          "source_file": "Objects/typeobject.c",
+          "source_file_sha256": "30793e88e35ea37e80c15aade42339b86f0b3318ba3487a5d4d07f963bdb0be0",
+          "start_line": 1136,
+          "transition": "central-type-version-write-callsite-classified"
+        },
+        {
+          "end_line": 1239,
+          "function": "type_modified_unlocked",
+          "normalized_body_sha256": "9b2c8c5db50b425659e6a22f363f5af84700aa0982716b873c5a6250d16f9a39",
+          "required_fragments": [
+            "type_modified_unlocked ( subclass )",
+            "set_version_unlocked ( type , 0 )"
+          ],
+          "source_file": "Objects/typeobject.c",
+          "source_file_sha256": "30793e88e35ea37e80c15aade42339b86f0b3318ba3487a5d4d07f963bdb0be0",
+          "start_line": 1183,
+          "transition": "TypeVersionInvalidated+RecursiveSubclassVersionInvalidated"
+        },
+        {
+          "end_line": 1323,
+          "function": "type_mro_modified",
+          "normalized_body_sha256": "f7f5a5d59806f8522a69c9ba47038c4c65472942a5258086903a85fbe0aa5808",
+          "required_fragments": [
+            "set_version_unlocked ( type , 0 )"
+          ],
+          "source_file": "Objects/typeobject.c",
+          "source_file_sha256": "30793e88e35ea37e80c15aade42339b86f0b3318ba3487a5d4d07f963bdb0be0",
+          "start_line": 1293,
+          "transition": "TypeVersionInvalidated"
+        },
+        {
+          "end_line": 6941,
+          "function": "fini_static_type",
+          "normalized_body_sha256": "39b99f97301f7f7210c7a3f351ed38e3937d032121e0f4520c0b461d704631e2",
+          "required_fragments": [
+            "set_version_unlocked ( type , 0 )"
+          ],
+          "source_file": "Objects/typeobject.c",
+          "source_file_sha256": "30793e88e35ea37e80c15aade42339b86f0b3318ba3487a5d4d07f963bdb0be0",
+          "start_line": 6926,
+          "transition": "profile-excluded-dead-type-finalization"
+        },
+        {
+          "end_line": 846,
+          "function": "new_keys_object",
+          "normalized_body_sha256": "c02875cdac62d8b321d1b3ab8b04ce8329a244a84bc6a6031e3deaaecdf50fb6",
+          "required_fragments": [
+            "dk -> dk_version = 0",
+            "memset ( & dk -> dk_indices [ 0 ] , 0xff"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 796,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "end_line": 983,
+          "function": "new_dict_with_shared_keys",
+          "normalized_body_sha256": "2a909424ef1764d77d243bf489a40d1976aab0eba707072d3901137b15ae647d",
+          "required_fragments": [
+            "values -> values [ i ] = NULL"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 974,
+          "transition": "new-value-array-construction-not-live-cache-mutation"
+        },
+        {
+          "end_line": 4419,
+          "function": "copy_values",
+          "normalized_body_sha256": "2e4ac5f928adf96253731c561c93aaeb507cfeb487ab06b425b5324f2d223653",
+          "required_fragments": [
+            "newvalues -> values [ i ] = values -> values [ i ]"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 4407,
+          "transition": "new-value-array-construction-not-live-cache-mutation"
+        },
+        {
+          "end_line": 7270,
+          "function": "_PyObject_InitInlineValues",
+          "normalized_body_sha256": "c09a3abbc15ea3b49332ccf5119dec64184cffdb48bdf0405e9a08fb4ece1b8e",
+          "required_fragments": [
+            "values -> valid = 1",
+            "values -> values [ i ] = NULL"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7240,
+          "transition": "new-inline-layout-construction-not-live-cache-mutation"
+        },
+        {
+          "end_line": 8112,
+          "function": "_PyDictKeys_GetVersionForCurrentState",
+          "normalized_body_sha256": "44063432a42d32ea0534d507b196ae3d57461330a1dd3c99409e0c6db43bbc5c",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( dictkeys -> dk_version , dk_version )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 8106,
+          "transition": "keys-version-allocation-not-live-cache-mutation"
+        },
+        {
+          "end_line": 1904,
+          "function": "insert_combined_dict",
+          "normalized_body_sha256": "a360e319652c52cb3bf8d6d2137e94dd9bed253e2676ee352bdc88ca690c45d9",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( mp -> ma_keys -> dk_version , 0 )",
+            "dictkeys_set_index ( mp -> ma_keys , hashpos , mp -> ma_keys -> dk_nentries )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 1869,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "end_line": 1935,
+          "function": "insert_split_key",
+          "normalized_body_sha256": "d0df3f2ad0d1fb63ade972706f96698a2509e459482382096d33fb42465634eb",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( keys -> dk_version , 0 )",
+            "ix = keys -> dk_nentries",
+            "dictkeys_set_index ( keys , hashpos , ix )",
+            "split_keys_entry_added ( keys )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 1910,
+          "transition": "SharedKeysAppendRelationPreserved+KeysVersionInvalidated"
+        },
+        {
+          "end_line": 1958,
+          "function": "_PyDict_InsertSplitValue",
+          "normalized_body_sha256": "b3f5fc3ab63b0cd80922de2ba3ae33756b407660c5b2d4edd7b885021c16f060",
+          "required_fragments": [
+            "STORE_SPLIT_VALUE ( mp , ix"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 1941,
+          "transition": "ValueOnlyRelationPreserved"
+        },
+        {
+          "end_line": 2033,
+          "function": "insertdict",
+          "normalized_body_sha256": "35124be4020e8c699584798c81413c87c8ac23ac10fd53d19e52be0e2817d706",
+          "required_fragments": [
+            "insert_split_key ( mp -> ma_keys , key , hash )",
+            "STORE_SPLIT_VALUE ( mp , ix , value )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 1971,
+          "transition": "ExactNameRelationRevalidated"
+        },
+        {
+          "end_line": 2080,
+          "function": "insert_to_emptydict",
+          "normalized_body_sha256": "8c302875ad023270eb3c3331f661bd506081ae4dc493062132c2368c87db8371",
+          "required_fragments": [
+            "dictkeys_set_index ( newkeys , hashpos , 0 )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2041,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "end_line": 2097,
+          "function": "build_indices_generic",
+          "normalized_body_sha256": "8b6b9ffb2c2bf6ca60b071938fefaf65a4aead7a837cce969c1da3a16d1c2628",
+          "required_fragments": [
+            "dictkeys_set_index ( keys , i , ix )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2088,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "end_line": 2113,
+          "function": "build_indices_unicode",
+          "normalized_body_sha256": "5003cbe56b95c11cca53a881d7a893a03e59754c4ec8b22548f0e1213280f32d",
+          "required_fragments": [
+            "dictkeys_set_index ( keys , i , ix )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2103,
+          "transition": "new-table-construction-not-live-cache-mutation"
+        },
+        {
+          "end_line": 2943,
+          "function": "delitem_common",
+          "normalized_body_sha256": "77569dce4a13cd35fecd2d1c01424c260afd8de79809136ecaa0bcb0b2c985b8",
+          "required_fragments": [
+            "STORE_SPLIT_VALUE ( mp , ix , NULL )",
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( mp -> ma_keys -> dk_version , 0 )",
+            "dictkeys_set_index ( mp -> ma_keys , hashpos , DKIX_DUMMY )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2907,
+          "transition": "CachedSlotInvalidated-or-KeysVersionInvalidated"
+        },
+        {
+          "end_line": 3069,
+          "function": "clear_embedded_values",
+          "normalized_body_sha256": "83867500b3d63ed71a2da76b6ac2b81e33a4fd3daaea9e4832bd027996f47059",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_PTR_RELEASE ( values -> values [ i ] , NULL )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 3060,
+          "transition": "CachedSlotInvalidated"
+        },
+        {
+          "end_line": 3115,
+          "function": "clear_lock_held",
+          "normalized_body_sha256": "bf4fd4dcaf09322fce45c9f6471e747b1b7dd8b06a15d8f9625b6e4bb8ae3f64",
+          "required_fragments": [
+            "clear_embedded_values ( oldvalues , oldkeys -> dk_nentries )",
+            "FT_ATOMIC_STORE_PTR_RELEASE ( oldvalues -> values [ i ] , NULL )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 3075,
+          "transition": "CachedSlotInvalidated-or-container-replaced"
+        },
+        {
+          "end_line": 2123,
+          "function": "invalidate_and_clear_inline_values",
+          "normalized_body_sha256": "5d671fe19be51898d247cb4af7e39a98661981e742625a0eb74cbe44d506b780",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT8 ( values -> valid , 0 )",
+            "FT_ATOMIC_STORE_PTR_RELEASE ( values -> values [ i ] , NULL )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2119,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "end_line": 2289,
+          "function": "dictresize",
+          "normalized_body_sha256": "9a7b92fb5a6a87e04a7b78ba9ebcf704e82d54e3f6f1c9d033deb37fdedc5fba",
+          "required_fragments": [
+            "invalidate_and_clear_inline_values ( oldvalues )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 2144,
+          "transition": "InlineLayoutInvalidated-or-container-replaced"
+        },
+        {
+          "end_line": 7712,
+          "function": "clear_inline_values",
+          "normalized_body_sha256": "53edd3e264c8232bf60ba350aa7b4ed14f27f66cab04eaba3d80ba60f8aaa043",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT8 ( values -> valid , 0 )",
+            "Py_CLEAR ( values -> values [ i ] )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7707,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "end_line": 7725,
+          "function": "set_dict_inline_values",
+          "normalized_body_sha256": "8d62824e8cb01731ef70638e316aa5fe126aa4a519943b0cef602eadbaec7dda",
+          "required_fragments": [
+            "clear_inline_values ( values )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7718,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "end_line": 7914,
+          "function": "detach_dict_from_object",
+          "normalized_body_sha256": "d29365fe4808b493f5eb155371980a0020a1d439b1a9b4b91b90836a9af978cc",
+          "required_fragments": [
+            "invalidate_and_clear_inline_values ( _PyObject_InlineValues ( obj ) )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7888,
+          "transition": "InlineLayoutInvalidated"
+        },
+        {
+          "end_line": 7464,
+          "function": "store_instance_attr_lock_held",
+          "normalized_body_sha256": "76c6e369a7a478eccf1bbea518afc72fa9b2bf0fed1268d5511d10763d5b1119",
+          "required_fragments": [
+            "insert_split_key ( keys , name , hash )",
+            "FT_ATOMIC_STORE_PTR_RELEASE ( values -> values [ ix ] , Py_XNewRef ( value ) )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 7373,
+          "transition": "SharedKeysAppendRelationPreserved+ExactNameRelationRevalidated"
+        },
+        {
+          "end_line": 5093,
+          "function": "dict_popitem_impl",
+          "normalized_body_sha256": "de19d70e9929756094c7dd1c17e48cb7d2f7fbd0fff721fb6df151bdb5d2585a",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( self -> ma_keys -> dk_version , 0 )",
+            "dictkeys_set_index ( self -> ma_keys , j , DKIX_DUMMY )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 4957,
+          "transition": "KeysVersionInvalidated"
+        },
+        {
+          "end_line": 5102,
+          "function": "_PyDict_ClearKeysVersionLockHeld",
+          "normalized_body_sha256": "c8c261cc4fa688e0be21447aa784fffd394aaa992064f689cc6cc629a2117467",
+          "required_fragments": [
+            "FT_ATOMIC_STORE_UINT32_RELAXED ( mp -> ma_keys -> dk_version , 0 )"
+          ],
+          "source_file": "Objects/dictobject.c",
+          "source_file_sha256": "23312e33dc801237faf5d992f10639ec9e2b04f72668326d4ff680c44798fece",
+          "start_line": 5099,
+          "transition": "KeysVersionInvalidated"
+        }
+      ],
+      "profile": "gil-sequential-live-object-cache-protocol",
+      "relevant_mutator_coverage": {
+        "criterion": "every write to a runtime-observed type/key version, inline-layout validity, split-value slot, or name-to-index field is inside a classified function body",
+        "exhaustive": true,
+        "status": "source-bound-certificate"
+      },
+      "schema_version": 1,
+      "scope": {
+        "dead_type_finalization": "classified-profile-exclusion",
+        "free_threaded_memory_ordering": "excluded",
+        "observed_fields": [
+          "inline-layout-validity-write",
+          "keys-version-field-write",
+          "name-to-index-write",
+          "type-version-clear-call",
+          "type-version-field-write",
+          "value-location-write"
+        ]
+      },
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+      "source_version": "3.15.0b4"
+    },
+    "source_report": "tools/cpython_specialize/generated/CPython315VersionInvalidation.json",
+    "source_report_sha256": "ac4865f9358d44bf926f03025d2298e5268c3f198c94edd91b1edf92e22c10f5",
+    "subclass_mutation": {
+      "provenance_class": "source-derived-and-kernel-linked",
+      "recursive_calls": [
+        {
+          "arguments": [
+            "subclass"
+          ],
+          "callee": "type_modified_unlocked",
+          "function": "type_modified_unlocked",
+          "source_line": 1206
+        }
+      ],
+      "status": "derived",
+      "transition": "RecursiveSubclassVersionInvalidated"
+    },
+    "type_mutation": {
+      "catalog_functions": [
+        {
+          "end_line": 1239,
+          "function": "type_modified_unlocked",
+          "normalized_body_sha256": "9b2c8c5db50b425659e6a22f363f5af84700aa0982716b873c5a6250d16f9a39",
+          "required_fragments": [
+            "type_modified_unlocked ( subclass )",
+            "set_version_unlocked ( type , 0 )"
+          ],
+          "source_file": "Objects/typeobject.c",
+          "source_file_sha256": "30793e88e35ea37e80c15aade42339b86f0b3318ba3487a5d4d07f963bdb0be0",
+          "start_line": 1183,
+          "transition": "TypeVersionInvalidated+RecursiveSubclassVersionInvalidated"
+        },
+        {
+          "end_line": 1323,
+          "function": "type_mro_modified",
+          "normalized_body_sha256": "f7f5a5d59806f8522a69c9ba47038c4c65472942a5258086903a85fbe0aa5808",
+          "required_fragments": [
+            "set_version_unlocked ( type , 0 )"
+          ],
+          "source_file": "Objects/typeobject.c",
+          "source_file_sha256": "30793e88e35ea37e80c15aade42339b86f0b3318ba3487a5d4d07f963bdb0be0",
+          "start_line": 1293,
+          "transition": "TypeVersionInvalidated"
+        }
+      ],
+      "provenance_class": "source-derived-and-kernel-linked",
+      "status": "derived",
+      "version_clear_calls": [
+        {
+          "arguments": [
+            "type",
+            "0"
+          ],
+          "callee": "set_version_unlocked",
+          "function": "type_modified_unlocked",
+          "source_line": 1233
+        }
+      ]
+    }
+  },
+  "metrics": {
+    "caller_provided_layout_contract_count": 0,
+    "captured_classification_consumed_count": 12,
+    "classified_mutation_write_site_count": 34,
+    "classified_mutator_function_count": 27,
+    "derived_mutation_transition_count": 9,
+    "free_threaded_excluded_count": 13,
+    "load_attr_rule_count": 13,
+    "minimal_invariant_component_count": 4,
+    "open_invalidation_obligation_count": 0,
+    "source_installed_protocol_count": 2,
+    "trusted_generic_agreement_count": 13
+  },
+  "report_id": "eac688101d1a683e1dbee405b749508a5c360e697d65c3536ccdae16b5213b15",
+  "schema_version": 2,
+  "source_binding": {
+    "construction_reports": [
+      {
+        "path": "tools/cpython_specialize/generated/CPython315LoadAttrCacheConstruction.json",
+        "report_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+        "sha256": "fe731dee4f21352c471c34d60cd495031aaa69f2ca8c4b1e1812b7dfa5350454"
+      },
+      {
+        "path": "tools/cpython_specialize/generated/CPython315LoadAttrInstanceValueConstruction.json",
+        "report_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+        "sha256": "37267e93f66045253ded8e9172faa5fefb1804ff57e0047a3928610af1efa68b"
+      },
+      {
+        "path": "tools/cpython_specialize/generated/CPython315LoadAttrModuleConstruction.json",
+        "report_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+        "sha256": "5bdedf860f73808ffb95f6ab9ac7369b830a407519876439e5ce4fa0d333a022"
+      },
+      {
+        "path": "tools/cpython_specialize/generated/CPython315LoadAttrSlotConstruction.json",
+        "report_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+        "sha256": "f38f30e484b86ae6a48207c8adba3f03c37dfde2363ba4155ae5510ba6fb55fd"
+      },
+      {
+        "path": "tools/cpython_specialize/generated/CPython315LoadAttrWithHintConstruction.json",
+        "report_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+        "sha256": "8abae40d20244effddcf827b2727b8c85a52d57f1fd9ba0bb9c63dd2013fbdb1"
+      },
+      {
+        "path": "tools/cpython_specialize/generated/CPython315LoadClassConstruction.json",
+        "report_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+        "sha256": "a95a42a1dfd98e310573218f73e187042c69581477d648e05da02eeb8669e52c"
+      },
+      {
+        "path": "tools/cpython_specialize/generated/CPython315LoadMethodConstruction.json",
+        "report_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+        "sha256": "c5a586639c6acee0f649e66e87bb38b91657cc23b1952d473c0397efd8259118"
+      }
+    ],
+    "cpython_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "descriptor_transition": {
+      "captured_classification_consumed": true,
+      "captured_value_line": 988,
+      "consumer_parameter_line": 790,
+      "consumer_switch_line": 799,
+      "function": "analyze_descriptor_load",
+      "provenance_class": "source-derived-and-kernel-linked",
+      "return_classifications": [
+        "DUNDER_CLASS",
+        "GETATTRIBUTE_IS_PYTHON_FUNCTION",
+        "GETSET_OVERRIDDEN"
+      ],
+      "source_file": "Python/specialize.c",
+      "source_line": 558,
+      "source_sha256": "372091addcc5d351b6960ecd9e181ef6ea4af7f367f6d0b5aa655c2a2f7334ce"
+    },
+    "invalidation_report_sha256": "ac4865f9358d44bf926f03025d2298e5268c3f198c94edd91b1edf92e22c10f5",
+    "model_source": "sequential/cpython_common/LoadAttrCacheInvariant.v",
+    "model_source_sha256": "b78f52ab6114528cc3ac6511c7f613ea9dad690227a54355b43dcc621e32d677",
+    "mutation_catalog_sha256": "eaad91e95ad081eb07f473cc32d5151b67363b9eb0f852cc57cf72eea5abda7c",
+    "protocol_models": [
+      {
+        "path": "sequential/cpython_load_attr/LoadAttrCacheInvariant.v",
+        "sha256": "3d63ffa0dc515782bae8d94518b6f16cf64a81d91472042ada5a525976629b21"
+      },
+      {
+        "path": "sequential/cpython_load_attr/LoadAttrSlot.v",
+        "sha256": "b0b925d9541c05be336a76fb34255dfeaca9d1ff9466bc19933309e3dfe9c324"
+      }
+    ]
+  },
+  "source_binding_sha256": "dfd60e4775cea60c298eeff7d244e298824c7fe9fec48a623ce3fc8432f73e2e"
+}

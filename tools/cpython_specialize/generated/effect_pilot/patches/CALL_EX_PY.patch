@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -5796,6 +5796,7 @@
+             _CHECK_PEP_523 +
+             _MAKE_CALLARGS_A_TUPLE +
+             _CHECK_IS_PY_CALLABLE_EX +
++            _CHECK_RECURSION_REMAINING +
+             _PY_FRAME_EX +
+             _SAVE_RETURN_OFFSET +
+             _PUSH_FRAME;

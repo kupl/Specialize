@@ -301,61 +301,57 @@ Module LoadAttrVersionedPropertyConstructionExtracted.
   | SourceObjectSlot
   | SourceDunderClass.
 
-  Record InlineInstalledInput : Type := {{
-    inline_installed_construction :
-      CPythonLoadAttrCache.InlineCacheConstruction;
-    inline_installed_state : CPythonLoadAttr.State;
-    inline_installed_layout_contract :
-      CPythonLoadAttrCache.type_version_layout_contract
-        inline_installed_construction;
-  }}.
+  Definition InlineInstalledInput : Type :=
+    CPythonLoadAttrCache.CertifiedInput.
+
+  Definition inline_installed_construction
+      (input : InlineInstalledInput) :
+      CPythonLoadAttrCache.InlineCacheConstruction :=
+    CPythonLoadAttrCache.input_construction input.
+
+  Definition inline_installed_state
+      (input : InlineInstalledInput) : CPythonLoadAttr.State :=
+    CPythonLoadAttrCache.input_state input.
 
   Definition inline_installed_cache (input : InlineInstalledInput)
       : CPythonLoadAttr.Cache :=
-    CPythonLoadAttrCache.install_inline_cache
-      (inline_installed_construction input).
+    CPythonLoadAttrCache.input_cache input.
 
   Theorem inline_installed_cache_sound :
     forall input,
       CPythonLoadAttr.cache_sound
         (inline_installed_cache input) (inline_installed_state input).
   Proof.
-    intros input.
-    apply CPythonLoadAttrCache.installed_cache_sound.
-    exact (inline_installed_layout_contract input).
+    apply CPythonLoadAttrCache.input_cache_sound.
   Qed.
 
-  (** The extractor establishes the cache write/read join.  This is the
-      remaining semantic boundary: CPython's descriptor analysis, object
-      layout, and recursive version invalidation preserve the routing fact. *)
-  Definition type_version_layout_contract
-      (version offset : nat) : Prop :=
-    forall object,
-      owner_type_version object = version ->
-      owner_generic_behavior object = LookupSlot offset.
+  Definition installed_source_kinds : list source_slot_kind :=
+    [SourceObjectSlot; SourceDunderClass].
 
-  Record InstalledInput : Type := {{
-    installed_source_kind : source_slot_kind;
-    installed_type_version : nat;
-    installed_offset : nat;
-    installed_state : State;
-    installed_version_nonzero : installed_type_version <> 0;
-    installed_layout_contract :
-      type_version_layout_contract installed_type_version installed_offset;
-  }}.
+  Definition InstalledInput : Type := SlotCertifiedInput.
+
+  Definition installed_construction (input : InstalledInput)
+      : SlotCacheConstruction :=
+    slot_input_construction input.
+
+  Definition installed_type_version (input : InstalledInput) : nat :=
+    captured_type_version (installed_construction input).
+
+  Definition installed_offset (input : InstalledInput) : nat :=
+    captured_offset (installed_construction input).
+
+  Definition installed_state (input : InstalledInput) : State :=
+    slot_input_state input.
 
   Definition installed_cache (input : InstalledInput) : Cache :=
-    {{| expected_type_version := installed_type_version input;
-       cached_offset := installed_offset input |}}.
+    slot_input_cache input.
 
   Theorem installed_cache_sound :
     forall input,
       cache_sound (installed_cache input) (installed_state input).
   Proof.
-    intros input object rest result Hstack Hversion Hmemory.
-    unfold installed_cache in Hversion |- *.
-    apply (installed_layout_contract input object).
-    exact Hversion.
+    intros input.
+    apply slot_input_cache_sound.
   Qed.
 
   Record HintInstalledInput : Type := {{
@@ -576,22 +572,24 @@ Module {module}.
   Definition construction_line : nat := {item.construction_source_line}.
   Definition install_line : nat := {item.install_source_line}.
 
-  Record InlineInstalledInput : Type := {{
-    inline_installed_construction : InlineCacheConstruction;
-    inline_installed_state : State;
-    inline_installed_layout_contract :
-      type_version_layout_contract inline_installed_construction;
-  }}.
+  Definition InlineInstalledInput : Type := CertifiedInput.
+
+  Definition inline_installed_construction
+      (input : InlineInstalledInput) : InlineCacheConstruction :=
+    input_construction input.
+
+  Definition inline_installed_state
+      (input : InlineInstalledInput) : State :=
+    input_state input.
 
   Definition inline_installed_cache (input : InlineInstalledInput) : Cache :=
-    install_inline_cache (inline_installed_construction input).
+    input_cache input.
 
   Theorem inline_installed_cache_sound :
-    forall input s,
-      cache_sound (inline_installed_cache input) s.
+    forall input,
+      cache_sound (inline_installed_cache input) (inline_installed_state input).
   Proof.
-    intros input s. apply installed_cache_sound.
-    exact (inline_installed_layout_contract input).
+    apply input_cache_sound.
   Qed.
 ''' + footer + f'''
 Print Assumptions {module}.inline_installed_cache_sound.
@@ -617,31 +615,32 @@ Module {module}.
 
   Inductive source_slot_kind : Type := SourceObjectSlot | SourceDunderClass.
 
-  Definition type_version_layout_contract (version offset : nat) : Prop :=
-    forall object,
-      owner_type_version object = version ->
-      owner_generic_behavior object = LookupSlot offset.
+  Definition installed_source_kinds : list source_slot_kind :=
+    [SourceObjectSlot; SourceDunderClass].
 
-  Record InstalledInput : Type := {{
-    installed_source_kind : source_slot_kind;
-    installed_type_version : nat;
-    installed_offset : nat;
-    installed_state : State;
-    installed_version_nonzero : installed_type_version <> 0;
-    installed_layout_contract :
-      type_version_layout_contract installed_type_version installed_offset;
-  }}.
+  Definition InstalledInput : Type := SlotCertifiedInput.
+
+  Definition installed_construction (input : InstalledInput)
+      : SlotCacheConstruction :=
+    slot_input_construction input.
+
+  Definition installed_type_version (input : InstalledInput) : nat :=
+    captured_type_version (installed_construction input).
+
+  Definition installed_offset (input : InstalledInput) : nat :=
+    captured_offset (installed_construction input).
+
+  Definition installed_state (input : InstalledInput) : State :=
+    slot_input_state input.
 
   Definition installed_cache (input : InstalledInput) : Cache :=
-    {{| expected_type_version := installed_type_version input;
-       cached_offset := installed_offset input |}}.
+    slot_input_cache input.
 
   Theorem installed_cache_sound :
     forall input, cache_sound (installed_cache input) (installed_state input).
   Proof.
-    intros input object rest result Hstack Hversion Hmemory.
-    unfold installed_cache in Hversion |- *.
-    apply (installed_layout_contract input object). exact Hversion.
+    intros input.
+    apply slot_input_cache_sound.
   Qed.
 ''' + footer + f'''
 Print Assumptions {module}.installed_cache_sound.

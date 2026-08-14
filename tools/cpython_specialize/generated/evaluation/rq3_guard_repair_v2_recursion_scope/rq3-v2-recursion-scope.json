@@ -45,7 +45,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+            "expected_source_rule_sha256": "f84ea5c38e11d8f86689c6764d0d3d16ce524820127f1ddc679ea543b618b38d",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -83,7 +83,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+            "expected_source_rule_sha256": "f84ea5c38e11d8f86689c6764d0d3d16ce524820127f1ddc679ea543b618b38d",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -91,7 +91,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "a41eeabde8d978e7d45e72c7e88494aedf0ee46c89a3258e69d63de1d5420687",
+            "repaired_rule_sha256": "8e60a823b52417765cfbb84e5130dba299b7efa3073e80ac4ed970f30863fd1f",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -121,7 +121,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+            "expected_source_rule_sha256": "f84ea5c38e11d8f86689c6764d0d3d16ce524820127f1ddc679ea543b618b38d",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -129,7 +129,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "af6e889f6af8cb82ba1b0da475d135e0603a398a6f593c1c7c460448a3fb1282",
+            "repaired_rule_sha256": "ff0773b558e885981bc304291f8bdf784cf332fe4c641b9a5ee3ea6942fd7df2",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -159,7 +159,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+            "expected_source_rule_sha256": "f84ea5c38e11d8f86689c6764d0d3d16ce524820127f1ddc679ea543b618b38d",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -167,7 +167,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "4c7923fa3e79b1a02e85f7aa8a4ba4d8ca09f93c03f56623bf0c54f94907b359",
+            "repaired_rule_sha256": "7c07a4f190680345769a818fbdec3fb2a1b06f49ff57216c237ea8c15f88c313",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -197,7 +197,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+            "expected_source_rule_sha256": "f84ea5c38e11d8f86689c6764d0d3d16ce524820127f1ddc679ea543b618b38d",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -205,7 +205,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "93930e7cd3397b5e6c2f658c89cf82341036829b5dd965c3613c421d99c7a692",
+            "repaired_rule_sha256": "bd06af43e61f503148235916a21caaa4299cea44a7d0703f0fd78b70c2bfeb07",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -237,42 +237,42 @@
           "proof_replay": {
             "artifacts": [
               {
-                "current_workspace_sha256": "f52635586eee2948d2846032d51d401d2667300a255c6132fb075f0852c96b6a",
-                "current_workspace_status": "drifted",
+                "current_workspace_sha256": "9b694c6ed26ea7f4756d607efbd2dba59090e03f0b2df17344a011998320725d",
+                "current_workspace_status": "matched",
                 "kind": "generated-rocq",
-                "path": "sequential/cpython_call/generated/CallMethodDescriptorNoArgsExtracted__artifact_5209aa7b863873321154.v",
-                "recorded_sha256": "5ea25c808e839da11d7cff483fe7fcf621159613ee14a0ae02ef9f9f6d7f4f33"
+                "path": "sequential/cpython_call/generated/CallMethodDescriptorNoArgsExtracted__artifact_7ddc49e68e76fa97c430.v",
+                "recorded_sha256": "9b694c6ed26ea7f4756d607efbd2dba59090e03f0b2df17344a011998320725d"
               },
               {
-                "current_workspace_sha256": null,
-                "current_workspace_status": "missing",
+                "current_workspace_sha256": "7da1d7dab35abbb817cf045204b3b549f43e4a67d8b49a31d6a38db59c42747f",
+                "current_workspace_status": "matched",
                 "kind": "generated-kernel-artifact",
-                "path": "sequential/cpython_call/generated/CallMethodDescriptorNoArgsExtracted__artifact_5209aa7b863873321154.vo",
-                "recorded_sha256": "dc6ae3fa5c6ccb6dfc261b5837a773caf2fb95daba18db1dc5f472bad74b38c5"
+                "path": "sequential/cpython_call/generated/CallMethodDescriptorNoArgsExtracted__artifact_7ddc49e68e76fa97c430.vo",
+                "recorded_sha256": "7da1d7dab35abbb817cf045204b3b549f43e4a67d8b49a31d6a38db59c42747f"
               },
               {
-                "current_workspace_sha256": null,
-                "current_workspace_status": "missing",
+                "current_workspace_sha256": "4cef0ef96d9492f0e6a15c01f3c908c6ada6d548f62a1fa8013ffee5c77b8723",
+                "current_workspace_status": "matched",
                 "kind": "kernel-proof",
-                "path": "sequential/cpython_call/CallRuleCRISProof__artifact_5209aa7b863873321154.vo",
-                "recorded_sha256": "f7d6ccd48f24e78340eed1ba7feb688f1ae444bfd960fdf648fb031facaf7194"
+                "path": "sequential/cpython_call/CallRuleCRISProof__artifact_7ddc49e68e76fa97c430.vo",
+                "recorded_sha256": "4cef0ef96d9492f0e6a15c01f3c908c6ada6d548f62a1fa8013ffee5c77b8723"
               }
             ],
-            "current_workspace_artifact_revalidation": "not-revalidated-worktree-drift",
+            "current_workspace_artifact_revalidation": "passed",
             "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
             "method": "frozen-inventory-recorded-kernel-proof-replay",
-            "positive_evidence_bundle_sha256": "4225e6706c8050f35c1d331cf83acad1c3119d649a7c629429e6a9a3fabc4d65",
+            "positive_evidence_bundle_sha256": "3fe591867169195524ed3096dea88c46abcd0999e753206669efcccf933c859d",
             "recorded_binding_validation_status": "passed",
             "recorded_kernel_status": "passed",
             "status": "passed",
             "template_id": "call.exact-method-descriptor.v1",
-            "theorem": "CallMethodDescriptorNoArgsExtracted__artifact_5209aa7b863873321154.extracted_conditional_contextual_refinement"
+            "theorem": "CallMethodDescriptorNoArgsExtracted__artifact_7ddc49e68e76fa97c430.extracted_conditional_contextual_refinement"
           },
           "repaired_source_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
           "semantically_equivalent_recovery": true,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+            "repaired_rule_sha256": "f84ea5c38e11d8f86689c6764d0d3d16ce524820127f1ddc679ea543b618b38d",
             "status": "passed"
           },
           "status": "proof-replayed-exact-recovery"
@@ -302,7 +302,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+            "expected_source_rule_sha256": "f84ea5c38e11d8f86689c6764d0d3d16ce524820127f1ddc679ea543b618b38d",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -310,7 +310,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "7efb1bcac61efc34fe3295ba27bdcea123a1f3739e99ddae9bf92a507eefd9de",
+            "repaired_rule_sha256": "57d7c8c99bb95d7f81ea4b834dc74adbf248a96906f505ff93ff197df925dc91",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -340,7 +340,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "5aa0220acc597be4585eae971415edfb6b1a5fbaa7b88b3f5234b381f171bdac",
+            "expected_source_rule_sha256": "f84ea5c38e11d8f86689c6764d0d3d16ce524820127f1ddc679ea543b618b38d",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -348,7 +348,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "b07ef8f460522e581823abdb11aea35f7e775a81639dfb1fb80de427fcb859fe",
+            "repaired_rule_sha256": "dffd68ddcc6b2076d9da7a0161093c7d229c0ea60fb2ca9aba9a83a13cf239db",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -373,38 +373,38 @@
       "expected_diagnosis": "missing-semantic-guard",
       "fault_class": "recursion-limit-guard-deletion",
       "human_intervention_required": false,
-      "mutated_rule_sha256": "5cc67998e6c44175a0323f8b452d4da4ab11ca0dda2ac7d9701b0f7327926173",
+      "mutated_rule_sha256": "b2f8290be2eeeee189262e03815474cfda45268606f53cbf0d573d760da2f1e7",
       "mutated_source_sha256": "d1dfa5b581670b48aa49c559030db94aaccf61e216dde993f76996241f52deda",
       "mutation_id": "v21-recursion-method-descriptor-noargs",
       "negative_witness_inputs": [
         {
-          "evidence_id": "4f5b2ceba1955f55705414a7fe414fa3c4b692620979a94af4b6472bdaf7be8b",
+          "evidence_id": "1e3737a623334834a59ffe80089b979d590a3d4ecbfd65d5a3128aad152cd3e4",
           "generalization_atoms_removed": [
             "conjunct"
           ],
           "mutated_predicate": "false",
-          "mutation_id": "b95dfd95b87909f54838745d6d04abdb9c265fd95ee96e518887f98d1c3a2dcb",
+          "mutation_id": "6ca2a189344af469a8e035e4c47a8d69d36da56592941ec08651f884a9dcc9d3",
           "mutation_kind": "conjunct-deletion",
-          "negative_obligation_sha256": "6a3efdb98ffa818f2fc93ef4be7de713175482ba0d4aa36eb8ee58555071f99f",
+          "negative_obligation_sha256": "3a57fd5458c833b29f633f0120c1b3e9a67fa0ed5434f088c6c1f7668e29e31e",
           "predicate_semantic_tokens": [
             "_py_reachedrecursionlimit",
             "reachedrecursionlimit"
           ],
           "runtime_status": "not-assessed",
-          "theorem": "GuardMutation_b95dfd95b87909f54838.guard_necessary"
+          "theorem": "GuardMutation_6ca2a189344af469a8e0.guard_necessary"
         }
       ],
       "negative_witness_validation": [
         {
           "kernel_artifact": {
-            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_b95dfd95b87909f54838.vo",
-            "sha256": "d95cc8dc007eb761a13994ddddd97b10b2d1f57da67bff603c5cf77d2876bfd5"
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_6ca2a189344af469a8e0.vo",
+            "sha256": "963a15af261041579bd79423ef26e3f44495252f9611ac8ca6582866d8769645"
           },
           "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
-          "mutation_id": "b95dfd95b87909f54838745d6d04abdb9c265fd95ee96e518887f98d1c3a2dcb",
+          "mutation_id": "6ca2a189344af469a8e035e4c47a8d69d36da56592941ec08651f884a9dcc9d3",
           "source": {
-            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_b95dfd95b87909f54838.v",
-            "sha256": "4d794fb9adf3031280fe102cc2b125219fe2530068cf620d24585f5951f69ec9"
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_6ca2a189344af469a8e0.v",
+            "sha256": "83449f6b04bfa4eefed6caff43f02605673271dee025c975e332317b88d8d5c6"
           },
           "status": "passed"
         }
@@ -497,42 +497,42 @@
           "proof_replay": {
             "artifacts": [
               {
-                "current_workspace_sha256": "2443d2d3557012093887bdbf7b5921694b30cd4242cc7e43ebdb3475622da6ec",
-                "current_workspace_status": "drifted",
+                "current_workspace_sha256": "2252d7103b1bc2e6bc445125ad1243b449f6483a01dc527f737fd35e4e02707a",
+                "current_workspace_status": "matched",
                 "kind": "generated-rocq",
-                "path": "sequential/cpython_call/generated/CallMethodDescriptorOExtracted__artifact_10de7b6645c20e80b7f5.v",
-                "recorded_sha256": "835124bec6dac4ac4a0e2ad7155fb0ad09e1c7a8edb890668370d68cc32253d0"
+                "path": "sequential/cpython_call/generated/CallMethodDescriptorOExtracted__artifact_fba56be75f658061c3bb.v",
+                "recorded_sha256": "2252d7103b1bc2e6bc445125ad1243b449f6483a01dc527f737fd35e4e02707a"
               },
               {
-                "current_workspace_sha256": null,
-                "current_workspace_status": "missing",
+                "current_workspace_sha256": "117b9f47cd7bd4ccee0909677a7bf464fcf8ffe1b814e36caef96bdd71190efb",
+                "current_workspace_status": "matched",
                 "kind": "generated-kernel-artifact",
-                "path": "sequential/cpython_call/generated/CallMethodDescriptorOExtracted__artifact_10de7b6645c20e80b7f5.vo",
-                "recorded_sha256": "5a53a8dd37313b355d5a0543096d1716b0c4a2f54ac7cff9e23739e8f3b618af"
+                "path": "sequential/cpython_call/generated/CallMethodDescriptorOExtracted__artifact_fba56be75f658061c3bb.vo",
+                "recorded_sha256": "117b9f47cd7bd4ccee0909677a7bf464fcf8ffe1b814e36caef96bdd71190efb"
               },
               {
-                "current_workspace_sha256": null,
-                "current_workspace_status": "missing",
+                "current_workspace_sha256": "7cae574f664922b5356b8dfc9b8bf412849e17053ea8cc0bfd36c9057bea2a55",
+                "current_workspace_status": "matched",
                 "kind": "kernel-proof",
-                "path": "sequential/cpython_call/CallRuleCRISProof__artifact_10de7b6645c20e80b7f5.vo",
-                "recorded_sha256": "56c9c6c1d87410b22ea7f6fa0dc808a0abadb2cdfb80cb1010e044d245f1edaa"
+                "path": "sequential/cpython_call/CallRuleCRISProof__artifact_fba56be75f658061c3bb.vo",
+                "recorded_sha256": "7cae574f664922b5356b8dfc9b8bf412849e17053ea8cc0bfd36c9057bea2a55"
               }
             ],
-            "current_workspace_artifact_revalidation": "not-revalidated-worktree-drift",
+            "current_workspace_artifact_revalidation": "passed",
             "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
             "method": "frozen-inventory-recorded-kernel-proof-replay",
-            "positive_evidence_bundle_sha256": "9288ba8d89598baaee851127151d1e05b3b9ece083e66ace2f962eac875e6576",
+            "positive_evidence_bundle_sha256": "c3186ad207ed499a1c29315c76197c620352d830ab8246b019fdc16a8678d15e",
             "recorded_binding_validation_status": "passed",
             "recorded_kernel_status": "passed",
             "status": "passed",
             "template_id": "call.exact-method-descriptor.v1",
-            "theorem": "CallMethodDescriptorOExtracted__artifact_10de7b6645c20e80b7f5.extracted_conditional_contextual_refinement"
+            "theorem": "CallMethodDescriptorOExtracted__artifact_fba56be75f658061c3bb.extracted_conditional_contextual_refinement"
           },
           "repaired_source_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
           "semantically_equivalent_recovery": true,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "repaired_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "status": "passed"
           },
           "status": "proof-replayed-exact-recovery"
@@ -562,7 +562,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "expected_source_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -570,7 +570,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "8907540c28caf9572c2bc77e6ea16e5f56c6ea70848a086c016e56780095b360",
+            "repaired_rule_sha256": "e66ffd27d034e110e30846915e2db81f737fb81925ba7bfdc18d447f6464d51d",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -600,7 +600,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "expected_source_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -608,7 +608,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "5d5f9497971237671d8c17989f3d0ff069ff9b0818148302dacb2ce287f8c243",
+            "repaired_rule_sha256": "2ee59ab76b3f6445a32fd67e634efc0cdb6b7541030a35549ec74912e64af218",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -638,7 +638,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "expected_source_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -646,7 +646,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "96f9e873201a72198bd7af06a408d6b913146827a8ba8587c02c9e9305c29818",
+            "repaired_rule_sha256": "c8e84f5728ed93d94afaa8a5424ff30fe825e3d330b2897dea40661ca387b7c9",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -676,7 +676,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "expected_source_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -684,7 +684,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "adf24f93daf0ab744ed33bb73408ff49774ee42a95dfd13c51f4b529c33f3c2b",
+            "repaired_rule_sha256": "593d8e8212add0d34da42e910241ff3ffc68ec3f34a74df119de656850dffc61",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -714,7 +714,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "expected_source_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -722,7 +722,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "852d71b252872260015f1b5b59b9060ac46c26d5e9fe7db2245d9fb283c1d3e3",
+            "repaired_rule_sha256": "633225a105e383f46eef19391d1f4d46767528f47dc145351eb998a81b870b97",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -752,7 +752,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "expected_source_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -760,7 +760,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "a0c80cdd317b65e7318f2a2208154aa8dca87221393eb4b0574eb5e35675e6fd",
+            "repaired_rule_sha256": "d6f72b3f8a32cc30ef6ba8f5ab0814064b2a5b4dc433e921e7b3d5e6412d2f10",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -790,7 +790,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "expected_source_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -828,7 +828,7 @@
           "patch_published": false,
           "patch_sha256": null,
           "proof_replay": {
-            "expected_source_rule_sha256": "ddb36043a5324c7e8224ea1c1a71b86765a204d528fd7ed0d57c9410553e675a",
+            "expected_source_rule_sha256": "c76a51484a837864bc02e17b224fd55a276da9a7d98fa2e0e693dc5e061f23d2",
             "method": "content-addressed-positive-proof-replay",
             "status": "binding-mismatch"
           },
@@ -836,7 +836,7 @@
           "semantically_equivalent_recovery": false,
           "source_preflight": {
             "diagnostic": null,
-            "repaired_rule_sha256": "5c63330618cce697a27afc20229f0961a9de2a18911b98d7474cebe594d15170",
+            "repaired_rule_sha256": "4db73aca1b86100f608bb7847b174e2cc728bb0ce0c6b3414eaf98d7736ada28",
             "status": "passed"
           },
           "status": "proof-binding-mismatch"
@@ -861,38 +861,38 @@
       "expected_diagnosis": "missing-semantic-guard",
       "fault_class": "recursion-limit-guard-deletion",
       "human_intervention_required": false,
-      "mutated_rule_sha256": "f9e5ec81cb6b54fe8bf066bbd1a7e61134374f91eaea6e7e33f066b984ebb945",
+      "mutated_rule_sha256": "d98a2d373c1b802069b0d587c79b43a705c17923e911681acdbb3ceb510aa622",
       "mutated_source_sha256": "eebb9d37510ac887c0f5fb494e9e6c2ef5625fb929e1af7dfa3d54ecbb69a3d0",
       "mutation_id": "v21-recursion-method-descriptor-o",
       "negative_witness_inputs": [
         {
-          "evidence_id": "b1e2a5df5bc23ea8227571c33c79ea9c6cf433b99dbb1cccc7c9483c1ec74b59",
+          "evidence_id": "102bab14c5ee66a3f9822ab5d409abaa32561bc1820926fba1b9e6f5cc59d9bd",
           "generalization_atoms_removed": [
             "conjunct"
           ],
           "mutated_predicate": "false",
-          "mutation_id": "2785b65a868419947de32c6134e4ea4e639fb0674f79973d290cc6f263d6e36f",
+          "mutation_id": "10fc67cae65142a2c5af5b78c6cc09173402f52f09306d17f3878a7d2313908e",
           "mutation_kind": "conjunct-deletion",
-          "negative_obligation_sha256": "2c3a6614c07e51032fd9b1c1d470146f833418d98e75b7ba038d3c6f5f3faa8b",
+          "negative_obligation_sha256": "90df8b4cc02d13d155593cf2c7e8582be7d81617e52b6db16596386720cbbd30",
           "predicate_semantic_tokens": [
             "_py_reachedrecursionlimit",
             "reachedrecursionlimit"
           ],
           "runtime_status": "not-assessed",
-          "theorem": "GuardMutation_2785b65a868419947de3.guard_necessary"
+          "theorem": "GuardMutation_10fc67cae65142a2c5af.guard_necessary"
         }
       ],
       "negative_witness_validation": [
         {
           "kernel_artifact": {
-            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_2785b65a868419947de3.vo",
-            "sha256": "d08c075333202055f344e05ae72d9dbe85a07cb758ad1ec978aa75cb3766d280"
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_10fc67cae65142a2c5af.vo",
+            "sha256": "8a9de5e87a24b90841ea172145e5af4181a86683b0c4c66c56d4519046dc6930"
           },
           "kernel_checker": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
-          "mutation_id": "2785b65a868419947de32c6134e4ea4e639fb0674f79973d290cc6f263d6e36f",
+          "mutation_id": "10fc67cae65142a2c5af5b78c6cc09173402f52f09306d17f3878a7d2313908e",
           "source": {
-            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_2785b65a868419947de3.v",
-            "sha256": "ffb38af0c4954985bba81fa1c3b85aa0f184ebcb77a249913b4cda8dac2c01c4"
+            "path": "sequential/cpython_guard_analysis/generated/GuardMutation_10fc67cae65142a2c5af.v",
+            "sha256": "2688aa6d705e0f68c8144f5823585adb5dae9d4666a2ae279afd33a161ef4671"
           },
           "status": "passed"
         }
@@ -971,10 +971,10 @@
     "supported": "recursion/state-scope recovery on two new held-out macros"
   },
   "corpus_id": "cpython-3.15-rq3-v2-recursion-scope.v1",
-  "evaluation_id": "814461930af9218316a5bc9443ab7a6925c01a2d536b5a357611cfdcf6f70105",
+  "evaluation_id": "149df882651c495b5e0c58da051889e0d01c0c3df3317bac85132720ac8e290e",
   "inputs": {
     "broad_v21_corpus_id": "cpython-3.15-rq3-guard-position-heldout.v1",
-    "broad_v21_evaluation_id": "c6c13ad5aecddc9bf5063d4593d953a5a938073ef5df14b070b1d960463fb464"
+    "broad_v21_evaluation_id": "a741d6d8e5ea9f1a7813116c9a7965d03d3ff00815ce9906a10103fabb74cfe1"
   },
   "metrics": {
     "candidate_count": 17,

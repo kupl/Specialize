@@ -24,17 +24,17 @@ Module LoadAttrSpecialized. Section LoadAttrSpecialized.
       (extracted_semantics (input_cache arg)) (input_state arg)).
 
   Definition run_slot
-      (arg : LoadAttrVersionedPropertyConstructionExtracted.InstalledInput)
+      (arg : LoadAttrSlotExtracted.Input)
       : itree crisE CPythonLoadAttrSlot.Outcome :=
     Ret (LoadAttrSlotExtracted.extracted_dispatch arg).
 
   Definition run_with_hint
-      (arg : LoadAttrVersionedPropertyConstructionExtracted.HintInstalledInput)
+      (arg : LoadAttrWithHintExtracted.Input)
       : itree crisE CPythonLoadAttrWithHint.Outcome :=
     Ret (LoadAttrWithHintExtracted.extracted_dispatch arg).
 
   Definition run_module
-      (arg : LoadAttrVersionedPropertyConstructionExtracted.ModuleInstalledInput)
+      (arg : LoadAttrModuleExtracted.Input)
       : itree crisE CPythonLoadAttrModule.Outcome :=
     Ret (LoadAttrModuleExtracted.extracted_dispatch arg).
 
@@ -78,9 +78,13 @@ Module LoadAttrSpecialized. Section LoadAttrSpecialized.
       (extracted_semantics (input_cache arg)) (input_state arg) =
     generic_load_attr (input_state arg).
   Proof.
-    unfold input_cache.
-    apply extracted_installed_cache_dispatch_matches_generic.
-    exact (input_type_version_layout arg).
+    unfold CPythonSpecialization.dispatch; simpl.
+    destruct (extracted_guard (input_cache arg) (input_state arg))
+      eqn:Hguard.
+    - apply extracted_load_attr_refinement.
+      + apply input_cache_sound.
+      + exact Hguard.
+    - reflexivity.
   Qed.
 
   Definition fnsems : fnsemmap :=

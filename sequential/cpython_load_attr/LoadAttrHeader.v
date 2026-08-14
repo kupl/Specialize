@@ -3,14 +3,16 @@ From CRIS.cpython_load_attr Require Import
   LoadAttrInstanceValue LoadAttrCacheInvariant LoadAttrSlot LoadAttrWithHint
   LoadAttrModule LoadAttrMethod LoadAttrClass.
 From CRIS.cpython_load_attr.generated Require Import
-  LoadAttrVersionedPropertyConstructionExtracted
-  LoadAttrMethodConstructionExtracted LoadAttrClassConstructionExtracted.
+  LoadAttrSlotConstructionExtracted LoadAttrWithHintConstructionExtracted
+  LoadAttrModuleConstructionExtracted LoadAttrMethodConstructionExtracted
+  LoadAttrClassExtracted LoadAttrClassWithMetaclassCheckExtracted.
 
 Module LoadAttrHdr.
   Import CPythonLoadAttr CPythonLoadAttrCache.
 
-  (** [CertifiedInput] carries the cache-construction/type-version contract;
-      [cache_sound] is derived from it rather than accepted as an input. *)
+  (** [CertifiedInput] contains an installer snapshot, a source-classified
+      mutation transition, and ordinary runtime data.  It carries no final
+      routing or [cache_sound] premise. *)
   Definition run :=
     fnsig "CPython.LOAD_ATTR_INSTANCE_VALUE.dispatch"
       (fntyp CertifiedInput Outcome).
@@ -18,19 +20,19 @@ Module LoadAttrHdr.
   Definition slot :=
     fnsig "CPython.LOAD_ATTR_SLOT.dispatch"
       (fntyp
-        LoadAttrVersionedPropertyConstructionExtracted.InstalledInput
+        LoadAttrSlotConstructionExtracted.InstalledInput
         CPythonLoadAttrSlot.Outcome).
 
   Definition with_hint :=
     fnsig "CPython.LOAD_ATTR_WITH_HINT.dispatch"
       (fntyp
-        LoadAttrVersionedPropertyConstructionExtracted.HintInstalledInput
+        LoadAttrWithHintConstructionExtracted.HintInstalledInput
         CPythonLoadAttrWithHint.Outcome).
 
   Definition module_attr :=
     fnsig "CPython.LOAD_ATTR_MODULE.dispatch"
       (fntyp
-        LoadAttrVersionedPropertyConstructionExtracted.ModuleInstalledInput
+        LoadAttrModuleConstructionExtracted.ModuleInstalledInput
         CPythonLoadAttrModule.Outcome).
 
   Definition method_with_values :=
@@ -71,14 +73,12 @@ Module LoadAttrHdr.
   Definition class_attr :=
     fnsig "CPython.LOAD_ATTR_CLASS.dispatch"
       (fntyp
-        (LoadAttrClassConstructionExtracted.InstalledInput
-          CPythonLoadAttrClass.ClassImmutableMetaclass)
+        LoadAttrClassExtracted.Input
         CPythonLoadAttrClass.Outcome).
 
   Definition class_with_metaclass_check :=
     fnsig "CPython.LOAD_ATTR_CLASS_WITH_METACLASS_CHECK.dispatch"
       (fntyp
-        (LoadAttrClassConstructionExtracted.InstalledInput
-          CPythonLoadAttrClass.ClassWithMetaclassCheck)
+        LoadAttrClassWithMetaclassCheckExtracted.Input
         CPythonLoadAttrClass.Outcome).
 End LoadAttrHdr.

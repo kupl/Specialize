@@ -4,57 +4,35 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from .cache_construction import (
-    CacheConstructionError,
-    CacheField,
-    _cache_layout,
-    _significant,
+from .source_effect_ir import SourceEvidenceBinding
+from .call_frame_component_construction import (
+    PythonFrameCallConstructionReport,
+    build_python_frame_call_construction_report as _build_python_frame_component,
 )
-from .call_construction import (
-    CALL_CONSTRUCTION_SCHEMA_VERSION,
-    BoundMethodDispatcherEvidence,
-    BuiltinExecutionEvidence,
-    BuiltinInstallationEvidence,
-    CallConstructionReport,
-    DispatcherEvidence,
-    ExecutionEvidence,
-    FixedPurposeExecutionEvidence,
-    FixedPurposeInstallationEvidence,
-    InstallationEvidence,
-    InvalidationEvidence,
-    MethodDescriptorExecutionEvidence,
-    MethodDescriptorInstallationEvidence,
-    NonPyExecutionEvidence,
-    NonPyInstallationEvidence,
-    OneArgExecutionEvidence,
-    OneArgInstallationEvidence,
-    _bound_method_dispatcher_evidence,
-    _builtin_execution_evidence,
-    _builtin_installation_evidence,
-    _discover_python_call_targets,
-    _dispatcher_evidence,
-    _execution_evidence,
-    _fixed_purpose_execution_evidence,
-    _fixed_purpose_installation_evidence,
-    _installation_evidence,
-    _invalidation_evidence,
-    _method_descriptor_execution_evidence,
-    _method_descriptor_installation_evidence,
-    _non_py_execution_evidence,
-    _non_py_installation_evidence,
-    _one_arg_execution_evidence,
-    _one_arg_installation_evidence,
+from .call_non_python_component_construction import (
+    NonPythonGeneralCallConstructionReport,
+    build_non_python_general_call_construction_report as _build_non_python_component,
 )
-from .extractor import (
-    ExtractionError,
-    ExtractionSession,
-    analyze_cpython,
-    analyze_cpython_source_file,
+from .call_builtin_component_construction import (
+    BuiltinFastCallConstructionReport,
+    build_builtin_fast_call_construction_report as _build_builtin_component,
 )
-from .installations import build_installation_report
+from .call_method_descriptor_component_construction import (
+    MethodDescriptorCallConstructionReport,
+    build_method_descriptor_call_construction_report as _build_method_descriptor_component,
+)
+from .call_one_arg_component_construction import (
+    OneArgBuiltinClassCallConstructionReport,
+    build_one_arg_builtin_class_call_construction_report as _build_one_arg_component,
+)
+from .call_fixed_component_construction import (
+    FixedPurposeOneArgCallConstructionReport,
+    build_fixed_purpose_one_arg_call_construction_report as _build_fixed_component,
+)
 
 
-CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION = 1
+CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION = 2
+CALL_COMBINED_CONSTRUCTION_SCHEMA_VERSION = 8
 
 FUNCTION_VERSION_CONTRACT = (
     "matching function versions preserve the default Python vectorcall path "
@@ -148,130 +126,17 @@ class _SerializableReport:
 
 
 @dataclass(frozen=True)
-class PythonFrameCallConstructionReport(_SerializableReport):
+class CombinedCallCapabilityReport(_SerializableReport):
     schema_version: int
     cpython_version: str
     commit: str
-    dispatcher: DispatcherEvidence
-    bound_method_dispatcher: BoundMethodDispatcherEvidence
-    cache_layout_source: str
-    cache_layout: tuple[CacheField, ...]
-    cache_size: int
-    installation: InstallationEvidence
-    execution: ExecutionEvidence
-    bound_method_execution: ExecutionEvidence
-    general_execution: ExecutionEvidence
-    bound_method_general_execution: ExecutionEvidence
-    invalidation: InvalidationEvidence
-    remaining_trusted_contracts: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class NonPythonGeneralCallConstructionReport(_SerializableReport):
-    schema_version: int
-    cpython_version: str
-    commit: str
-    non_py_installation: NonPyInstallationEvidence
-    non_py_execution: NonPyExecutionEvidence
-    remaining_trusted_contracts: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class BuiltinFastCallConstructionReport(_SerializableReport):
-    schema_version: int
-    cpython_version: str
-    commit: str
-    builtin_installation: BuiltinInstallationEvidence
-    builtin_execution: BuiltinExecutionEvidence
-    remaining_trusted_contracts: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class MethodDescriptorCallConstructionReport(_SerializableReport):
-    schema_version: int
-    cpython_version: str
-    commit: str
-    method_descriptor_installation: MethodDescriptorInstallationEvidence
-    method_descriptor_execution: MethodDescriptorExecutionEvidence
-    remaining_trusted_contracts: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class OneArgBuiltinClassCallConstructionReport(_SerializableReport):
-    schema_version: int
-    cpython_version: str
-    commit: str
-    one_arg_installation: OneArgInstallationEvidence
-    one_arg_execution: OneArgExecutionEvidence
-    remaining_trusted_contracts: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class FixedPurposeOneArgCallConstructionReport(_SerializableReport):
-    schema_version: int
-    cpython_version: str
-    commit: str
-    fixed_purpose_installation: FixedPurposeInstallationEvidence
-    fixed_purpose_execution: FixedPurposeExecutionEvidence
-    remaining_trusted_contracts: tuple[str, ...]
-
-
-def _session(
-    cpython_root: Path,
-    required: tuple[str, ...],
-    *,
-    bytecodes_source: Path | None = None,
-) -> ExtractionSession:
-    session = (
-        analyze_cpython(cpython_root)
-        if bytecodes_source is None
-        else analyze_cpython_source_file(cpython_root, bytecodes_source)
-    )
-    for relative in required:
-        if not (session.cpython_root / relative).is_file():
-            raise ExtractionError(f"missing CALL capability source: {relative}")
-    return session
-
-
-def _specialize_tokens(
-    session: ExtractionSession, source: Path | None = None
-) -> list[Any]:
-    path = (
-        session.cpython_root / "Python" / "specialize.c"
-        if source is None
-        else source.resolve()
-    )
-    if not path.is_file():
-        raise ExtractionError(f"missing CALL specialization source: {path}")
-    lexer = session.analyzer.lexer
-    return _significant(
-        lexer.tokenize(path.read_text(), filename=str(path)), lexer
-    )
-
-
-def _call_cache_layout(
-    session: ExtractionSession, source: Path | None = None
-) -> tuple[tuple[CacheField, ...], int]:
-    path = (
-        session.cpython_root / "Include" / "internal" / "pycore_code.h"
-        if source is None
-        else source.resolve()
-    )
-    if not path.is_file():
-        raise ExtractionError(f"missing CALL cache-layout source: {path}")
-    lexer = session.analyzer.lexer
-    tokens = _significant(
-        lexer.tokenize(path.read_text(), filename=str(path)), lexer
-    )
-    layout, size = _cache_layout(tokens, "_PyCallCache")
-    if tuple(
-        (field.name, field.c_type, field.offset, field.size) for field in layout
-    ) != (
-        ("counter", "_Py_BackoffCounter", 0, 1),
-        ("func_version", "uint16_t", 1, 2),
-    ) or size != 3:
-        raise CacheConstructionError("_PyCallCache layout changed")
-    return layout, size
+    python_frame: PythonFrameCallConstructionReport
+    non_python: NonPythonGeneralCallConstructionReport
+    builtin: BuiltinFastCallConstructionReport
+    method_descriptor: MethodDescriptorCallConstructionReport
+    one_arg: OneArgBuiltinClassCallConstructionReport
+    fixed: FixedPurposeOneArgCallConstructionReport
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
 
 
 def build_python_frame_call_construction_report(
@@ -282,178 +147,43 @@ def build_python_frame_call_construction_report(
     function_source: Path | None = None,
     layout_source: Path | None = None,
 ) -> PythonFrameCallConstructionReport:
-    session = _session(
+    return _build_python_frame_component(
         cpython_root,
-        (
-            "Python/specialize.c",
-            "Python/bytecodes.c",
-            "Objects/funcobject.c",
-            "Include/internal/pycore_code.h",
-        ),
-        bytecodes_source=bytecodes_source,
-    )
-    tokens = _specialize_tokens(session, specialize_source)
-    layout, cache_size = _call_cache_layout(session, layout_source)
-    installations = build_installation_report(
-        session.cpython_root,
         bytecodes_source=bytecodes_source,
         specialize_source=specialize_source,
-    )
-    targets = _discover_python_call_targets(installations)
-    return PythonFrameCallConstructionReport(
-        schema_version=CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        cpython_version=session.cpython_version,
-        commit=session.commit,
-        dispatcher=_dispatcher_evidence(tokens),
-        bound_method_dispatcher=_bound_method_dispatcher_evidence(tokens),
-        cache_layout_source="Include/internal/pycore_code.h",
-        cache_layout=layout,
-        cache_size=cache_size,
-        installation=_installation_evidence(
-            session.cpython_root, tokens, installations, targets
-        ),
-        execution=_execution_evidence(session, targets.direct_exact, "direct-exact"),
-        bound_method_execution=_execution_evidence(
-            session, targets.bound_exact, "bound-exact"
-        ),
-        general_execution=_execution_evidence(
-            session, targets.direct_general, "direct-general"
-        ),
-        bound_method_general_execution=_execution_evidence(
-            session, targets.bound_general, "bound-general"
-        ),
-        invalidation=_invalidation_evidence(
-            session.cpython_root,
-            bytecodes_source=bytecodes_source,
-            function_source=function_source,
-        ),
-        remaining_trusted_contracts=(
-            FUNCTION_VERSION_CONTRACT,
-            EXACT_FRAME_CONTRACT,
-            GENERAL_FRAME_CONTRACT,
-            GENERIC_VECTORCALL_CONTRACT,
-        ),
+        function_source=function_source,
+        layout_source=layout_source,
     )
 
 
 def build_non_python_general_call_construction_report(
     cpython_root: Path,
 ) -> NonPythonGeneralCallConstructionReport:
-    session = _session(cpython_root, ("Python/specialize.c", "Python/bytecodes.c"))
-    execution = _non_py_execution_evidence(session)
-    retained = execution.macro_parts[-1:] == ("_CHECK_PERIODIC_AT_END",)
-    consuming = execution.macro_parts[-1:] == ("_CHECK_PERIODIC",)
-    if retained:
-        direct_contract = GENERIC_VECTORCALL_CONTRACT
-        periodic_contract = PERIODIC_CONTRACT
-    elif consuming:
-        direct_contract = GENERIC_VECTORCALL_CONSUMING_CONTRACT
-        periodic_contract = PERIODIC_CONSUMING_CONTRACT
-    else:
-        raise CacheConstructionError(
-            "non-Python CALL execution protocol is unsupported"
-        )
-    return NonPythonGeneralCallConstructionReport(
-        CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        session.cpython_version,
-        session.commit,
-        _non_py_installation_evidence(session.cpython_root),
-        execution,
-        (direct_contract, periodic_contract),
-    )
+    return _build_non_python_component(cpython_root)
 
 
 def build_builtin_fast_call_construction_report(
     cpython_root: Path,
 ) -> BuiltinFastCallConstructionReport:
-    session = _session(cpython_root, ("Python/specialize.c", "Python/bytecodes.c"))
-    execution = _builtin_execution_evidence(session)
-    output_protocols = {
-        execution.fast.fast_outputs,
-        execution.fast_with_keywords.fast_outputs,
-    }
-    if output_protocols == {("callable", "self_or_null", "args")}:
-        periodic_contract = PERIODIC_CONTRACT
-        direct_contract = BUILTIN_FAST_CONTRACT
-    elif output_protocols == {("res",)}:
-        periodic_contract = PERIODIC_CONSUMING_CONTRACT
-        direct_contract = BUILTIN_FAST_CONSUMING_CONTRACT
-    else:
-        raise CacheConstructionError(
-            "builtin FASTCALL variants use inconsistent execution protocols"
-        )
-    return BuiltinFastCallConstructionReport(
-        CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        session.cpython_version,
-        session.commit,
-        _builtin_installation_evidence(session.cpython_root),
-        execution,
-        (periodic_contract, direct_contract),
-    )
+    return _build_builtin_component(cpython_root)
 
 
 def build_method_descriptor_call_construction_report(
     cpython_root: Path,
 ) -> MethodDescriptorCallConstructionReport:
-    session = _session(cpython_root, ("Python/specialize.c", "Python/bytecodes.c"))
-    execution = _method_descriptor_execution_evidence(session)
-    output_protocols = {
-        execution.fast.fast_outputs,
-        execution.fast_with_keywords.fast_outputs,
-        execution.noargs.fast_outputs,
-        execution.one_arg.fast_outputs,
-    }
-    if output_protocols == {
-        ("callable", "self_or_null", "args"),
-        ("res", "c", "s"),
-        ("res", "c", "s", "a"),
-    }:
-        periodic_contract = PERIODIC_CONTRACT
-        direct_contract = METHOD_DESCRIPTOR_CONTRACT
-    elif output_protocols == {("res",)}:
-        periodic_contract = PERIODIC_CONSUMING_CONTRACT
-        direct_contract = METHOD_DESCRIPTOR_CONSUMING_CONTRACT
-    else:
-        raise CacheConstructionError(
-            "method-descriptor variants use inconsistent execution protocols"
-        )
-    return MethodDescriptorCallConstructionReport(
-        CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        session.cpython_version,
-        session.commit,
-        _method_descriptor_installation_evidence(session.cpython_root),
-        execution,
-        (periodic_contract, direct_contract),
-    )
+    return _build_method_descriptor_component(cpython_root)
 
 
 def build_one_arg_builtin_class_call_construction_report(
     cpython_root: Path,
 ) -> OneArgBuiltinClassCallConstructionReport:
-    session = _session(cpython_root, ("Python/specialize.c", "Python/bytecodes.c"))
-    return OneArgBuiltinClassCallConstructionReport(
-        CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        session.cpython_version,
-        session.commit,
-        _one_arg_installation_evidence(session.cpython_root),
-        _one_arg_execution_evidence(session),
-        (ONE_ARG_CLASS_CONTRACT,),
-    )
+    return _build_one_arg_component(cpython_root)
 
 
 def build_fixed_purpose_one_arg_call_construction_report(
     cpython_root: Path,
 ) -> FixedPurposeOneArgCallConstructionReport:
-    session = _session(cpython_root, ("Python/specialize.c", "Python/bytecodes.c"))
-    tokens = _specialize_tokens(session)
-    return FixedPurposeOneArgCallConstructionReport(
-        CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        session.cpython_version,
-        session.commit,
-        _fixed_purpose_installation_evidence(session.cpython_root, tokens),
-        _fixed_purpose_execution_evidence(session),
-        (BUILTIN_O_CONTRACT, LEN_CONTRACT),
-    )
+    return _build_fixed_component(cpython_root)
 
 
 def combine_call_capability_reports(
@@ -463,7 +193,7 @@ def combine_call_capability_reports(
     method_descriptor: MethodDescriptorCallConstructionReport,
     one_arg: OneArgBuiltinClassCallConstructionReport,
     fixed: FixedPurposeOneArgCallConstructionReport,
-) -> CallConstructionReport:
+) -> CombinedCallCapabilityReport:
     reports = (frame, non_python, builtin, method_descriptor, one_arg, fixed)
     identities = {(report.cpython_version, report.commit) for report in reports}
     if len(identities) != 1 or any(
@@ -471,32 +201,26 @@ def combine_call_capability_reports(
         for report in reports
     ):
         raise ValueError("CALL capability reports do not share one source identity")
-    return CallConstructionReport(
-        schema_version=CALL_CONSTRUCTION_SCHEMA_VERSION,
+    return CombinedCallCapabilityReport(
+        schema_version=CALL_COMBINED_CONSTRUCTION_SCHEMA_VERSION,
         cpython_version=frame.cpython_version,
         commit=frame.commit,
-        dispatcher=frame.dispatcher,
-        bound_method_dispatcher=frame.bound_method_dispatcher,
-        cache_layout_source=frame.cache_layout_source,
-        cache_layout=frame.cache_layout,
-        cache_size=frame.cache_size,
-        installation=frame.installation,
-        execution=frame.execution,
-        bound_method_execution=frame.bound_method_execution,
-        general_execution=frame.general_execution,
-        bound_method_general_execution=frame.bound_method_general_execution,
-        non_py_installation=non_python.non_py_installation,
-        non_py_execution=non_python.non_py_execution,
-        builtin_installation=builtin.builtin_installation,
-        builtin_execution=builtin.builtin_execution,
-        method_descriptor_installation=(
-            method_descriptor.method_descriptor_installation
-        ),
-        method_descriptor_execution=method_descriptor.method_descriptor_execution,
-        one_arg_installation=one_arg.one_arg_installation,
-        one_arg_execution=one_arg.one_arg_execution,
-        fixed_purpose_installation=fixed.fixed_purpose_installation,
-        fixed_purpose_execution=fixed.fixed_purpose_execution,
-        invalidation=frame.invalidation,
-        remaining_trusted_contracts=ALL_CALL_CONTRACTS,
+        python_frame=frame,
+        non_python=non_python,
+        builtin=builtin,
+        method_descriptor=method_descriptor,
+        one_arg=one_arg,
+        fixed=fixed,
+        source_effect_bindings=tuple(sorted(
+            (
+                binding
+                for report in reports
+                for binding in report.source_effect_bindings
+            ),
+            key=lambda binding: (
+                binding.capability,
+                binding.source_effect_semantic_hash,
+                binding.interprocedural_binding_hash,
+            ),
+        )),
     )

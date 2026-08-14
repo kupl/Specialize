@@ -18,12 +18,50 @@ make -j4
 
 ## CPython specialization template prover
 
-The current pinned research baseline is CPython 3.15.0b4.  The structure-driven
-pipeline automatically discovers all 91 specialization family members and
-uniquely matches all 91 rules without falling back to opcode-name proof
-dispatch. Rocq accepts positive refinement proofs for 89 of those rules and
-negative refinement witnesses for two explicit failure regions; no rule in
-the pinned revision remains unsupported.
+The current pinned research baseline is CPython 3.15.0b4. The implementation is
+a source-bound, fail-closed proof-schema framework that emits kernel-checked
+conditional refinement or refutation certificates under explicit semantic
+contracts. It is not a fully automatic end-to-end verifier of arbitrary
+CPython C semantics.
+
+The extractor discovers all 91 specialization family members and uniquely
+matches all 91 rules without opcode-name proof dispatch. Rocq accepts positive
+refinement proofs for 89 rules and known-schema witnesses for two failure
+regions. Complete pinned-inventory coverage is not evidence of unseen-version
+generalization. Generic/helper agreement, some cache-location stability facts,
+allocation, and free-threaded behavior remain trusted or profile-excluded as
+recorded in each plan and assumption ledger.
+
+For reviewed pure-binary helpers, the extraction adapter is now synthesized
+before the legacy leaf matcher. A human supplies a versioned helper semantic
+contract: the exact C helper binding, semantic operation and value domain,
+expected guards/assertions and stack protocol, plus the Rocq helper and generic-
+agreement witnesses. The system then lowers the extracted rule to name-erased
+`ProofEffectIR`, builds typed `AdapterEffectIR`, checks guard, action, cleanup,
+exit and deopt compatibility, creates the proof obligations, renders the Rocq
+instance, and submits it to the kernel. It never infers semantics from a helper
+name. Missing contracts remain open; a known contract whose source effects have
+drifted is rejected without falling back to a leaf adapter.
+
+The pinned inventory currently uses automatically synthesized extraction
+adapters for 49 rules. Three are the reviewed pure-helper paths
+`BINARY_OP_{ADD,MULTIPLY,SUBTRACT}_INT`; the other 46 are all 25 CALL rules and
+21 cache/construction-backed rules (attribute/global/store caches, hybrid
+getitem, descriptor extension, and always-true type-version caching). A
+synthetic renamed family/helper test has no matching leaf template and still
+kernel-checks from the supplied helper contract, demonstrating that
+opcode/family spelling is not the selection key.
+
+CALL/cache synthesis consumes a content-addressed `StructuralAdapterContract`.
+Selection uses the extracted construction kind, generic operation,
+installation invariant, producer/consumer protocol, stability protocol, and
+execution protocol. The selected human-reviewed semantic profile is then used
+as a fail-closed source-shape validator and Rocq model binding; the production
+pipeline does not search the legacy leaf matcher. Known protocol or source
+drift is rejected rather than falling back. This automates adapter selection,
+Effect-IR construction, binding, rendering, and kernel submission—not the
+invention of CPython frame/cache semantics. Those semantic profiles and their
+Rocq soundness models remain explicit TCB inputs.
 
 The covered slice currently includes pure binary operations, exact-sequence
 unpacking, exact-value truthiness and comparison, direct and hybrid subscripting,
@@ -101,3 +139,57 @@ kernel-checked `.vo` artifacts with:
 make replay-cpython-template-inventory \
   CPYTHON_ROOT=/path/to/cpython-3.15.0b4
 ```
+
+### Generality and template-independent effect pilot
+
+TODO3 adds manifest-bound generality, frozen-mode, typed-effect, meta-template,
+cache-contract, and minimality artifacts. Recompute their internal bindings and
+kernel artifact hashes with:
+
+```sh
+make check-cpython-todo3-artifacts \
+  CPYTHON_ROOT=/path/to/cpython-3.15.0b4
+```
+
+The current inventory has 38 instantiated family templates, including 11
+singletons, and 51 provenance-free normalized contract bundles. Contract IDs
+are split into exact provenance identities and reusable semantic schema
+identities. Four family-neutral Rocq meta-templates cover 37 registered
+templates and 68 inventory rules; all 66 positive instances in that covered
+slice kernel-link the selected shared lifting theorem. The two remaining
+covered instances are negative witnesses, so they do not consume a positive
+lifting theorem.
+
+The sealed typed-effect solver has no CALL/LOAD opcode identities, known
+negative-template ID, fixed recursion witness, or known-failure table. From
+source-derived effects it analyzes three CALL and seventeen LOAD rules. It
+reconstructs 61 SAT/UNSAT results, including 39/39 concrete abstract-state
+witnesses for modeled LOAD guard deletions and the two missing frame-entry
+safety failures, and kernel-checks 65 original/repair certificates. These are
+finite typed-effect models bound to source operands and cache fields; they are
+not executions of concrete CPython heap objects.
+
+For the thirteen `LOAD_ATTR` rules, cache correctness is reduced to a minimal
+installer invariant containing version snapshot, location provenance, layout
+validity, and consumed descriptor classification. The pinned GIL-sequential
+sources bind 27 relevant functions and all 34 writes to the observed
+type/key-version, inline-layout, value-location, and name-to-index fields.
+Shared-key append is classified as preserving existing indices; same-name
+writes revalidate the location, while deletion, layout replacement, and type
+mutation make a location/layout/version guard fail. Source-installed
+`INSTANCE_VALUE` and `SLOT` inputs no longer accept a caller-provided
+`type_version_layout_contract`; two derivation theorems and nine mutation
+classes are kernel-linked in the 24-theorem cache certificate. Cached-result
+agreement with generic attribute lookup remains a separate trusted action
+contract, and free-threaded memory ordering remains explicitly excluded.
+
+The generated reports are:
+
+- `CPython315TemplateGenerality.{json,md}`
+- `CPython315MetaTemplates.{json,md}`
+- `effect_pilot/CPython315Effect*.json`
+- `CPython315LoadAttrCacheContracts.{json,md}`
+- `CPython315TemplateMinimality.{json,md}`
+
+The post-development RQ3/held-out experiments are intentionally not rerun by
+these targets and support no new transfer or false-acceptance claim.

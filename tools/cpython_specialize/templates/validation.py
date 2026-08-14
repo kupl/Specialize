@@ -374,7 +374,12 @@ def validation_errors(
             try:
                 validate_failure_binding_plan(plan)
             except FailureWitnessValidationError as error:
-                errors.append(f"{prefix} {error}")
+                detail = (
+                    " | diagnostics: " + "; ".join(plan.diagnostics)
+                    if plan.diagnostics
+                    else ""
+                )
+                errors.append(f"{prefix} {error}{detail}")
             if plan.generated_rocq is None:
                 if plan.failure_binding_validation_status != "not-run":
                     errors.append(
@@ -574,6 +579,8 @@ def validation_errors(
             or plan.generated_kernel_artifact_sha256 is not None
             or bool(plan.kernel_dependency_path)
             or plan.kernel_dependency_path_sha256 is not None
+            or bool(plan.goal_kernel_dependency_path)
+            or plan.goal_kernel_dependency_path_sha256 is not None
         )
         if plan.kernel_binding_validation_status == "passed":
             _check_hashed_artifact(

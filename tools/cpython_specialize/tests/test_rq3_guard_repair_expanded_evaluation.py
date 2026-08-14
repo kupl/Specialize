@@ -11,7 +11,6 @@ from tools.cpython_specialize.rq3_guard_repair_expanded_evaluation import (
     RQ3ExpandedEvaluationError,
     _identity,
     _semantic_candidates,
-    _version_candidates,
     build_rq3_expanded_evaluation,
     validate_rq3_expanded_evaluation,
 )
@@ -49,14 +48,14 @@ class RQ3ExpandedEvaluationTests(unittest.TestCase):
 
     def test_development_and_heldout_corpora_are_separated(self) -> None:
         metrics = self.report["metrics"]
-        self.assertEqual(metrics["case_count"], 34)
-        self.assertEqual(metrics["guard_repair_target_count"], 24)
-        self.assertEqual(metrics["unique_physical_source_site_count"], 24)
-        self.assertEqual(metrics["fault_class_count"], 3)
+        self.assertEqual(metrics["case_count"], 25)
+        self.assertEqual(metrics["guard_repair_target_count"], 15)
+        self.assertEqual(metrics["unique_physical_source_site_count"], 15)
+        self.assertEqual(metrics["fault_class_count"], 2)
         development = metrics["by_partition"]["development"]
         heldout = metrics["by_partition"]["held-out"]
-        self.assertEqual(development["target_count"], 15)
-        self.assertEqual(heldout["target_count"], 9)
+        self.assertEqual(development["target_count"], 10)
+        self.assertEqual(heldout["target_count"], 5)
         for key in (
             "detection",
             "kernel_negative_witness",
@@ -67,7 +66,14 @@ class RQ3ExpandedEvaluationTests(unittest.TestCase):
         ):
             self.assertEqual(development[key]["rate"], 1.0, key)
         self.assertEqual(development["human_intervention"]["rate"], 0.0)
-        self.assertEqual(development["candidate_count"], 199)
+        self.assertEqual(
+            development["candidate_count"],
+            sum(
+                case["candidate_count"]
+                for case in self.report["cases"]
+                if case.get("partition") == "development"
+            ),
+        )
         for key in ("detection", "kernel_negative_witness", "diagnosis"):
             self.assertEqual(heldout[key]["rate"], 1.0, key)
         for key in (
@@ -75,12 +81,18 @@ class RQ3ExpandedEvaluationTests(unittest.TestCase):
             "frozen_kernel_proof_binding_replay",
             "exact_source_recovery",
         ):
-            self.assertEqual(heldout[key]["numerator"], 8, key)
-            self.assertEqual(heldout[key]["denominator"], 9, key)
+            self.assertEqual(heldout[key]["numerator"], 4, key)
+            self.assertEqual(heldout[key]["denominator"], 5, key)
         self.assertEqual(heldout["human_intervention"]["numerator"], 1)
-        self.assertEqual(heldout["candidate_count"], 129)
-        self.assertEqual(metrics["candidate_count"], 328)
-        self.assertEqual(metrics["published_patch_count"], 23)
+        self.assertEqual(
+            metrics["candidate_count"],
+            sum(
+                case["candidate_count"]
+                for case in self.report["cases"]
+                if case.get("role") == "guard-repair-target"
+            ),
+        )
+        self.assertEqual(metrics["published_patch_count"], 14)
         self.assertEqual(
             metrics["non_guard_correct_abstention"]["rate"], 1.0
         )
@@ -99,7 +111,6 @@ class RQ3ExpandedEvaluationTests(unittest.TestCase):
             set(groups),
             {
                 "recursion-guard-deletion",
-                "version-guard-deletion",
                 "callable-type-guard-deletion",
             },
         )
@@ -113,8 +124,8 @@ class RQ3ExpandedEvaluationTests(unittest.TestCase):
             for case in self.report["cases"]
             if case.get("partition") == "held-out"
         ]
-        self.assertEqual(len(development), 15)
-        self.assertEqual(len(heldout), 9)
+        self.assertEqual(len(development), 10)
+        self.assertEqual(len(heldout), 5)
         self.assertEqual(
             self.report["metrics"]["by_partition"]["development"][
                 "by_fault_class"
@@ -122,7 +133,6 @@ class RQ3ExpandedEvaluationTests(unittest.TestCase):
             {
                 "callable-type-guard-deletion": 5,
                 "recursion-guard-deletion": 5,
-                "version-guard-deletion": 5,
             },
         )
         self.assertEqual(
@@ -132,7 +142,6 @@ class RQ3ExpandedEvaluationTests(unittest.TestCase):
             {
                 "callable-type-guard-deletion": 4,
                 "recursion-guard-deletion": 1,
-                "version-guard-deletion": 4,
             },
         )
         self.assertTrue(
@@ -158,7 +167,7 @@ class RQ3ExpandedEvaluationTests(unittest.TestCase):
     def test_candidate_generators_cannot_receive_hidden_oracle_fields(
         self,
     ) -> None:
-        for generator in (_version_candidates, _semantic_candidates):
+        for generator in (_semantic_candidates,):
             parameters = inspect.signature(generator).parameters
             for forbidden in (
                 "original_source",

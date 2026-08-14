@@ -7,10 +7,9 @@ import json
 from pathlib import Path
 
 from .schema import ProofPlan
-from .template_soundness import (
-    TemplateSoundnessError,
-    selected_theorem_variant,
-    validate_template_soundness_entry,
+from .goal_soundness import (
+    GoalSoundnessError,
+    validate_goal_soundness_entry,
 )
 
 
@@ -148,44 +147,30 @@ def _validate_rule_certificate_closure(
         )
 
 
-def _validate_template_soundness_dependency(
+def _validate_goal_soundness_dependency(
     *,
     plan: ProofPlan,
     graph: dict[str, tuple[str, ...]],
     generated_kernel: str,
     project_root: Path,
-) -> None:
-    if plan.template_id is None:
-        raise KernelBindingError("kernel-bound plan has no template identity")
+) -> tuple[str, ...]:
+    if plan.goal_directed_proof is None:
+        raise KernelBindingError("kernel-bound plan has no goal-directed proof")
     try:
-        entry = validate_template_soundness_entry(
-            plan.template_id, project_root
+        entry = validate_goal_soundness_entry(
+            plan.goal_directed_proof, project_root
         )
-    except TemplateSoundnessError as error:
-        raise KernelBindingError(f"template soundness inventory failed: {error}") from error
-    source_path = project_root / Path(generated_kernel).with_suffix(".v")
-    if not source_path.is_file():
+    except GoalSoundnessError as error:
         raise KernelBindingError(
-            f"generated Rocq source is missing: {source_path.relative_to(project_root)}"
-        )
-    try:
-        variant = selected_theorem_variant(entry, source_path.read_text())
-    except TemplateSoundnessError as error:
-        raise KernelBindingError(
-            f"template soundness variant selection failed: {error}"
+            f"goal soundness inventory failed: {error}"
         ) from error
-    target = (
-        variant.dependency_kernel_artifact
-        if variant is not None
-        else entry.dependency_kernel_artifact
-    )
-    if target is None:
-        return
+    target = entry.dependency_kernel_artifact
     path = find_dependency_path(graph, generated_kernel, target)
     if path is None:
         raise KernelBindingError(
-            f"{generated_kernel} does not depend on template theorem artifact {target}"
+            f"{generated_kernel} does not depend on goal theorem artifact {target}"
         )
+    return path
 
 
 def kernel_dependency_evidence(
@@ -246,7 +231,7 @@ def mark_kernel_binding_validated(
     )
     dependency_file = project_root / DEPENDENCY_FILE
     graph = parse_dependency_graph(dependency_file.read_text())
-    _validate_template_soundness_dependency(
+    goal_dependency_path = _validate_goal_soundness_dependency(
         plan=plan,
         graph=graph,
         generated_kernel=evidence.generated_kernel_artifact,
@@ -260,6 +245,10 @@ def mark_kernel_binding_validated(
         ),
         kernel_dependency_path=evidence.dependency_path,
         kernel_dependency_path_sha256=evidence.dependency_path_sha256,
+        goal_kernel_dependency_path=goal_dependency_path,
+        goal_kernel_dependency_path_sha256=dependency_path_sha256(
+            goal_dependency_path
+        ),
         kernel_binding_validation_status="passed",
     )
 
@@ -277,7 +266,7 @@ def validate_recorded_kernel_binding(
         project_root=project_root,
     )
     graph = parse_dependency_graph((project_root / DEPENDENCY_FILE).read_text())
-    _validate_template_soundness_dependency(
+    goal_dependency_path = _validate_goal_soundness_dependency(
         plan=plan,
         graph=graph,
         generated_kernel=evidence.generated_kernel_artifact,
@@ -298,5 +287,18 @@ def validate_recorded_kernel_binding(
     if recorded != expected:
         raise KernelBindingError(
             "recorded generated-module dependency evidence does not match "
+            "the Rocq dependency graph"
+        )
+    recorded_goal = (
+        plan.goal_kernel_dependency_path,
+        plan.goal_kernel_dependency_path_sha256,
+    )
+    expected_goal = (
+        goal_dependency_path,
+        dependency_path_sha256(goal_dependency_path),
+    )
+    if recorded_goal != expected_goal:
+        raise KernelBindingError(
+            "recorded goal-theorem dependency evidence does not match "
             "the Rocq dependency graph"
         )

@@ -1,7 +1,7 @@
 {
   "evidence_scope": "model-projection-not-specialized-reachability",
   "exit_code": 0,
-  "interpreter": "/home/wonseokoh/cpython-3.15.0b4/python",
+  "interpreter": "/home/wonseokoh/cpython-callkw-315b4/python",
   "interpreter_version": "Python 3.15.0b4",
   "mutation_id": "66d2c1d3f0b56b881cf1dbb27768ebeb412934bc7a3d915dc84f12b6ffa98fb9",
   "observation": {

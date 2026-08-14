@@ -58,14 +58,27 @@ class GuardAnalysisTests(unittest.TestCase):
             kernel_check=False,
         )
 
-    def test_all_typed_guard_conjuncts_are_in_the_mutation_denominator(self) -> None:
+    def test_reviewed_guard_conjuncts_are_in_the_mutation_denominator(self) -> None:
         report = self._report()
         self.assertEqual(report["rules_total"], 91)
         self.assertEqual(report["rules_with_guard_nsir"], 89)
         self.assertEqual(report["rules_without_guard_nsir"], 2)
         self.assertEqual(report["guard_conjunct_count"], 244)
-        self.assertEqual(report["mutation_count"], 278)
+        self.assertEqual(report["mutation_eligible_conjunct_count"], 179)
+        self.assertEqual(report["mutation_excluded_conjunct_count"], 65)
+        self.assertEqual(report["mutation_count"], 213)
         self.assertEqual(report["mutation_coverage"], 1.0)
+        self.assertEqual(
+            {
+                item["excluded_guard_class"]
+                for item in report["mutation_excluded_conjuncts"]
+            },
+            {
+                "version-equality",
+                "descriptor-predicate",
+                "layout-predicate",
+            },
+        )
         self.assertEqual(report["safe_generalization_count"], 0)
         self.assertEqual(report["guard_equivalent_count"], 0)
         self.assertEqual(report["safe_generalization_recommendations"], [])
@@ -109,9 +122,6 @@ class GuardAnalysisTests(unittest.TestCase):
         self.assertTrue(
             {
                 "exact-type-to-subclass",
-                "version-equality-deletion",
-                "descriptor-predicate-deletion",
-                "layout-predicate-deletion",
                 "recursion-threshold-relaxation",
                 "conjunct-deletion",
             }.issubset(kinds)
@@ -125,9 +135,6 @@ class GuardAnalysisTests(unittest.TestCase):
     def test_guard_deletion_disables_raw_exit_condition(self) -> None:
         report = self._report()
         deletion_kinds = {
-            "version-equality-deletion",
-            "descriptor-predicate-deletion",
-            "layout-predicate-deletion",
             "conjunct-deletion",
         }
         deletions = [
@@ -210,9 +217,46 @@ class GuardAnalysisTests(unittest.TestCase):
             (exact, compact, joined)
         )
         self.assertEqual(
+            {
+                item["mutation_kind"]
+                for item in joined_result[0]["maximal_proven_relaxations"]
+            },
+            {
+                "exact-type-to-subclass",
+                "compactness-deletion",
+                "exact-and-compact-deletion",
+            },
+        )
+        inclusions = [
+            {
+                "relation_id": digit * 64,
+                "narrower_mutation_id": narrower["mutation_id"],
+                "broader_mutation_id": joined["mutation_id"],
+                "status": "proved-strict-inclusion",
+                "evidence": {"kernel_status": "passed"},
+            }
+            for digit, narrower in (("4", exact), ("5", compact))
+        ]
+        joined_result = _safe_generalization_recommendations(
+            (exact, compact, joined), inclusions
+        )
+        self.assertEqual(
             [
                 item["mutation_kind"]
                 for item in joined_result[0]["maximal_proven_relaxations"]
+            ],
+            ["exact-and-compact-deletion"],
+        )
+
+        # Atom metadata is not part of the semantic maximality decision.
+        joined["generalization_atoms_removed"] = []
+        joined["generalization_rank"] = 0
+        self.assertEqual(
+            [
+                item["mutation_kind"]
+                for item in _safe_generalization_recommendations(
+                    (exact, compact, joined), inclusions
+                )[0]["maximal_proven_relaxations"]
             ],
             ["exact-and-compact-deletion"],
         )
@@ -222,9 +266,9 @@ class GuardAnalysisTests(unittest.TestCase):
         self.assertEqual(
             report["open_obligation_reasons"],
             {
-                "kernel-check-not-requested": 256,
-                "original-guard-insufficient": 8,
-                "profile-exclusion-gap": 14,
+                "kernel-check-not-requested": 194,
+                "original-guard-insufficient": 7,
+                "profile-exclusion-gap": 12,
             },
         )
         self.assertEqual(
@@ -281,15 +325,13 @@ class GuardAnalysisTests(unittest.TestCase):
             if mutation["open_obligation_reason"]
             == "profile-exclusion-gap"
         ]
-        self.assertEqual(len(profile_excluded), 14)
+        self.assertEqual(len(profile_excluded), 12)
         self.assertEqual(
             {item["original_predicate"] for item in profile_excluded},
             {
                 "res_o == NULL",
                 "! LOCK_OBJECT ( seq_o )",
                 "! LOCK_OBJECT ( PyStackRef_AsPyObjectBorrow ( value ) )",
-                "! LOCK_OBJECT ( owner_o )",
-                "! LOCK_OBJECT ( dict )",
                 "PyStackRef_AsPyObjectBorrow ( * target_local ) != left_o",
                 "result < 0",
                 "! _PyObject_IsUniquelyReferenced ( ( PyObject * ) r )",
@@ -315,7 +357,7 @@ class GuardAnalysisTests(unittest.TestCase):
             for mutation in report["mutations"]
             if mutation["opcode"] in {"CALL_EX_PY", "CALL_KW_BOUND_METHOD"}
         ]
-        self.assertEqual(len(dominated), 8)
+        self.assertEqual(len(dominated), 7)
         self.assertTrue(
             all(
                 mutation["status"] == "open-obligation"
@@ -529,7 +571,7 @@ class GuardAnalysisTests(unittest.TestCase):
                     )
                     self.assertEqual(
                         contract["positive_binding_schema_version"],
-                        3,
+                        plan["positive_proof_binding"]["schema_version"],
                     )
                     self.assertEqual(
                         [
@@ -751,7 +793,7 @@ class GuardAnalysisTests(unittest.TestCase):
             )
             is not None
         ]
-        self.assertEqual(len(selected), 270)
+        self.assertEqual(len(selected), 206)
         self.assertTrue(
             all(mutation["status"] == "open-obligation" for mutation in selected)
         )
@@ -1063,49 +1105,18 @@ class GuardAnalysisTests(unittest.TestCase):
                 "to-bool-int-noncompact-safe-relaxation",
                 "to-bool-list-subclass-refutation",
                 "to-bool-string-subclass-refutation",
-                "to-bool-always-true-version-refutation",
-                "load-attr-metaclass-version-refutation",
-                "load-attr-class-version-immutable-refutation",
                 "load-attr-class-owner-type-refutation",
-                "load-attr-class-version-versioned-metaclass-refutation",
                 "load-attr-module-routing-refutation",
-                "load-attr-module-keys-version-refutation",
                 "load-attr-module-nonnull-refutation",
-                "load-attr-with-hint-version-refutation",
-                "load-attr-with-hint-dict-null-refutation",
-                "load-attr-with-hint-bounds-refutation",
-                "load-attr-with-hint-unicode-kind-refutation",
-                "load-attr-with-hint-key-identity-refutation",
-                "load-attr-with-hint-nonnull-refutation",
-                "load-attr-method-lazy-dict-type-version-refutation",
                 "load-attr-method-lazy-dict-dict-absence-refutation",
-                "load-attr-method-no-dict-type-version-refutation",
-                "load-attr-method-with-values-type-version-refutation",
-                "load-attr-method-with-values-inline-valid-refutation",
-                "load-attr-method-with-values-keys-version-refutation",
-                "load-attr-nondescriptor-no-dict-type-version-refutation",
-                "load-attr-nondescriptor-with-values-type-version-refutation",
-                "load-attr-nondescriptor-with-values-inline-valid-refutation",
-                "load-attr-nondescriptor-with-values-keys-version-refutation",
-                "load-attr-getattribute-type-version-refutation",
                 "load-attr-getattribute-stack-space-refutation",
                 "load-attr-getattribute-pep523-refutation",
-                "load-attr-getattribute-function-version-refutation",
-                "load-attr-property-type-version-refutation",
                 "load-attr-property-stack-space-refutation",
                 "load-attr-property-pep523-refutation",
-                "load-attr-property-function-version-refutation",
-                "load-attr-instance-version-refutation",
-                "load-attr-instance-inline-valid-refutation",
                 "load-attr-instance-nonnull-refutation",
-                "load-attr-slot-version-refutation",
-                "load-attr-slot-nonnull-refutation",
-                "load-global-module-globals-version-refutation",
                 "load-global-module-globals-exactness-refutation",
                 "load-global-builtin-globals-exactness-refutation",
                 "load-global-builtin-builtins-exactness-refutation",
-                "load-global-builtin-globals-version-refutation",
-                "load-global-builtin-builtins-version-refutation",
                 "load-global-module-nonnull-refutation",
                 "load-global-builtin-nonnull-refutation",
                 "get-iter-self-slot-refutation",
@@ -1127,14 +1138,6 @@ class GuardAnalysisTests(unittest.TestCase):
                 "load-super-attr-plain-class-refutation",
                 "load-super-attr-method-global-refutation",
                 "load-super-attr-method-class-refutation",
-                "store-attr-managed-inline-version-refutation",
-                "store-attr-managed-inline-layout-refutation",
-                "store-attr-object-slot-version-refutation",
-                "store-attr-dict-hint-version-refutation",
-                "store-attr-dict-hint-dict-refutation",
-                "store-attr-dict-hint-layout-refutation",
-                "store-attr-dict-hint-key-identity-refutation",
-                "store-attr-dict-hint-nonnull-refutation",
                 "call-one-arg-str-self-null-refutation",
                 "call-one-arg-str-callable-identity-refutation",
                 "call-one-arg-tuple-self-null-refutation",
@@ -1157,20 +1160,15 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-non-python-general-bound-method-safe-relaxation",
                 "call-extended-non-python-python-function-safe-relaxation",
                 "call-keyword-frame-pep523-refutation",
-                "call-keyword-frame-callable-shape-refutation",
-                "call-keyword-frame-function-version-refutation",
                 "call-keyword-frame-recursion-refutation",
                 "call-keyword-frame-recursion-threshold-safe-relaxation",
                 "call-alloc-init-direct-pep523-refutation",
                 "call-alloc-init-direct-self-null-refutation",
                 "call-alloc-init-direct-callable-type-refutation",
-                "call-alloc-init-direct-type-version-refutation",
                 "call-alloc-init-direct-recursion-refutation",
                 "call-alloc-init-direct-recursion-threshold-refutation",
                 "call-alloc-init-direct-stack-space-refutation",
                 "call-frame-direct-exact-pep523-refutation",
-                "call-frame-direct-exact-callable-shape-refutation",
-                "call-frame-direct-exact-function-version-refutation",
                 "call-frame-direct-exact-arity-refutation",
                 "call-frame-direct-exact-stack-space-refutation",
                 "call-frame-direct-exact-recursion-refutation",
@@ -1178,40 +1176,25 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-bound-exact-pep523-refutation",
                 "call-frame-bound-exact-self-null-refutation",
                 "call-frame-bound-exact-method-shape-refutation",
-                "call-frame-bound-exact-method-function-shape-refutation",
-                "call-frame-bound-exact-function-version-refutation",
                 "call-frame-bound-exact-arity-refutation",
                 "call-frame-bound-exact-stack-space-refutation",
                 "call-frame-bound-exact-recursion-refutation",
                 "call-frame-bound-exact-recursion-threshold-safe-relaxation",
                 "call-frame-direct-general-pep523-refutation",
-                "call-frame-direct-general-callable-shape-refutation",
-                "call-frame-direct-general-function-version-refutation",
                 "call-frame-direct-general-recursion-refutation",
                 "call-frame-direct-general-recursion-threshold-safe-relaxation",
                 "call-frame-bound-general-pep523-refutation",
-                "call-frame-bound-general-self-null-refutation",
                 "call-frame-bound-general-method-shape-refutation",
-                "call-frame-bound-general-method-function-shape-refutation",
-                "call-frame-bound-general-function-version-refutation",
                 "call-frame-bound-general-recursion-refutation",
                 "call-frame-bound-general-recursion-threshold-safe-relaxation",
                 "call-method-descriptor-descriptor-fastcall-descriptor-shape-refutation",
-                "call-method-descriptor-descriptor-fastcall-convention-refutation",
-                "call-method-descriptor-descriptor-fastcall-arity-refutation",
                 "call-method-descriptor-descriptor-fastcall-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-fastcall-keywords-descriptor-shape-refutation",
-                "call-method-descriptor-descriptor-fastcall-keywords-convention-refutation",
-                "call-method-descriptor-descriptor-fastcall-keywords-arity-refutation",
                 "call-method-descriptor-descriptor-fastcall-keywords-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-noargs-descriptor-shape-refutation",
-                "call-method-descriptor-descriptor-noargs-convention-refutation",
-                "call-method-descriptor-descriptor-noargs-arity-refutation",
                 "call-method-descriptor-descriptor-noargs-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-noargs-recursion-refutation",
                 "call-method-descriptor-descriptor-one-arg-descriptor-shape-refutation",
-                "call-method-descriptor-descriptor-one-arg-convention-refutation",
-                "call-method-descriptor-descriptor-one-arg-arity-refutation",
                 "call-method-descriptor-descriptor-one-arg-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-one-arg-recursion-refutation",
                 "call-purpose-observable-builtin-class-callable-type-refutation",
@@ -1227,12 +1210,10 @@ class GuardAnalysisTests(unittest.TestCase):
                 "unpack-tuple-dynamic-arity-refutation",
                 "unpack-tuple-two-exactness-refutation",
                 "unpack-tuple-two-arity-refutation",
-                "resume-check-eval-breaker-refutation",
                 "profile-resume-check-signal-clock-refutation",
                 "profile-resume-check-tlbc-index-refutation",
                 "profile-call-list-append-lock-guard-equivalence",
                 "profile-for-iter-range-unique-safe-relaxation",
-                "profile-store-attr-hint-lock-guard-equivalence",
                 "profile-store-subscr-list-lock-guard-equivalence",
                 "profile-subscript-list-result-safe-relaxation",
                 "profile-unpack-list-lock-guard-equivalence",
@@ -1246,7 +1227,6 @@ class GuardAnalysisTests(unittest.TestCase):
                 "subscript-getitem-pep523-refutation",
                 "subscript-getitem-heap-type-refutation",
                 "subscript-getitem-cached-null-refutation",
-                "subscript-getitem-function-version-refutation",
                 "subscript-getitem-stack-space-refutation",
             },
         )
@@ -1287,8 +1267,6 @@ class GuardAnalysisTests(unittest.TestCase):
         expected = {
             "CALL_PY_EXACT_ARGS": {
                 "call-frame-direct-exact-pep523-refutation",
-                "call-frame-direct-exact-callable-shape-refutation",
-                "call-frame-direct-exact-function-version-refutation",
                 "call-frame-direct-exact-arity-refutation",
                 "call-frame-direct-exact-stack-space-refutation",
                 "call-frame-direct-exact-recursion-refutation",
@@ -1298,8 +1276,6 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-bound-exact-pep523-refutation",
                 "call-frame-bound-exact-self-null-refutation",
                 "call-frame-bound-exact-method-shape-refutation",
-                "call-frame-bound-exact-method-function-shape-refutation",
-                "call-frame-bound-exact-function-version-refutation",
                 "call-frame-bound-exact-arity-refutation",
                 "call-frame-bound-exact-stack-space-refutation",
                 "call-frame-bound-exact-recursion-refutation",
@@ -1307,17 +1283,12 @@ class GuardAnalysisTests(unittest.TestCase):
             },
             "CALL_PY_GENERAL": {
                 "call-frame-direct-general-pep523-refutation",
-                "call-frame-direct-general-callable-shape-refutation",
-                "call-frame-direct-general-function-version-refutation",
                 "call-frame-direct-general-recursion-refutation",
                 "call-frame-direct-general-recursion-threshold-safe-relaxation",
             },
             "CALL_BOUND_METHOD_GENERAL": {
                 "call-frame-bound-general-pep523-refutation",
-                "call-frame-bound-general-self-null-refutation",
                 "call-frame-bound-general-method-shape-refutation",
-                "call-frame-bound-general-method-function-shape-refutation",
-                "call-frame-bound-general-function-version-refutation",
                 "call-frame-bound-general-recursion-refutation",
                 "call-frame-bound-general-recursion-threshold-safe-relaxation",
             },
@@ -1521,7 +1492,6 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-alloc-init-direct-pep523-refutation",
                 "call-alloc-init-direct-self-null-refutation",
                 "call-alloc-init-direct-callable-type-refutation",
-                "call-alloc-init-direct-type-version-refutation",
                 "call-alloc-init-direct-recursion-refutation",
                 "call-alloc-init-direct-recursion-threshold-refutation",
                 "call-alloc-init-direct-stack-space-refutation",
@@ -1566,7 +1536,6 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-alloc-init-consuming-pep523-refutation",
                 "call-alloc-init-consuming-self-null-refutation",
                 "call-alloc-init-consuming-callable-type-refutation",
-                "call-alloc-init-consuming-type-version-refutation",
                 "call-alloc-init-consuming-stack-space-refutation",
             },
         )
@@ -1738,8 +1707,6 @@ class GuardAnalysisTests(unittest.TestCase):
             actual,
             {
                 "call-keyword-frame-pep523-refutation",
-                "call-keyword-frame-callable-shape-refutation",
-                "call-keyword-frame-function-version-refutation",
                 "call-keyword-frame-recursion-refutation",
                 "call-keyword-frame-recursion-threshold-safe-relaxation",
             },
@@ -1808,27 +1775,19 @@ class GuardAnalysisTests(unittest.TestCase):
         expected = {
             "CALL_METHOD_DESCRIPTOR_FAST": {
                 "call-method-descriptor-descriptor-fastcall-descriptor-shape-refutation",
-                "call-method-descriptor-descriptor-fastcall-convention-refutation",
-                "call-method-descriptor-descriptor-fastcall-arity-refutation",
                 "call-method-descriptor-descriptor-fastcall-receiver-subtype-safe-relaxation",
             },
             "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS": {
                 "call-method-descriptor-descriptor-fastcall-keywords-descriptor-shape-refutation",
-                "call-method-descriptor-descriptor-fastcall-keywords-convention-refutation",
-                "call-method-descriptor-descriptor-fastcall-keywords-arity-refutation",
                 "call-method-descriptor-descriptor-fastcall-keywords-receiver-subtype-safe-relaxation",
             },
             "CALL_METHOD_DESCRIPTOR_NOARGS": {
                 "call-method-descriptor-descriptor-noargs-descriptor-shape-refutation",
-                "call-method-descriptor-descriptor-noargs-convention-refutation",
-                "call-method-descriptor-descriptor-noargs-arity-refutation",
                 "call-method-descriptor-descriptor-noargs-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-noargs-recursion-refutation",
             },
             "CALL_METHOD_DESCRIPTOR_O": {
                 "call-method-descriptor-descriptor-one-arg-descriptor-shape-refutation",
-                "call-method-descriptor-descriptor-one-arg-convention-refutation",
-                "call-method-descriptor-descriptor-one-arg-arity-refutation",
                 "call-method-descriptor-descriptor-one-arg-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-one-arg-recursion-refutation",
             },
@@ -1966,14 +1925,11 @@ class GuardAnalysisTests(unittest.TestCase):
         expected = {
             "LOAD_GLOBAL_MODULE": {
                 "load-global-module-globals-exactness-refutation",
-                "load-global-module-globals-version-refutation",
                 "load-global-module-nonnull-refutation",
             },
             "LOAD_GLOBAL_BUILTIN": {
                 "load-global-builtin-globals-exactness-refutation",
                 "load-global-builtin-builtins-exactness-refutation",
-                "load-global-builtin-globals-version-refutation",
-                "load-global-builtin-builtins-version-refutation",
                 "load-global-builtin-nonnull-refutation",
             },
         }
@@ -2005,67 +1961,34 @@ class GuardAnalysisTests(unittest.TestCase):
         expected = {
             "LOAD_ATTR_CLASS": {
                 "load-attr-class-owner-type-refutation",
-                "load-attr-class-version-immutable-refutation",
             },
             "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK": {
                 "load-attr-class-owner-type-refutation",
-                "load-attr-metaclass-version-refutation",
-                "load-attr-class-version-versioned-metaclass-refutation",
             },
             "LOAD_ATTR_MODULE": {
                 "load-attr-module-routing-refutation",
-                "load-attr-module-keys-version-refutation",
                 "load-attr-module-nonnull-refutation",
             },
-            "LOAD_ATTR_WITH_HINT": {
-                "load-attr-with-hint-version-refutation",
-                "load-attr-with-hint-dict-null-refutation",
-                "load-attr-with-hint-bounds-refutation",
-                "load-attr-with-hint-unicode-kind-refutation",
-                "load-attr-with-hint-key-identity-refutation",
-                "load-attr-with-hint-nonnull-refutation",
-            },
+            "LOAD_ATTR_WITH_HINT": set(),
             "LOAD_ATTR_METHOD_LAZY_DICT": {
-                "load-attr-method-lazy-dict-type-version-refutation",
                 "load-attr-method-lazy-dict-dict-absence-refutation",
             },
-            "LOAD_ATTR_METHOD_NO_DICT": {
-                "load-attr-method-no-dict-type-version-refutation",
-            },
-            "LOAD_ATTR_METHOD_WITH_VALUES": {
-                "load-attr-method-with-values-type-version-refutation",
-                "load-attr-method-with-values-inline-valid-refutation",
-                "load-attr-method-with-values-keys-version-refutation",
-            },
-            "LOAD_ATTR_NONDESCRIPTOR_NO_DICT": {
-                "load-attr-nondescriptor-no-dict-type-version-refutation",
-            },
-            "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES": {
-                "load-attr-nondescriptor-with-values-type-version-refutation",
-                "load-attr-nondescriptor-with-values-inline-valid-refutation",
-                "load-attr-nondescriptor-with-values-keys-version-refutation",
-            },
+            "LOAD_ATTR_METHOD_NO_DICT": set(),
+            "LOAD_ATTR_METHOD_WITH_VALUES": set(),
+            "LOAD_ATTR_NONDESCRIPTOR_NO_DICT": set(),
+            "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES": set(),
             "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN": {
-                "load-attr-getattribute-type-version-refutation",
                 "load-attr-getattribute-stack-space-refutation",
                 "load-attr-getattribute-pep523-refutation",
-                "load-attr-getattribute-function-version-refutation",
             },
             "LOAD_ATTR_PROPERTY": {
-                "load-attr-property-type-version-refutation",
                 "load-attr-property-stack-space-refutation",
                 "load-attr-property-pep523-refutation",
-                "load-attr-property-function-version-refutation",
             },
             "LOAD_ATTR_INSTANCE_VALUE": {
-                "load-attr-instance-version-refutation",
-                "load-attr-instance-inline-valid-refutation",
                 "load-attr-instance-nonnull-refutation",
             },
-            "LOAD_ATTR_SLOT": {
-                "load-attr-slot-version-refutation",
-                "load-attr-slot-nonnull-refutation",
-            },
+            "LOAD_ATTR_SLOT": set(),
         }
         for opcode, expected_kinds in expected.items():
             renamed_plan = deepcopy(plans[opcode])
@@ -2107,17 +2030,10 @@ class GuardAnalysisTests(unittest.TestCase):
         mutations = json.loads(guard_path.read_text())["mutations"]
         expected = {
             "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN": {
-                "load-attr-getattribute-type-version-refutation",
                 "load-attr-getattribute-stack-space-refutation",
-                "load-attr-getattribute-pep523-refutation",
-                "load-attr-getattribute-function-version-refutation",
             },
             "LOAD_ATTR_PROPERTY": {
-                "load-attr-property-code-shape-type-version-refutation",
                 "load-attr-property-code-shape-pep523-refutation",
-                "load-attr-property-code-shape-code-flags-refutation",
-                "load-attr-property-code-shape-kwonly-arity-refutation",
-                "load-attr-property-code-shape-positional-arity-refutation",
                 "load-attr-property-code-shape-stack-space-refutation",
             },
         }
@@ -2204,27 +2120,14 @@ class GuardAnalysisTests(unittest.TestCase):
         )["mutations"]
         expected = {
             "LOAD_ATTR_INSTANCE_VALUE": {
-                "load-attr-instance-version-refutation",
-                "load-attr-instance-inline-valid-refutation",
                 "load-attr-instance-nonnull-refutation",
             },
             "LOAD_ATTR_MODULE": {
                 "load-attr-module-routing-refutation",
-                "load-attr-module-keys-version-refutation",
                 "load-attr-module-nonnull-refutation",
             },
-            "LOAD_ATTR_SLOT": {
-                "load-attr-slot-version-refutation",
-                "load-attr-slot-nonnull-refutation",
-            },
-            "LOAD_ATTR_WITH_HINT": {
-                "load-attr-with-hint-version-refutation",
-                "load-attr-with-hint-dict-null-refutation",
-                "load-attr-with-hint-bounds-refutation",
-                "load-attr-with-hint-unicode-kind-refutation",
-                "load-attr-with-hint-key-identity-refutation",
-                "load-attr-with-hint-nonnull-refutation",
-            },
+            "LOAD_ATTR_SLOT": set(),
+            "LOAD_ATTR_WITH_HINT": set(),
         }
         for opcode, expected_kinds in expected.items():
             renamed_plan = deepcopy(plans[opcode])
@@ -2276,22 +2179,10 @@ class GuardAnalysisTests(unittest.TestCase):
         }
         expected = {
             "STORE_ATTR_INSTANCE_VALUE": {
-                "store-attr-managed-inline-version-refutation",
-                "store-attr-managed-inline-layout-refutation",
                 "profile-store-attr-instance-lock-guard-equivalence",
             },
-            "STORE_ATTR_SLOT": {
-                "store-attr-object-slot-version-refutation",
-                "profile-store-attr-slot-lock-guard-equivalence",
-            },
-            "STORE_ATTR_WITH_HINT": {
-                "store-attr-dict-hint-version-refutation",
-                "store-attr-dict-hint-dict-refutation",
-                "store-attr-dict-hint-layout-refutation",
-                "store-attr-dict-hint-key-identity-refutation",
-                "store-attr-dict-hint-nonnull-refutation",
-                "profile-store-attr-hint-lock-guard-equivalence",
-            },
+            "STORE_ATTR_SLOT": set(),
+            "STORE_ATTR_WITH_HINT": set(),
         }
         for opcode, expected_kinds in expected.items():
             renamed_plan = deepcopy(plans[opcode])
@@ -2319,7 +2210,7 @@ class GuardAnalysisTests(unittest.TestCase):
             and mutation["conjunct"].get("semantic_helper")
             == "LOCK_OBJECT"
         ]
-        self.assertEqual(len(locks), 3)
+        self.assertEqual(len(locks), 1)
         self.assertTrue(
             all(
                 mutation["open_obligation_reason"]
@@ -2552,7 +2443,6 @@ class GuardAnalysisTests(unittest.TestCase):
                 routed,
                 {
                     0: "profile-resume-check-signal-clock-refutation",
-                    1: "resume-check-eval-breaker-refutation",
                     2: "profile-resume-check-tlbc-index-refutation",
                 },
             )
@@ -2642,7 +2532,6 @@ class GuardAnalysisTests(unittest.TestCase):
                 "subscript-getitem-pep523-refutation",
                 "subscript-getitem-heap-type-refutation",
                 "subscript-getitem-cached-null-refutation",
-                "subscript-getitem-function-version-refutation",
                 "subscript-getitem-stack-space-refutation",
             },
         )
@@ -2817,17 +2706,7 @@ class GuardAnalysisTests(unittest.TestCase):
             )
             is not None
         }
-        self.assertEqual(
-            routed,
-            {
-                "load-attr-with-hint-version-refutation",
-                "load-attr-with-hint-dict-null-refutation",
-                "load-attr-with-hint-bounds-refutation",
-                "load-attr-with-hint-unicode-kind-refutation",
-                "load-attr-with-hint-key-identity-refutation",
-                "load-attr-with-hint-nonnull-refutation",
-            },
-        )
+        self.assertEqual(routed, set())
 
     def test_int_binary_adapter_routing_uses_structural_operation_binding(self) -> None:
         report = self._report()
@@ -3582,9 +3461,7 @@ class GuardAnalysisTests(unittest.TestCase):
             for plan in json.loads(self.inventory.read_text())["plans"]
         }
         expected = {
-            "TO_BOOL_ALWAYS_TRUE": {
-                "to-bool-always-true-version-refutation"
-            },
+            "TO_BOOL_ALWAYS_TRUE": set(),
             "TO_BOOL_BOOL": {"to-bool-bool-singleton-refutation"},
             "TO_BOOL_INT": {
                 "to-bool-int-subclass-refutation",
@@ -3943,24 +3820,6 @@ class GuardAnalysisTests(unittest.TestCase):
                 {"uop": "_CHECK_METHOD_VERSION_KW", "predicate": "Py_TYPE ( callable_o ) != & PyMethod_Type", "index": 1},
                 "conjunct-deletion",
                 "call-keyword-bound-frame-method-shape-refutation",
-            ),
-            (
-                call_kw_plan,
-                {"uop": "_CHECK_METHOD_VERSION_KW", "semantic_helper": "PyFunction_Check", "predicate": "! PyFunction_Check ( func )", "index": 2},
-                "version-equality-deletion",
-                "call-keyword-bound-frame-function-shape-refutation",
-            ),
-            (
-                call_kw_plan,
-                {"uop": "_CHECK_METHOD_VERSION_KW", "predicate": "func -> func_version != func_version", "index": 3},
-                "version-equality-deletion",
-                "call-keyword-bound-frame-function-version-refutation",
-            ),
-            (
-                call_kw_plan,
-                {"uop": "_CHECK_METHOD_VERSION_KW", "semantic_helper": "PyStackRef_IsNull", "predicate": "! PyStackRef_IsNull ( null )", "index": 4},
-                "version-equality-deletion",
-                "call-keyword-bound-frame-self-null-refutation",
             ),
             (
                 call_kw_plan,

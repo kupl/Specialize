@@ -54,7 +54,7 @@ class GuardSourceSuggestionTests(unittest.TestCase):
             )
             self.assertEqual(
                 manifest["source_synthesis"]["strategy"],
-                "extracted-recursion-transfer-dataflow",
+                "extracted-runtime-inert-recording-prefix",
             )
 
     def test_repair_diffs_identify_exact_c_locations(self) -> None:
@@ -63,11 +63,11 @@ class GuardSourceSuggestionTests(unittest.TestCase):
         call_ex = self.artifacts[by_opcode["CALL_EX_PY"]["patch"]]
         call_kw = self.artifacts[by_opcode["CALL_KW_BOUND_METHOD"]["patch"]]
         self.assertIn(
-            "+            _CHECK_RECURSION_REMAINING +\n             _PY_FRAME_EX +",
+            "+            _CHECK_RECURSION_REMAINING +\n             _CHECK_PEP_523 +",
             call_ex,
         )
         self.assertIn(
-            "+            _CHECK_RECURSION_REMAINING +\n             _PY_FRAME_KW +",
+            "+            _CHECK_RECURSION_REMAINING +\n             _CHECK_PEP_523 +",
             call_kw,
         )
 

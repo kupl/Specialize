@@ -1,0 +1,2138 @@
+{
+  "artifact_kind": "cache-guard-provenance-and-assumption-ledger",
+  "classification_counts": {
+    "derived": 39,
+    "excluded": 21,
+    "trusted": 55
+  },
+  "engine_audit": {
+    "forbidden_identity_matches": [],
+    "solver_path": "tools/cpython_specialize/effect_solver.py",
+    "solver_sha256": "63ef1d346ed2487098a733736250a38a267721ed95898cd567780b43c227c7d9",
+    "status": "passed"
+  },
+  "entries": [
+    {
+      "assumptions": [],
+      "construction_inputs": [],
+      "label": "CALL_EX_PY",
+      "problem_id": "134cf438bd3a0711d65781bd95dab6169d755ad59fe92b39ef940ba4ea848c56",
+      "provenance": []
+    },
+    {
+      "assumptions": [],
+      "construction_inputs": [],
+      "label": "CALL_KW_BOUND_METHOD",
+      "problem_id": "8dcff4502c930446240192fc13da627b272471965201b7706c8b15dd7dcb271b",
+      "provenance": []
+    },
+    {
+      "assumptions": [],
+      "construction_inputs": [],
+      "label": "CALL_KW_PY",
+      "problem_id": "a38900125f0b96e1116f945b3151bd313fc6676f0a8406fa2652be866bf12380",
+      "provenance": []
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "e5fe1707875464d1bdfd1c36909450500c6658c84a747717707906eddef0e884",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "8c93447147d3101b4569c79fcf06292bcb77dc58fba330e0158569a903c177f7",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:b8858003bcfbb4456023",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "880fcef1931f4cdce203bc1cacadc981cabcd7420f54fd3d2c3c250f5ce2e210",
+          "source": null,
+          "statement": "metaclass-descriptor-classification+recursive-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:039c48ae9a0803239354",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "128c419e0f43d3549bb23fed4355a0ce2827f4f9a63ff91dbbe7da150ec8f838",
+          "source": null,
+          "statement": "class-descriptor-classification+recursive-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:aca9da108b0d20a0a86a",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "1e0ab556b8638e8c1b465b3eb409683004be6c8c632c5ae49a4c82764bc13a5e",
+          "source": null,
+          "statement": "borrowed-class-descriptor-lifetime-under-mro-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadAttrClassImmutableConstruction.json",
+        "tools/cpython_specialize/generated/CPython315LoadClassConstruction.json"
+      ],
+      "label": "LOAD_ATTR_CLASS",
+      "problem_id": "c002c9d2bd10b88ab0f288697cd1788c0ced5ad0eb27a541605efc9544e4a171",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        },
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "e5fe1707875464d1bdfd1c36909450500c6658c84a747717707906eddef0e884",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:bd407591c63d691d3faf",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:43213bbe651ac4eb45d8"
+          ],
+          "semantic_sha256": "9bf7fa8dfdddc87671f675f21f4d71ed4c10ccf95e4697c65405bd672d95657c",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "8c93447147d3101b4569c79fcf06292bcb77dc58fba330e0158569a903c177f7",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:b8858003bcfbb4456023",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "880fcef1931f4cdce203bc1cacadc981cabcd7420f54fd3d2c3c250f5ce2e210",
+          "source": null,
+          "statement": "metaclass-descriptor-classification+recursive-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:039c48ae9a0803239354",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "128c419e0f43d3549bb23fed4355a0ce2827f4f9a63ff91dbbe7da150ec8f838",
+          "source": null,
+          "statement": "class-descriptor-classification+recursive-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:aca9da108b0d20a0a86a",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "1e0ab556b8638e8c1b465b3eb409683004be6c8c632c5ae49a4c82764bc13a5e",
+          "source": null,
+          "statement": "borrowed-class-descriptor-lifetime-under-mro-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadAttrClassMetaclassConstruction.json",
+        "tools/cpython_specialize/generated/CPython315LoadClassConstruction.json"
+      ],
+      "label": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "problem_id": "e200509d41d2156931354d52a7a2a982ed15bd182a6239dc0c474a96022c984f",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        },
+        {
+          "consumer": "cache-field:43213bbe651ac4eb45d8",
+          "producer": "installer-write:43213bbe651ac4eb45d8",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        },
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        },
+        {
+          "consumer": "cache-field:43213bbe651ac4eb45d8",
+          "producer": "installer-write:43213bbe651ac4eb45d8",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 751,
+            "file": "Python/specialize.c",
+            "start_line": 751,
+            "text_sha256": "100d3852d1f719a66924f6f471306fde2f831876175a23cb4a8df21cffa1d129"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "40f1952a29b7df27de29f63e37131c2f31b6080bccfdb6d5030e37d28d28d65f",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:bd407591c63d691d3faf",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:43213bbe651ac4eb45d8"
+          ],
+          "semantic_sha256": "f6d2ff9ddefe5e1a43173ed591171eccecbb99d1fe8bdc1c8fa305223775bdb2",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "3aaf155ac9137351147dadbd4540da38c693c090c2ef177e315ce3bb54359200",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadAttrCacheConstruction.json",
+        "tools/cpython_specialize/generated/CPython315LoadAttrGetAttributeConstruction.json"
+      ],
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "problem_id": "60e601bc75dd97e78a63776d86ea5fba336d845caf7ae2b88f7ecb204451504d",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          }
+        },
+        {
+          "consumer": "cache-field:43213bbe651ac4eb45d8",
+          "producer": "installer-write:43213bbe651ac4eb45d8",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          }
+        },
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          }
+        },
+        {
+          "consumer": "cache-field:43213bbe651ac4eb45d8",
+          "producer": "installer-write:43213bbe651ac4eb45d8",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 910,
+            "file": "Python/specialize.c",
+            "start_line": 910,
+            "text_sha256": "26e7dadc731fb6e960fa11a7141830134f7e77a3c1438fc14778ce3559559f62"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:4c68474656a74b3a1e53",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:5ca4f3850ccc331aaf8a"
+          ],
+          "semantic_sha256": "dd5f58c1a48c423eb1035154f2a1900b1c10747e237b506f496797eb90042753",
+          "source": {
+            "end_line": 633,
+            "file": "Python/specialize.c",
+            "start_line": 633,
+            "text_sha256": "c8843a4fb91ea4d897c91c0c62ab949a5298d06f5cb8750818406449967c728e"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:9886767f7ba76bac5d7e",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "semantic_sha256": "a76660554e96aa689bf9490e7e2c8925abb8f2894261d321038466c98411c157",
+          "source": {
+            "end_line": 633,
+            "file": "Python/specialize.c",
+            "start_line": 633,
+            "text_sha256": "c8843a4fb91ea4d897c91c0c62ab949a5298d06f5cb8750818406449967c728e"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "exclusion:ecbb3e84b31fcdfa03dd",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "696c268e3030d32e2a5c3bbbd152c8b6e3e59e8874eedc9fb887b474464e9a01",
+          "source": null,
+          "statement": "profile-excluded execution class: free_threaded_retry"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:68f88dd45f9aeab0b36a",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c011bcf568f2b0d5a4d461dee620d2acc85e37d9bf3cd5e32db433f91676dcd8",
+          "source": null,
+          "statement": "inline-values-routing+offset+shared-keys-stability"
+        },
+        {
+          "assumption_id": "trusted-contract:126b629d4943d880bf9d",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "6552d947d542fbbb9fd96d61daf47967a868d215ecd2a9ddd55a3b0b9a72c5cb",
+          "source": null,
+          "statement": "object-slot-offset+raw-pointer-read"
+        },
+        {
+          "assumption_id": "trusted-contract:b1d0d934149ff5a4f3f3",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "867916a5eadb86e7b93ec4a7271ed77b91bb8bca33b32ec492d57bc69dd53669",
+          "source": null,
+          "statement": "managed-dict-routing+hint-revalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:e0d2133c64b4f96b06a6",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "73943b0468b3693ca67b5b4f79e7d5f5acdd18e6071603040ce692231e20cb00",
+          "source": null,
+          "statement": "module-getattro+dict-keys-version-index-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadAttrInstanceValueConstruction.json"
+      ],
+      "label": "LOAD_ATTR_INSTANCE_VALUE",
+      "problem_id": "8dc9694321ef8ca43e7b058bb68bba2df6e72c47a02eec1eba51b8e9c6d27984",
+      "provenance": [
+        {
+          "consumer": "cache-field:5ca4f3850ccc331aaf8a",
+          "producer": "installer-write:5ca4f3850ccc331aaf8a",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 633,
+            "file": "Python/specialize.c",
+            "start_line": 633,
+            "text_sha256": "c8843a4fb91ea4d897c91c0c62ab949a5298d06f5cb8750818406449967c728e"
+          }
+        },
+        {
+          "consumer": "cache-field:1bc04b5291c26a46d918",
+          "producer": "installer-write:1bc04b5291c26a46d918",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 633,
+            "file": "Python/specialize.c",
+            "start_line": 633,
+            "text_sha256": "c8843a4fb91ea4d897c91c0c62ab949a5298d06f5cb8750818406449967c728e"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "252c7b7d72b1ec8a951b2da5d7d6229de9dd1b72ceaeaf59c6be506eed15d901",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:bc8b9677332013d4f6e6",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:967e30eeaab751f6f2ed"
+          ],
+          "semantic_sha256": "df84302b9daabdbe620347573ce264958ddedbaa30a593a4a759da2f1984c84c",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "432f2868e518efa418a500677b0a6f09256507654077118a17121e5d0035573f",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:18d3f8feb2305419bfe9",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c7ea173e864c6d350e629678f11f49731e700c407857602153f85e75301b09a4",
+          "source": null,
+          "statement": "borrowed-descriptor-lifetime-under-mro-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:4f473e22a71c741c70d7",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "91813a02f622792834e18cb190fc893e68ea6060d2c5735ac178e59b8ed563bf",
+          "source": null,
+          "statement": "instance-dict-layout+keys-version-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadMethodConstruction.json"
+      ],
+      "label": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "problem_id": "b277775bdeb08e9829208cbd5091783d50e995050fdb3ecb13fce3b2baac457a",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        },
+        {
+          "consumer": "cache-field:967e30eeaab751f6f2ed",
+          "producer": "installer-write:967e30eeaab751f6f2ed",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "252c7b7d72b1ec8a951b2da5d7d6229de9dd1b72ceaeaf59c6be506eed15d901",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "432f2868e518efa418a500677b0a6f09256507654077118a17121e5d0035573f",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:18d3f8feb2305419bfe9",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c7ea173e864c6d350e629678f11f49731e700c407857602153f85e75301b09a4",
+          "source": null,
+          "statement": "borrowed-descriptor-lifetime-under-mro-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:4f473e22a71c741c70d7",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "91813a02f622792834e18cb190fc893e68ea6060d2c5735ac178e59b8ed563bf",
+          "source": null,
+          "statement": "instance-dict-layout+keys-version-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadMethodConstruction.json"
+      ],
+      "label": "LOAD_ATTR_METHOD_NO_DICT",
+      "problem_id": "b5e529c7cfd453d03a1b3844a29e191ea52f064484c4d913c7b68475fbf39073",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "252c7b7d72b1ec8a951b2da5d7d6229de9dd1b72ceaeaf59c6be506eed15d901",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:bd407591c63d691d3faf",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:43213bbe651ac4eb45d8"
+          ],
+          "semantic_sha256": "308281fd41b02c94d9083f84c1c68b4b6d96e6013aceb101baf68e6245f25cb4",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "432f2868e518efa418a500677b0a6f09256507654077118a17121e5d0035573f",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:18d3f8feb2305419bfe9",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c7ea173e864c6d350e629678f11f49731e700c407857602153f85e75301b09a4",
+          "source": null,
+          "statement": "borrowed-descriptor-lifetime-under-mro-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:4f473e22a71c741c70d7",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "91813a02f622792834e18cb190fc893e68ea6060d2c5735ac178e59b8ed563bf",
+          "source": null,
+          "statement": "instance-dict-layout+keys-version-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadMethodConstruction.json"
+      ],
+      "label": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "problem_id": "4327609eacb6172196977b2eb6490effeb105a1c13ac258136784b6f1d440efd",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        },
+        {
+          "consumer": "cache-field:43213bbe651ac4eb45d8",
+          "producer": "installer-write:43213bbe651ac4eb45d8",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:4c68474656a74b3a1e53",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:5ca4f3850ccc331aaf8a"
+          ],
+          "semantic_sha256": "89cd2cbedf5557df7e7152e1ef117ea6a39b433e809d70bfb93a05643b7b0a0f",
+          "source": {
+            "end_line": 412,
+            "file": "Python/specialize.c",
+            "start_line": 412,
+            "text_sha256": "6954e84b9cc123ff48991b7a7b3b2f9c6a4a493b00898040d3cf0d992df335ac"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:9886767f7ba76bac5d7e",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "semantic_sha256": "64fa4811e2d43b98d65dbe8f10af471419256e86b93f43a090a4d147088b2cf5",
+          "source": {
+            "end_line": 412,
+            "file": "Python/specialize.c",
+            "start_line": 412,
+            "text_sha256": "6954e84b9cc123ff48991b7a7b3b2f9c6a4a493b00898040d3cf0d992df335ac"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "exclusion:ecbb3e84b31fcdfa03dd",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "696c268e3030d32e2a5c3bbbd152c8b6e3e59e8874eedc9fb887b474464e9a01",
+          "source": null,
+          "statement": "profile-excluded execution class: free_threaded_retry"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:68f88dd45f9aeab0b36a",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c011bcf568f2b0d5a4d461dee620d2acc85e37d9bf3cd5e32db433f91676dcd8",
+          "source": null,
+          "statement": "inline-values-routing+offset+shared-keys-stability"
+        },
+        {
+          "assumption_id": "trusted-contract:126b629d4943d880bf9d",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "6552d947d542fbbb9fd96d61daf47967a868d215ecd2a9ddd55a3b0b9a72c5cb",
+          "source": null,
+          "statement": "object-slot-offset+raw-pointer-read"
+        },
+        {
+          "assumption_id": "trusted-contract:b1d0d934149ff5a4f3f3",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "867916a5eadb86e7b93ec4a7271ed77b91bb8bca33b32ec492d57bc69dd53669",
+          "source": null,
+          "statement": "managed-dict-routing+hint-revalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:e0d2133c64b4f96b06a6",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "73943b0468b3693ca67b5b4f79e7d5f5acdd18e6071603040ce692231e20cb00",
+          "source": null,
+          "statement": "module-getattro+dict-keys-version-index-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadAttrModuleConstruction.json"
+      ],
+      "label": "LOAD_ATTR_MODULE",
+      "problem_id": "7f9a998c845a4de9e3fd699ed680ace8efa60a43b84d42206b44ad772a03b23a",
+      "provenance": [
+        {
+          "consumer": "cache-field:5ca4f3850ccc331aaf8a",
+          "producer": "installer-write:5ca4f3850ccc331aaf8a",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 412,
+            "file": "Python/specialize.c",
+            "start_line": 412,
+            "text_sha256": "6954e84b9cc123ff48991b7a7b3b2f9c6a4a493b00898040d3cf0d992df335ac"
+          }
+        },
+        {
+          "consumer": "cache-field:1bc04b5291c26a46d918",
+          "producer": "installer-write:1bc04b5291c26a46d918",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 412,
+            "file": "Python/specialize.c",
+            "start_line": 412,
+            "text_sha256": "6954e84b9cc123ff48991b7a7b3b2f9c6a4a493b00898040d3cf0d992df335ac"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "252c7b7d72b1ec8a951b2da5d7d6229de9dd1b72ceaeaf59c6be506eed15d901",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "432f2868e518efa418a500677b0a6f09256507654077118a17121e5d0035573f",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:18d3f8feb2305419bfe9",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c7ea173e864c6d350e629678f11f49731e700c407857602153f85e75301b09a4",
+          "source": null,
+          "statement": "borrowed-descriptor-lifetime-under-mro-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:4f473e22a71c741c70d7",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "91813a02f622792834e18cb190fc893e68ea6060d2c5735ac178e59b8ed563bf",
+          "source": null,
+          "statement": "instance-dict-layout+keys-version-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadMethodConstruction.json"
+      ],
+      "label": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "problem_id": "2325bf6c9c25f9bc5fdd37ca21729519630ba1343a7cf4bf786b0100ba1d9857",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "252c7b7d72b1ec8a951b2da5d7d6229de9dd1b72ceaeaf59c6be506eed15d901",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:bd407591c63d691d3faf",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:43213bbe651ac4eb45d8"
+          ],
+          "semantic_sha256": "308281fd41b02c94d9083f84c1c68b4b6d96e6013aceb101baf68e6245f25cb4",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "432f2868e518efa418a500677b0a6f09256507654077118a17121e5d0035573f",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:18d3f8feb2305419bfe9",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c7ea173e864c6d350e629678f11f49731e700c407857602153f85e75301b09a4",
+          "source": null,
+          "statement": "borrowed-descriptor-lifetime-under-mro-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:4f473e22a71c741c70d7",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "91813a02f622792834e18cb190fc893e68ea6060d2c5735ac178e59b8ed563bf",
+          "source": null,
+          "statement": "instance-dict-layout+keys-version-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadMethodConstruction.json"
+      ],
+      "label": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "problem_id": "29b7e4beee3f0afff849ed2d0a2dd17eeaf08300b450bf6e2ad555a60b15ffa9",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        },
+        {
+          "consumer": "cache-field:43213bbe651ac4eb45d8",
+          "producer": "installer-write:43213bbe651ac4eb45d8",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 746,
+            "file": "Python/specialize.c",
+            "start_line": 746,
+            "text_sha256": "48cda6c9d51b8ad4d5e8f5e5a9172e44169699c77a1bc4ee499ae8025128b6d3"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:aa7bdde84baa8e606c15",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:9815468146bccdb8abee"
+          ],
+          "semantic_sha256": "94e2d88fa9790e9f10d3e600db8059081d00d123262f8d1d08075ee6facb982a",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:bd407591c63d691d3faf",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:43213bbe651ac4eb45d8"
+          ],
+          "semantic_sha256": "bcafef081ccdcfceef756e94f6a3ca27fd8f00215e25ec55614751c75d29fde6",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:106d86676065e0aaafd4",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "semantic_sha256": "e1ad65a2aeb8d985a7bd19067c3d65137d5d4ebc298c0ad9b5bbfe9dbeb5c448",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadAttrCacheConstruction.json",
+        "tools/cpython_specialize/generated/CPython315LoadAttrPropertyConstruction.json"
+      ],
+      "label": "LOAD_ATTR_PROPERTY",
+      "problem_id": "d944a32a8ff0710a3ea29d56b900e7fe7465e5afe5a0bb8e927cc79b4c5c5f5a",
+      "provenance": [
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          }
+        },
+        {
+          "consumer": "cache-field:43213bbe651ac4eb45d8",
+          "producer": "installer-write:43213bbe651ac4eb45d8",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          }
+        },
+        {
+          "consumer": "cache-field:9815468146bccdb8abee",
+          "producer": "installer-write:9815468146bccdb8abee",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          }
+        },
+        {
+          "consumer": "cache-field:43213bbe651ac4eb45d8",
+          "producer": "installer-write:43213bbe651ac4eb45d8",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          }
+        },
+        {
+          "consumer": "cache-field:2d16e3dc56fa183d1c7b",
+          "producer": "installer-write:2d16e3dc56fa183d1c7b",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 821,
+            "file": "Python/specialize.c",
+            "start_line": 821,
+            "text_sha256": "68b08f47743ee5c355fd85aded12fbad8be4c9133153002cf9b32294b46148c2"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:4c68474656a74b3a1e53",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:5ca4f3850ccc331aaf8a"
+          ],
+          "semantic_sha256": "8b4541ca1eff3ca81e95c6fb6d3cd91a7f9b9fb2bb5139b52611d7dc5b3d2387",
+          "source": {
+            "end_line": 864,
+            "file": "Python/specialize.c",
+            "start_line": 864,
+            "text_sha256": "1b8c4013d6a2baca8be505e0334c8e669b4f482086bbbb17289baaa02ccdfbee"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:9886767f7ba76bac5d7e",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "semantic_sha256": "8c51a040b590ca3f210d3750878e31b30493f1171586e8dcbe3bdf73d01d0e85",
+          "source": {
+            "end_line": 864,
+            "file": "Python/specialize.c",
+            "start_line": 864,
+            "text_sha256": "1b8c4013d6a2baca8be505e0334c8e669b4f482086bbbb17289baaa02ccdfbee"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "exclusion:ecbb3e84b31fcdfa03dd",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "696c268e3030d32e2a5c3bbbd152c8b6e3e59e8874eedc9fb887b474464e9a01",
+          "source": null,
+          "statement": "profile-excluded execution class: free_threaded_retry"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:68f88dd45f9aeab0b36a",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c011bcf568f2b0d5a4d461dee620d2acc85e37d9bf3cd5e32db433f91676dcd8",
+          "source": null,
+          "statement": "inline-values-routing+offset+shared-keys-stability"
+        },
+        {
+          "assumption_id": "trusted-contract:126b629d4943d880bf9d",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "6552d947d542fbbb9fd96d61daf47967a868d215ecd2a9ddd55a3b0b9a72c5cb",
+          "source": null,
+          "statement": "object-slot-offset+raw-pointer-read"
+        },
+        {
+          "assumption_id": "trusted-contract:b1d0d934149ff5a4f3f3",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "867916a5eadb86e7b93ec4a7271ed77b91bb8bca33b32ec492d57bc69dd53669",
+          "source": null,
+          "statement": "managed-dict-routing+hint-revalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:e0d2133c64b4f96b06a6",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "73943b0468b3693ca67b5b4f79e7d5f5acdd18e6071603040ce692231e20cb00",
+          "source": null,
+          "statement": "module-getattro+dict-keys-version-index-invalidation"
+        },
+        {
+          "assumption_id": "assumption:4c68474656a74b3a1e53",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:5ca4f3850ccc331aaf8a"
+          ],
+          "semantic_sha256": "2601e810c906ee34ff273117f1f1a3f78c02ad2e10198a12b7c5103b5dc148b7",
+          "source": {
+            "end_line": 892,
+            "file": "Python/specialize.c",
+            "start_line": 892,
+            "text_sha256": "f4fec34cece072caa0376c7d8229e73739ed5096c39994d3c8e782867225a3fc"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:9886767f7ba76bac5d7e",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "semantic_sha256": "34357875fae80f36badef750fac96528b71fbd65ee366c0393b974a55e436f12",
+          "source": {
+            "end_line": 892,
+            "file": "Python/specialize.c",
+            "start_line": 892,
+            "text_sha256": "f4fec34cece072caa0376c7d8229e73739ed5096c39994d3c8e782867225a3fc"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadAttrSlotConstruction.json"
+      ],
+      "label": "LOAD_ATTR_SLOT",
+      "problem_id": "8e830e0116dd2ed658746b1347de31dc0b57abee0c1c5721d0a97e968bd74762",
+      "provenance": [
+        {
+          "consumer": "cache-field:5ca4f3850ccc331aaf8a",
+          "producer": "installer-write:5ca4f3850ccc331aaf8a",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 864,
+            "file": "Python/specialize.c",
+            "start_line": 864,
+            "text_sha256": "1b8c4013d6a2baca8be505e0334c8e669b4f482086bbbb17289baaa02ccdfbee"
+          }
+        },
+        {
+          "consumer": "cache-field:1bc04b5291c26a46d918",
+          "producer": "installer-write:1bc04b5291c26a46d918",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 864,
+            "file": "Python/specialize.c",
+            "start_line": 864,
+            "text_sha256": "1b8c4013d6a2baca8be505e0334c8e669b4f482086bbbb17289baaa02ccdfbee"
+          }
+        },
+        {
+          "consumer": "cache-field:5ca4f3850ccc331aaf8a",
+          "producer": "installer-write:5ca4f3850ccc331aaf8a",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 892,
+            "file": "Python/specialize.c",
+            "start_line": 892,
+            "text_sha256": "f4fec34cece072caa0376c7d8229e73739ed5096c39994d3c8e782867225a3fc"
+          }
+        },
+        {
+          "consumer": "cache-field:1bc04b5291c26a46d918",
+          "producer": "installer-write:1bc04b5291c26a46d918",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 892,
+            "file": "Python/specialize.c",
+            "start_line": 892,
+            "text_sha256": "f4fec34cece072caa0376c7d8229e73739ed5096c39994d3c8e782867225a3fc"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:4c68474656a74b3a1e53",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:5ca4f3850ccc331aaf8a"
+          ],
+          "semantic_sha256": "0a1c30ee16d9d9f6d09522a699633e365adb78b274cb40165bea2c6d02dfd952",
+          "source": {
+            "end_line": 663,
+            "file": "Python/specialize.c",
+            "start_line": 663,
+            "text_sha256": "10d1c256a0222c099887d39582ba115e89d27083c0aadf23b123a1e002707cc8"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:9886767f7ba76bac5d7e",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "semantic_sha256": "7220e7a3bacb8400556a1ac20b48bfd7634bbe575bb58bf023b56724b0afb834",
+          "source": {
+            "end_line": 663,
+            "file": "Python/specialize.c",
+            "start_line": 663,
+            "text_sha256": "10d1c256a0222c099887d39582ba115e89d27083c0aadf23b123a1e002707cc8"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "exclusion:ecbb3e84b31fcdfa03dd",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "696c268e3030d32e2a5c3bbbd152c8b6e3e59e8874eedc9fb887b474464e9a01",
+          "source": null,
+          "statement": "profile-excluded execution class: free_threaded_retry"
+        },
+        {
+          "assumption_id": "trusted-contract:23445326b36be3eab28f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0a3d5f4422369f00317885602d1d185bdd21a09b6b665a77d7adaa47e2077273",
+          "source": null,
+          "statement": "descriptor-classification+type-version-invalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:68f88dd45f9aeab0b36a",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "c011bcf568f2b0d5a4d461dee620d2acc85e37d9bf3cd5e32db433f91676dcd8",
+          "source": null,
+          "statement": "inline-values-routing+offset+shared-keys-stability"
+        },
+        {
+          "assumption_id": "trusted-contract:126b629d4943d880bf9d",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "6552d947d542fbbb9fd96d61daf47967a868d215ecd2a9ddd55a3b0b9a72c5cb",
+          "source": null,
+          "statement": "object-slot-offset+raw-pointer-read"
+        },
+        {
+          "assumption_id": "trusted-contract:b1d0d934149ff5a4f3f3",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "867916a5eadb86e7b93ec4a7271ed77b91bb8bca33b32ec492d57bc69dd53669",
+          "source": null,
+          "statement": "managed-dict-routing+hint-revalidation"
+        },
+        {
+          "assumption_id": "trusted-contract:e0d2133c64b4f96b06a6",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "73943b0468b3693ca67b5b4f79e7d5f5acdd18e6071603040ce692231e20cb00",
+          "source": null,
+          "statement": "module-getattro+dict-keys-version-index-invalidation"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadAttrWithHintConstruction.json"
+      ],
+      "label": "LOAD_ATTR_WITH_HINT",
+      "problem_id": "6afa0cf5d45360667bc2a4bb35c46e305357925369453a117606db4b2b41fd95",
+      "provenance": [
+        {
+          "consumer": "cache-field:5ca4f3850ccc331aaf8a",
+          "producer": "installer-write:5ca4f3850ccc331aaf8a",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 663,
+            "file": "Python/specialize.c",
+            "start_line": 663,
+            "text_sha256": "10d1c256a0222c099887d39582ba115e89d27083c0aadf23b123a1e002707cc8"
+          }
+        },
+        {
+          "consumer": "cache-field:1bc04b5291c26a46d918",
+          "producer": "installer-write:1bc04b5291c26a46d918",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 663,
+            "file": "Python/specialize.c",
+            "start_line": 663,
+            "text_sha256": "10d1c256a0222c099887d39582ba115e89d27083c0aadf23b123a1e002707cc8"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:e957489cab95d97ad35f",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:8c93e18ee3089ba61856"
+          ],
+          "semantic_sha256": "d3c77810e4b60e206d06816a59d3cb7f75f0c0ed7827573fb3255229797c3c80",
+          "source": {
+            "end_line": 1396,
+            "file": "Python/specialize.c",
+            "start_line": 1396,
+            "text_sha256": "032c7d2c74fbb0a76283fc0323f138a678f9f8d209360cf4d7b84465a980ee6b"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:9886767f7ba76bac5d7e",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "semantic_sha256": "99ee6b21d42a77c1fdc3de17d2f0f5efa9ecd862447bbb0b408ab17e0c391f33",
+          "source": {
+            "end_line": 1395,
+            "file": "Python/specialize.c",
+            "start_line": 1395,
+            "text_sha256": "0405fac39ade2bc6d490bd4b164dfeab750a8356de7195417a3dcfdc1b757105"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:1a8dd7be2b536fe4ca27",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "ffbdad77c65095e58a09112508880886b83ba8ed43975c152346171bf7e8eda4",
+          "source": null,
+          "statement": "a nonzero watched dictionary keys version changes whenever name-to-index routing or globals absence changes"
+        },
+        {
+          "assumption_id": "trusted-contract:7bbae13e56a687825d0b",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "7c6ffc8b65bf40da8855d9b980aacc1553e748b51dbd4db51151c6b56559dc04",
+          "source": null,
+          "statement": "the cached index selected at installation continues to denote the bytecode name while the corresponding keys version matches"
+        },
+        {
+          "assumption_id": "trusted-contract:3a17f2efd1d5143f7010",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "fc3b5437ad7c40e32c52627eb946b90fccf8e544b888216d8b25863aac330802",
+          "source": null,
+          "statement": "_PyEval_LoadGlobalStackRef implements ordered globals-then-builtins lookup with the modeled NameError outcome"
+        },
+        {
+          "assumption_id": "trusted-contract:b0fd93697048bb86e701",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "77978b37dbc37fdb0f1fcade91b820a807200ef17fb94217cb7894a5eb2a2319",
+          "source": null,
+          "statement": "lazy-import resolution, reference ownership, allocation failure, free-threaded retry, tracing, profiling, Tier 2/JIT, and signals are outside the current profile"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadGlobalConstruction.json"
+      ],
+      "label": "LOAD_GLOBAL_MODULE",
+      "problem_id": "4d33be4e2d230da97052e2515c559a954ab6087f9f6e8921e2a3fea7a0d9c640",
+      "provenance": [
+        {
+          "consumer": "cache-field:8c93e18ee3089ba61856",
+          "producer": "installer-write:8c93e18ee3089ba61856",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 1396,
+            "file": "Python/specialize.c",
+            "start_line": 1396,
+            "text_sha256": "032c7d2c74fbb0a76283fc0323f138a678f9f8d209360cf4d7b84465a980ee6b"
+          }
+        },
+        {
+          "consumer": "cache-field:1bc04b5291c26a46d918",
+          "producer": "installer-write:1bc04b5291c26a46d918",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 1395,
+            "file": "Python/specialize.c",
+            "start_line": 1395,
+            "text_sha256": "0405fac39ade2bc6d490bd4b164dfeab750a8356de7195417a3dcfdc1b757105"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "assumption:e957489cab95d97ad35f",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:8c93e18ee3089ba61856"
+          ],
+          "semantic_sha256": "a2d668b90c4b4f7c8e98b0d6734f939c55353f844e369b56c2d1af2f6a94e2b2",
+          "source": {
+            "end_line": 1445,
+            "file": "Python/specialize.c",
+            "start_line": 1445,
+            "text_sha256": "8c94c3a39f8a1606d282c21f320b453e87ac53a2c183b1336dfb476984ff24fa"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:fbfb5ec86388479c10c3",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:6eabbdc5c7eb2d172504"
+          ],
+          "semantic_sha256": "1b214b30286907ec05c2b1d4dc7908615bfe2ab9769f866e5a3fb5d6b9b73c98",
+          "source": {
+            "end_line": 1446,
+            "file": "Python/specialize.c",
+            "start_line": 1446,
+            "text_sha256": "7bf02a5b953c4993d30efaee514d351cb35bacda8519c1f30e2b24ab1dbcd33e"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "assumption:9886767f7ba76bac5d7e",
+          "classification": "derived",
+          "consumed_by": [
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "semantic_sha256": "350c02bf2d12d97d753483a00a68a3699e5699ecbc4cfd2238304285eabab2d4",
+          "source": {
+            "end_line": 1444,
+            "file": "Python/specialize.c",
+            "start_line": 1444,
+            "text_sha256": "5b5ac2bc6ba6089fb330794fb42089c21484ac7b62e27a218280708ee957ff73"
+          },
+          "statement": "installer write is byte-layout-bound to runtime cache read"
+        },
+        {
+          "assumption_id": "trusted-contract:1a8dd7be2b536fe4ca27",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "ffbdad77c65095e58a09112508880886b83ba8ed43975c152346171bf7e8eda4",
+          "source": null,
+          "statement": "a nonzero watched dictionary keys version changes whenever name-to-index routing or globals absence changes"
+        },
+        {
+          "assumption_id": "trusted-contract:7bbae13e56a687825d0b",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "7c6ffc8b65bf40da8855d9b980aacc1553e748b51dbd4db51151c6b56559dc04",
+          "source": null,
+          "statement": "the cached index selected at installation continues to denote the bytecode name while the corresponding keys version matches"
+        },
+        {
+          "assumption_id": "trusted-contract:3a17f2efd1d5143f7010",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "fc3b5437ad7c40e32c52627eb946b90fccf8e544b888216d8b25863aac330802",
+          "source": null,
+          "statement": "_PyEval_LoadGlobalStackRef implements ordered globals-then-builtins lookup with the modeled NameError outcome"
+        },
+        {
+          "assumption_id": "trusted-contract:b0fd93697048bb86e701",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "77978b37dbc37fdb0f1fcade91b820a807200ef17fb94217cb7894a5eb2a2319",
+          "source": null,
+          "statement": "lazy-import resolution, reference ownership, allocation failure, free-threaded retry, tracing, profiling, Tier 2/JIT, and signals are outside the current profile"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadGlobalConstruction.json"
+      ],
+      "label": "LOAD_GLOBAL_BUILTIN",
+      "problem_id": "bab997f0665ae691c15b7481c2581be523cfb433bc4dce8db34f30d29f77321c",
+      "provenance": [
+        {
+          "consumer": "cache-field:8c93e18ee3089ba61856",
+          "producer": "installer-write:8c93e18ee3089ba61856",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 1445,
+            "file": "Python/specialize.c",
+            "start_line": 1445,
+            "text_sha256": "8c94c3a39f8a1606d282c21f320b453e87ac53a2c183b1336dfb476984ff24fa"
+          }
+        },
+        {
+          "consumer": "cache-field:6eabbdc5c7eb2d172504",
+          "producer": "installer-write:6eabbdc5c7eb2d172504",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 1446,
+            "file": "Python/specialize.c",
+            "start_line": 1446,
+            "text_sha256": "7bf02a5b953c4993d30efaee514d351cb35bacda8519c1f30e2b24ab1dbcd33e"
+          }
+        },
+        {
+          "consumer": "cache-field:1bc04b5291c26a46d918",
+          "producer": "installer-write:1bc04b5291c26a46d918",
+          "relation": "write-to-read",
+          "source": {
+            "end_line": 1444,
+            "file": "Python/specialize.c",
+            "start_line": 1444,
+            "text_sha256": "5b5ac2bc6ba6089fb330794fb42089c21484ac7b62e27a218280708ee957ff73"
+          }
+        }
+      ]
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "trusted-contract:f6e051086dd77fe98a9f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0b5073855206221c2e6902ca945729bbf6b03ad2991199fcaf2d67b186c3e01a",
+          "source": null,
+          "statement": "for compiler-certified names other than __class__, exact PySuper_Type construction plus PyObject_GetAttr has the same value, descriptor events, and Python exception as _PySuper_Lookup"
+        },
+        {
+          "assumption_id": "trusted-contract:7b6d310eefdea3d21711",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "fee733495c7eb9e83e63bcc077600d085c897a1cda5f03e694a19b787385bea6",
+          "source": null,
+          "statement": "method-descriptor deferred binding (callable,self) and eager binding (bound_callable,NULL) have the same behavior in the compiler-certified following CALL or CALL_KW context"
+        },
+        {
+          "assumption_id": "trusted-contract:bd092b2de3636da41913",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "81837cdf767fc31ed02cf9f300bc62c263c9986ca0554b0ca3fa92e23c07c1d4",
+          "source": null,
+          "statement": "supercheck, MRO lifetime, descriptor implementation details, allocation failure, reference counting, free-threaded interference, tracing, profiling, Tier 2/JIT, signals, and C stack exhaustion are outside the current profile"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadSuperAttrConstruction.json"
+      ],
+      "label": "LOAD_SUPER_ATTR_ATTR",
+      "problem_id": "1ffdca608cbef8418ff8e5e82ca6461092b6ce54303316d00c33cc252d85e166",
+      "provenance": []
+    },
+    {
+      "assumptions": [
+        {
+          "assumption_id": "trusted-contract:f6e051086dd77fe98a9f",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "0b5073855206221c2e6902ca945729bbf6b03ad2991199fcaf2d67b186c3e01a",
+          "source": null,
+          "statement": "for compiler-certified names other than __class__, exact PySuper_Type construction plus PyObject_GetAttr has the same value, descriptor events, and Python exception as _PySuper_Lookup"
+        },
+        {
+          "assumption_id": "trusted-contract:7b6d310eefdea3d21711",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "fee733495c7eb9e83e63bcc077600d085c897a1cda5f03e694a19b787385bea6",
+          "source": null,
+          "statement": "method-descriptor deferred binding (callable,self) and eager binding (bound_callable,NULL) have the same behavior in the compiler-certified following CALL or CALL_KW context"
+        },
+        {
+          "assumption_id": "trusted-contract:bd092b2de3636da41913",
+          "classification": "trusted",
+          "consumed_by": [
+            "cache-relation"
+          ],
+          "semantic_sha256": "81837cdf767fc31ed02cf9f300bc62c263c9986ca0554b0ca3fa92e23c07c1d4",
+          "source": null,
+          "statement": "supercheck, MRO lifetime, descriptor implementation details, allocation failure, reference counting, free-threaded interference, tracing, profiling, Tier 2/JIT, signals, and C stack exhaustion are outside the current profile"
+        },
+        {
+          "assumption_id": "profile:b03e35b7521593c81671",
+          "classification": "excluded",
+          "consumed_by": [
+            "profile"
+          ],
+          "semantic_sha256": "7abb739a636688dcdf483f2895ed6491e3d09fd3be2f37eec15d0c85ae5d97b8",
+          "source": null,
+          "statement": "free-threaded memory ordering is outside the gil-sequential profile"
+        }
+      ],
+      "construction_inputs": [
+        "tools/cpython_specialize/generated/CPython315LoadSuperAttrConstruction.json"
+      ],
+      "label": "LOAD_SUPER_ATTR_METHOD",
+      "problem_id": "60074a93d69fe4c6ea07c00edb496628ccabf826f0aaaca58f17a0f8d845ac00",
+      "provenance": []
+    }
+  ],
+  "helper_catalog": [
+    {
+      "extractor_key": "_Py_EnterRecursivePy+_Py_CheckRecursiveCallPy",
+      "semantic_sha256": "ac049cb0da32a27ff5e445f72e12fb23bbae061cb312b2d26788494581822045",
+      "source": {
+        "end_line": 409,
+        "file": "Python/ceval_macros.h",
+        "start_line": 406,
+        "text_sha256": "e8ce4a4065aaad8549749a3de06db335851a4f6241cbde607e3337c8495d7bcf"
+      }
+    }
+  ],
+  "pilot_id": "negative-template-free-multifamily.v1",
+  "report_id": "0f6058fd1e91828393bdf46c0976367e49c8bcb90efc8a873720c57402d1ee4d",
+  "schema_version": 1,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_version": "3.15.0b4"
+}

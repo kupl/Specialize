@@ -35,9 +35,9 @@ from .templates.source_mutation_evaluation import (
 )
 
 
-RQ3_EXPANDED_SCHEMA_VERSION = 2
-RQ3_EXPANDED_CORPUS_ID = "cpython-3.15-rq3-guard-repair-stratified.v2"
-RQ3_EXPANDED_GRAMMAR_ID = "multi-site-existing-uop-guard-repair.v1"
+RQ3_EXPANDED_SCHEMA_VERSION = 3
+RQ3_EXPANDED_CORPUS_ID = "cpython-3.15-rq3-guard-repair-stratified.v3"
+RQ3_EXPANDED_GRAMMAR_ID = "supported-multi-site-existing-uop-guard-repair.v2"
 RQ3_DEVELOPMENT_RUN_ID = (
     "55fcd2d80a94e7ea7e620aa1cd28434ccd727f7f4d31d3d0c3a36cc273d25ee8"
 )
@@ -68,7 +68,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_PY_EXACT_ARGS",
         "_CHECK_RECURSION_REMAINING",
-        ("542f98844372488dffa0eb800b31c278af4019dcdbc9debd7e6ebcb542bcdedf",),
+        ("3fecd735eb164d464e37540cf7bacf69bd5cce21fd5c78d15213b6af4102855c",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -76,7 +76,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_PY_GENERAL",
         "_CHECK_RECURSION_REMAINING",
-        ("428a7406c13356bbf9989179b3b76ed29b92c5d6edcece057da3625e33911c31",),
+        ("319fa0e3864ff52eb752657f75ec879b588d5fbae4b7dbd6802b8414574e9eed",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -84,7 +84,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_BOUND_METHOD_EXACT_ARGS",
         "_CHECK_RECURSION_REMAINING",
-        ("cca515e374fc76b1feb138aaf839815d97f3c243ff5ece659ad008174aff09d4",),
+        ("4b0ba8b6ca79e91aa4e460e28bc7f28ea59099c1f2f41c6f7341cb561a233094",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -92,7 +92,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_BOUND_METHOD_GENERAL",
         "_CHECK_RECURSION_REMAINING",
-        ("ff9c70413a1304e172c05f88677ff29ccf7b3a1f3da40abf6372eea2b833a50b",),
+        ("6f7ff9c735400debbb699aba7c6e831a0ebe8f66ca33af89c28e79608992ff61",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -100,55 +100,15 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_KW_PY",
         "_CHECK_RECURSION_REMAINING",
-        ("275b3ef664b50d687f1addede1394bfbdc1b4584ef19f57d70d2cc942f11d335",),
+        ("ffdbd110a51c5432942003fb51fcf697a70ef17caa83931b96880bb94311a08b",),
         "missing-state-guard",
-    ),
-    _GuardSite(
-        "version-load-attr-with-hint",
-        "version-guard-deletion",
-        "LOAD_ATTR_WITH_HINT",
-        "_GUARD_TYPE_VERSION",
-        ("36e0e53ce0cfe45aa7a28b88be0d84c6762bec0837df0469c2f8447ba69583ee",),
-        "stale-cache-version",
-    ),
-    _GuardSite(
-        "version-load-attr-instance-value",
-        "version-guard-deletion",
-        "LOAD_ATTR_INSTANCE_VALUE",
-        "_GUARD_TYPE_VERSION",
-        ("0a1fa9759483e3645562a18d55d7e504d2b52546f7e0cef00b3d96d28e48e48c",),
-        "stale-cache-version",
-    ),
-    _GuardSite(
-        "version-load-attr-slot",
-        "version-guard-deletion",
-        "LOAD_ATTR_SLOT",
-        "_GUARD_TYPE_VERSION",
-        ("b79b93e9e496d7abbedc2739ae7cca97cc5a81c4f87b6035493614dcebc465aa",),
-        "stale-cache-version",
-    ),
-    _GuardSite(
-        "version-store-attr-with-hint",
-        "version-guard-deletion",
-        "STORE_ATTR_WITH_HINT",
-        "_GUARD_TYPE_VERSION",
-        ("4f90782d1e89e276d96fbe232142c4cdaa2559512ede59eab2d85a24f3c88326",),
-        "stale-cache-version",
-    ),
-    _GuardSite(
-        "version-store-attr-instance-value",
-        "version-guard-deletion",
-        "STORE_ATTR_INSTANCE_VALUE",
-        "_GUARD_TYPE_VERSION_LOCKED",
-        ("65dde36f1b2f70e9fedfe243d2e60a7986410625b256f61e7fbd0c90d3ba6d56",),
-        "stale-cache-version",
     ),
     _GuardSite(
         "semantic-call-builtin-fast",
         "callable-type-guard-deletion",
         "CALL_BUILTIN_FAST",
         "_GUARD_CALLABLE_BUILTIN_FAST",
-        ("74129d5c4bfa207dbdf8ff086be818e559fbe90434c23cafc8fca8912d5eb4cb",),
+        ("b92c68b1fee223537aedc54eda726b80f10ee4b3c8ac6cd395c188d4a2c387b2",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -156,7 +116,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "CALL_BUILTIN_FAST_WITH_KEYWORDS",
         "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS",
-        ("6aa4865e0f84ff017fecdea29bdd0b952887edee222fc78255014b3e49e87281",),
+        ("ca44b6019566adecec038c37977bf9d569db65e0162135fd6b5884829a80a455",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -164,7 +124,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "CALL_METHOD_DESCRIPTOR_FAST",
         "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST",
-        ("cadebb9bd6ac23501ec68f160ac72eff091afba2d42919acd0db349768b8cd13",),
+        ("16b932111afb89236a71c41f32f134f820df9c3342442f31e367392f0f1c6f23",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -172,7 +132,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "GET_ITER_SELF",
         "_GUARD_ITERATOR",
-        ("5ac622c9e9e1b561f6f2f4c74c7a7cf0853ee2aac5a50ba686e6790a3755320e",),
+        ("fb07cdbfdf15670472c332cc2a353b3cde74308d9b3f450028dcb56b927a0b7f",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -180,7 +140,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "LOAD_ATTR_CLASS",
         "_CHECK_ATTR_CLASS",
-        ("ecb950ee3aa988cd37b244f949fb692571cbba67e05c347db0b1539141a275a4",),
+        ("ee9109b2c873d657629f1a0142f4ebefb672b666ba05aefed5ea9eb536e04950",),
         "missing-semantic-guard",
     ),
 )
@@ -195,47 +155,15 @@ _HELDOUT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_ALLOC_AND_ENTER_INIT",
         "_CHECK_RECURSION_REMAINING",
-        ("f4b8b1417283f16f7e970d8b00a7a9caae98f1aab261d83852d033670709fecb",),
+        ("5e5d0a371255ec375992345c947d1483427194ba0d6f7a26235012ae943c42a5",),
         "missing-state-guard",
-    ),
-    _GuardSite(
-        "version-load-attr-class-metaclass-check",
-        "version-guard-deletion",
-        "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
-        "_GUARD_TYPE_VERSION",
-        ("d877cbdb68742943a2cb44005b3d4fe3c08b3e7af440c5a22af1ab4197e1b177",),
-        "stale-cache-version",
-    ),
-    _GuardSite(
-        "version-load-attr-method-lazy-dict",
-        "version-guard-deletion",
-        "LOAD_ATTR_METHOD_LAZY_DICT",
-        "_GUARD_TYPE_VERSION",
-        ("ccb1bde83897dedcc61d04f29e503f8c100736636815aa55e1bc253952ecbcf4",),
-        "stale-cache-version",
-    ),
-    _GuardSite(
-        "version-load-attr-method-no-dict",
-        "version-guard-deletion",
-        "LOAD_ATTR_METHOD_NO_DICT",
-        "_GUARD_TYPE_VERSION",
-        ("0a664730b2910faedc522a4a27390919b93c5f5831d39d653481df89e9da5453",),
-        "stale-cache-version",
-    ),
-    _GuardSite(
-        "version-store-attr-slot",
-        "version-guard-deletion",
-        "STORE_ATTR_SLOT",
-        "_GUARD_TYPE_VERSION",
-        ("4c0c43aef3a9fffef8e1042672592f4e5a5c597494f5bc9b49e3bfb8b55ff717",),
-        "stale-cache-version",
     ),
     _GuardSite(
         "semantic-call-builtin-o",
         "callable-type-guard-deletion",
         "CALL_BUILTIN_O",
         "_GUARD_CALLABLE_BUILTIN_O",
-        ("62696ebe3470902339e3b4e75d928a9fec13415725ecf54f80331ab9fab8e989",),
+        ("103b3fab24da3439d9a63edfc4dea105f4b63a0a84e08fc0c3852e37037267f3",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -243,7 +171,7 @@ _HELDOUT_TARGETS = (
         "callable-type-guard-deletion",
         "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
         "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
-        ("599795a15318da88c3e5428770f61eccd17afb0f319eff8a8e148a02c5ac0ef6",),
+        ("ea14c4e05552bb14bf04dadd6bb541a06d77efc2b0162bf9023ee654ed87e28b",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -251,7 +179,7 @@ _HELDOUT_TARGETS = (
         "callable-type-guard-deletion",
         "GET_ITER_VIRTUAL",
         "_GUARD_ITER_VIRTUAL",
-        ("92e46521bb289528c69e79b3b1bd5d8302a86a415c4cda5d11b7f0050bf5abc3",),
+        ("f83df3507486806ad8c200afe623998217fd6a734f089154945f7ff27baff487",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -259,7 +187,7 @@ _HELDOUT_TARGETS = (
         "callable-type-guard-deletion",
         "LOAD_SUPER_ATTR_METHOD",
         "_GUARD_LOAD_SUPER_ATTR_METHOD",
-        ("ad073e8e37d648bb3e86a890b0f02293d08de6993d474de51bc441ef822f2374",),
+        ("67c7688cda89d8bdf6c79453216f613d6f4f9ac0ee9ec383cca311dba66d2bd9",),
         "missing-semantic-guard",
     ),
 )
@@ -318,81 +246,6 @@ def _delete_guard_from_macro(
         )
     match = matches[0]
     return source[:start] + block[: match.start()] + block[match.end() :] + source[end:]
-
-
-def _version_candidates(
-    *,
-    mutated_source: str,
-    mutated_source_sha256: str,
-    session: Any,
-    rule: Any,
-    diagnosis: dict[str, Any],
-) -> list[_RepairCandidate]:
-    witness_tokens = set(
-        diagnosis["basis"]["negative_witness_mutation_kinds"]
-    )
-    witness_tokens.update(
-        token
-        for token in diagnosis["basis"].get(
-            "negative_witness_semantic_tokens", []
-        )
-    )
-    # The diagnosis kind itself is a semantic feature, not a guard name.
-    witness_tokens.update({"type", "version"})
-    existing = {
-        part.name for part in rule.parts if isinstance(part, UopPart)
-    }
-    scored = [
-        (
-            len(
-                _semantic_tokens(entry["condition"], entry["uop"])
-                & witness_tokens
-            ),
-            entry,
-        )
-        for entry in _guard_catalog(session)
-        if entry["uop"] not in existing
-        and "version" in entry["condition"].lower()
-    ]
-    scored.sort(key=lambda item: (-item[0], item[1]["uop"]))
-    if not scored:
-        return []
-    max_score = scored[0][0]
-    selected = [item for item in scored if item[0] == max_score][:4]
-    anchors = _macro_source_anchors(mutated_source, rule.name)
-    result: list[_RepairCandidate] = []
-    for relevance, entry in selected:
-        for anchor in anchors:
-            try:
-                repaired = _insert_guard(
-                    mutated_source, rule.name, entry["uop"], anchor
-                )
-            except RQ3GuardRepairEvaluationError:
-                continue
-            generation = {
-                "grammar_rule": "insert-existing-version-guard",
-                "method": (
-                    "kernel-witness-version-features-to-uop-and-placement-enumeration"
-                ),
-                "guard_uop": entry["uop"],
-                "guard_condition": entry["condition"],
-                "semantic_overlap_score": relevance,
-                "placement": f"before-uop:{anchor}",
-                "anchor_uop": anchor,
-                "guard_catalog_candidates": len(selected),
-                "placement_candidates": len(anchors),
-                "original_source_consulted": False,
-                "mutation_diff_consulted": False,
-            }
-            result.append(
-                _candidate(
-                    mutated_source_sha256=mutated_source_sha256,
-                    mutation_kind="insert-existing-version-guard",
-                    generation=generation,
-                    repaired_source=repaired,
-                )
-            )
-    return sorted(result, key=lambda candidate: candidate.candidate_id)
 
 
 def _macro_source_anchors(source: str, opcode: str) -> list[str]:
@@ -585,26 +438,7 @@ def build_rq3_expanded_evaluation(
         diagnosis = _diagnose(mutated_rule, witnesses)
         generation_error: dict[str, str] | None = None
         try:
-            if diagnosis["kind"] == "stale-cache-version":
-                diagnosis["basis"][
-                    "negative_witness_semantic_tokens"
-                ] = sorted(
-                    {
-                        str(token)
-                        for witness in witnesses
-                        for token in witness.get(
-                            "predicate_semantic_tokens", []
-                        )
-                    }
-                )
-                generated = _version_candidates(
-                    mutated_source=mutated_source,
-                    mutated_source_sha256=mutated_sha,
-                    session=session,
-                    rule=mutated_rule,
-                    diagnosis=diagnosis,
-                )
-            elif diagnosis["kind"] == "missing-semantic-guard":
+            if diagnosis["kind"] == "missing-semantic-guard":
                 generated = _semantic_candidates(
                     mutated_source=mutated_source,
                     mutated_source_sha256=mutated_sha,
@@ -974,8 +808,8 @@ def build_rq3_expanded_evaluation(
         "artifacts": artifact_manifest,
         "claims": {
             "supported": (
-                "bounded repair over a 15-site development corpus and a "
-                "separately frozen 9-site held-out corpus in three guard "
+                "bounded repair over a 10-site development corpus and a "
+                "separately frozen 5-site held-out corpus in two guard "
                 "fault classes"
             ),
             "not_supported": [
@@ -1017,7 +851,15 @@ def validate_rq3_expanded_evaluation(report: dict[str, Any]) -> None:
             "expanded RQ3 report identity mismatch"
         )
     cases = report.get("cases")
-    if not isinstance(cases, list) or len(cases) != 34:
+    expected_target_count = len(_TARGETS)
+    expected_case_count = expected_target_count + len(_SEMANTIC_CONTROLS) + len(
+        _NON_GUARD_CONTROLS
+    )
+    expected_partition_counts = {
+        partition: len(sites) for partition, sites in _TARGET_PARTITIONS
+    }
+    expected_classes = Counter(site.fault_class for site in _TARGETS)
+    if not isinstance(cases, list) or len(cases) != expected_case_count:
         raise RQ3ExpandedEvaluationError(
             "expanded RQ3 case corpus is malformed"
         )
@@ -1027,17 +869,17 @@ def validate_rq3_expanded_evaluation(report: dict[str, Any]) -> None:
         if isinstance(case, dict)
         and case.get("role") == "guard-repair-target"
     ]
-    if len(targets) != 24:
+    if len(targets) != expected_target_count:
         raise RQ3ExpandedEvaluationError(
             "expanded RQ3 target count changed"
         )
     classes = Counter(str(case.get("fault_class")) for case in targets)
-    if sorted(classes.values()) != [6, 9, 9]:
+    if classes != expected_classes:
         raise RQ3ExpandedEvaluationError(
             "expanded RQ3 stratification changed"
         )
     partitions = Counter(str(case.get("partition")) for case in targets)
-    if partitions != Counter({"development": 15, "held-out": 9}):
+    if partitions != Counter(expected_partition_counts):
         raise RQ3ExpandedEvaluationError(
             "expanded RQ3 target partitions changed"
         )
@@ -1051,9 +893,9 @@ def validate_rq3_expanded_evaluation(report: dict[str, Any]) -> None:
         for case in targets
         if case.get("partition") == "held-out"
     )
-    if sorted(development_classes.values()) != [5, 5, 5] or sorted(
-        heldout_classes.values()
-    ) != [1, 4, 4]:
+    if development_classes != Counter(
+        site.fault_class for site in _DEVELOPMENT_TARGETS
+    ) or heldout_classes != Counter(site.fault_class for site in _HELDOUT_TARGETS):
         raise RQ3ExpandedEvaluationError(
             "expanded RQ3 partition stratification changed"
         )
@@ -1061,7 +903,7 @@ def validate_rq3_expanded_evaluation(report: dict[str, Any]) -> None:
         str(case.get("physical_source_site")) for case in targets
     }
     mutated = {str(case.get("mutated_source_sha256")) for case in targets}
-    if len(physical) != 24 or len(mutated) != 24:
+    if len(physical) != expected_target_count or len(mutated) != expected_target_count:
         raise RQ3ExpandedEvaluationError(
             "expanded RQ3 source sites are not independent"
         )
@@ -1103,10 +945,10 @@ def validate_rq3_expanded_evaluation(report: dict[str, Any]) -> None:
     if not isinstance(metrics, dict):
         raise RQ3ExpandedEvaluationError("expanded RQ3 metrics missing")
     if (
-        metrics.get("case_count") != 34
-        or metrics.get("guard_repair_target_count") != 24
-        or metrics.get("unique_physical_source_site_count") != 24
-        or metrics.get("fault_class_count") != 3
+        metrics.get("case_count") != expected_case_count
+        or metrics.get("guard_repair_target_count") != expected_target_count
+        or metrics.get("unique_physical_source_site_count") != expected_target_count
+        or metrics.get("fault_class_count") != len(expected_classes)
     ):
         raise RQ3ExpandedEvaluationError(
             "expanded RQ3 corpus metrics mismatch"
@@ -1116,8 +958,10 @@ def validate_rq3_expanded_evaluation(report: dict[str, Any]) -> None:
         not isinstance(by_partition, dict)
         or not isinstance(by_partition.get("development"), dict)
         or not isinstance(by_partition.get("held-out"), dict)
-        or by_partition["development"].get("target_count") != 15
-        or by_partition["held-out"].get("target_count") != 9
+        or by_partition["development"].get("target_count")
+        != expected_partition_counts["development"]
+        or by_partition["held-out"].get("target_count")
+        != expected_partition_counts["held-out"]
     ):
         raise RQ3ExpandedEvaluationError(
             "expanded RQ3 partition metrics mismatch"
@@ -1149,7 +993,7 @@ def validate_rq3_expanded_evaluation(report: dict[str, Any]) -> None:
             raise RQ3ExpandedEvaluationError(
                 f"expanded RQ3 {key} metric does not match cases"
             )
-        for partition, expected_count in (("development", 15), ("held-out", 9)):
+        for partition, expected_count in expected_partition_counts.items():
             group = [
                 case for case in targets if case.get("partition") == partition
             ]

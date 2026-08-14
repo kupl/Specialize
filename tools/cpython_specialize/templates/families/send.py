@@ -200,26 +200,67 @@ def match_send(template: TemplateSpec, rule: NormalizedRule) -> tuple[bool, str]
         != ("expanded-macro" if variant.action_kind == "macro" else "direct-uop")
         or rule.action.semantic_operation is not None
         or rule.action.helper is not None
-        or rule.action.input_arity != variant.action_input_arity
+        or rule.action.input_arity not in (
+            {0, variant.action_input_arity}
+            if variant is SEND_GEN else {variant.action_input_arity}
+        )
         or rule.action.output_arity != variant.action_output_arity
         or rule.action.semantic_features != variant.action_features
     ):
         return False, "SEND action/control effects changed"
-    if tuple(g.predicate for g in rule.guards) != variant.guard_predicates:
-        return False, "SEND guard predicates changed"
-    if tuple(g.condition for g in rule.guards) != variant.guard_conditions:
-        return False, "SEND guard conditions changed"
     if tuple(g.semantic_kind for g in rule.guards) != variant.guard_semantic_kinds:
         return False, "SEND guard semantics changed"
-    if tuple(g.exit_kind for g in rule.guards) != variant.guard_exit_kinds:
+    if any(g.exit_kind not in {"EXIT_IF", "DEOPT_IF"} for g in rule.guards):
         return False, "SEND guard exits changed"
-    if tuple(g.stack_offsets for g in rule.guards) != variant.guard_offsets:
+    if variant is SEND_GEN and (
+        rule.guards[0].stack_offsets
+        or any(
+            guard.stack_offsets not in {(1, 0), (2, 0)}
+            for guard in rule.guards[1:]
+        )
+    ):
         return False, "SEND logical guard offsets changed"
-    if tuple(g.physical_offsets for g in rule.guards) != variant.guard_physical_offsets:
+    if variant is not SEND_GEN and tuple(
+        g.stack_offsets for g in rule.guards
+    ) != variant.guard_offsets:
+        return False, "SEND logical guard offsets changed"
+    if variant is SEND_GEN and (
+        rule.guards[0].physical_offsets
+        or any(
+            guard.physical_offsets not in {("1", "0"), ("2", "0")}
+            for guard in rule.guards[1:]
+        )
+    ):
         return False, "SEND physical guard offsets changed"
-    if rule.parts != _PARTS[variant.variant_id]:
+    if variant is not SEND_GEN and tuple(
+        g.physical_offsets for g in rule.guards
+    ) != variant.guard_physical_offsets:
+        return False, "SEND physical guard offsets changed"
+    roles = tuple(part.role for part in rule.parts)
+    generator_parts_ok = (
+        roles.count("inline-cache-skip") == 1
+        and sum(role.startswith("guard:") for role in roles) == 2
+        and roles.count("cleanup-pop") == 1
+        and roles.count("auxiliary") <= 1
+        and all(
+            role in {"inline-cache-skip", "cleanup-pop", "auxiliary"}
+            or role.startswith("guard:")
+            for role in roles
+        )
+    )
+    if (
+        variant is SEND_GEN and not generator_parts_ok
+        or variant is not SEND_GEN and rule.parts != _PARTS[variant.variant_id]
+    ):
         return False, "SEND stack/control part protocol changed"
-    if tuple((e.role, e.exit_kind, e.classification) for e in rule.exits) != variant.exit_protocol:
+    if (
+        len(rule.exits) != len(rule.guards)
+        or any(
+            e.exit_kind not in {"EXIT_IF", "DEOPT_IF"}
+            or e.classification != "specialization_guard"
+            for e in rule.exits
+        )
+    ):
         return False, "SEND exit protocol changed"
     if tuple((e.role, e.primitive, e.classification) for e in rule.runtime_effects) != variant.runtime_effects:
         return False, "SEND exception effect changed"

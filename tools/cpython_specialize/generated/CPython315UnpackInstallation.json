@@ -1,5 +1,5 @@
 {
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
   "constructions": [
     {
       "arity_gate": {
@@ -16,7 +16,23 @@
       "installation_branch_facts": [
         {
           "branch_taken": true,
-          "condition": "PyTuple_CheckExact ( seq )"
+          "condition": "PyTuple_CheckExact ( seq )",
+          "predicate_semantics": [
+            {
+              "arity": 1,
+              "c_predicate": "PyTuple_CheckExact",
+              "entry_id": "cpython.predicate.exact-tuple.v1",
+              "logical_bindings": [
+                "seq"
+              ],
+              "operands": [
+                "seq"
+              ],
+              "physical_bindings": [],
+              "semantic_sha256": "19f0bac1d755d7dd47e57e4f4e87873bf43192c542fa9e233d57b7ab657b5299",
+              "source_context": "installation"
+            }
+          ]
         }
       ],
       "target_opcode": "UNPACK_SEQUENCE_TUPLE"
@@ -36,11 +52,28 @@
       "installation_branch_facts": [
         {
           "branch_taken": true,
-          "condition": "PyTuple_CheckExact ( seq )"
+          "condition": "PyTuple_CheckExact ( seq )",
+          "predicate_semantics": [
+            {
+              "arity": 1,
+              "c_predicate": "PyTuple_CheckExact",
+              "entry_id": "cpython.predicate.exact-tuple.v1",
+              "logical_bindings": [
+                "seq"
+              ],
+              "operands": [
+                "seq"
+              ],
+              "physical_bindings": [],
+              "semantic_sha256": "19f0bac1d755d7dd47e57e4f4e87873bf43192c542fa9e233d57b7ab657b5299",
+              "source_context": "installation"
+            }
+          ]
         },
         {
           "branch_taken": true,
-          "condition": "PyTuple_GET_SIZE ( seq ) == 2"
+          "condition": "PyTuple_GET_SIZE ( seq ) == 2",
+          "predicate_semantics": []
         }
       ],
       "target_opcode": "UNPACK_SEQUENCE_TWO_TUPLE"
@@ -60,13 +93,29 @@
       "installation_branch_facts": [
         {
           "branch_taken": true,
-          "condition": "PyList_CheckExact ( seq )"
+          "condition": "PyList_CheckExact ( seq )",
+          "predicate_semantics": [
+            {
+              "arity": 1,
+              "c_predicate": "PyList_CheckExact",
+              "entry_id": "cpython.predicate.exact-list.v1",
+              "logical_bindings": [
+                "seq"
+              ],
+              "operands": [
+                "seq"
+              ],
+              "physical_bindings": [],
+              "semantic_sha256": "02db6b0f0c14237fc5715c0c5d1e94b8c913940d7cf0dd1b6b0b75055bd989ca",
+              "source_context": "installation"
+            }
+          ]
         }
       ],
       "target_opcode": "UNPACK_SEQUENCE_LIST"
     }
   ],
-  "cpython_version": "3.15.0b4",
+  "cpython_version": "3.15.0rc1+dev",
   "function": "_Py_Specialize_UnpackSequence",
   "schema_version": 1,
   "source_file": "Python/specialize.c"

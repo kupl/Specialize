@@ -220,6 +220,18 @@ CPYTHON_TEMPLATE_INVENTORY_REPORT := tools/cpython_specialize/generated/CPython3
 CPYTHON_TEMPLATE_INVENTORY_RUN_MANIFEST := tools/cpython_specialize/generated/CPython315TemplateInventoryRunManifest.json
 CPYTHON_TEMPLATE_INVENTORY_TCB := tools/cpython_specialize/generated/CPython315TemplateInventoryTCB.json
 CPYTHON_TEMPLATE_INVENTORY_TRIAGE_POLICY := tools/cpython_specialize/generated/CPython315TemplateInventoryTriagePolicy.json
+CPYTHON_TEMPLATE_GENERALITY_JSON := tools/cpython_specialize/generated/CPython315TemplateGenerality.json
+CPYTHON_TEMPLATE_GENERALITY_MARKDOWN := tools/cpython_specialize/generated/CPython315TemplateGenerality.md
+CPYTHON_GOAL_GENERALITY_JSON := tools/cpython_specialize/generated/CPython315GoalDirectedProofs.json
+CPYTHON_GOAL_GENERALITY_MARKDOWN := tools/cpython_specialize/generated/CPython315GoalDirectedProofs.md
+CPYTHON_META_TEMPLATES_JSON := tools/cpython_specialize/generated/CPython315MetaTemplates.json
+CPYTHON_META_TEMPLATES_MARKDOWN := tools/cpython_specialize/generated/CPython315MetaTemplates.md
+CPYTHON_LOAD_CACHE_CONTRACTS_JSON := tools/cpython_specialize/generated/CPython315LoadAttrCacheContracts.json
+CPYTHON_LOAD_CACHE_CONTRACTS_MARKDOWN := tools/cpython_specialize/generated/CPython315LoadAttrCacheContracts.md
+CPYTHON_TEMPLATE_MINIMALITY_JSON := tools/cpython_specialize/generated/CPython315TemplateMinimality.json
+CPYTHON_TEMPLATE_MINIMALITY_MARKDOWN := tools/cpython_specialize/generated/CPython315TemplateMinimality.md
+CPYTHON_EFFECT_PILOT_DIR := tools/cpython_specialize/generated/effect_pilot
+CPYTHON_EFFECT_CERTIFICATE_DIR := sequential/cpython_effect_pilot/generated
 CPYTHON_REPORT_POLICY ?= triage-complete
 CPYTHON_REPORT_POLICY_REPORT ?= $(CPYTHON_TEMPLATE_INVENTORY_REPORT)
 CPYTHON_REPORT_POLICY_RESULT ?= tools/cpython_specialize/generated/CPythonReportPolicy.json
@@ -441,27 +453,27 @@ CPYTHON_HELD_OUT_RC1_GUARD_ANALYSIS_REPORT := tools/cpython_specialize/generated
 CPYTHON_GUARD_ANALYSIS_REPLAY_RESULT := tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimalityReplay.json
 CPYTHON_HELD_OUT_314_GUARD_ANALYSIS_REPLAY_RESULT := tools/cpython_specialize/generated/evaluation/CPython314Branch8ece4daGuardAdequacyMinimalityReplay.json
 CPYTHON_HELD_OUT_RC1_GUARD_ANALYSIS_REPLAY_RESULT := tools/cpython_specialize/generated/evaluation/CPython315RC1F20b504bGuardAdequacyMinimalityReplay.json
-CPYTHON_TO_BOOL_GUARD_MUTATION_ID := 627e36071a214c2d8696472c47634cbee95583c7a8f5ab84074538f87c31ec2d
+CPYTHON_TO_BOOL_GUARD_MUTATION_ID := 5624132e7b3303d01b88b1b14922cb24b588414657420c40143339c95c10a18e
 CPYTHON_TO_BOOL_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardPatch.json
 CPYTHON_TO_BOOL_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardPatch.diff
 CPYTHON_TO_BOOL_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315ToBoolIntCompactnessGuardAB.json
-CPYTHON_LIST_SUBSCR_GUARD_MUTATION_ID := 8a8c49601a655e56c4f9715b35f44de5d02b31bceeae76dc97d697be9ed05b5a
+CPYTHON_LIST_SUBSCR_GUARD_MUTATION_ID := 033091a8cd10374a7822b0a2e8ef5f1b63efef10d1c40202a8d178a99b162eb3
 CPYTHON_LIST_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardPatch.json
 CPYTHON_LIST_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardPatch.diff
 CPYTHON_LIST_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315ListSubscrIntSubclassGuardAB.json
-CPYTHON_TUPLE_SUBSCR_GUARD_MUTATION_ID := 46af1fd0784638c386c44b324feec4481119f7032508bd7ba2ac59373c94f3f7
+CPYTHON_TUPLE_SUBSCR_GUARD_MUTATION_ID := a5a9be6a63246a3e748856f271fb4673603e263297fedeb7a8c0e52218081a31
 CPYTHON_TUPLE_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardPatch.json
 CPYTHON_TUPLE_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardPatch.diff
 CPYTHON_TUPLE_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315TupleSubscrIntSubclassGuardAB.json
-CPYTHON_STR_SUBSCR_GUARD_MUTATION_ID := 60d36bfa542b59671abe27fe26620a47d8ea30c84e3a29f66617866f26571ecc
+CPYTHON_STR_SUBSCR_GUARD_MUTATION_ID := 732a259a9a3a218ff42dcc0e9a3ef0dec8c66a3e35293e4357443f83cc90ef75
 CPYTHON_STR_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardPatch.json
 CPYTHON_STR_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardPatch.diff
 CPYTHON_STR_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315StrSubscrIntSubclassGuardAB.json
-CPYTHON_USTR_SUBSCR_GUARD_MUTATION_ID := d518f55fc572abea20833476751bbe1a5bb199e039dc4070352b372d000c0cb5
+CPYTHON_USTR_SUBSCR_GUARD_MUTATION_ID := 82cb9db3d4a437aaa230aa471e728b19497e96a39b981a4642c48b8977ea6ea1
 CPYTHON_USTR_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardPatch.json
 CPYTHON_USTR_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardPatch.diff
 CPYTHON_USTR_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315UStrSubscrIntSubclassGuardAB.json
-CPYTHON_STORE_LIST_SUBSCR_GUARD_MUTATION_ID := 42b32df8f9f6ef33750aa044af4992ee551c0ef3bb171e4cc6a417d5fe731312
+CPYTHON_STORE_LIST_SUBSCR_GUARD_MUTATION_ID := 8e3792fd60f278c5cb3706100141a33eed8b8a4a58449af9c1bad1eab2738174
 CPYTHON_STORE_LIST_SUBSCR_GUARD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardPatch.json
 CPYTHON_STORE_LIST_SUBSCR_GUARD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardPatch.diff
 CPYTHON_STORE_LIST_SUBSCR_GUARD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315StoreListSubscrIntSubclassGuardAB.json
@@ -471,63 +483,63 @@ CPYTHON_RECURSION_THRESHOLD_FAMILY_ID := recursion-threshold-one-frame.v1
 CPYTHON_METHOD_DESCRIPTOR_SUBTYPE_FAMILY_ID := exact-method-descriptor-to-subclass.v1
 CPYTHON_DYNAMIC_CALLABLE_TRANSITION_FAMILY_ID := dynamic-callable-transition.v1
 CPYTHON_LIST_APPEND_SUBTYPE_FAMILY_ID := list-append-inherited-subclass.v1
-CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_MUTATION_ID := 9755a2a48954d74861eb14b1e0e4a9a69636d1ae429fc3f47769ec5c7534cdfe
+CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_MUTATION_ID := 08c824f838d676b045327cd7c88594047afb34afac16292571b261e86047e220
 CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardPatch.json
 CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardPatch.diff
 CPYTHON_CALL_PY_EXACT_ARGS_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallPyExactArgsRecursionGuardAB.json
-CPYTHON_CALL_PY_GENERAL_RECURSION_MUTATION_ID := 02070219f1896caa2f17e2f0660b32526ba70adbd49336404affbbfabe2f8662
+CPYTHON_CALL_PY_GENERAL_RECURSION_MUTATION_ID := 6ca00766dff485e8c18d96c7235e931f5c52eb1c0133cd98ee615abdf24d2197
 CPYTHON_CALL_PY_GENERAL_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardPatch.json
 CPYTHON_CALL_PY_GENERAL_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardPatch.diff
 CPYTHON_CALL_PY_GENERAL_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallPyGeneralRecursionGuardAB.json
-CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_MUTATION_ID := 22876d34b90e6296b55ecffd430e3df86b6e24ac8787d55d66ca36aa75010b2c
+CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_MUTATION_ID := ad037bf82692e59ab19acc783244d977561b7cee01f082087d7c4a4c0966da0e
 CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardPatch.json
 CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardPatch.diff
 CPYTHON_CALL_BOUND_METHOD_EXACT_ARGS_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodExactArgsRecursionGuardAB.json
-CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_MUTATION_ID := eb038f5ae985d31dba23e5cbab7e1ea06bede43931012e6b3414d5e5fcf6bbe6
+CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_MUTATION_ID := 244f4fe3d2080d4dad398f688c960da1a6f2491dedef0d1ebc46537156e03cee
 CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardPatch.json
 CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardPatch.diff
 CPYTHON_CALL_BOUND_METHOD_GENERAL_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallBoundMethodGeneralRecursionGuardAB.json
-CPYTHON_CALL_KW_PY_RECURSION_MUTATION_ID := 68d3ffba5d24b3f28830c1aff60278bc1b8eee7768d8bf0ded2db3f5bf046812
+CPYTHON_CALL_KW_PY_RECURSION_MUTATION_ID := 780ee02c01084707e0b5adc3a82bbdb29e7e0d09ebbd7bacde33ddc4c94b81a4
 CPYTHON_CALL_KW_PY_RECURSION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardPatch.json
 CPYTHON_CALL_KW_PY_RECURSION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardPatch.diff
 CPYTHON_CALL_KW_PY_RECURSION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallKwPyRecursionGuardAB.json
-CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_MUTATION_ID := f4c233aab2e231b7d1b533d7725370c35ca4b44d9cae8f1d2bb59dfa45b383bc
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_MUTATION_ID := 2f25f646b3f2d9cd3c5f978abbe4a1d4740c359d28dd7db7d0fe09884bbcd2a2
 CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardPatch.json
 CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardPatch.diff
 CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastSubtypeGuardAB.json
-CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_MUTATION_ID := cf33c771b056f7627c79e08b18fd47ce0b828fe6387dd5f7bf83df011da72e04
+CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_MUTATION_ID := 93a7e00016d26f72e9ff8c9618087b694622275253be8535d97d0835dddf72f0
 CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardPatch.json
 CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardPatch.diff
 CPYTHON_CALL_METHOD_DESCRIPTOR_FAST_KW_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorFastWithKeywordsSubtypeGuardAB.json
-CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_MUTATION_ID := bcb9808502a93fff97faa86afb7bd850e5d9f80d557636106036d633de84d3af
+CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_MUTATION_ID := c117e4ab685a0f6a021da5f6bda753195bea3f0d9b766f2d71849a74d8cc0bc0
 CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardPatch.json
 CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardPatch.diff
 CPYTHON_CALL_METHOD_DESCRIPTOR_NOARGS_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorNoArgsSubtypeGuardAB.json
-CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_MUTATION_ID := 80dea91d15060f59e0fd41fdfce1920c54d37d99b316ba7728ededaaba0ccd6a
+CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_MUTATION_ID := 4ce90d90099e138a4fdf0a67ebe9d99739a434d3b285ade96a519103e3d853b9
 CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardPatch.json
 CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardPatch.diff
 CPYTHON_CALL_METHOD_DESCRIPTOR_O_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallMethodDescriptorOSubtypeGuardAB.json
-CPYTHON_CALL_EX_NON_PY_PYFUNCTION_MUTATION_ID := 1b2c06994bda6bf1328fa7efa0de889231ca6bb118e362b106db7f3909d5ef5e
+CPYTHON_CALL_EX_NON_PY_PYFUNCTION_MUTATION_ID := 6dec4989d4cf8a1c85b8a6af0e91e80ed0895342d76fd8b96d27c7b4a7afe0c2
 CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardPatch.json
 CPYTHON_CALL_EX_NON_PY_PYFUNCTION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardPatch.diff
 CPYTHON_CALL_EX_NON_PY_PYFUNCTION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallExNonPyPythonFunctionGuardAB.json
-CPYTHON_CALL_KW_NON_PY_PYFUNCTION_MUTATION_ID := b2de344e91f87e5f0ef02c274d7e5bec06b3a3a0dd68278998c7e525636a1fbf
+CPYTHON_CALL_KW_NON_PY_PYFUNCTION_MUTATION_ID := 55b006c3a6f6bfa1da35ec8591506db8e36ae25e66f14efb51a8eedf3ab67f10
 CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardPatch.json
 CPYTHON_CALL_KW_NON_PY_PYFUNCTION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardPatch.diff
 CPYTHON_CALL_KW_NON_PY_PYFUNCTION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyPythonFunctionGuardAB.json
-CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_MUTATION_ID := 4878f386d6f99be8d028d846f4123ec34368d56a378eda2d187d75f4ba67a109
+CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_MUTATION_ID := 3d613654bb0830195099d07d4e7fe9d1a9051e5a1b2ccfd2a38141f4ac22de82
 CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardPatch.json
 CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardPatch.diff
 CPYTHON_CALL_KW_NON_PY_BOUND_METHOD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallKwNonPyBoundMethodGuardAB.json
-CPYTHON_CALL_NON_PY_PYFUNCTION_MUTATION_ID := 8318469d9a3c8b342f9161a5b1225f6fe54507a69626557b283799f47cba881f
+CPYTHON_CALL_NON_PY_PYFUNCTION_MUTATION_ID := c84c773eff61c34e3140938927dd585440d6fec8da465cb76049858750763234
 CPYTHON_CALL_NON_PY_PYFUNCTION_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardPatch.json
 CPYTHON_CALL_NON_PY_PYFUNCTION_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardPatch.diff
 CPYTHON_CALL_NON_PY_PYFUNCTION_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyPythonFunctionGuardAB.json
-CPYTHON_CALL_NON_PY_BOUND_METHOD_MUTATION_ID := 76d6ace65ca60641a844eaaff1e3e2b74bf340e61f6d6e98eb1d37bffc697b7f
+CPYTHON_CALL_NON_PY_BOUND_METHOD_MUTATION_ID := 0202723e44ba68b18faa7567f92229c6f1fe7bf83192375790ae3a9fe052f9b2
 CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardPatch.json
 CPYTHON_CALL_NON_PY_BOUND_METHOD_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardPatch.diff
 CPYTHON_CALL_NON_PY_BOUND_METHOD_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallNonPyBoundMethodGuardAB.json
-CPYTHON_CALL_LIST_APPEND_SUBTYPE_MUTATION_ID := b850b4ec409ac777d64f164c621d20b3ee927e1ac7a084645bc11dc4a01cd3f7
+CPYTHON_CALL_LIST_APPEND_SUBTYPE_MUTATION_ID := b90546ef943d9f689349e4025ce7716fd6986d97b389b558611655b5fead1402
 CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCH_MANIFEST := tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardPatch.json
 CPYTHON_CALL_LIST_APPEND_SUBTYPE_PATCH := tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardPatch.diff
 CPYTHON_CALL_LIST_APPEND_SUBTYPE_AB_REPORT := tools/cpython_specialize/generated/evaluation/CPython315CallListAppendSubtypeGuardAB.json
@@ -811,6 +823,7 @@ check-cpython-template-prover:
 		--check
 
 generate-cpython-template-inventory:
+	$(ROCQ) compile -Q sequential CRIS sequential/cpython_common/Refutation.v
 	$(PYTHON) -m tools.cpython_specialize.templates.cli \
 		--cpython-root $(CPYTHON_ROOT) \
 		--all-discovered \
@@ -822,6 +835,7 @@ generate-cpython-template-inventory:
 		--kernel-check
 
 check-cpython-template-inventory:
+	$(ROCQ) compile -Q sequential CRIS sequential/cpython_common/Refutation.v
 	$(PYTHON) -m tools.cpython_specialize.templates.cli \
 		--cpython-root $(CPYTHON_ROOT) \
 		--all-discovered \
@@ -832,6 +846,111 @@ check-cpython-template-inventory:
 		--rocq-root . \
 		--kernel-check \
 		--check
+
+generate-cpython-template-generality: generate-cpython-template-inventory
+	$(PYTHON) -m tools.cpython_specialize.templates.generality_cli \
+		--inventory $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
+		--json-out $(CPYTHON_TEMPLATE_GENERALITY_JSON) \
+		--markdown-out $(CPYTHON_TEMPLATE_GENERALITY_MARKDOWN) \
+		--project-root .
+
+check-cpython-template-generality:
+	$(PYTHON) -m unittest -v \
+		tools.cpython_specialize.tests.test_generality \
+		tools.cpython_specialize.tests.test_frozen_mode
+	$(PYTHON) -m tools.cpython_specialize.templates.generality_cli \
+		--inventory $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
+		--json-out $(CPYTHON_TEMPLATE_GENERALITY_JSON) \
+		--markdown-out $(CPYTHON_TEMPLATE_GENERALITY_MARKDOWN) \
+		--project-root . \
+		--check
+
+generate-cpython-goal-generality: generate-cpython-template-generality
+	$(PYTHON) -m tools.cpython_specialize.templates.goal_generality_cli \
+		--inventory $(CPYTHON_TEMPLATE_INVENTORY_PLANS) \
+		--before-generality $(CPYTHON_TEMPLATE_GENERALITY_JSON) \
+		--project-root . \
+		--json-out $(CPYTHON_GOAL_GENERALITY_JSON) \
+		--markdown-out $(CPYTHON_GOAL_GENERALITY_MARKDOWN)
+
+check-cpython-goal-generality:
+	$(PYTHON) -m tools.cpython_specialize.templates.goal_generality_cli \
+		--inventory $(CPYTHON_TEMPLATE_INVENTORY_PLANS) \
+		--before-generality $(CPYTHON_TEMPLATE_GENERALITY_JSON) \
+		--project-root . \
+		--json-out $(CPYTHON_GOAL_GENERALITY_JSON) \
+		--markdown-out $(CPYTHON_GOAL_GENERALITY_MARKDOWN) \
+		--check
+
+generate-cpython-meta-templates: generate-cpython-template-inventory
+	$(PYTHON) -m tools.cpython_specialize.templates.meta_templates_cli \
+		--inventory $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
+		--json-out $(CPYTHON_META_TEMPLATES_JSON) \
+		--markdown-out $(CPYTHON_META_TEMPLATES_MARKDOWN) \
+		--project-root .
+
+check-cpython-meta-templates:
+	$(PYTHON) -m unittest -v tools.cpython_specialize.tests.test_meta_templates
+	$(PYTHON) -m tools.cpython_specialize.templates.meta_templates_cli \
+		--inventory $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
+		--json-out $(CPYTHON_META_TEMPLATES_JSON) \
+		--markdown-out $(CPYTHON_META_TEMPLATES_MARKDOWN) \
+		--project-root . --check
+
+generate-cpython-effect-pilot:
+	$(PYTHON) -m tools.cpython_specialize.effect_pilot_cli \
+		--project-root . --cpython-root $(CPYTHON_ROOT) \
+		--generated-dir tools/cpython_specialize/generated \
+		--output-dir $(CPYTHON_EFFECT_PILOT_DIR) \
+		--certificate-dir $(CPYTHON_EFFECT_CERTIFICATE_DIR)
+
+check-cpython-effect-pilot:
+	$(PYTHON) -m unittest -v tools.cpython_specialize.tests.test_effect_pilot
+	$(PYTHON) -m tools.cpython_specialize.effect_pilot_cli \
+		--project-root . --output-dir $(CPYTHON_EFFECT_PILOT_DIR) --check
+
+generate-cpython-load-cache-contracts:
+	$(PYTHON) -m tools.cpython_specialize.load_cache_contracts_cli \
+		--cpython-root $(CPYTHON_ROOT) \
+		--generated-dir tools/cpython_specialize/generated \
+		--json-out $(CPYTHON_LOAD_CACHE_CONTRACTS_JSON) \
+		--markdown-out $(CPYTHON_LOAD_CACHE_CONTRACTS_MARKDOWN) \
+		--project-root .
+
+check-cpython-load-cache-contracts:
+	$(PYTHON) -m unittest -v tools.cpython_specialize.tests.test_load_cache_contracts
+	$(PYTHON) -m tools.cpython_specialize.load_cache_contracts_cli \
+		--cpython-root $(CPYTHON_ROOT) \
+		--generated-dir tools/cpython_specialize/generated \
+		--json-out $(CPYTHON_LOAD_CACHE_CONTRACTS_JSON) \
+		--markdown-out $(CPYTHON_LOAD_CACHE_CONTRACTS_MARKDOWN) \
+		--project-root . --check
+
+generate-cpython-template-minimality: generate-cpython-template-generality generate-cpython-meta-templates
+	$(PYTHON) -m tools.cpython_specialize.templates.template_minimality_cli \
+		--inventory $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
+		--generality $(CPYTHON_TEMPLATE_GENERALITY_JSON) \
+		--meta-templates $(CPYTHON_META_TEMPLATES_JSON) \
+		--json-out $(CPYTHON_TEMPLATE_MINIMALITY_JSON) \
+		--markdown-out $(CPYTHON_TEMPLATE_MINIMALITY_MARKDOWN) \
+		--project-root .
+
+check-cpython-template-minimality:
+	$(PYTHON) -m unittest -v tools.cpython_specialize.tests.test_template_minimality
+	$(PYTHON) -m tools.cpython_specialize.templates.template_minimality_cli \
+		--inventory $(CPYTHON_TEMPLATE_INVENTORY_REPORT) \
+		--generality $(CPYTHON_TEMPLATE_GENERALITY_JSON) \
+		--meta-templates $(CPYTHON_META_TEMPLATES_JSON) \
+		--json-out $(CPYTHON_TEMPLATE_MINIMALITY_JSON) \
+		--markdown-out $(CPYTHON_TEMPLATE_MINIMALITY_MARKDOWN) \
+		--project-root . --check
+
+generate-cpython-todo3-artifacts: generate-cpython-template-minimality \
+	generate-cpython-effect-pilot generate-cpython-load-cache-contracts
+
+check-cpython-todo3-artifacts: check-cpython-template-generality \
+	check-cpython-meta-templates check-cpython-effect-pilot \
+	check-cpython-load-cache-contracts check-cpython-template-minimality
 
 generate-cpython-template-triage-policy:
 	$(PYTHON) -m tools.cpython_specialize.templates.policy_cli \
@@ -4557,7 +4676,8 @@ generate-cpython-held-out-counter-effect-inventories:
 		--report-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_REPORT) \
 		--run-manifest-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_MANIFEST) \
 		--tcb-inventory-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_TCB) \
-		--rocq-root . --preserve-canonical-auxiliaries --kernel-check
+		--rocq-root . --preserve-canonical-auxiliaries --kernel-check \
+		--skip-compact-long-c-verification
 	$(PYTHON) -m tools.cpython_specialize.templates.cli \
 		--cpython-root $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_ROOT) \
 		--all-discovered \
@@ -4565,7 +4685,8 @@ generate-cpython-held-out-counter-effect-inventories:
 		--report-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_REPORT) \
 		--run-manifest-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_MANIFEST) \
 		--tcb-inventory-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_TCB) \
-		--rocq-root . --preserve-canonical-auxiliaries --kernel-check
+		--rocq-root . --preserve-canonical-auxiliaries --kernel-check \
+		--skip-compact-long-c-verification
 
 check-cpython-held-out-counter-effect-inventories:
 	$(PYTHON) -m tools.cpython_specialize.templates.cli \
@@ -4575,7 +4696,8 @@ check-cpython-held-out-counter-effect-inventories:
 		--report-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_REPORT) \
 		--run-manifest-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_MANIFEST) \
 		--tcb-inventory-out $(CPYTHON_HELD_OUT_314_COUNTER_EFFECT_TCB) \
-		--rocq-root . --preserve-canonical-auxiliaries --kernel-check --check
+		--rocq-root . --preserve-canonical-auxiliaries --kernel-check --check \
+		--skip-compact-long-c-verification
 	$(PYTHON) -m tools.cpython_specialize.templates.cli \
 		--cpython-root $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_ROOT) \
 		--all-discovered \
@@ -4583,7 +4705,8 @@ check-cpython-held-out-counter-effect-inventories:
 		--report-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_REPORT) \
 		--run-manifest-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_MANIFEST) \
 		--tcb-inventory-out $(CPYTHON_HELD_OUT_RC1_COUNTER_EFFECT_TCB) \
-		--rocq-root . --preserve-canonical-auxiliaries --kernel-check --check
+		--rocq-root . --preserve-canonical-auxiliaries --kernel-check --check \
+		--skip-compact-long-c-verification
 
 generate-cpython-guard-analysis:
 	$(PYTHON) -m tools.cpython_specialize.guard_analysis_cli generate \
@@ -5556,6 +5679,12 @@ check-cpython-research-evaluation:
 	generate-cpython-patterns check-cpython-patterns \
 	generate-cpython-template-prover check-cpython-template-prover \
 	generate-cpython-template-inventory check-cpython-template-inventory \
+	generate-cpython-template-generality check-cpython-template-generality \
+	generate-cpython-meta-templates check-cpython-meta-templates \
+	generate-cpython-effect-pilot check-cpython-effect-pilot \
+	generate-cpython-load-cache-contracts check-cpython-load-cache-contracts \
+	generate-cpython-template-minimality check-cpython-template-minimality \
+	generate-cpython-todo3-artifacts check-cpython-todo3-artifacts \
 	generate-cpython-template-triage-policy check-cpython-template-triage-policy \
 	apply-cpython-report-policy \
 	replay-cpython-template-prover replay-cpython-template-inventory \

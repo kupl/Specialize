@@ -8,6 +8,7 @@ import re
 from typing import Iterable
 
 from ..ir import SpecializationRule
+from ..predicate_semantics import PredicateSemanticBinding
 from .normalize import NormalizedRule
 from .schema import ContractRequirement, FactProvenance, SourceSpanBinding
 
@@ -107,6 +108,7 @@ def build_fact_provenance(
     contracts: tuple[ContractRequirement, ...],
     source_evidence: tuple[str, ...],
     source_root: Path,
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = (),
 ) -> tuple[FactProvenance, ...]:
     """Build a conservative field-level proof provenance ledger.
 
@@ -168,6 +170,11 @@ def build_fact_provenance(
         _source_fact(
             "nsir.semantic",
             nsir.semantic_dict(),
+            semantic_spans,
+        ),
+        _source_fact(
+            "predicate_semantics",
+            [asdict(binding) for binding in predicate_semantics],
             semantic_spans,
         ),
     ]

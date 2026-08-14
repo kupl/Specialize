@@ -38,6 +38,44 @@
       "attr",
       "self"
     ],
+    "preconditions": [
+      {
+        "condition": "oparg & 1",
+        "operands": [],
+        "predicate": null,
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 4276,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      },
+      {
+        "condition": "descr != NULL",
+        "operands": [],
+        "predicate": null,
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 4279,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      },
+      {
+        "condition": "_PyType_HasFeature ( Py_TYPE ( descr ) , Py_TPFLAGS_METHOD_DESCRIPTOR )",
+        "operands": [],
+        "predicate": "_PyType_HasFeature",
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 4280,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      }
+    ],
     "semantic_operation": null,
     "source_line": 4275,
     "trusted_contract": "trusted:uop:_LOAD_ATTR_METHOD_WITH_VALUES",
@@ -51,6 +89,8 @@
         "owner"
       ],
       "predicate": null,
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 2895,
       "stack_offset_expressions": [
         "0"
@@ -67,6 +107,8 @@
         "owner"
       ],
       "predicate": "FT_ATOMIC_LOAD_UINT8",
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 4261,
       "stack_offset_expressions": [
         "0"
@@ -83,6 +125,8 @@
         "owner"
       ],
       "predicate": null,
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 4268,
       "stack_offset_expressions": [
         "0"
@@ -105,6 +149,7 @@
       "annotations": [
         "tier2"
       ],
+      "body_sha256": "a353b37ca333bae5d4197a21410558d7a0b4d97b80bfc0358f5f5fbb7cb8c53c",
       "caches": [],
       "kind": "uop",
       "name": "_RECORD_TOS_TYPE",
@@ -126,10 +171,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "3c495fca414d6b2b6f313e5a91569e225ee01c94892dc9fa6c9c158c26216f3c",
       "caches": [
         {
           "name": "type_version",
@@ -156,10 +203,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "9c7c47588ec56a829cc4ab6023d875df8f8adec378aff62e72cb889ce27ae919",
       "caches": [],
       "kind": "uop",
       "name": "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT",
@@ -181,10 +230,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "a0aea1ba94bc75817f3f7ef22bde6c0335ad9244191173cb0c3173fbae737bf7",
       "caches": [
         {
           "name": "keys_version",
@@ -211,10 +262,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "dd2f57018fa9f80645c1c41d7818fa24581719e6e8cfd958d9124f54d6b383d6",
       "caches": [
         {
           "name": "descr",
@@ -247,11 +300,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     }
   ],
   "runtime_effects": [],
-  "schema_version": 7,
+  "schema_version": 10,
   "source": {
     "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
     "cpython_version": "3.15.0b4",

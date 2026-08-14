@@ -2,10 +2,30 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Iterable
 
 from ..compact_long_c_verification import CompactLongCVerificationReport
 from ..ir import SpecializationRule
+from ..installations import (
+    InstallationReport,
+    predicate_semantic_bindings_for_target,
+)
+from ..predicate_semantics import rule_predicate_semantic_bindings
+from .adapter_synthesis import (
+    PURE_BINARY_ADAPTER_SCHEMA_ID,
+    automatic_adapter_bindings,
+    requirements_for_automatic_adapter,
+    synthesize_automatic_adapter,
+)
 from .contracts import PROFILE_EXCLUSIONS, requirements_for
+from .structural_adapter_semantics import (
+    DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS,
+    StructuralAdapterContract,
+)
+from .structural_adapter_synthesis import (
+    STRUCTURAL_ADAPTER_SCHEMA_ID,
+    synthesize_structural_adapter,
+)
 from .evidence import (
     ComparisonEvidence,
     GenericOperationEvidence,
@@ -16,6 +36,13 @@ from .evidence import (
 )
 from .matcher import match_normalized_rule
 from .normalize import normalize_rule
+from .proof_effect_lowering import lower_proof_effect_ir
+from .proof_synthesis import (
+    bind_semantic_contracts,
+    select_contracts_by_semantic_schema,
+    synthesize_proof_goal,
+    validate_goal,
+)
 from .registry import registered_templates
 from .schema import (
     ExtractionStatus,
@@ -23,6 +50,7 @@ from .schema import (
     FAILURE_MODEL_ID,
     FAILURE_OBSERVATION_BOUNDARY_ID,
     FailureModelBoundary,
+    MatchResult,
     MatchStatus,
     ProofPlan,
     PROOF_PLAN_SCHEMA_VERSION,
@@ -30,7 +58,9 @@ from .schema import (
     ProofStatus,
     RuntimeReproductionStatus,
     TemplateSpec,
+    TemplateRejection,
     TrustStatus,
+    GoalSynthesisStatus,
 )
 from .witness_validation import (
     build_failure_witness_binding,
@@ -49,17 +79,9 @@ from .fact_coverage import (
     validate_live_fact_coverage,
     validate_plan_fact_coverage,
 )
-
-
-CORE_OBLIGATIONS = (
-    "guard-sufficiency",
-    "guarded-contextual-refinement",
-    "deopt-preservation",
-    "conditional-dispatch-refinement",
-)
-
-FAILURE_REGION_OBLIGATIONS = (
-    "guarded-contextual-refinement-refutation",
+from ..helper_semantics import (
+    DEFAULT_HELPER_SEMANTIC_CONTRACTS,
+    HelperSemanticContract,
 )
 
 
@@ -88,7 +110,22 @@ def build_proof_plan(
     generated_rocq_sha256: str | None = None,
     source_root: Path | None = None,
     c_helper_verification: CompactLongCVerificationReport | None = None,
+    installation_report: InstallationReport | None = None,
+    helper_contracts: Iterable[HelperSemanticContract] = (
+        DEFAULT_HELPER_SEMANTIC_CONTRACTS
+    ),
+    structural_adapter_contracts: Iterable[StructuralAdapterContract] = (
+        DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS
+    ),
 ) -> ProofPlan:
+    predicate_semantics = list(rule_predicate_semantic_bindings(rule))
+    if installation_report is not None:
+        predicate_semantics.extend(
+            predicate_semantic_bindings_for_target(
+                installation_report, rule.name
+            )
+        )
+    predicate_semantics_tuple = tuple(dict.fromkeys(predicate_semantics))
     nsir = normalize_rule(
         rule,
         generic_evidence,
@@ -106,11 +143,116 @@ def build_proof_plan(
         + nsir.subscript_evidence_provenance
         + nsir.construction_evidence_provenance
     )
-    result = match_normalized_rule(nsir)
+    proof_effect_ir = lower_proof_effect_ir(nsir)
+    goal = synthesize_proof_goal(proof_effect_ir)
+    goal_errors = validate_goal(goal)
+    goal_obligations = tuple(item.kind for item in goal.obligations)
+    if goal.status is not GoalSynthesisStatus.READY or goal_errors:
+        return ProofPlan(
+            schema_version=PROOF_PLAN_SCHEMA_VERSION,
+            opcode=rule.name,
+            opcode_number=rule.opcode,
+            source_version=rule.source.cpython_version,
+            source_commit=rule.source.commit,
+            source_file=rule.source.file,
+            source_line=rule.source.line,
+            nsir_fingerprint=nsir.fingerprint(),
+            template_id=None,
+            template_bindings=(),
+            extraction_status=ExtractionStatus.OK,
+            match_status=MatchStatus.NOT_RUN,
+            proof_status=ProofStatus.NOT_RUN,
+            trust_status=TrustStatus.NOT_APPLICABLE,
+            obligations=goal_obligations,
+            contracts=(),
+            profile_exclusions=(),
+            source_evidence=source_evidence,
+            diagnostics=goal.diagnostics + goal_errors,
+            rocq_backend=None,
+            generated_rocq=None,
+            kernel_artifact=None,
+            shadow_status="not-run",
+            claim_kind=ProofClaimKind.NOT_APPLICABLE,
+            predicate_semantics=predicate_semantics_tuple,
+            goal_directed_proof=goal,
+            extraction_adapter_id=None,
+        )
+    automatic = synthesize_automatic_adapter(
+        rule,
+        nsir,
+        proof_effect_ir,
+        helper_contracts=helper_contracts,
+    )
+    automatic_adapter = automatic.adapter
+    automatic_contract = automatic.contract
+    structural_contract = None
+    if automatic.status == "ready":
+        assert automatic_adapter is not None
+        assert automatic_contract is not None
+        result = MatchResult(
+            status=MatchStatus.UNIQUE,
+            fingerprint=nsir.fingerprint(),
+            selected_template=automatic_adapter.soundness_template_id,
+            bindings=automatic_adapter_bindings(nsir, automatic_contract),
+            candidates=(),
+            rejections=(),
+        )
+        extraction_adapter_id = automatic_adapter.adapter_schema_id
+    elif automatic.status == "rejected":
+        result = MatchResult(
+            status=MatchStatus.UNSUPPORTED,
+            fingerprint=nsir.fingerprint(),
+            selected_template=None,
+            bindings=(),
+            candidates=(),
+            rejections=tuple(
+                TemplateRejection(PURE_BINARY_ADAPTER_SCHEMA_ID, diagnostic)
+                for diagnostic in automatic.diagnostics
+            ),
+        )
+        extraction_adapter_id = None
+    else:
+        structural = synthesize_structural_adapter(
+            nsir,
+            proof_effect_ir,
+            contracts=structural_adapter_contracts,
+        )
+        if structural.status == "ready":
+            assert structural.adapter is not None
+            assert structural.contract is not None
+            automatic_adapter = structural.adapter
+            structural_contract = structural.contract
+            result = MatchResult(
+                status=MatchStatus.UNIQUE,
+                fingerprint=nsir.fingerprint(),
+                selected_template=automatic_adapter.soundness_template_id,
+                bindings=structural.bindings,
+                candidates=(),
+                rejections=(),
+            )
+            extraction_adapter_id = automatic_adapter.adapter_schema_id
+        elif structural.status == "rejected":
+            result = MatchResult(
+                status=MatchStatus.UNSUPPORTED,
+                fingerprint=nsir.fingerprint(),
+                selected_template=None,
+                bindings=(),
+                candidates=(),
+                rejections=tuple(
+                    TemplateRejection(
+                        STRUCTURAL_ADAPTER_SCHEMA_ID, diagnostic
+                    )
+                    for diagnostic in structural.diagnostics
+                ),
+            )
+            extraction_adapter_id = None
+        else:
+            result = match_normalized_rule(nsir)
+            extraction_adapter_id = result.selected_template
     diagnostics = tuple(
         f"{rejection.template_id}: {rejection.reason}"
         for rejection in result.rejections
-    )
+    ) + goal.diagnostics + goal_errors
     if result.status is not MatchStatus.UNIQUE or result.selected_template is None:
         return ProofPlan(
             schema_version=PROOF_PLAN_SCHEMA_VERSION,
@@ -127,7 +269,7 @@ def build_proof_plan(
             match_status=result.status,
             proof_status=ProofStatus.NOT_RUN,
             trust_status=TrustStatus.NOT_APPLICABLE,
-            obligations=(),
+            obligations=goal_obligations,
             contracts=(),
             profile_exclusions=(),
             source_evidence=source_evidence,
@@ -137,6 +279,9 @@ def build_proof_plan(
             kernel_artifact=None,
             shadow_status="not-run",
             claim_kind=ProofClaimKind.NOT_APPLICABLE,
+            predicate_semantics=predicate_semantics_tuple,
+            goal_directed_proof=goal,
+            extraction_adapter_id=None,
         )
 
     template = template_by_id(result.selected_template)
@@ -146,12 +291,44 @@ def build_proof_plan(
     fact_provenance_digest = None
     fact_provenance_status = "not-run"
     try:
-        requirements = requirements_for(
-            template,
-            rule,
-            construction_evidence,
-            c_helper_verification=c_helper_verification,
+        if automatic_adapter is not None:
+            if automatic_contract is not None:
+                extracted_contract_candidates = requirements_for_automatic_adapter(
+                    rule,
+                    automatic_contract,
+                    c_helper_verification=c_helper_verification,
+                )
+            elif structural_contract is not None:
+                extracted_contract_candidates = requirements_for(
+                    template,
+                    rule,
+                    construction_evidence,
+                    c_helper_verification=c_helper_verification,
+                )
+            else:
+                raise ValueError("automatic adapter lacks semantic contract")
+        else:
+            extracted_contract_candidates = requirements_for(
+                template,
+                rule,
+                construction_evidence,
+                c_helper_verification=c_helper_verification,
+            )
+        requirements = select_contracts_by_semantic_schema(
+            extracted_contract_candidates
         )
+        goal = bind_semantic_contracts(goal, requirements)
+        goal_errors = validate_goal(goal)
+        if goal.status is not GoalSynthesisStatus.READY or goal_errors:
+            raise ValueError(
+                "goal-directed synthesis is not ready: "
+                + "; ".join((*goal.diagnostics, *goal_errors))
+            )
+        if goal.claim_kind is not template.claim_kind:
+            raise ValueError(
+                "extraction adapter claim differs from effect-derived claim"
+            )
+        goal_obligations = tuple(item.kind for item in goal.obligations)
         profile_exclusions = tuple(
             dict.fromkeys(
                 exclusion
@@ -166,6 +343,7 @@ def build_proof_plan(
                 contracts=requirements,
                 source_evidence=source_evidence,
                 source_root=source_root,
+                predicate_semantics=predicate_semantics_tuple,
             )
             fact_provenance_digest = fact_provenance_sha256(fact_provenance)
             validate_fact_provenance(
@@ -185,6 +363,7 @@ def build_proof_plan(
                 source_evidence=source_evidence,
                 fact_provenance=fact_provenance,
                 fact_provenance_sha256=fact_provenance_digest or "",
+                predicate_semantics=predicate_semantics_tuple,
             )
         else:
             positive_binding = build_positive_proof_binding(
@@ -192,12 +371,13 @@ def build_proof_plan(
                 nsir,
                 template_id=template.template_id,
                 template_bindings=result.bindings,
-                obligations=CORE_OBLIGATIONS,
+                obligations=goal_obligations,
                 contracts=requirements,
                 profile_exclusions=profile_exclusions,
                 source_evidence=source_evidence,
                 fact_provenance=fact_provenance,
                 fact_provenance_sha256=fact_provenance_digest or "",
+                predicate_semantics=predicate_semantics_tuple,
             )
         if source_root is not None:
             validate_live_fact_coverage(
@@ -208,6 +388,7 @@ def build_proof_plan(
                 facts=fact_provenance,
                 positive_binding=positive_binding,
                 failure_binding=failure_binding,
+                predicate_semantics=predicate_semantics_tuple,
             )
             fact_provenance_status = "passed"
     except ValueError as error:
@@ -226,16 +407,16 @@ def build_proof_plan(
             match_status=MatchStatus.UNIQUE,
             proof_status=ProofStatus.OPEN,
             trust_status=TrustStatus.CONTRACT_REQUIRED,
-            obligations=(
-                CORE_OBLIGATIONS
-                if template.claim_kind is ProofClaimKind.REFINEMENT
-                else FAILURE_REGION_OBLIGATIONS
-            ),
+            obligations=goal_obligations,
             contracts=(),
             profile_exclusions=PROFILE_EXCLUSIONS,
             source_evidence=source_evidence,
             diagnostics=(str(error),),
-            rocq_backend=template.proof_backend,
+            rocq_backend=(
+                automatic_adapter.rocq_backend
+                if automatic_adapter is not None
+                else template.proof_backend
+            ),
             generated_rocq=None,
             kernel_artifact=None,
             shadow_status="not-run",
@@ -261,6 +442,10 @@ def build_proof_plan(
             fact_provenance=fact_provenance,
             fact_provenance_sha256=fact_provenance_digest,
             fact_provenance_validation_status=fact_provenance_status,
+            predicate_semantics=predicate_semantics_tuple,
+            goal_directed_proof=goal,
+            extraction_adapter_id=extraction_adapter_id,
+            automatic_adapter=automatic_adapter,
         )
 
     return ProofPlan(
@@ -278,16 +463,16 @@ def build_proof_plan(
         match_status=MatchStatus.UNIQUE,
         proof_status=ProofStatus.OPEN,
         trust_status=TrustStatus.CONTRACTS_USED,
-        obligations=(
-            CORE_OBLIGATIONS
-            if template.claim_kind is ProofClaimKind.REFINEMENT
-            else FAILURE_REGION_OBLIGATIONS
-        ),
+        obligations=goal_obligations,
         contracts=requirements,
         profile_exclusions=profile_exclusions,
         source_evidence=source_evidence,
         diagnostics=("Rocq kernel check pending",),
-        rocq_backend=template.proof_backend,
+        rocq_backend=(
+            automatic_adapter.rocq_backend
+            if automatic_adapter is not None
+            else template.proof_backend
+        ),
         generated_rocq=generated_rocq,
         kernel_artifact=kernel_artifact,
         shadow_status="pending",
@@ -320,6 +505,10 @@ def build_proof_plan(
         fact_provenance=fact_provenance,
         fact_provenance_sha256=fact_provenance_digest,
         fact_provenance_validation_status=fact_provenance_status,
+        predicate_semantics=predicate_semantics_tuple,
+        goal_directed_proof=goal,
+        extraction_adapter_id=extraction_adapter_id,
+        automatic_adapter=automatic_adapter,
     )
 
 
@@ -352,6 +541,11 @@ def mark_kernel_proved(
         or not plan.generated_kernel_artifact_sha256
         or not plan.kernel_dependency_path
         or not plan.kernel_dependency_path_sha256
+        or not plan.goal_kernel_dependency_path
+        or not plan.goal_kernel_dependency_path_sha256
+        or plan.goal_directed_proof is None
+        or plan.goal_directed_proof.status is not GoalSynthesisStatus.READY
+        or validate_goal(plan.goal_directed_proof)
     ):
         raise ValueError(f"cannot mark incomplete proof plan proved: {plan.opcode}")
     validate_plan_fact_coverage(plan)
@@ -403,6 +597,11 @@ def mark_kernel_failure_region(
         or not plan.generated_kernel_artifact_sha256
         or not plan.kernel_dependency_path
         or not plan.kernel_dependency_path_sha256
+        or not plan.goal_kernel_dependency_path
+        or not plan.goal_kernel_dependency_path_sha256
+        or plan.goal_directed_proof is None
+        or plan.goal_directed_proof.status is not GoalSynthesisStatus.READY
+        or validate_goal(plan.goal_directed_proof)
     ):
         raise ValueError(
             f"cannot mark incomplete proof plan as a failure region: {plan.opcode}"

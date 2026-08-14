@@ -1,7 +1,53 @@
 {
-  "builtin_execution": {
-    "fast": {
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "cpython_version": "3.15.0rc1+dev",
+  "generic_call": {
+    "atomic_contract_ids": [
+      "checked-frame-dispatch",
+      "exact-type-projection",
+      "exception-boundary",
+      "frame-entry",
+      "frame-stack-transition",
+      "generator-frame-predicate",
+      "generic-call-boundary",
+      "iterator-marker-predicate",
+      "lifetime-marker",
+      "null-marker-write",
+      "python-function-state-projection",
+      "reference-count-transition",
+      "stackref-borrow-projection",
+      "stackref-ownership"
+    ],
+    "binding_capability": "call-generic-vectorcall",
+    "source_file": "Python/bytecodes.c",
+    "source_line": 4427
+  },
+  "remaining_trusted_contracts": [
+    "periodic-check-preserves-call-outcome",
+    "exact-builtin-fastcall-agrees-with-generic-vectorcall"
+  ],
+  "rules": [
+    {
+      "action_binding_capability": "call-builtin-action:builtin-fast",
+      "atomic_contract_ids": [
+        "builtin-fast-call-boundary",
+        "checked-representation-projection",
+        "exception-boundary",
+        "guard-control-exit",
+        "inline-cache-layout",
+        "iterator-marker-predicate",
+        "lifetime-marker",
+        "monitoring-boundary",
+        "null-marker-write",
+        "periodic-event-boundary",
+        "predicate-or-lock",
+        "specialization-statistic",
+        "stackref-borrow-projection",
+        "stackref-ownership"
+      ],
+      "context_binding_capability": "call-builtin-context:builtin-fast",
       "deopt_target": "CALL",
+      "execution_protocol": "optional-self-shift+fastcall-helper+cleanup+periodic-exception",
       "family": "CALL",
       "fast_inputs": [
         "callable",
@@ -12,6 +58,11 @@
         "callable",
         "self_or_null",
         "args"
+      ],
+      "field_kinds": [
+        "builtin-cfunction-state",
+        "cache-field",
+        "iterator-state"
       ],
       "guard_conditions": [
         "! PyCFunction_CheckExact ( callable_o )",
@@ -25,6 +76,17 @@
           "oparg + 1"
         ]
       ],
+      "installation_branch_facts": [
+        {
+          "branch_taken": false,
+          "condition": "PyCFunction_GET_FUNCTION ( callable ) == NULL",
+          "predicate_semantics": []
+        }
+      ],
+      "installation_invariant": "exact-cfunction+METH_FASTCALL-selector",
+      "installer_function": "specialize_c_call",
+      "installer_line": 1851,
+      "installer_source_file": "Python/specialize.c",
       "macro_parts": [
         "_RECORD_CALLABLE",
         "unused/1",
@@ -35,14 +97,15 @@
         "_POP_TOP",
         "_CHECK_PERIODIC_AT_END"
       ],
-      "opcode": "CALL_BUILTIN_FAST",
-      "opcode_number": 148,
+      "opcode": 148,
+      "producer_consumer_protocol": "no-semantic-cache+specialize-c-call-route",
+      "route_binding_capability": "call-builtin-install-route:builtin-fast",
       "runtime_effects": [
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4955,
+          "source_line": 4963,
           "uop": "_CALL_BUILTIN_FAST"
         },
         {
@@ -53,12 +116,35 @@
           "uop": "_CHECK_PERIODIC_AT_END"
         }
       ],
+      "semantic_kind": "builtin-fast",
       "source_file": "Python/bytecodes.c",
-      "source_line": 4977,
-      "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST"
+      "source_line": 4985,
+      "stability_protocol": "runtime-exact-cfunction+flags-revalidation",
+      "target": "CALL_BUILTIN_FAST",
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST",
+      "variant_id": "builtin-fastcall"
     },
-    "fast_with_keywords": {
+    {
+      "action_binding_capability": "call-builtin-action:builtin-fast-keywords",
+      "atomic_contract_ids": [
+        "builtin-fast-keywords-call-boundary",
+        "checked-representation-projection",
+        "exception-boundary",
+        "guard-control-exit",
+        "inline-cache-layout",
+        "iterator-marker-predicate",
+        "lifetime-marker",
+        "monitoring-boundary",
+        "null-marker-write",
+        "periodic-event-boundary",
+        "predicate-or-lock",
+        "specialization-statistic",
+        "stackref-borrow-projection",
+        "stackref-ownership"
+      ],
+      "context_binding_capability": "call-builtin-context:builtin-fast-keywords",
       "deopt_target": "CALL",
+      "execution_protocol": "optional-self-shift+fastcall-keywords-helper+cleanup+periodic-exception",
       "family": "CALL",
       "fast_inputs": [
         "callable",
@@ -69,6 +155,11 @@
         "callable",
         "self_or_null",
         "args"
+      ],
+      "field_kinds": [
+        "builtin-cfunction-state",
+        "cache-field",
+        "iterator-state"
       ],
       "guard_conditions": [
         "! PyCFunction_CheckExact ( callable_o )",
@@ -82,6 +173,17 @@
           "oparg + 1"
         ]
       ],
+      "installation_branch_facts": [
+        {
+          "branch_taken": false,
+          "condition": "PyCFunction_GET_FUNCTION ( callable ) == NULL",
+          "predicate_semantics": []
+        }
+      ],
+      "installation_invariant": "exact-cfunction+METH_FASTCALL-or-METH_KEYWORDS-selector",
+      "installer_function": "specialize_c_call",
+      "installer_line": 1855,
+      "installer_source_file": "Python/specialize.c",
       "macro_parts": [
         "_RECORD_CALLABLE",
         "unused/1",
@@ -92,14 +194,15 @@
         "_POP_TOP",
         "_CHECK_PERIODIC_AT_END"
       ],
-      "opcode": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
-      "opcode_number": 149,
+      "opcode": 149,
+      "producer_consumer_protocol": "no-semantic-cache+specialize-c-call-route",
+      "route_binding_capability": "call-builtin-install-route:builtin-fast-keywords",
       "runtime_effects": [
         {
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4993,
+          "source_line": 5001,
           "uop": "_CALL_BUILTIN_FAST_WITH_KEYWORDS"
         },
         {
@@ -110,36 +213,2760 @@
           "uop": "_CHECK_PERIODIC_AT_END"
         }
       ],
+      "semantic_kind": "builtin-fast-keywords",
       "source_file": "Python/bytecodes.c",
-      "source_line": 5011,
-      "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS"
+      "source_line": 5019,
+      "stability_protocol": "runtime-exact-cfunction+flags-revalidation",
+      "target": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+      "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS",
+      "variant_id": "builtin-fastcall-keywords"
     }
-  },
-  "builtin_installation": {
-    "fast": {
-      "branch_facts": [],
-      "function": "specialize_c_call",
-      "source_file": "Python/specialize.c",
-      "source_line": 1851,
-      "switch_cases": [
-        "METH_FASTCALL"
+  ],
+  "schema_version": 2,
+  "source_effect_bindings": [
+    {
+      "atomic_contract_hash": "52f822ad6d75eb5b876c1dc860124569aad9eebf84439cd5393e2ccabaad7dc8",
+      "capability": "call-generic-vectorcall",
+      "interprocedural_binding_hash": "aea2fae918d0f2679e285bb5addb679bd4a756665d77edd078b5a9f29ad3165d",
+      "region_semantic_hashes": [
+        "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a"
+      ],
+      "selected_effects": [
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          0,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          1,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          2,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          3,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          4,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          5,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          6,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          7,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          8,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          9,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          10,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          11,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          12,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          13,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          14,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          15,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          16,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          17,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          18,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          19,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          20,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          21,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          22,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          23,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          24,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          25,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          26,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          27,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          28,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          29,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          30,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          31,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          32,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          33,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          34,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          35,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          36,
+          "call"
+        ]
+      ],
+      "source_content_hash": "90029628f21d28beccf817ae9c748073cb2033a1e2c4f7f2a6638c6f679030d2",
+      "source_effect_semantic_hash": "ddba76c7a84278b1b75620d00146a130e71725173f85d170bcc68eda896407ba",
+      "source_spans": [
+        {
+          "end_line": 4475,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4427
+        }
       ]
     },
-    "fast_with_keywords": {
-      "branch_facts": [],
-      "function": "specialize_c_call",
-      "source_file": "Python/specialize.c",
-      "source_line": 1855,
-      "switch_cases": [
-        "METH_FASTCALL | METH_KEYWORDS"
+    {
+      "atomic_contract_hash": "1bda58a7506a987eb130a6949524530ae8d4ef6df039ac1b191a3b3345886e7c",
+      "capability": "call-builtin-action:builtin-fast",
+      "interprocedural_binding_hash": "cfa333521798e263e60d704e5c786bde0a1557d1807f3b617d31271072544949",
+      "region_semantic_hashes": [
+        "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+        "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+        "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+        "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+        "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+        "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+        "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+        "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+        "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca"
+      ],
+      "selected_effects": [
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          0,
+          "branch"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          1,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          2,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          3,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          4,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          5,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          0,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          1,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          2,
+          "branch"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          3,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          4,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          5,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          6,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          7,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          8,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          9,
+          "branch"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          10,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          11,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          12,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          13,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          14,
+          "call"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          0,
+          "write"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          1,
+          "call"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          2,
+          "call"
+        ],
+        [
+          "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+          0,
+          "call"
+        ],
+        [
+          "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+          0,
+          "call"
+        ],
+        [
+          "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+          1,
+          "call"
+        ],
+        [
+          "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+          0,
+          "call"
+        ],
+        [
+          "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+          1,
+          "call"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          0,
+          "return"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          1,
+          "call"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          2,
+          "read"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          3,
+          "read"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          0,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          1,
+          "cache-skip"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          2,
+          "cache-skip"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          3,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          4,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          5,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          6,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          7,
+          "compose"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          0,
+          "write"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          1,
+          "call"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          2,
+          "call"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          3,
+          "call"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          4,
+          "call"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          5,
+          "call"
+        ]
+      ],
+      "source_content_hash": "f8e152eb2009e7836ec84b21a9d94ed07ee5f9c6b78a69c9604e230811c77f0e",
+      "source_effect_semantic_hash": "c61f5f105920f19315b7f94d827801061812ef32379e1e020e914e72c13df5e8",
+      "source_spans": [
+        {
+          "end_line": 56,
+          "source_file": "Include/cpython/methodobject.h",
+          "start_line": 54
+        },
+        {
+          "end_line": 860,
+          "source_file": "Include/internal/pycore_stackref.h",
+          "start_line": 851
+        },
+        {
+          "end_line": 166,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 163
+        },
+        {
+          "end_line": 361,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 359
+        },
+        {
+          "end_line": 387,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 384
+        },
+        {
+          "end_line": 4961,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4957
+        },
+        {
+          "end_line": 4983,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4963
+        },
+        {
+          "end_line": 4993,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4985
+        },
+        {
+          "end_line": 6463,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 6461
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "7973677e2cd024db0be6b1db1e61d79b6133f0206e2b438732fd2d312c852d3f",
+      "capability": "call-builtin-install-route:builtin-fast",
+      "interprocedural_binding_hash": "63bfe5e34b9c3915a243b41748b3e0a6fe720cc1f2d2a81c6b355355ef178be4",
+      "region_semantic_hashes": [
+        "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1"
+      ],
+      "selected_effects": [
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          0,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          1,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          2,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          3,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          4,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          5,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          6,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          7,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          8,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          9,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          10,
+          "write"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          11,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          12,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          13,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          14,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          15,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          16,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          17,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          18,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          19,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          20,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          21,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          22,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          23,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          24,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          25,
+          "write"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          26,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          27,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          28,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          29,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          30,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          31,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          32,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          33,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          34,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          35,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          36,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          37,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          38,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          39,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          40,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          41,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          42,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          43,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          44,
+          "return"
+        ]
+      ],
+      "source_content_hash": "b09e3b00bb5da0e8c0687c5fa61e31e90a206e6a7da2e94cb4d5c856a4f66253",
+      "source_effect_semantic_hash": "49e133862fe883699eb32dc6c518ca6b45a3fa055c5b13bb25ccac8b1a81bf0a",
+      "source_spans": [
+        {
+          "end_line": 1862,
+          "source_file": "Python/specialize.c",
+          "start_line": 1819
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "6df3db05649403590bedfbc0a532e27573f85ddc6bb7970b35bf79d02a447c70",
+      "capability": "call-builtin-context:builtin-fast",
+      "interprocedural_binding_hash": "f731c4b86f412a87c75125a8f968ad3cb609fe9528bbe86ccebf7a9dc4020b05",
+      "region_semantic_hashes": [
+        "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+        "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+        "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+        "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+        "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+        "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+        "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+        "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+        "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+        "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+        "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca"
+      ],
+      "selected_effects": [
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          0,
+          "branch"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          1,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          2,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          3,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          4,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          5,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          0,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          1,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          2,
+          "branch"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          3,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          4,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          5,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          6,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          7,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          8,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          9,
+          "branch"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          10,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          11,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          12,
+          "write"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          13,
+          "call"
+        ],
+        [
+          "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
+          14,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          0,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          1,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          2,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          3,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          4,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          5,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          6,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          7,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          8,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          9,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          10,
+          "write"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          11,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          12,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          13,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          14,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          15,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          16,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          17,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          18,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          19,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          20,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          21,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          22,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          23,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          24,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          25,
+          "write"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          26,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          27,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          28,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          29,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          30,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          31,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          32,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          33,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          34,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          35,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          36,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          37,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          38,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          39,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          40,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          41,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          42,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          43,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          44,
+          "return"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          0,
+          "write"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          1,
+          "call"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          2,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          0,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          1,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          2,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          3,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          4,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          5,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          6,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          7,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          8,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          9,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          10,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          11,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          12,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          13,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          14,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          15,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          16,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          17,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          18,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          19,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          20,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          21,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          22,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          23,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          24,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          25,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          26,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          27,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          28,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          29,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          30,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          31,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          32,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          33,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          34,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          35,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          36,
+          "call"
+        ],
+        [
+          "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+          0,
+          "call"
+        ],
+        [
+          "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+          0,
+          "call"
+        ],
+        [
+          "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+          1,
+          "call"
+        ],
+        [
+          "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+          0,
+          "call"
+        ],
+        [
+          "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+          1,
+          "call"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          0,
+          "return"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          1,
+          "call"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          2,
+          "read"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          3,
+          "read"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          0,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          1,
+          "cache-skip"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          2,
+          "cache-skip"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          3,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          4,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          5,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          6,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          7,
+          "compose"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          0,
+          "write"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          1,
+          "call"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          2,
+          "call"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          3,
+          "call"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          4,
+          "call"
+        ],
+        [
+          "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca",
+          5,
+          "call"
+        ]
+      ],
+      "source_content_hash": "5d7b9cf6d2d26a2b1049aa0dbaa3fd89f2f061914b7d98eef1ec039533b3533f",
+      "source_effect_semantic_hash": "64f545da7fb49bb4012487692b5295116479116b9811da9b2418864281f524cd",
+      "source_spans": [
+        {
+          "end_line": 860,
+          "source_file": "Include/internal/pycore_stackref.h",
+          "start_line": 851
+        },
+        {
+          "end_line": 4983,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4963
+        },
+        {
+          "end_line": 1862,
+          "source_file": "Python/specialize.c",
+          "start_line": 1819
+        },
+        {
+          "end_line": 166,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 163
+        },
+        {
+          "end_line": 4475,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4427
+        },
+        {
+          "end_line": 361,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 359
+        },
+        {
+          "end_line": 387,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 384
+        },
+        {
+          "end_line": 6463,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 6461
+        },
+        {
+          "end_line": 56,
+          "source_file": "Include/cpython/methodobject.h",
+          "start_line": 54
+        },
+        {
+          "end_line": 4993,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4985
+        },
+        {
+          "end_line": 4961,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4957
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "5270086551df5e48dc13476e174e838263ea6a53b0fc621677835395a6244e1f",
+      "capability": "call-builtin-action:builtin-fast-keywords",
+      "interprocedural_binding_hash": "a33b89f00a9204af5ecd72ea56b059466fe751635ce16e2c2152ad99d1626ae5",
+      "region_semantic_hashes": [
+        "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+        "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+        "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+        "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+        "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+        "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+        "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+        "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+        "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862"
+      ],
+      "selected_effects": [
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          0,
+          "branch"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          1,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          2,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          3,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          4,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          5,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          0,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          1,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          2,
+          "branch"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          3,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          4,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          5,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          6,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          7,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          8,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          9,
+          "branch"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          10,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          11,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          12,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          13,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          14,
+          "call"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          0,
+          "write"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          1,
+          "call"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          2,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          0,
+          "write"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          1,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          2,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          3,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          4,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          5,
+          "call"
+        ],
+        [
+          "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+          0,
+          "call"
+        ],
+        [
+          "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+          0,
+          "call"
+        ],
+        [
+          "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+          1,
+          "call"
+        ],
+        [
+          "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+          0,
+          "call"
+        ],
+        [
+          "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+          1,
+          "call"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          0,
+          "return"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          1,
+          "call"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          2,
+          "read"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          3,
+          "read"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          0,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          1,
+          "cache-skip"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          2,
+          "cache-skip"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          3,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          4,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          5,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          6,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          7,
+          "compose"
+        ]
+      ],
+      "source_content_hash": "ee7d8bf4cc747ee32f991985cca0d3c2e10f83ced6d78e0fc6fee496baa51362",
+      "source_effect_semantic_hash": "e56f533498a67c7ce16c1b94b4a73c6a575862817ba2399911425cfe9422627c",
+      "source_spans": [
+        {
+          "end_line": 56,
+          "source_file": "Include/cpython/methodobject.h",
+          "start_line": 54
+        },
+        {
+          "end_line": 860,
+          "source_file": "Include/internal/pycore_stackref.h",
+          "start_line": 851
+        },
+        {
+          "end_line": 166,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 163
+        },
+        {
+          "end_line": 361,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 359
+        },
+        {
+          "end_line": 387,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 384
+        },
+        {
+          "end_line": 4999,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4995
+        },
+        {
+          "end_line": 5017,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 5001
+        },
+        {
+          "end_line": 5027,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 5019
+        },
+        {
+          "end_line": 6463,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 6461
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "7973677e2cd024db0be6b1db1e61d79b6133f0206e2b438732fd2d312c852d3f",
+      "capability": "call-builtin-install-route:builtin-fast-keywords",
+      "interprocedural_binding_hash": "63bfe5e34b9c3915a243b41748b3e0a6fe720cc1f2d2a81c6b355355ef178be4",
+      "region_semantic_hashes": [
+        "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1"
+      ],
+      "selected_effects": [
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          0,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          1,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          2,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          3,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          4,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          5,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          6,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          7,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          8,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          9,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          10,
+          "write"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          11,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          12,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          13,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          14,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          15,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          16,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          17,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          18,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          19,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          20,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          21,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          22,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          23,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          24,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          25,
+          "write"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          26,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          27,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          28,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          29,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          30,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          31,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          32,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          33,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          34,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          35,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          36,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          37,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          38,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          39,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          40,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          41,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          42,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          43,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          44,
+          "return"
+        ]
+      ],
+      "source_content_hash": "b09e3b00bb5da0e8c0687c5fa61e31e90a206e6a7da2e94cb4d5c856a4f66253",
+      "source_effect_semantic_hash": "49e133862fe883699eb32dc6c518ca6b45a3fa055c5b13bb25ccac8b1a81bf0a",
+      "source_spans": [
+        {
+          "end_line": 1862,
+          "source_file": "Python/specialize.c",
+          "start_line": 1819
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "8e9baba22e5929d6e8ab7060ca0bfd3f84a24ea2f2ffe645ecb25f32b24bedf7",
+      "capability": "call-builtin-context:builtin-fast-keywords",
+      "interprocedural_binding_hash": "13ef5b03cd917e7c2fc5dc9905346518039141ef869696198f585892889151d0",
+      "region_semantic_hashes": [
+        "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+        "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+        "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+        "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+        "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+        "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+        "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+        "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+        "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+        "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+        "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862"
+      ],
+      "selected_effects": [
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          0,
+          "branch"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          1,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          2,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          3,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          4,
+          "write"
+        ],
+        [
+          "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
+          5,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          0,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          1,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          2,
+          "branch"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          3,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          4,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          5,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          6,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          7,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          8,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          9,
+          "branch"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          10,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          11,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          12,
+          "write"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          13,
+          "call"
+        ],
+        [
+          "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
+          14,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          0,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          1,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          2,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          3,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          4,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          5,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          6,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          7,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          8,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          9,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          10,
+          "write"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          11,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          12,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          13,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          14,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          15,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          16,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          17,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          18,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          19,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          20,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          21,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          22,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          23,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          24,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          25,
+          "write"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          26,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          27,
+          "branch"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          28,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          29,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          30,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          31,
+          "read"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          32,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          33,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          34,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          35,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          36,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          37,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          38,
+          "case"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          39,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          40,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          41,
+          "return"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          42,
+          "call"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          43,
+          "install"
+        ],
+        [
+          "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
+          44,
+          "return"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          0,
+          "write"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          1,
+          "call"
+        ],
+        [
+          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
+          2,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          0,
+          "write"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          1,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          2,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          3,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          4,
+          "call"
+        ],
+        [
+          "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
+          5,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          0,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          1,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          2,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          3,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          4,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          5,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          6,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          7,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          8,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          9,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          10,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          11,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          12,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          13,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          14,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          15,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          16,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          17,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          18,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          19,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          20,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          21,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          22,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          23,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          24,
+          "branch"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          25,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          26,
+          "read"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          27,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          28,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          29,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          30,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          31,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          32,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          33,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          34,
+          "call"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          35,
+          "write"
+        ],
+        [
+          "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
+          36,
+          "call"
+        ],
+        [
+          "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+          0,
+          "call"
+        ],
+        [
+          "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+          0,
+          "call"
+        ],
+        [
+          "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
+          1,
+          "call"
+        ],
+        [
+          "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+          0,
+          "call"
+        ],
+        [
+          "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+          1,
+          "call"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          0,
+          "return"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          1,
+          "call"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          2,
+          "read"
+        ],
+        [
+          "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
+          3,
+          "read"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          0,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          1,
+          "cache-skip"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          2,
+          "cache-skip"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          3,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          4,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          5,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          6,
+          "compose"
+        ],
+        [
+          "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
+          7,
+          "compose"
+        ]
+      ],
+      "source_content_hash": "1607f55e15ac29382ab18c295841799a78d9a3b62440d76adc14c58764819a83",
+      "source_effect_semantic_hash": "714708959f2196d41774ba7d5ca985157a4c5b6fb1531fa2467428fd52e56b76",
+      "source_spans": [
+        {
+          "end_line": 860,
+          "source_file": "Include/internal/pycore_stackref.h",
+          "start_line": 851
+        },
+        {
+          "end_line": 5017,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 5001
+        },
+        {
+          "end_line": 1862,
+          "source_file": "Python/specialize.c",
+          "start_line": 1819
+        },
+        {
+          "end_line": 166,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 163
+        },
+        {
+          "end_line": 4999,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4995
+        },
+        {
+          "end_line": 4475,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 4427
+        },
+        {
+          "end_line": 361,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 359
+        },
+        {
+          "end_line": 387,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 384
+        },
+        {
+          "end_line": 6463,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 6461
+        },
+        {
+          "end_line": 56,
+          "source_file": "Include/cpython/methodobject.h",
+          "start_line": 54
+        },
+        {
+          "end_line": 5027,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 5019
+        }
       ]
     }
-  },
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
-  "remaining_trusted_contracts": [
-    "the shared _CHECK_PERIODIC_AT_END contract preserves its post-call Python exception outcome",
-    "for an exact PyCFunction with matching METH_FASTCALL flags, _Py_BuiltinCallFast*_StackRef has the same return or Python-exception outcome as generic vectorcall"
-  ],
-  "schema_version": 1
+  ]
 }

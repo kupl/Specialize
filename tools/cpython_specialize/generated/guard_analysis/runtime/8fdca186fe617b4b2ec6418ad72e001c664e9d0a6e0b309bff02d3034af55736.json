@@ -1,0 +1,22 @@
+{
+  "evidence_scope": "model-projection-not-specialized-reachability",
+  "exit_code": 0,
+  "interpreter": "/home/wonseokoh/cpython-callkw-315b4/python",
+  "interpreter_version": "Python 3.15.0b4",
+  "mutation_id": "8fdca186fe617b4b2ec6418ad72e001c664e9d0a6e0b309bff02d3034af55736",
+  "observation": {
+    "diverges": true,
+    "fast_projection": [
+      "physical-tuple-item"
+    ],
+    "generic": [
+      "generic-iteration-item"
+    ]
+  },
+  "schema_version": 1,
+  "script": "tools/cpython_specialize/generated/guard_analysis/runtime/8fdca186fe617b4b2ec6418ad72e001c664e9d0a6e0b309bff02d3034af55736.py",
+  "script_sha256": "24b5c177f071aeafa7e8b7defddb4d5ce335d786ebbf3571106c1bd93d6285a8",
+  "status": "model-projection-observed",
+  "stderr": "",
+  "stdout": "{\"diverges\": true, \"fast_projection\": [\"physical-tuple-item\"], \"generic\": [\"generic-iteration-item\"]}"
+}

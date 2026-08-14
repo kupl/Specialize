@@ -1,0 +1,14 @@
+--- tools/cpython_specialize/source_effect_ir.py
++++ tools/cpython_specialize/source_effect_ir.py
+@@ -400,7 +400,10 @@
+             )[0]
+             action_regions, action_edges = self.interprocedural_closure(
+-                action, depth=max_call_depth
++                action,
++                # A macro is a composition and needs one hop to reach its
++                # component bodies.  An op/inst body is already the action.
++                depth=max_call_depth if action.region_kind == "macro" else 0,
+             )
+ 
+ 
+ 

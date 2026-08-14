@@ -14,7 +14,7 @@ Module BinaryOpAddIntExtracted.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "c4666298597b448be927701d6e94a6e11693f11996c2d574649dd76fda8d4561".
+    "72d0e1d432a8724654731de1c8301e6838c84f74921b44982df554e818cc5e34".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -25,12 +25,22 @@ Module BinaryOpAddIntExtracted.
     "add".
   Definition proof_binding_fast_action_body_sha256 : string :=
     "4fc9fddeb8f7b837560a63cc1f0867a4a911315e97286348f850e04fda215ccf".
+  Definition proof_binding_action_precondition_facts_sha256 : string :=
+    "13e0a0915a1d1ccc46a4a2f83f03b23af5d6ccdb9cd21f2a8ff1e9981d685a77".
   Definition proof_binding_guard_facts_sha256 : string :=
     "f8cbe244d618edc64138752e8eb16dc6e9e48f45962daca64e766ec521d02bf7".
   Definition proof_binding_macro_parts_sha256 : string :=
     "746445a9a11cc662f31d758c01f81fc7426f51566f482cc741ed778b4b78ca8a".
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
+  Definition proof_binding_predicate_semantic_ids : list string :=
+    ["cpython.predicate.exact-compact-int.v1"; "cpython.predicate.exact-compact-int.v1"; "cpython.predicate.exact-int.v1"; "cpython.predicate.exact-int.v1"; "cpython.predicate.compact-int-pair.v1"; "cpython.predicate.exact-compact-int.v1"; "cpython.predicate.exact-compact-int.v1"].
+  Definition proof_binding_predicate_semantic_sha256s : list string :=
+    ["860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e"; "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e"; "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81"; "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81"; "9b5ec249923dff998de0ef8b0104bc9657e45debdf861d7d425bf731da20ab68"; "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e"; "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e"].
+  Definition proof_binding_predicate_semantic_contexts : list string :=
+    ["guard"; "guard"; "fast-action-assert"; "fast-action-assert"; "fast-action-assert"; "installation"; "installation"].
+  Definition proof_binding_predicate_semantics_sha256 : string :=
+    "14ffad4d78db763a0cc150e2fbd15f3aed05fe88e0f5cb636c20228b913c0430".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -44,12 +54,20 @@ Module BinaryOpAddIntExtracted.
     ["_GUARD_TOS_INT"; "_GUARD_NOS_INT"].
   Definition guard_predicates : list string :=
     ["_PyLong_CheckExactAndCompact"; "_PyLong_CheckExactAndCompact"].
+  Definition guard_predicate_semantic_ids : list string :=
+    ["cpython.predicate.exact-compact-int.v1"; "cpython.predicate.exact-compact-int.v1"].
+  Definition guard_predicate_semantic_sha256s : list string :=
+    ["860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e"; "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e"].
   Definition guard_stack_offsets : list nat :=
     [0; 1].
   Definition fast_uop : string := "_BINARY_OP_ADD_INT".
   Definition fast_helper : string := "_PyCompactLong_Add".
   Definition semantic_operation : string :=
     "add".
+  Definition action_predicate_semantic_ids : list string :=
+    ["cpython.predicate.exact-int.v1"; "cpython.predicate.exact-int.v1"; "cpython.predicate.compact-int-pair.v1"].
+  Definition action_predicate_semantic_sha256s : list string :=
+    ["e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81"; "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81"; "9b5ec249923dff998de0ef8b0104bc9657e45debdf861d7d425bf731da20ab68"].
   Definition required_contract : string :=
     "trusted:_PyCompactLong_Add".
 

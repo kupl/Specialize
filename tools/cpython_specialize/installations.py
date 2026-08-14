@@ -17,9 +17,14 @@ from .extractor import (
     analyze_cpython,
     analyze_cpython_source_file,
 )
+from .predicate_semantics import (
+    PredicateSemanticBinding,
+    PredicateSemanticError,
+    scan_c_predicate_bindings,
+)
 
 
-INSTALLATION_SCHEMA_VERSION = 2
+INSTALLATION_SCHEMA_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -36,6 +41,7 @@ class FunctionSpan:
 class BranchFact:
     condition: str
     branch_taken: bool
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -57,6 +63,7 @@ class InstallationSite:
     target_candidates: tuple[str, ...]
     resolution: str
     lexical_conditions: tuple[str, ...]
+    lexical_predicate_semantics: tuple[PredicateSemanticBinding, ...]
     switch_cases: tuple[str, ...]
     target_provenance: tuple[TargetProvenance, ...]
 
@@ -87,6 +94,53 @@ class InstallationReport:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def predicate_semantic_bindings_for_target(
+    report: InstallationReport, target: str
+) -> tuple[PredicateSemanticBinding, ...]:
+    bindings: list[PredicateSemanticBinding] = []
+    for site in report.sites:
+        if target not in site.target_candidates:
+            continue
+        bindings.extend(site.lexical_predicate_semantics)
+        for provenance in site.target_provenance:
+            if provenance.target != target:
+                continue
+            for fact in provenance.branch_facts:
+                bindings.extend(fact.predicate_semantics)
+    return tuple(dict.fromkeys(bindings))
+
+
+def _installation_predicate_bindings(
+    condition: str,
+) -> tuple[PredicateSemanticBinding, ...]:
+    try:
+        return scan_c_predicate_bindings(
+            condition, source_context="installation"
+        )
+    except PredicateSemanticError as error:
+        raise ExtractionError(
+            f"installation predicate semantics changed: {error}"
+        ) from error
+
+
+def _branch_fact(condition: str, branch_taken: bool) -> BranchFact:
+    return BranchFact(
+        condition=condition,
+        branch_taken=branch_taken,
+        predicate_semantics=_installation_predicate_bindings(condition),
+    )
+
+
+def _lexical_predicate_bindings(
+    conditions: tuple[str, ...],
+) -> tuple[PredicateSemanticBinding, ...]:
+    return tuple(
+        binding
+        for condition in conditions
+        for binding in _installation_predicate_bindings(condition)
+    )
 
 
 def _strip_preprocessor_directives(source: str) -> str:
@@ -252,7 +306,7 @@ def _branch_facts(
         if previous_condition is None:
             return []
         return if_chain_prefix(previous_open) + [
-            BranchFact(condition=previous_condition, branch_taken=False)
+            _branch_fact(previous_condition, False)
         ]
 
     facts: list[BranchFact] = []
@@ -262,7 +316,7 @@ def _branch_facts(
         condition = _if_condition(tokens, body_open)
         if condition is not None:
             facts.extend(if_chain_prefix(body_open))
-            facts.append(BranchFact(condition=condition, branch_taken=True))
+            facts.append(_branch_fact(condition, True))
             continue
         else_index = body_open - 1
         if else_index < 1 or tokens[else_index].text != "else":
@@ -276,7 +330,7 @@ def _branch_facts(
         condition = _if_condition(tokens, previous_open)
         if condition is not None:
             facts.extend(if_chain_prefix(previous_open))
-            facts.append(BranchFact(condition=condition, branch_taken=False))
+            facts.append(_branch_fact(condition, False))
     # Nested braces can expose the same chain prefix more than once.  Preserve
     # source order while removing exact duplicates.
     return tuple(dict.fromkeys(facts))
@@ -460,12 +514,12 @@ def _direct_target_provenance(
             if_true,
             known,
             origin_index,
-            facts + (BranchFact(condition, True),),
+            facts + (_branch_fact(condition, True),),
         ) | _direct_target_provenance(
             if_false,
             known,
             origin_index,
-            facts + (BranchFact(condition, False),),
+            facts + (_branch_fact(condition, False),),
         )
     rendered = _render(expression)
     return {
@@ -683,6 +737,7 @@ def _installation_sites(
             frozenset(),
         )
         candidates = tuple(sorted({item.target for item in resolved}))
+        lexical_conditions = _lexical_conditions(tokens, index, braces)
         sites.append(
             InstallationSite(
                 source_file="Python/specialize.c",
@@ -694,7 +749,10 @@ def _installation_sites(
                 resolution=(
                     "direct" if direct else "dataflow" if candidates else "dynamic"
                 ),
-                lexical_conditions=_lexical_conditions(tokens, index, braces),
+                lexical_conditions=lexical_conditions,
+                lexical_predicate_semantics=(
+                    _lexical_predicate_bindings(lexical_conditions)
+                ),
                 switch_cases=_switch_cases(tokens, index, braces),
                 target_provenance=_materialize_provenance(
                     tokens, resolved, braces
@@ -761,6 +819,7 @@ def _bytecode_store_sites(
         candidates = tuple(sorted({item.target for item in resolved}))
         if not candidates:
             continue
+        lexical_conditions = _lexical_conditions(tokens, index, braces)
         sites.append(
             InstallationSite(
                 source_file="Python/bytecodes.c",
@@ -770,7 +829,10 @@ def _bytecode_store_sites(
                 target_expression=_render(arguments[1]),
                 target_candidates=candidates,
                 resolution=("direct" if direct else "dataflow"),
-                lexical_conditions=_lexical_conditions(tokens, index, braces),
+                lexical_conditions=lexical_conditions,
+                lexical_predicate_semantics=(
+                    _lexical_predicate_bindings(lexical_conditions)
+                ),
                 switch_cases=(),
                 target_provenance=_materialize_provenance(
                     tokens, resolved, braces

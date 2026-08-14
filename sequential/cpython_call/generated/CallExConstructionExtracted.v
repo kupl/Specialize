@@ -1,6 +1,6 @@
 (** Generated from CPython's CALL_FUNCTION_EX installer, cache
     layout, generic inlined-frame entry, tuple conversion, and specialized
-    macro expansion in CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).
+    macro expansion in CPython 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38).
     Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_call Require Import CallEx.
@@ -11,14 +11,14 @@ Open Scope string_scope.
 Module CallExConstructionExtracted.
   Import CPythonCallEx.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition bytecode_source_file : string :=
     "Python/bytecodes.c".
   Definition ceval_macro_source_file : string :=
-    "Python/ceval_macros.h".
+    "Python/bytecodes.c".
   Definition cache_layout_source : string :=
     "Include/internal/pycore_code.h".
   Definition cache_field_names : list string :=
@@ -29,17 +29,17 @@ Module CallExConstructionExtracted.
   Definition installer_line : nat := 2795.
   Definition py_install_line : nat := 2807.
   Definition non_py_install_line : nat := 2810.
-  Definition make_tuple_line : nat := 5650.
-  Definition generic_call_line : nat := 5667.
-  Definition start_frame_line : nat := 6605.
-  Definition push_frame_line : nat := 4661.
-  Definition enter_recursive_line : nat := 406.
+  Definition make_tuple_line : nat := 5658.
+  Definition generic_call_line : nat := 5675.
+  Definition start_frame_line : nat := 5675.
+  Definition push_frame_line : nat := 4669.
+  Definition enter_recursive_line : nat := 5675.
   Definition py_macro_parts : list string :=
     ["_RECORD_4OS"; "unused/1"; "_CHECK_PEP_523"; "_MAKE_CALLARGS_A_TUPLE"; "_CHECK_IS_PY_CALLABLE_EX"; "_PY_FRAME_EX"; "_SAVE_RETURN_OFFSET"; "_PUSH_FRAME"].
   Definition non_py_macro_parts : list string :=
     ["unused/1"; "_CHECK_IS_NOT_PY_CALLABLE_EX"; "_MAKE_CALLARGS_A_TUPLE"; "_CALL_FUNCTION_EX_NON_PY_GENERAL"; "_CHECK_PERIODIC_AT_END"].
   Definition remaining_trusted_contracts : list string :=
-    ["successful PySequence_Tuple conversion preserves the logical positional argument sequence; its allocation behavior is excluded"; "the bytecode verifier supplies NULL in the reserved slot and NULL or an exact dict for kwargs"; "_PyEvalFramePushAndInit_Ex and eventual generic Python execution have the same completion in the positive-recursion safe region"; "direct PyObject_Call and the generic non-instrumented external-call branch have the same completion"; "reference ownership, allocation failure, free-threaded mode, tracing/profiling, Tier 2/JIT, signals, and C stack exhaustion remain outside the current profile"].
+    ["successful tuple conversion preserves the logical positional argument sequence; allocation behavior is excluded"; "the bytecode verifier supplies NULL in the reserved slot and NULL or an exact dict for kwargs"; "extended Python frame initialization agrees with eventual generic Python execution in the positive-recursion safe region"; "generic object call agrees with the generic non-instrumented external-call branch"; "reference ownership, allocation failure, free-threaded mode, tracing/profiling, Tier 2/JIT, signals, and C stack exhaustion remain outside the current profile"].
 
   Record PyInstalledInput : Type := {
     py_installed_state : ExState;

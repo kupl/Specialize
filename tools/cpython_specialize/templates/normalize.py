@@ -4,7 +4,9 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass
 
+from ..frame_stack_sync import FrameStackSyncError, analyze_frame_stack_sync
 from ..ir import FlushPart, SkipPart, SpecializationRule, UopPart
+from ..predicate_semantics import PREDICATE_SEMANTIC_CATALOG
 from .evidence import (
     ComparisonEvidence,
     GenericOperationEvidence,
@@ -15,7 +17,7 @@ from .evidence import (
 )
 
 
-NSIR_SCHEMA_VERSION = 2
+NSIR_SCHEMA_VERSION = 5
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,8 @@ class NormalizedGuard:
     stack_offsets: tuple[int, ...]
     physical_offsets: tuple[str, ...]
     semantic_kind: str
+    predicate_semantic_id: str | None = None
+    predicate_semantic_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -61,12 +65,24 @@ class NormalizedEffect:
 
 
 @dataclass(frozen=True)
+class NormalizedCounterEffect:
+    """Source counter access with concrete field/uop spellings erased."""
+
+    role: str
+    access_kind: str
+    delta: int
+    conditional: bool
+
+
+@dataclass(frozen=True)
 class NormalizedActionPrecondition:
     predicate: str | None
     semantic_kind: str
     stack_offsets: tuple[int, ...]
     physical_offsets: tuple[str, ...]
     condition: str | None
+    predicate_semantic_id: str | None = None
+    predicate_semantic_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -79,7 +95,9 @@ class NormalizedAction:
     output_arity: int
     trusted_contract: str
     semantic_features: tuple[str, ...]
+    resource_features: tuple[str, ...]
     preconditions: tuple[NormalizedActionPrecondition, ...]
+    output_origins: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -101,6 +119,8 @@ class NormalizedRule:
     sequence_evidence_provenance: tuple[str, ...]
     truth_value_domain: str | None
     truth_selector_predicate: str | None
+    truth_selector_semantic_id: str | None
+    truth_selector_semantic_sha256: str | None
     truth_evidence_provenance: tuple[str, ...]
     comparison_value_domain: str | None
     comparison_selector_invariant: str | None
@@ -114,6 +134,10 @@ class NormalizedRule:
     construction_stability_protocol: str | None
     construction_execution_protocol: str | None
     construction_semantic_digest: str | None
+    construction_source_effect_semantic_hashes: tuple[str, ...]
+    construction_atomic_contract_hashes: tuple[str, ...]
+    construction_source_content_hashes: tuple[str, ...]
+    construction_interprocedural_binding_hashes: tuple[str, ...]
     construction_evidence_provenance: tuple[str, ...]
     construction_failure_witness_theorem: str | None
     construction_failure_state_predicate: str | None
@@ -124,6 +148,7 @@ class NormalizedRule:
     parts: tuple[NormalizedPart, ...]
     exits: tuple[NormalizedExit, ...]
     runtime_effects: tuple[NormalizedEffect, ...]
+    counter_effects: tuple[NormalizedCounterEffect, ...]
     action: NormalizedAction
 
     def semantic_dict(self) -> dict[str, object]:
@@ -147,6 +172,8 @@ class NormalizedRule:
             "sequence_fixed_arity": self.sequence_fixed_arity,
             "truth_value_domain": self.truth_value_domain,
             "truth_selector_predicate": self.truth_selector_predicate,
+            "truth_selector_semantic_id": self.truth_selector_semantic_id,
+            "truth_selector_semantic_sha256": self.truth_selector_semantic_sha256,
             "comparison_value_domain": self.comparison_value_domain,
             "comparison_selector_invariant": self.comparison_selector_invariant,
             "subscript_variant_id": self.subscript_variant_id,
@@ -157,6 +184,10 @@ class NormalizedRule:
             "construction_stability_protocol": self.construction_stability_protocol,
             "construction_execution_protocol": self.construction_execution_protocol,
             "construction_semantic_digest": self.construction_semantic_digest,
+            "construction_source_effect_semantic_hashes": self.construction_source_effect_semantic_hashes,
+            "construction_atomic_contract_hashes": self.construction_atomic_contract_hashes,
+            "construction_source_content_hashes": self.construction_source_content_hashes,
+            "construction_interprocedural_binding_hashes": self.construction_interprocedural_binding_hashes,
             "construction_failure_state_predicate": self.construction_failure_state_predicate,
             "construction_failure_generic_observation": self.construction_failure_generic_observation,
             "construction_failure_specialized_observation": self.construction_failure_specialized_observation,
@@ -175,6 +206,7 @@ class NormalizedRule:
             "parts": [asdict(item) for item in self.parts],
             "exits": [asdict(item) for item in self.exits],
             "runtime_effects": [asdict(item) for item in self.runtime_effects],
+            "counter_effects": [asdict(item) for item in self.counter_effects],
             "action": action,
         }
 
@@ -260,8 +292,20 @@ def _semantic_boundary(rule: SpecializationRule) -> str:
 
 
 def _guard_semantic_kind(
-    predicate: str | None, condition: str, family: str
+    predicate: str | None,
+    condition: str,
+    family: str,
+    predicate_semantic_id: str | None = None,
+    predicate_semantic_sha256: str | None = None,
 ) -> str:
+    if predicate_semantic_id is not None:
+        entry = PREDICATE_SEMANTIC_CATALOG.entry(predicate_semantic_id)
+        if (
+            predicate != entry.c_predicate
+            or predicate_semantic_sha256 != entry.semantic_sha256
+        ):
+            return "predicate-semantic-binding-mismatch"
+        return entry.semantic_kind
     if family == "LOAD_SUPER_ATTR":
         if "global_super != ( PyObject * ) & PySuper_Type" in condition:
             return "exact-global-super-identity"
@@ -322,6 +366,8 @@ def _guard_semantic_kind(
         if predicate == "PyAsyncGenASend_CheckExact":
             return "exact-async-generator-asend"
         if predicate == "gen_try_set_executing":
+            return "generator-execution-claim"
+        if "gi_frame_state >= FRAME_EXECUTING" in condition:
             return "generator-execution-claim"
         if "PyGen_Type" in condition and "PyCoro_Type" in condition:
             return "exact-generator-or-coroutine"
@@ -465,8 +511,57 @@ def _guard_semantic_kind(
     return "compound-expression"
 
 
+def _action_precondition_semantic_kind(precondition: object) -> str:
+    entry_id = getattr(precondition, "predicate_semantic_id", None)
+    if entry_id is None:
+        return getattr(precondition, "semantic_kind")
+    entry = PREDICATE_SEMANTIC_CATALOG.entry(entry_id)
+    if (
+        getattr(precondition, "predicate", None) != entry.c_predicate
+        or getattr(precondition, "predicate_semantic_sha256", None)
+        != entry.semantic_sha256
+    ):
+        return "predicate-semantic-binding-mismatch"
+    return entry.semantic_kind
+
+
+def _action_output_origins(rule: SpecializationRule) -> tuple[str, ...]:
+    """Erase local names while preserving output dataflow from stack inputs."""
+
+    body = rule.fast_action.body
+    origins: list[str] = []
+    for output in rule.fast_action.outputs:
+        origin = "fresh-result"
+        for index, input_name in enumerate(rule.fast_action.inputs):
+            if output == input_name or f"{output} = {input_name} ;" in body:
+                origin = f"input:{index}"
+                break
+        origins.append(origin)
+    return tuple(origins)
+
+
+def _action_resource_features(rule: SpecializationRule) -> tuple[str, ...]:
+    """Extract ownership transitions independently from logical semantics."""
+
+    body = rule.fast_action.body
+    vocabulary = (
+        ("close-input", "PyStackRef_CLOSE"),
+        ("decref-inputs", "DECREF_INPUTS"),
+        ("dead-input", "DEAD ("),
+    )
+    return tuple(name for name, fragment in vocabulary if fragment in body)
+
+
 def _action_features(rule: SpecializationRule) -> tuple[str, ...]:
     body = rule.fast_action.body
+    try:
+        analyze_frame_stack_sync(
+            body,
+            scope_to_push_frame=("/* _PUSH_FRAME */" in body),
+        )
+        has_reviewed_frame_stack_sync = True
+    except FrameStackSyncError:
+        has_reviewed_frame_stack_sync = False
     vocabulary = (
         ("assert-oparg-two", "oparg == 2"),
         ("tuple-size", "PyTuple_GET_SIZE"),
@@ -841,7 +936,11 @@ def _action_features(rule: SpecializationRule) -> tuple[str, ...]:
     return tuple(
         name
         for name, fragment in vocabulary
-        if fragment in body
+        if (
+            has_reviewed_frame_stack_sync
+            if name == "frame-sync-stack"
+            else fragment in body
+        )
         and (not name.startswith("getitem-") or rule.family == "BINARY_OP")
         and (not name.startswith("load-global-") or rule.family == "LOAD_GLOBAL")
         and (not name.startswith("load-attr-") or rule.family == "LOAD_ATTR")
@@ -988,6 +1087,16 @@ def normalize_rule(
         truth_selector_predicate=(
             None if truth_evidence is None else truth_evidence.selector_predicate
         ),
+        truth_selector_semantic_id=(
+            None
+            if truth_evidence is None
+            else truth_evidence.selector_semantic_id
+        ),
+        truth_selector_semantic_sha256=(
+            None
+            if truth_evidence is None
+            else truth_evidence.selector_semantic_sha256
+        ),
         truth_evidence_provenance=(
             () if truth_evidence is None else truth_evidence.provenance
         ),
@@ -1047,6 +1156,26 @@ def normalize_rule(
             if construction_evidence is None
             else construction_evidence.semantic_digest
         ),
+        construction_source_effect_semantic_hashes=(
+            ()
+            if construction_evidence is None
+            else construction_evidence.source_effect_semantic_hashes
+        ),
+        construction_atomic_contract_hashes=(
+            ()
+            if construction_evidence is None
+            else construction_evidence.atomic_contract_hashes
+        ),
+        construction_source_content_hashes=(
+            ()
+            if construction_evidence is None
+            else construction_evidence.source_content_hashes
+        ),
+        construction_interprocedural_binding_hashes=(
+            ()
+            if construction_evidence is None
+            else construction_evidence.interprocedural_binding_hashes
+        ),
         construction_evidence_provenance=(
             ()
             if construction_evidence is None
@@ -1080,7 +1209,15 @@ def normalize_rule(
                 stack_offsets=guard.stack_offsets,
                 physical_offsets=guard.stack_offset_expressions,
                 semantic_kind=_guard_semantic_kind(
-                    guard.predicate, guard.condition, rule.family
+                    guard.predicate,
+                    guard.condition,
+                    rule.family,
+                    guard.predicate_semantic_id,
+                    guard.predicate_semantic_sha256,
+                ),
+                predicate_semantic_id=guard.predicate_semantic_id,
+                predicate_semantic_sha256=(
+                    guard.predicate_semantic_sha256
                 ),
             )
             for guard in rule.guards
@@ -1102,6 +1239,16 @@ def normalize_rule(
             )
             for item in rule.runtime_effects
         ),
+        counter_effects=tuple(
+            NormalizedCounterEffect(
+                role=role_for_uop(getattr(part, "name", "")),
+                access_kind=access.access_kind,
+                delta=access.delta,
+                conditional=bool(access.condition),
+            )
+            for part in rule.parts
+            for access in getattr(part, "state_counter_accesses", ())
+        ),
         action=NormalizedAction(
             kind=rule.fast_action.kind,
             semantic_boundary=_semantic_boundary(rule),
@@ -1111,21 +1258,35 @@ def normalize_rule(
             output_arity=len(rule.fast_action.outputs),
             trusted_contract=rule.fast_action.trusted_contract,
             semantic_features=_action_features(rule),
+            resource_features=_action_resource_features(rule),
             preconditions=tuple(
                 NormalizedActionPrecondition(
                     predicate=precondition.predicate,
-                    semantic_kind=precondition.semantic_kind,
+                    semantic_kind=_action_precondition_semantic_kind(
+                        precondition
+                    ),
                     stack_offsets=precondition.stack_offsets,
                     physical_offsets=(
                         precondition.stack_offset_expressions
                     ),
                     condition=(
                         precondition.condition
-                        if precondition.semantic_kind == "unresolved"
+                        if _action_precondition_semantic_kind(precondition)
+                        in {
+                            "unresolved",
+                            "predicate-semantic-binding-mismatch",
+                        }
                         else None
+                    ),
+                    predicate_semantic_id=(
+                        precondition.predicate_semantic_id
+                    ),
+                    predicate_semantic_sha256=(
+                        precondition.predicate_semantic_sha256
                     ),
                 )
                 for precondition in rule.fast_action.preconditions
             ),
+            output_origins=_action_output_origins(rule),
         ),
     )

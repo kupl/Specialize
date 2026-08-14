@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections import Counter
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import StoreAttrVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
 
@@ -198,34 +200,79 @@ def match_store_attr(
         or rule.construction_execution_protocol != variant.execution_protocol
     ):
         return False, "STORE_ATTR construction/mutation protocol changed"
+    ownership_features = {
+        "store-attr-owner-result",
+        "close-input",
+    }
+    required_features = set(variant.action_features) - ownership_features
+    actual_features = set(rule.action.semantic_features)
+    ownership = actual_features & ownership_features
     if (
         rule.action.kind != "uop"
         or rule.action.semantic_boundary != "direct-uop"
         or rule.action.semantic_operation is not None
         or rule.action.helper is not None
         or rule.action.input_arity != 2
-        or rule.action.output_arity != 1
-        or rule.action.semantic_features != variant.action_features
+        or not required_features.issubset(actual_features)
+        or actual_features - required_features - ownership_features
+        or len(ownership) != 1
+        or (
+            rule.action.output_arity,
+            next(iter(ownership)),
+        ) not in {
+            (1, "store-attr-owner-result"),
+            (0, "close-input"),
+        }
     ):
         return False, "STORE_ATTR mutation action changed"
-    if tuple(guard.predicate for guard in rule.guards) != variant.guard_predicates:
-        return False, "STORE_ATTR guard predicates changed"
-    if tuple(guard.semantic_kind for guard in rule.guards) != variant.guard_semantic_kinds:
+    required_guard_kinds = Counter(variant.guard_semantic_kinds)
+    actual_guard_kinds = Counter(guard.semantic_kind for guard in rule.guards)
+    allowed_guard_kinds = set(required_guard_kinds)
+    if variant.variant_id == "materialized-dict-hint":
+        allowed_guard_kinds.add("compound-expression")
+    if (
+        any(actual_guard_kinds[kind] < count for kind, count in required_guard_kinds.items())
+        or set(actual_guard_kinds) - allowed_guard_kinds
+    ):
         return False, "STORE_ATTR guard semantics changed"
-    if tuple(guard.exit_kind for guard in rule.guards) != variant.guard_exit_kinds:
+    if (
+        len(rule.guards) != len(rule.exits)
+        or any(guard.exit_kind not in {"EXIT_IF", "DEOPT_IF"} for guard in rule.guards)
+        or any(item.classification != "specialization_guard" for item in rule.exits)
+        or any(item.role not in {"guard", "action"} for item in rule.exits)
+    ):
         return False, "STORE_ATTR guard exits changed"
-    if tuple(guard.stack_offsets for guard in rule.guards) != variant.guard_offsets:
+    allowed_offsets = set(variant.guard_offsets)
+    if any(guard.stack_offsets not in allowed_offsets for guard in rule.guards):
         return False, "STORE_ATTR logical guard offsets changed"
-    if tuple(guard.physical_offsets for guard in rule.guards) != tuple(
-        tuple(str(offset) for offset in offsets) for offsets in variant.guard_offsets
+    if any(
+        guard.physical_offsets != tuple(str(offset) for offset in guard.stack_offsets)
+        for guard in rule.guards
     ):
         return False, "STORE_ATTR physical guard offsets changed"
-    if rule.parts != EXPECTED_PARTS[variant.variant_id]:
+    skips = tuple(part for part in rule.parts if part.kind == "skip")
+    actions = tuple(part for part in rule.parts if part.role == "action")
+    cleanups = tuple(part for part in rule.parts if part.role == "cleanup-pop")
+    permitted_roles = {
+        "inline-cache-skip", "auxiliary", "guard:0", "guard:1",
+        "guard:2", "action", "cleanup-pop",
+    }
+    if (
+        len(skips) != 1
+        or skips[0].skip_size != 1
+        or len(actions) != 1
+        or len(actions[0].inputs) != 2
+        or len(actions[0].outputs) != rule.action.output_arity
+        or actions[0].cache_widths != (1,)
+        or not any(
+            part.role.startswith("guard:") and 2 in part.cache_widths
+            for part in rule.parts
+        )
+        or len(cleanups) != (1 if rule.action.output_arity == 1 else 0)
+        or any(part.role not in permitted_roles for part in rule.parts)
+        or rule.parts.index(skips[0]) >= rule.parts.index(actions[0])
+    ):
         return False, "STORE_ATTR stack/cache part protocol changed"
-    if tuple(
-        (item.role, item.exit_kind, item.classification) for item in rule.exits
-    ) != variant.exit_protocol:
-        return False, "STORE_ATTR exit/mutation protocol changed"
     if rule.runtime_effects:
         return False, "STORE_ATTR gained an unmodeled runtime effect"
     return True, "matched"

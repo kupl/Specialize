@@ -1,0 +1,1369 @@
+{
+  "excluded_templates": [
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "call.exact-builtin-class-one-arg.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "call.exact-cfunction-fastcall.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "call.exact-method-descriptor.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "call.extended-non-python-direct.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "call.fixed-purpose-native-one-arg.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "call.fixed-purpose-observable-completion.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "call.keyword-non-python-vectorcall.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "call.non-python-general-vectorcall.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "control-flow.backward-transfer.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "control-flow.resume-maintenance.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "load-const.producer-selected-stackref.v1"
+    },
+    {
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "template_id": "mutation.store-subscr-direct.v1"
+    }
+  ],
+  "input_binding": {
+    "common_lifting_source_sha256": "56390494fdd15be4c3e4b47e1fa7bf3f09d22e872eae77c5df177ab99b161541",
+    "inventory_report_id": null,
+    "inventory_run_manifest": {
+      "command_profile": [
+        "python",
+        "-m",
+        "tools.cpython_specialize.templates.cli",
+        "--all-discovered",
+        "--kernel-check"
+      ],
+      "contract_registry_sha256": "e6dd4b7dd72810099020cc46c3b5cdfee20a78800b3788e4cb72cec653f254c5",
+      "cris_revision": "adcc126604a37dd70e7f29ac3ce083242bc059d2",
+      "cris_tracked_dirty": false,
+      "kernel_check_requested": true,
+      "observation_boundary_id": "cris-conditional-contextual-refinement.v1",
+      "project_revision": "1ecaf4c1a4e4933ddafee73f221e0491308aa4e3",
+      "project_tracked_dirty": true,
+      "proof_implementation_sha256": "855046d0f112702b2652276e63ba72702e36df085480dee5891be8fbe46c2e00",
+      "proof_profile_id": "cpython-specialization-initial-exclusions.v1",
+      "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
+      "python_version": "3.12.3",
+      "rocq_version": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+      "run_id": "0fb1999f677389fae62a375e4e95cd036588dce54f2b544e81a41bcbdb15aacc",
+      "schema_version": 2,
+      "selected_contracts_sha256": "6f82d2fb68d597732ff1a1f785be0b2f604b72c39ba744df3bef611c40e9baa6",
+      "selection_mode": "all-discovered",
+      "semantic_backend_sha256": "db8c9090522ce11833f371db1f08f339a45e234cad86ba99093fba15fd7ec823",
+      "source_analyzer_sha256": "ce9d8c0df47a154a5339011e361693d45588505300ab443fb5f20e1df197b888",
+      "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+      "source_tracked_dirty": false,
+      "source_version": "3.15.0b4",
+      "template_registry_sha256": "940768c995ace277d4918adff2434b1b4573b9f4431aa75ecd9387a7dff176aa"
+    },
+    "registry_template_ids": [
+      "binary.descriptor-table-dispatch.v1",
+      "binary.unicode-add-exact.v1",
+      "call.cached-init-frame-entry.v1",
+      "call.exact-builtin-class-one-arg.v1",
+      "call.exact-cfunction-fastcall.v1",
+      "call.exact-method-descriptor.v1",
+      "call.extended-non-python-direct.v1",
+      "call.extended-python-frame-entry.v1",
+      "call.fixed-purpose-native-one-arg.v1",
+      "call.fixed-purpose-observable-completion.v1",
+      "call.frame-entry-missing-recursion-guard.v1",
+      "call.keyword-non-python-vectorcall.v1",
+      "call.keyword-python-frame-entry.v1",
+      "call.non-python-general-vectorcall.v1",
+      "call.python-function-frame-entry.v1",
+      "comparison.exact-value-consuming.v1",
+      "comparison.exact-value.v1",
+      "control-flow.backward-transfer.v1",
+      "control-flow.resume-maintenance.v1",
+      "iterator.for-iter-tagged-dispatch.v1",
+      "iterator.get-iter-ordered-marker.v1",
+      "load-attr.callable-frame-entry-tier1.v1",
+      "load-attr.callable-frame-entry.v1",
+      "load-attr.class-descriptor-cache-tier1-class-first.v1",
+      "load-attr.class-descriptor-cache-tier1-no-record.v1",
+      "load-attr.class-descriptor-cache.v1",
+      "load-attr.method-descriptor-cache.v1",
+      "load-attr.versioned-direct-cache-tier1-owner-close.v1",
+      "load-attr.versioned-direct-cache.v1",
+      "load-const.producer-selected-stackref.v1",
+      "load-global.ordered-cache-lookup.v1",
+      "load-super-attr.compiler-certified-context.v1",
+      "membership.exact-container-direct.v1",
+      "mutation.store-subscr-direct.v1",
+      "pure.exact-compact-int-binary.v1",
+      "pure.exact-float-binary.v1",
+      "pure.exact-float-consuming-binary.v1",
+      "pure.exact-int-consuming-binary.v1",
+      "send.ordered-dispatch.v1",
+      "sequence.unpack-exact-list.v1",
+      "sequence.unpack-exact-tuple-action-deopt.v1",
+      "sequence.unpack-exact-tuple.v1",
+      "sequence.unpack-exact-two-tuple-action-deopt.v1",
+      "sequence.unpack-exact-two-tuple.v1",
+      "store-attr.versioned-mutation.v1",
+      "subscript.direct.v1",
+      "subscript.python-getitem-frame.v1",
+      "truthiness.exact-value.v1",
+      "truthiness.type-version-always-true.v1"
+    ]
+  },
+  "meta_templates": [
+    {
+      "conclusion": "conditional-specialization-refinement",
+      "contract_roles": [
+        "value-domain",
+        "action-semantics",
+        "deopt-observation"
+      ],
+      "contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+      "direct_shared_body_consumer_count": 0,
+      "family_specific_lifting_count": 27,
+      "instances": [
+        {
+          "concrete_contract_schema_ids": [
+            "4896a0e0f9f73322dfbc14fc8b6c4d2771f3bb5268cbc9aacc221e39410a72bb",
+            "4ed2bd8b433534a4920043cfd79a97721405ec11c768c49ded48226680c5591b",
+            "857471bfcdfe32795cf28de5c965c29c716749d6c7b6803132d33f1eba9b424c",
+            "fef4e0ca170ebbd93609d938b391ebbbe939d2ef5b2a3cb4c24d4f7dde2b7104"
+          ],
+          "member_count": 2,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-string-value+alias-visible-local+python-exception"
+          },
+          "proof_backend": "unicode-add-exact",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_unicode_add/generated/BinaryOpAddUnicodeExtracted__artifact_bad0ec7e103cbfc85c34.v",
+              "generated_source_sha256": "b6d9942e1b12bcb7432f17f951a9e23d3e7d834a8f2977c650d84c08948e5b8f",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_unicode_add/generated/BinaryOpInplaceAddUnicodeExtracted__artifact_bc07628a2bfc2794d7a0.v",
+              "generated_source_sha256": "247f7f61a50777b419af5e7fda42c8e1a1b52b5aa986bd91aa08429621bcf74a",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "binary.unicode-add-exact.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-value"
+          },
+          "proof_backend": "comparison-exact-value-consuming",
+          "proof_consumption": [],
+          "template_id": "comparison.exact-value-consuming.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "96572c77552516dc4633657367a1054a628e4149c1b54da9d1eaaf03c776922f"
+          ],
+          "member_count": 3,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-value"
+          },
+          "proof_backend": "comparison-exact-value",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_compare_op/generated/CompareOpFloatExtracted__artifact_edba4248611bc8bc6b50.v",
+              "generated_source_sha256": "333fa3c6d6809ddf0a70f7cbe5fba790f9142f5fd8c0b3b5563ebba4baaa25d9",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_compare_op/generated/CompareOpIntExtracted__artifact_eb2ebfbc08b4ca77e0e2.v",
+              "generated_source_sha256": "a5b5d874caf03e3b69b2702aa854dab5e238b7c9652dac19181d8e3f562e7489",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_compare_op/generated/CompareOpStrExtracted__artifact_ee4d4251665077c7b857.v",
+              "generated_source_sha256": "f109e95b5096174210299e7bdd44ac44e3c8ca7aafe1a9985ed233d45457a09c",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "comparison.exact-value.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "4896a0e0f9f73322dfbc14fc8b6c4d2771f3bb5268cbc9aacc221e39410a72bb",
+            "4ed2bd8b433534a4920043cfd79a97721405ec11c768c49ded48226680c5591b",
+            "6df9656c226133f18a3182709496d773129b505d257140300c068bb01deb219f"
+          ],
+          "member_count": 2,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "membership-result+python-exception"
+          },
+          "proof_backend": "contains-op-exact-container",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_contains_op/generated/ContainsOpDictExtracted__artifact_06a78c8deff8a0daecdf.v",
+              "generated_source_sha256": "1b93584888dff1e3d1b0e77758821c8e39e0c800009eb193d2040ed102b2f2a1",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_contains_op/generated/ContainsOpSetExtracted__artifact_1b628ac452a3bd5d1218.v",
+              "generated_source_sha256": "a42a51130261f09aabee361f49179e89830aaf85f23efa7cc8a80ba745c4285d",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "membership.exact-container-direct.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "0555bf5e57f3a842c9e72b61648f8aa5516f29d5e659a24dc927e649c4fa6863",
+            "1a92d95b335d9ba9d0ab3e8c2b7fd072de3c4f381aa7b013257c7d1faff7c5f9",
+            "4e9f97bc08728a0cfe69680d6bd029dfe1d940ea15c987d93b8c4ccd7aab52ae"
+          ],
+          "member_count": 3,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "helper-call",
+            "value_domain": "exact-compact-int"
+          },
+          "proof_backend": "pure-binary-int",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_add_int/generated/BinaryOpAddIntExtracted__artifact_fa82bb86f5fa3c44e47f.v",
+              "generated_source_sha256": "6d00a0ab38113844ef691c3372bc916cdeeb17219f4fcf760eb54f4bd04670aa",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_multiply_int/generated/BinaryOpMultiplyIntExtracted__artifact_55c0f95a92f92022f83f.v",
+              "generated_source_sha256": "d208ca586df4e0ed6cabb14855e4b0d4f579c8350f4266a2aeff93f539ab9f30",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_subtract_int/generated/BinaryOpSubtractIntExtracted__artifact_2e551e9e54e760c44d29.v",
+              "generated_source_sha256": "936d6fa8dd2515ac95853ebfb78ae7a3fb29af17436a2b543f283e10d23c3360",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "pure.exact-compact-int-binary.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "351d8fba0b66fdc06e484dc8dee50ae40a34dd6efe4190da6553d883d4ab4083",
+            "832bdd0cc67eddd52006e4699af61a1116b5b5f4447a3d45e37d6b0d68808350",
+            "d65b7c7ac3e414c7394edbe6f1c290d777da83b16347df70f9c51f8d2da2395d"
+          ],
+          "member_count": 3,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-float"
+          },
+          "proof_backend": "pure-binary-float",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpAddFloatExtracted__artifact_a91aa356b249a31f9d71.v",
+              "generated_source_sha256": "600bd00e52c06d2debb086bcf3dba349fe7e88ed42c190082e0ac5312f72e976",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpMultiplyFloatExtracted__artifact_f95e7cd6e960e16f34a3.v",
+              "generated_source_sha256": "e647b05180053daf9884399cc51542f9282e316c1b69f888d3fb5f2135d22289",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpSubtractFloatExtracted__artifact_60f4d18a1cfff7a0f031.v",
+              "generated_source_sha256": "be94f3f47f30a4f8dac54bdab372051a810d71f7380946a4dd0634b8834eaa20",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "pure.exact-float-binary.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "helper-call",
+            "value_domain": "exact-float"
+          },
+          "proof_backend": "pure-binary-float-consuming",
+          "proof_consumption": [],
+          "template_id": "pure.exact-float-consuming-binary.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "helper-call",
+            "value_domain": "exact-int"
+          },
+          "proof_backend": "pure-binary-exact-int-consuming",
+          "proof_consumption": [],
+          "template_id": "pure.exact-int-consuming-binary.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "96572c77552516dc4633657367a1054a628e4149c1b54da9d1eaaf03c776922f"
+          ],
+          "member_count": 1,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-list"
+          },
+          "proof_backend": "unpack-exact-list",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceListExtracted__artifact_f50aa887b1742875a476.v",
+              "generated_source_sha256": "35c36f15f7623fe43732ae8ad6495d83eacc917595af638b3bd04c9ce219bccb",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "sequence.unpack-exact-list.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-tuple"
+          },
+          "proof_backend": "unpack-exact-tuple",
+          "proof_consumption": [],
+          "template_id": "sequence.unpack-exact-tuple-action-deopt.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "96572c77552516dc4633657367a1054a628e4149c1b54da9d1eaaf03c776922f"
+          ],
+          "member_count": 1,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-tuple"
+          },
+          "proof_backend": "unpack-exact-tuple",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceTupleExtracted__artifact_c75636d57b2dd3e14530.v",
+              "generated_source_sha256": "6192953cee560134e3272954474b8ffeb2e3694374d276dba4ee0525d17d7841",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "sequence.unpack-exact-tuple.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-tuple"
+          },
+          "proof_backend": "unpack-exact-two-tuple",
+          "proof_consumption": [],
+          "template_id": "sequence.unpack-exact-two-tuple-action-deopt.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "96572c77552516dc4633657367a1054a628e4149c1b54da9d1eaaf03c776922f"
+          ],
+          "member_count": 1,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "exact-tuple"
+          },
+          "proof_backend": "unpack-exact-two-tuple",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceTwoTupleExtracted__artifact_8cb30219fa93cdb83f28.v",
+              "generated_source_sha256": "2b421a80c78767050707cb8d3c02f1b7daf4a854a205ad96abc188320e0fca3b",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "sequence.unpack-exact-two-tuple.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "96572c77552516dc4633657367a1054a628e4149c1b54da9d1eaaf03c776922f"
+          ],
+          "member_count": 6,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "subscript-variant"
+          },
+          "proof_backend": "subscript-direct",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrDictExtracted__artifact_a22cf1e6bbe49ac96599.v",
+              "generated_source_sha256": "235b1e1fc164464e5cb55879447e00e7452431688961be06d64e89f6f06e58a4",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrListIntExtracted__artifact_d67b65939af3069b9adb.v",
+              "generated_source_sha256": "682af448c3953bcf6c41f43658a6f1af564b481735f2b4597e12bd1c10b90c44",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrListSliceExtracted__artifact_9652bcb7ab9b2a98af4b.v",
+              "generated_source_sha256": "2eac60af49122a089068293061266ad610dc9639dfec9adc73138d8cbf7d2d0b",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrStrIntExtracted__artifact_b575969beacfc3104efa.v",
+              "generated_source_sha256": "32f37fc92d39dc4d3fd9caa803948265b9534924485f08af8824fc77f352c30b",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrTupleIntExtracted__artifact_b541072284479e1c93a7.v",
+              "generated_source_sha256": "34399ce39b4610154ea99a2aee49c4d5f4a9d616dd545d981c5f3628d6ccc64d",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrUstrIntExtracted__artifact_420d3bf49e50ecb70167.v",
+              "generated_source_sha256": "60c146ba7bae6712073f40bf0f397e41ebd02d9e9a5d9db8fce5df07092d402d",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "subscript.direct.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "8814f30954e4f77956308b144ef264b86c1b73e0d5b8fcfd8bbf323ce2c6d39e"
+          ],
+          "member_count": 5,
+          "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
+          "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "variant",
+            "value_domain": "exact-value"
+          },
+          "proof_backend": "truthiness-exact-value",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolBoolExtracted__artifact_015aa222452afed5c92a.v",
+              "generated_source_sha256": "21653864260dc44059119c8039f621d245e4bba45602cd0bb52149b7b3612dc3",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolIntExtracted__artifact_eefe3c6b1326e6d33e24.v",
+              "generated_source_sha256": "f21d9d15925e85b8ec259b0c4b4e58d2602f199c93d0f5c0259237ed6c9243d2",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolListExtracted__artifact_a40fc412b7c3e5439b04.v",
+              "generated_source_sha256": "9aff0e4a9b7db546cd5225836f55a5ba548c49065b1df7fa18eb076a3420325f",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolNoneExtracted__artifact_26c0e9187f9d237e7864.v",
+              "generated_source_sha256": "8bddcd3d2c2affa98f0a35aff3b8be9cf356df66a89a85dc47f5e9aff7cc883d",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolStrExtracted__artifact_3ba9e993e7fdc2d03a7b.v",
+              "generated_source_sha256": "0c2956b6a3dcda0feef998359ee3eb9f2f1d8dd36c13491cda9e4f77fc2479a6",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "truthiness.exact-value.v1"
+        }
+      ],
+      "meta_template_id": "meta.pure-guarded-operation.v1",
+      "obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
+      "premise_roles": [
+        "guard-establishes-value-domain",
+        "fast-action-agrees-with-generic-on-domain",
+        "guard-miss-deopts-without-visible-prefix-effect"
+      ],
+      "rocq_theorem": "PureGuardedOperation.conditional_refinement",
+      "rule_instance_count": 27,
+      "shared_proof_body": {
+        "source": "sequential/cpython_common/MetaTemplates.v",
+        "source_sha256": "56390494fdd15be4c3e4b47e1fa7bf3f09d22e872eae77c5df177ab99b161541",
+        "theorem": "PureGuardedOperation.conditional_refinement"
+      },
+      "target_description": "pure arithmetic/comparison/truthiness/unpack/direct access",
+      "template_instance_count": 15
+    },
+    {
+      "conclusion": "conditional-specialization-refinement",
+      "contract_roles": [
+        "installer-provenance",
+        "minimal-cache-invariant",
+        "invalidation-transition",
+        "cached-action-semantics"
+      ],
+      "contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+      "direct_shared_body_consumer_count": 0,
+      "family_specific_lifting_count": 17,
+      "instances": [
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "hybrid",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-class-descriptor-routing",
+            "value_domain": "class-attribute-lookup-with-metaclass-effects"
+          },
+          "proof_backend": "load-attr-class-descriptor-cache",
+          "proof_consumption": [],
+          "template_id": "load-attr.class-descriptor-cache-tier1-class-first.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "hybrid",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-class-descriptor-routing",
+            "value_domain": "class-attribute-lookup-with-metaclass-effects"
+          },
+          "proof_backend": "load-attr-class-descriptor-cache",
+          "proof_consumption": [],
+          "template_id": "load-attr.class-descriptor-cache-tier1-no-record.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "31fd9eed4be171bafd5a8cd3c6c9ca0afb3b2b37e9fddec6528fa35db9716806",
+            "3c9d45e9c944dfbe417d894afc0c07cd36e6111f133bc8249cd638afcf771cae",
+            "5f209beec58b2fc51bc6f8aabb41946c3de5fe2c103b40100ad4aad0dcac571b",
+            "a96470c18dab8acf207b642bd65007153d86e9deb5ff43db9982fbc5a7f5c8f7",
+            "e96cbff6ec70739d3daa7bf44e35e0206bae7cad77b010a1b9cb91f6110b1ee7"
+          ],
+          "member_count": 2,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "hybrid",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-class-descriptor-routing",
+            "value_domain": "class-attribute-lookup-with-metaclass-effects"
+          },
+          "proof_backend": "load-attr-class-descriptor-cache",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrClassExtracted__artifact_3348e0f4fa580d80ba07.v",
+              "generated_source_sha256": "b2512cb5423459650b1829efc22a03a5b2e24d9f353b7dcc1847afea707769e6",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrClassWithMetaclassCheckExtracted__artifact_c05742d1bc75f34c028f.v",
+              "generated_source_sha256": "61232400abadfc8148987a400636b1b9fdc87af36b4fe587dc93e0f9f17a50b7",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "load-attr.class-descriptor-cache.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "06f3064c75afe5165f41dfbbad67b91c0fc05530bae7f5f61635ed5c7f7ef323",
+            "1ea31519d0779a4db4aaaad6e11fe73e701383329b7cd6e580b3a785137faeab",
+            "2321d3260b4a78ae222d152433a114bb706364e521bd7ded5b6cfb6f31c22a70",
+            "3592cc169531947d65b77ad9b2b9a8ad4c52ef06260eaa5290c174c9624bb0ac",
+            "447757114c98718df6358112432e16ca057a006727cba1a6fe5620091c5e5725"
+          ],
+          "member_count": 5,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-method-descriptor-routing",
+            "value_domain": "attribute-lookup-with-descriptor-routing-effects"
+          },
+          "proof_backend": "load-attr-method-descriptor-cache",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodLazyDictExtracted__artifact_1ab36c25579dcaf358a4.v",
+              "generated_source_sha256": "45ea538c1896bebd1ada16efc1b204b0e17c3e5159d58cada177e65ec8824f82",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodNoDictExtracted__artifact_d38b04cae19e652b3c9f.v",
+              "generated_source_sha256": "6ba65f5cce7b352b9f9c0788a207206a5c16f5bd49845194bdbe0fcac5846ec1",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodWithValuesExtracted__artifact_b47fe7aba7fcef936dff.v",
+              "generated_source_sha256": "e721375db35fd2bad9354f46c03eede39eda0afece422264216290ceee70047b",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrNondescriptorNoDictExtracted__artifact_62a667d997b3129aa5f5.v",
+              "generated_source_sha256": "6a6d135ef47659e0f93fe951430e034aa7a5c143af4e612ea9db7f885dda5925",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrNondescriptorWithValuesExtracted__artifact_79bf2c6203d9eca46170.v",
+              "generated_source_sha256": "6c4339008a64dd70445504f7cdae401b3bdce5389a872ebf1e18c92ab78d473e",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "load-attr.method-descriptor-cache.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-attribute-lookup",
+            "value_domain": "attribute-lookup-with-user-code-fallback"
+          },
+          "proof_backend": "load-attr-versioned-cache",
+          "proof_consumption": [],
+          "template_id": "load-attr.versioned-direct-cache-tier1-owner-close.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "0b8ca5ceb1e8c1e3351422722f84112c6c2b5499b5a06295aa34f580890e64a5",
+            "3592cc169531947d65b77ad9b2b9a8ad4c52ef06260eaa5290c174c9624bb0ac",
+            "48fe126467fdb020e752395e972392ba97dfdf16e9054addc78e351f320769f0",
+            "5a1108f2ce63ea0b70e09f70f97f2ef62ced087d8029b9498482f951025f2629",
+            "64dd46319f3110939c691d905c0f9be62e42c0d924621d6dd48842f0d2cbc92d",
+            "e2bd66b792c621213825d59d658fb8c25a1cf56203c08a1bf1c210961908f3ef",
+            "e8340eb1d902991aa80f59172ddeb24525e9106afdedc677c1cd9119596cfbef"
+          ],
+          "member_count": 4,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-attribute-lookup",
+            "value_domain": "attribute-lookup-with-user-code-fallback"
+          },
+          "proof_backend": "load-attr-versioned-cache",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrInstanceValueExtracted__artifact_ec0657c0639fb9825e76.v",
+              "generated_source_sha256": "c8488308bdd3cfabe598fd60a5a20856adbc4176d1cee32fa96642905d5ea5be",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrModuleExtracted__artifact_3bcafcb4fded575e1e12.v",
+              "generated_source_sha256": "3b45ee25e9f758ab7c08e1830049671d14fca666676c35716c9e72abf0755004",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrSlotExtracted__artifact_845f93e4a3f528cfefa4.v",
+              "generated_source_sha256": "b19a5aa8a4c2b9b6abff06487c051a701a186d631f53b346f0e8153da24205c3",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrWithHintExtracted__artifact_39157c2f5c685b3eba57.v",
+              "generated_source_sha256": "150998a1f98f3e56f9a132e024004155ac495afa2ad5a0ae6f8a9741d7142442",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "load-attr.versioned-direct-cache.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "282a41ec6a4dfda8d58837e9e3b1d2fa7e835af4d4f7b9c830e913884bdc64a6",
+            "2eada2c0cfe8161ce590517ffc407aa9102fa51b00fe6899cbf126d47270876e",
+            "ae43ae53684302bdd73d6717be30143d6df22234774ace9ee8bef83ff2b110a9",
+            "dbdc2d2e7a6a1bc7e5949c0b565ab809a1a56a0873d5fd4531a1623ba3a0953a"
+          ],
+          "member_count": 2,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "$variant",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-ordered-lookup",
+            "value_domain": "exact-global-and-builtins-dicts"
+          },
+          "proof_backend": "load-global-ordered-cache",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_global/generated/LoadGlobalBuiltinExtracted__artifact_d0b16719e93f82c571ff.v",
+              "generated_source_sha256": "6d28be75a90bf5ce338853f4e4057fac8e95e20aae47153d3fcf66a9ce669a5f",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_global/generated/LoadGlobalModuleExtracted__artifact_6e9461484247eb24c8b1.v",
+              "generated_source_sha256": "182cd49652f876b0e9e291e27bdb2a79b0d1378af98ecfe7a46c30cae2446203",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "load-global.ordered-cache-lookup.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "5b31ae55c607d1d7d384bcad599a3884cec995bdc4d35927a17821900aa1e30f",
+            "6e1bb14764f29d938187955de61aa6c648f55814a07d03283aa0718ae3524719",
+            "e11711f3dcbfd70d9ba81fde8f0a359c716a108b190b8e1c8aee33b7e88ead03",
+            "ef9d3f0aca004aee380ceb939d9028bf8117ab0d79af00bb96aac9a7d5e3b0dd",
+            "f19cf0f669414affb0f26913022500b575efeb52fd4e231d16c1fa6395a87b78"
+          ],
+          "member_count": 3,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-store-mutation-routing",
+            "value_domain": "attribute-store-with-descriptor-and-mutation-effects"
+          },
+          "proof_backend": "store-attr-versioned-mutation",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrInstanceValueExtracted__artifact_c2ebc33b6f7e893eb9b0.v",
+              "generated_source_sha256": "5916e199fed939c96b0bc2b2e18a9829b12d435bd3537a119441620caf951a25",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrSlotExtracted__artifact_37350292919c79d14ddb.v",
+              "generated_source_sha256": "ba10bd566c6f085810274762eaa4c93c9d8c5e36aeaadc852e0c1439e4d2a79f",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrWithHintExtracted__artifact_4ed3793b4ba85ffa9143.v",
+              "generated_source_sha256": "3ca68ecc8c4e549f7c8988d6890cdea4dac288cf9327c54d953d79b37631f734",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "store-attr.versioned-mutation.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "6902a7a0bf809a7b00c49f1c6bb9c6209a118fb828b26197844b4ee3568b15b1",
+            "8a9a889823d7fcdf82274791dffbc91c762b494d40d1f5486250c65563637bb0"
+          ],
+          "member_count": 1,
+          "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
+          "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "expanded-macro",
+            "value_domain": "validated-heap-type"
+          },
+          "proof_backend": "truthiness-type-version-always-true",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolAlwaysTrueExtracted__artifact_2d25d96a76c991d7817d.v",
+              "generated_source_sha256": "67d0f80bf93e9e2d85af6838de2169578d1289da50f33e40476043470c9f10be",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "truthiness.type-version-always-true.v1"
+        }
+      ],
+      "meta_template_id": "meta.versioned-cache-specialization.v1",
+      "obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
+      "premise_roles": [
+        "installer-establishes-minimal-cache-invariant",
+        "mutation-preserves-invariant-or-invalidates-version",
+        "runtime-guard-observes-invariant-validity",
+        "fast-cache-access-agrees-with-generic-lookup",
+        "guard-miss-deopts-without-visible-prefix-effect"
+      ],
+      "rocq_theorem": "VersionedCacheSpecialization.conditional_refinement",
+      "rule_instance_count": 17,
+      "shared_proof_body": {
+        "source": "sequential/cpython_common/MetaTemplates.v",
+        "source_sha256": "56390494fdd15be4c3e4b47e1fa7bf3f09d22e872eae77c5df177ab99b161541",
+        "theorem": "VersionedCacheSpecialization.conditional_refinement"
+      },
+      "target_description": "versioned attribute/global/call/mutation caches",
+      "template_instance_count": 9
+    },
+    {
+      "conclusion": "conditional-specialization-refinement",
+      "contract_roles": [
+        "binding-semantics",
+        "version-stability",
+        "counter-frame-space-and-hook-safety",
+        "frame-observation"
+      ],
+      "contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+      "direct_shared_body_consumer_count": 0,
+      "family_specific_lifting_count": 9,
+      "instances": [
+        {
+          "concrete_contract_schema_ids": [
+            "52db31bf75382766ce8131931c749dbf208b25889f9e89e51d7e3ded14111a51",
+            "866be5af072535cc07b2e5c82b05e092bd28cdacb60d3c48c9ac4213feb9fcde"
+          ],
+          "member_count": 1,
+          "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+          "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "expanded-macro",
+            "value_domain": "class-call-result+init-frame+exception"
+          },
+          "proof_backend": "call-alloc-init-frame-entry",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_call/generated/CallAllocAndEnterInitExtracted__artifact_f1c0c3aec2a11046b50b.v",
+              "generated_source_sha256": "4ef6b2931f0112d7f354aa08c369ac1411ca1a20adef32ce82301403d6590b1d",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "call.cached-init-frame-entry.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+          "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "expanded-macro",
+            "value_domain": "python-extended-call-with-frame-and-exception-effects"
+          },
+          "proof_backend": "call-extended-python-frame",
+          "proof_consumption": [],
+          "template_id": "call.extended-python-frame-entry.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "563bf4acc6778d70f1a8d644901d01fbb0e067536145b2da5e5c51a653c5d3ca",
+            "985a6cfe6de43c728018ba1be4c16a8d0583281bbf45a4db55013f2916bbccca",
+            "9ebede90dc605ecce7a8daf02648b5e72daac2fa45435b438c86ea80d5f28c95",
+            "a5d671e7e3af28ce16b2a344b94a93d125bb80d1460ffc16d875f35c04a7e5bc",
+            "f0eb19a29f3f5ab27ee052c2c7058b7ac222921c6980072f65fb759526ee1bca"
+          ],
+          "member_count": 2,
+          "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+          "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "generic-recursion-check-vs-unchecked-frame-entry",
+            "value_domain": "python-frame-entry-recursion-observation"
+          },
+          "proof_backend": "call-missing-recursion-witness",
+          "proof_consumption": [],
+          "template_id": "call.frame-entry-missing-recursion-guard.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "37a16b6cc5008c42ab7cd6998d88d801f2be36e3897679c3c8e0719dd7b8aea1",
+            "8198759fd958483fb0e21133c62b0c1d7348c0966f944ad8b7e6fce6d8c84dd0",
+            "985a6cfe6de43c728018ba1be4c16a8d0583281bbf45a4db55013f2916bbccca",
+            "9ebede90dc605ecce7a8daf02648b5e72daac2fa45435b438c86ea80d5f28c95",
+            "a5d671e7e3af28ce16b2a344b94a93d125bb80d1460ffc16d875f35c04a7e5bc"
+          ],
+          "member_count": 1,
+          "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+          "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "keyword-python-frame-entry",
+            "value_domain": "python-keyword-call-with-frame-and-exception-effects"
+          },
+          "proof_backend": "call-keyword-python-frame",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_call/generated/CallKwPyExtracted__artifact_9156e8b50cfed3dfd3f1.v",
+              "generated_source_sha256": "5a1be35e5d8b1291a27efc61800baf145d6ac911fe7bd95d50885ab56a8d9270",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "call.keyword-python-frame-entry.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "096df42f18919b61dee14112c82d42bdd1b9e01428dfba345529d75d87716252",
+            "a8b11cfaf54d21493835cf96aaedc998e7f6659599c4cf77df4f3d5600f7bbbd",
+            "cc880e12b947ebfbd20b2814ef9d5d45c7c60cc33932cb57d2b53ac8ac46b9c1",
+            "d35488adbc240df22107af1294c65e5fc1c1fe7ea03001b35940bace7ebb4594",
+            "f7562a1f35e7e8d9a1537a49c3b7dd9f188907d07e7fc7165d8794dd0726b36d"
+          ],
+          "member_count": 4,
+          "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+          "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "python-function-version-frame-entry",
+            "value_domain": "python-call-with-frame-and-exception-effects"
+          },
+          "proof_backend": "call-python-function-frame",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_call/generated/CallBoundMethodExactArgsExtracted__artifact_5f216ea774da3ba0fb42.v",
+              "generated_source_sha256": "51c0d98de47ab86590156f43c2a617803da45b2429a352f05025aa2c519dd83d",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_call/generated/CallBoundMethodGeneralExtracted__artifact_6468f587dc261c92c58f.v",
+              "generated_source_sha256": "5d4bed4659f77e6437fdaa6dd6a79414700bee243d7552de38f6ea3b2c02cae3",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_call/generated/CallPyExactArgsExtracted__artifact_7d508834b97b6ff2484b.v",
+              "generated_source_sha256": "016463b3e2c1a9a593c6d8ee5deac7fd9311804bc9683743a4470bf9644de0a6",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_call/generated/CallPyGeneralExtracted__artifact_2a3988214efcafb63ddc.v",
+              "generated_source_sha256": "ae53c50ed93d546db159f0bff423a5551250ef4639e3a3cd4430e39ecd3f599b",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "call.python-function-frame-entry.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [],
+          "member_count": 0,
+          "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+          "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+          "parameter_bindings": {
+            "action_kind": "hybrid",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-callable-attribute-frame",
+            "value_domain": "attribute-lookup-with-observable-python-call"
+          },
+          "proof_backend": "load-attr-callable-frame",
+          "proof_consumption": [],
+          "template_id": "load-attr.callable-frame-entry-tier1.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "096df42f18919b61dee14112c82d42bdd1b9e01428dfba345529d75d87716252",
+            "320d8f93038e3626558e6b82b2a4ce736f132d684c44b0ddec0cc2f90435bd35",
+            "5cbf9742dda125f7a50e527514eab5d134e1c64a24f4ceba8771437b35114b22",
+            "69cec6aab3ec1ec6b01c754f02d1d95d907e66106f0cbab29e369db83ba83a9e"
+          ],
+          "member_count": 2,
+          "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+          "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "cache-version-callable-attribute-frame",
+            "value_domain": "attribute-lookup-with-observable-python-call"
+          },
+          "proof_backend": "load-attr-callable-frame",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr_callable/generated/LoadAttrGetAttributeOverriddenExtracted__artifact_1024681f311c9e2c9d18.v",
+              "generated_source_sha256": "a2963e0d5eafa6a38661ff9c656d240e9809f6e2d03df550e2f01c99ea00dd08",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_attr_callable/generated/LoadAttrPropertyExtracted__artifact_dff4425e010fce97a4cb.v",
+              "generated_source_sha256": "239ce00f9833eab7aeaada0bacf0fb37ed7df719d5e4ee0cffee0e1d716d1df4",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "load-attr.callable-frame-entry.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "144961732513720cfd1522c04f5d33a06b35ab60de5c2a7497047bc44e4ca929",
+            "40260ebfa9f18eb837cb4694c8b582cc1dcf248952abbda9a5a3c608798d5d8f",
+            "b97999eaf74bb0252c10121dc1ddbb6288d2d904487eda777729c7ca11a405cd"
+          ],
+          "member_count": 1,
+          "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
+          "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "expanded-macro",
+            "value_domain": "heap-type \u00d7 arbitrary-subscript"
+          },
+          "proof_backend": "subscript-hybrid-getitem",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrGetitemExtracted__artifact_d8671e62b4298183ee7e.v",
+              "generated_source_sha256": "fffd9bfa2a320c7978eef2466fa669aecc313ae4421b93e9641a90dc9a0b7ef4",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "subscript.python-getitem-frame.v1"
+        }
+      ],
+      "meta_template_id": "meta.frame-entry-specialization.v1",
+      "obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
+      "premise_roles": [
+        "call-decoding-and-binding-agree",
+        "callable-version-is-stable",
+        "generic-frame-safety-checks-are-covered",
+        "direct-frame-entry-preserves-call-observations",
+        "guard-miss-deopts-before-visible-prefix-effect"
+      ],
+      "rocq_theorem": "FrameEntrySpecialization.conditional_refinement",
+      "rule_instance_count": 11,
+      "shared_proof_body": {
+        "source": "sequential/cpython_common/MetaTemplates.v",
+        "source_sha256": "56390494fdd15be4c3e4b47e1fa7bf3f09d22e872eae77c5df177ab99b161541",
+        "theorem": "FrameEntrySpecialization.conditional_refinement"
+      },
+      "target_description": "Python/bound/keyword/extended/property frame entry",
+      "template_instance_count": 8
+    },
+    {
+      "conclusion": "conditional-specialization-refinement",
+      "contract_roles": [
+        "selector-order",
+        "tag-marker-semantics",
+        "branch-failure-protocol"
+      ],
+      "contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
+      "direct_shared_body_consumer_count": 0,
+      "family_specific_lifting_count": 13,
+      "instances": [
+        {
+          "concrete_contract_schema_ids": [
+            "4896a0e0f9f73322dfbc14fc8b6c4d2771f3bb5268cbc9aacc221e39410a72bb",
+            "4ed2bd8b433534a4920043cfd79a97721405ec11c768c49ded48226680c5591b",
+            "8babada4b366f130a9f0c538b8ae5754f8b1926f90e0f97d89ac6639215a9de3"
+          ],
+          "member_count": 1,
+          "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
+          "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "binary-result+python-exception"
+          },
+          "proof_backend": "binary-extend-descriptor-dispatch",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_binary_extend/generated/BinaryOpExtendExtracted__artifact_d260900cf36da074ff6f.v",
+              "generated_source_sha256": "d04d0ebc5c425fa1800a7ff81326f45992f38650453802b802822c08e82df9a6",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "binary.descriptor-table-dispatch.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "4896a0e0f9f73322dfbc14fc8b6c4d2771f3bb5268cbc9aacc221e39410a72bb",
+            "4ed2bd8b433534a4920043cfd79a97721405ec11c768c49ded48226680c5591b",
+            "d48deabfe2d9c8e7eca0effc3a594d70ed62570204c507590b6a36aafa7d7d72",
+            "fef4e0ca170ebbd93609d938b391ebbbe939d2ef5b2a3cb4c24d4f7dde2b7104"
+          ],
+          "member_count": 5,
+          "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
+          "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
+          "parameter_bindings": {
+            "action_kind": "$direct-or-expanded",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "$direct-or-expanded",
+            "value_domain": "iterator-marker-index-and-control-state"
+          },
+          "proof_backend": "iterator-for-iter-tagged-dispatch",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterGenExtracted__artifact_3d92f9ffd360bb3f87da.v",
+              "generated_source_sha256": "262e50821ac5f8f2da005f4e3064b39ba59ecd3bfb6087d43900fa2b27cdd613",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterListExtracted__artifact_91945f93c091e355e3a5.v",
+              "generated_source_sha256": "fa6f38c23c7adca68ac957da60eefe41e791cc9427e8f117904ccf048362871e",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterRangeExtracted__artifact_e48ada0fe2ae9a0d1355.v",
+              "generated_source_sha256": "22cd3e25f6b58e418972f87a53b51633105828d5a10d15024b007441a7d958c4",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterTupleExtracted__artifact_4cc00500b55bfcdbb083.v",
+              "generated_source_sha256": "31d9d46f502b0d2c2a9ea55dc22181fddcd15bb3df88a21efa27df463fe5d57b",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterVirtualExtracted__artifact_a2e84964ba4d310cb7e0.v",
+              "generated_source_sha256": "ca20a1ba1c6f4f86b40ac54197a7279f306d5ee996078e0c22a0bee601e68830",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "iterator.for-iter-tagged-dispatch.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "4ed2bd8b433534a4920043cfd79a97721405ec11c768c49ded48226680c5591b",
+            "d48deabfe2d9c8e7eca0effc3a594d70ed62570204c507590b6a36aafa7d7d72"
+          ],
+          "member_count": 2,
+          "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
+          "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
+          "parameter_bindings": {
+            "action_kind": "macro",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "expanded-macro",
+            "value_domain": "iterable-type-slots-and-marker"
+          },
+          "proof_backend": "iterator-get-iter-ordered-marker",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_get_iter/generated/GetIterSelfExtracted__artifact_09dcf88c2ab422c5855f.v",
+              "generated_source_sha256": "925e4f90b135dedad4a9ed14499b962a47cdf40694041b06c9264cbbb0726c1a",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_get_iter/generated/GetIterVirtualExtracted__artifact_68a17ce9595a98d48c45.v",
+              "generated_source_sha256": "03c4475af7de47e03ba1e23afe18ccb3d6d9dcc0b9cf04ee072bcb63a7d034bf",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "iterator.get-iter-ordered-marker.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "8d4ab6d1bf6979abacc7ef1b475f5a0b25d6d4b5a285198ad0a94e8a26054f7a",
+            "bbdac940754e74cb5cf09ced67dd6730d8202ffa3b28beca9bbd5407a5c06abb",
+            "c429af3d7b36d96c741ab439e8772f4447cbf98eb4dedb5de9a39bb92c73cab9",
+            "cc1874219cab02570903d2a4ccebae98c169eca3465586a7f5cac7253c332e97"
+          ],
+          "member_count": 2,
+          "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
+          "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
+          "parameter_bindings": {
+            "action_kind": "uop",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "direct-uop",
+            "value_domain": "super-lookup-result+descriptor/call-events+python-exception"
+          },
+          "proof_backend": "load-super-attr-compiler-context",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_super_attr/generated/LoadSuperAttrAttrExtracted__artifact_02690e05d7aae9c55aa8.v",
+              "generated_source_sha256": "94f910003bd52f8eacb790cf5634b0d688d0057dc918e6755cd54e52e73c6cb2",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_load_super_attr/generated/LoadSuperAttrMethodExtracted__artifact_61b63eef04b6fb628aaf.v",
+              "generated_source_sha256": "de6332a61a5b9bf0f5cab940a8a2287b1807458384a43d69e57d1d903f626212",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "load-super-attr.compiler-certified-context.v1"
+        },
+        {
+          "concrete_contract_schema_ids": [
+            "4896a0e0f9f73322dfbc14fc8b6c4d2771f3bb5268cbc9aacc221e39410a72bb",
+            "4ed2bd8b433534a4920043cfd79a97721405ec11c768c49ded48226680c5591b",
+            "a55b63aa70fc7106a31a39dd49357ddf62903f1438d471b310b24dce6e8f00ee",
+            "fef4e0ca170ebbd93609d938b391ebbbe939d2ef5b2a3cb4c24d4f7dde2b7104"
+          ],
+          "member_count": 3,
+          "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
+          "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
+          "parameter_bindings": {
+            "action_kind": "$direct-or-expanded",
+            "requires_installation_evidence": true,
+            "semantic_boundary": "$direct-or-expanded",
+            "value_domain": "send-stack-and-resumption-state"
+          },
+          "proof_backend": "send-ordered-dispatch",
+          "proof_consumption": [
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_send/generated/SendAsyncGenExtracted__artifact_39a8dff50b0db840d2ae.v",
+              "generated_source_sha256": "8b57133900ff7fa89c982469b65bea6d0a0f1f93fcdba030145fff3b2b114e9d",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_send/generated/SendGenExtracted__artifact_5f6226dfedfaf0dc75da.v",
+              "generated_source_sha256": "fdefa3a446425efed3afaa94db0eb6bf02661298ffd3e0e27896871875fd71b7",
+              "status": "family-specific-lifting-body"
+            },
+            {
+              "direct_common_lifting_consumer": false,
+              "generated_source": "sequential/cpython_send/generated/SendVirtualExtracted__artifact_e172a7d03373f5b7b77e.v",
+              "generated_source_sha256": "bf398298b6537c88f6f2a218ca2c7e540350fcbf670d0ad8163d06e32198ce31",
+              "status": "family-specific-lifting-body"
+            }
+          ],
+          "template_id": "send.ordered-dispatch.v1"
+        }
+      ],
+      "meta_template_id": "meta.ordered-tagged-protocol-dispatch.v1",
+      "obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
+      "premise_roles": [
+        "installer-selector-order-agrees-with-generic-dispatch",
+        "runtime-tag-or-marker-selects-same-branch",
+        "branch-action-and-failure-protocol-agree",
+        "guard-miss-preserves-generic-dispatch"
+      ],
+      "rocq_theorem": "OrderedTaggedProtocolDispatch.conditional_refinement",
+      "rule_instance_count": 13,
+      "shared_proof_body": {
+        "source": "sequential/cpython_common/MetaTemplates.v",
+        "source_sha256": "56390494fdd15be4c3e4b47e1fa7bf3f09d22e872eae77c5df177ab99b161541",
+        "theorem": "OrderedTaggedProtocolDispatch.conditional_refinement"
+      },
+      "target_description": "send/get-iter/for-iter/tagged protocol routes",
+      "template_instance_count": 5
+    }
+  ],
+  "metrics": {
+    "assigned_template_count": 37,
+    "covered_rule_count": 68,
+    "direct_shared_body_consumer_count": 0,
+    "excluded_template_count": 12,
+    "family_specific_lifting_count": 66,
+    "registered_template_count": 49,
+    "unique_meta_contract_schema_count": 4,
+    "unique_meta_obligation_schema_count": 4,
+    "unique_shared_proof_body_count": 4
+  },
+  "production_status": "superseded-by-effect-ir-goal-synthesis",
+  "report_id": "880ff6dfea17e182968ebcf3ee82d65b0ba0e3358d1226ad44180abc65b8beff",
+  "schema_version": 2
+}

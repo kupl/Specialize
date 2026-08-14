@@ -13,12 +13,12 @@
       "_POP_TOP",
       "_POP_TOP_UNICODE"
     ],
-    "preserved_non_target_guards_sha256": "c5bfa44d22f019c0da49d3ff51560ea64f44d172bc7d389f0bf49199a10cd15b",
+    "preserved_non_target_guards_sha256": "4055d425aa11848e9558797e6bf78000d5891034317c9af948a0e6c806f3da94",
     "protected_original_guards": {}
   },
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "6637f27e02871ad7408bf137d4832240f04c2f6ba1555811b4ac5a4e481f7343",
-  "mutation_id": "d518f55fc572abea20833476751bbe1a5bb199e039dc4070352b372d000c0cb5",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "3a3a18f8207d2c0d494344b5217b346b00d6350ce2cc1d346c21443c9ec8a6a6",
+  "mutation_id": "82cb9db3d4a437aaa230aa471e728b19497e96a39b981a4642c48b8977ea6ea1",
   "mutation_kind": "exact-type-to-subclass",
   "opcode": "BINARY_OP_SUBSCR_USTR_INT",
   "patch_scope": "rule-local-new-guard-variant-and-safe-consumers",
@@ -31,11 +31,11 @@
     "signal-handling"
   ],
   "proof": {
-    "evidence_id": "4f804549334f8f0f65985739c4a084ed945ccb682115c5fd2b7a57869ad97065",
-    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_d518f55fc572abea2083.vo",
-    "kernel_artifact_sha256": "87cfb0deac750fa62d11b92d3df90e2ddf875f0d96c71ef77d74f99b87d0708c",
+    "evidence_id": "79b80f51e77a900b6f584c2b0ba02674377d784e1a56e820191478b2932bc5c6",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_82cb9db3d4a437aaa230.vo",
+    "kernel_artifact_sha256": "9cc9f8ce8b516acbdc970cc809bf4bd8dea942877d7e3fc7dce076f5d0331f30",
     "status": "safe-relaxation",
-    "theorem": "GuardMutation_d518f55fc572abea2083.safe_relaxation"
+    "theorem": "GuardMutation_82cb9db3d4a437aaa230.safe_relaxation"
   },
   "proof_source_contract": null,
   "realized_predicate": {
@@ -50,7 +50,7 @@
     "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
     "file": "Python/bytecodes.c",
     "patch_sha256": "42e01b69b486f62582eba239ab5127bedc0d06b9b34d5b596ab3262a213e4e09",
-    "source_rule_sha256": "3f503c4c113f273bff1b97186e00cc0473ad4e2ae161e5da41a9d269493e2e4a",
+    "source_rule_sha256": "5bc0b6d941c5399403d5e28a82444b6a0a05c1920ff64a32d9b66c54650d2323",
     "touched_files": [
       "Python/bytecodes.c"
     ]

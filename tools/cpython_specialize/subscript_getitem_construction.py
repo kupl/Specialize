@@ -17,6 +17,7 @@ from .cache_construction import (
     _source_bindings,
 )
 from .extractor import ExtractionError, analyze_cpython, extract_from_session
+from .frame_stack_sync import FrameStackSyncError, analyze_frame_stack_sync
 from .installations import BranchFact, build_installation_report
 from .version_invalidation import build_version_invalidation_report
 
@@ -607,11 +608,16 @@ def _execution_evidence(session: Any, target: str) -> ExecutionEvidence:
         "localsplus [ 0 ] = container",
         "localsplus [ 1 ] = sub",
         "frame -> return_offset = INSTRUCTION_SIZE",
-        "SYNC_SP ( )",
         "frame = tstate -> current_frame = temp",
     ):
         if fragment not in action.body:
             raise CacheConstructionError(f"{target} lost action evidence: {fragment}")
+    try:
+        analyze_frame_stack_sync(action.body)
+    except FrameStackSyncError as error:
+        raise CacheConstructionError(
+            f"{target} frame stack synchronization changed"
+        ) from error
 
     source_path = session.cpython_root / rule.source.file
     lexer = session.analyzer.lexer

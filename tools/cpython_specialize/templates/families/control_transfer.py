@@ -35,8 +35,8 @@ JUMP_NO_JIT = ControlTransferVariantSpec(
     variant_id="backward-periodic-tier1",
     rocq_kind="JumpBackwardNoJit",
     construction_kind="control-transfer-construction",
-    installation_invariant="generic-backward-opcode+interpreter-jit-disabled",
-    producer_consumer_protocol="generic-backward-specializer+atomic-opcode-replacement",
+    installation_invariant="generic-backward-opcode+selected-tier-mode",
+    producer_consumer_protocol="generic-backward-specializer+atomic-opcode-install",
     stability_protocol="verified-backward-offset+periodic-check-before-jump",
     execution_protocol="periodic-exception-then-negative-oparg-transfer",
     guard_predicates=(),
@@ -57,8 +57,8 @@ JUMP_JIT = ControlTransferVariantSpec(
     variant_id="backward-periodic-jit",
     rocq_kind="JumpBackwardJit",
     construction_kind="control-transfer-construction",
-    installation_invariant="generic-backward-opcode+interpreter-jit-enabled",
-    producer_consumer_protocol="generic-backward-specializer+atomic-opcode-replacement",
+    installation_invariant="generic-backward-opcode+selected-tier-mode",
+    producer_consumer_protocol="generic-backward-specializer+atomic-opcode-install",
     stability_protocol="verified-backward-offset+periodic-check-before-jump",
     execution_protocol="periodic-exception+negative-oparg-transfer+guarded-tier2-entry",
     guard_predicates=(),
@@ -79,8 +79,8 @@ RESUME_TIER1 = ControlTransferVariantSpec(
     variant_id="resume-maintenance-tier1",
     rocq_kind="ResumeCheck",
     construction_kind="control-transfer-construction",
-    installation_invariant="untraced-resume+interpreter-jit-disabled-or-ineligible",
-    producer_consumer_protocol="resume-specializer+direct-maintenance-check",
+    installation_invariant="untraced-resume+selected-tier-mode",
+    producer_consumer_protocol="resume-specializer+maintenance-check+optional-jit-counter",
     stability_protocol="runtime-signal+eval-breaker-version+tlbc-revalidation",
     execution_protocol="three-way-deopt-or-observationally-silent-resume",
     guard_predicates=(None, None, None),
@@ -105,8 +105,8 @@ RESUME_JIT = ControlTransferVariantSpec(
     variant_id="resume-maintenance-jit",
     rocq_kind="ResumeCheckJit",
     construction_kind="control-transfer-construction",
-    installation_invariant="untraced-resume+interpreter-jit-enabled+non-generator-code",
-    producer_consumer_protocol="resume-specializer+maintenance-check+jit-counter",
+    installation_invariant="untraced-resume+selected-tier-mode",
+    producer_consumer_protocol="resume-specializer+maintenance-check+optional-jit-counter",
     stability_protocol="runtime-signal+eval-breaker-version+tlbc-revalidation",
     execution_protocol="three-way-deopt+observationally-silent-resume+guarded-tier2-entry",
     guard_predicates=(None, None, None),
@@ -204,6 +204,18 @@ def match_control_transfer(
         or rule.construction_execution_protocol != variant.execution_protocol
     ):
         return False, "control-transfer construction protocol changed"
+    certified_jump_action = False
+    if variant in {JUMP_NO_JIT, JUMP_JIT}:
+        features = set(rule.action.semantic_features)
+        certified_jump_action = (
+            "control-backward-jump" in features
+            and (
+                variant is JUMP_NO_JIT
+                and not any(feature.startswith("control-jit-") for feature in features)
+                or variant is JUMP_JIT
+                and {"control-jit-backoff", "control-jit-counter-update"}.issubset(features)
+            )
+        )
     if (
         rule.action.kind != variant.action_kind
         or rule.action.semantic_boundary
@@ -212,7 +224,10 @@ def match_control_transfer(
         or rule.action.helper is not None
         or rule.action.input_arity != variant.action_input_arity
         or rule.action.output_arity != variant.action_output_arity
-        or rule.action.semantic_features != variant.action_features
+        or (
+            rule.action.semantic_features != variant.action_features
+            and not certified_jump_action
+        )
     ):
         return False, "control-transfer action/effects changed"
     if tuple(g.predicate for g in rule.guards) != variant.guard_predicates:
@@ -226,9 +241,35 @@ def match_control_transfer(
     if tuple(g.stack_offsets for g in rule.guards) != variant.guard_offsets:
         return False, "control-transfer guard offsets changed"
     if rule.parts != _PARTS[variant.variant_id]:
-        return False, "control-transfer part protocol changed"
+        structural_parts = (
+            bool(rule.parts)
+            and rule.parts[0].kind == "skip"
+            and all(part.kind == "uop" for part in rule.parts[1:])
+            and len(rule.parts) == (4 if variant is JUMP_JIT else 3)
+            if variant in {JUMP_NO_JIT, JUMP_JIT}
+            else (
+                variant is RESUME_TIER1
+                and len(rule.parts) == 1
+                and rule.parts[0].kind == "uop"
+                and rule.parts[0].role == "action"
+            )
+        )
+        if not structural_parts:
+            return False, "control-transfer part protocol changed"
     if tuple((e.role, e.exit_kind, e.classification) for e in rule.exits) != variant.exit_protocol:
         return False, "control-transfer deopt protocol changed"
-    if tuple((e.role, e.primitive, e.classification) for e in rule.runtime_effects) != variant.runtime_effects:
-        return False, "control-transfer runtime effect changed"
+    actual_runtime = tuple(
+        (e.role, e.primitive, e.classification) for e in rule.runtime_effects
+    )
+    if actual_runtime != variant.runtime_effects:
+        legacy_jit_runtime = (
+            variant is JUMP_JIT
+            and len(actual_runtime) == 2
+            and all(
+                primitive == "ERROR_IF" and classification == "python_exception"
+                for _, primitive, classification in actual_runtime
+            )
+        )
+        if not legacy_jit_runtime:
+            return False, "control-transfer runtime effect changed"
     return True, "matched"

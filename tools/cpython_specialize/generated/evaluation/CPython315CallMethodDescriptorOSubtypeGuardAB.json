@@ -33,11 +33,11 @@
       "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
     }
   },
-  "evaluation_id": "e986d9e1daa0fca246d00a1c64246fafd6c88fe156a982b430c6a60657398338",
+  "evaluation_id": "5601793f42c8eac11c851bc47dffe74d665e01c624b8a230146820eb6332d342",
   "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "eafa396ae4761e1028e5344a5b124a970993200c40f238e0be0e4968f46f1247",
-  "mutation_id": "80dea91d15060f59e0fd41fdfce1920c54d37d99b316ba7728ededaaba0ccd6a",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "62e891e9f6b408eff164caa9d342175506b713b1805b67c4c30b6bc52d6a68df",
+  "mutation_id": "4ce90d90099e138a4fdf0a67ebe9d99739a434d3b285ade96a519103e3d853b9",
   "observation_equivalence": {
     "observations": {
       "override_calls": 0,
@@ -67,65 +67,65 @@
   },
   "performance": {
     "baseline_median_ns": {
-      "exact_receiver": 18231399,
-      "subclass_receiver": 22314691
+      "exact_receiver": 16858973,
+      "subclass_receiver": 20757935
     },
     "baseline_samples_ns": {
       "exact_receiver": [
-        18658470,
-        18586051,
-        18401545,
-        17568523,
-        17430666,
-        17814828,
-        17950915,
-        18398575,
-        18231399
+        16869053,
+        17017189,
+        16761347,
+        16858973,
+        16815806,
+        16625721,
+        16898503,
+        16910632,
+        16660740
       ],
       "subclass_receiver": [
-        22314691,
-        22352491,
-        22019467,
-        22356231,
-        22309681,
-        22190784,
-        22371820,
-        22340160,
-        22233593
+        20810113,
+        20759936,
+        20716186,
+        20584491,
+        20757935,
+        20936849,
+        20597301,
+        20691667,
+        20797124
       ]
     },
     "interpretation": "measurement-only-no-upstream-claim",
     "iterations_per_sample": 200000,
     "patched_median_ns": {
-      "exact_receiver": 18037353,
-      "subclass_receiver": 18563772
+      "exact_receiver": 16707039,
+      "subclass_receiver": 17291930
     },
     "patched_over_baseline": {
-      "exact_receiver": 0.9893564942547745,
-      "subclass_receiver": 0.8319080914004142
+      "exact_receiver": 0.9909879445207013,
+      "subclass_receiver": 0.8330274663640675
     },
     "patched_samples_ns": {
       "exact_receiver": [
-        17805768,
-        18655000,
-        18342836,
-        18037353,
-        18065953,
-        17894506,
-        17644961,
-        17769739,
-        18098332
+        16707039,
+        16729598,
+        16640141,
+        16647540,
+        16668020,
+        16830165,
+        16757257,
+        16738188,
+        16581643
       ],
       "subclass_receiver": [
-        18356086,
-        18895774,
-        18563772,
-        18588571,
-        18698249,
-        18645059,
-        18529432,
-        18460124,
-        18444234
+        17363187,
+        17491323,
+        17349907,
+        17291930,
+        17325828,
+        17259751,
+        17193262,
+        17212932,
+        17239042
       ]
     },
     "sample_count": 9

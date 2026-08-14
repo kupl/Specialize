@@ -162,7 +162,20 @@ def generate_legacy_rocq(
             raise CodegenError(
                 f"unexpected semantic operation: {rule.fast_action.semantic_operation}"
             )
-    generated = _codegen._proof_binding_metadata(rule, backend(rule))
+    predicate_semantics = list(
+        _codegen.rule_predicate_semantic_bindings(rule)
+    )
+    if installation_report is not None:
+        predicate_semantics.extend(
+            _codegen.predicate_semantic_bindings_for_target(
+                installation_report, rule.name
+            )
+        )
+    generated = _codegen._proof_binding_metadata(
+        rule,
+        backend(rule),
+        predicate_semantics=tuple(dict.fromkeys(predicate_semantics)),
+    )
     if installation_report is None:
         return generated
     sites = _codegen._validate_installation(rule, installation_report)

@@ -1,5 +1,5 @@
 (** Generated from one source-isolated versioned LOAD_ATTR route.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
 From Stdlib Require Import List String Arith.
 From CRIS.cpython_load_attr Require Import LoadAttrSlot.
 
@@ -8,8 +8,8 @@ Open Scope string_scope.
 
 Module LoadAttrSlotConstructionExtracted.
   Import CPythonLoadAttrSlot.
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition object_slot_line : nat := 864.
   Definition dunder_class_line : nat := 892.
   Definition source_protocol : string :=
@@ -17,31 +17,32 @@ Module LoadAttrSlotConstructionExtracted.
 
   Inductive source_slot_kind : Type := SourceObjectSlot | SourceDunderClass.
 
-  Definition type_version_layout_contract (version offset : nat) : Prop :=
-    forall object,
-      owner_type_version object = version ->
-      owner_generic_behavior object = LookupSlot offset.
+  Definition installed_source_kinds : list source_slot_kind :=
+    [SourceObjectSlot; SourceDunderClass].
 
-  Record InstalledInput : Type := {
-    installed_source_kind : source_slot_kind;
-    installed_type_version : nat;
-    installed_offset : nat;
-    installed_state : State;
-    installed_version_nonzero : installed_type_version <> 0;
-    installed_layout_contract :
-      type_version_layout_contract installed_type_version installed_offset;
-  }.
+  Definition InstalledInput : Type := SlotCertifiedInput.
+
+  Definition installed_construction (input : InstalledInput)
+      : SlotCacheConstruction :=
+    slot_input_construction input.
+
+  Definition installed_type_version (input : InstalledInput) : nat :=
+    captured_type_version (installed_construction input).
+
+  Definition installed_offset (input : InstalledInput) : nat :=
+    captured_offset (installed_construction input).
+
+  Definition installed_state (input : InstalledInput) : State :=
+    slot_input_state input.
 
   Definition installed_cache (input : InstalledInput) : Cache :=
-    {| expected_type_version := installed_type_version input;
-       cached_offset := installed_offset input |}.
+    slot_input_cache input.
 
   Theorem installed_cache_sound :
     forall input, cache_sound (installed_cache input) (installed_state input).
   Proof.
-    intros input object rest result Hstack Hversion Hmemory.
-    unfold installed_cache in Hversion |- *.
-    apply (installed_layout_contract input object). exact Hversion.
+    intros input.
+    apply slot_input_cache_sound.
   Qed.
 
   Definition remaining_trusted_contracts : list string :=

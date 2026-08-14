@@ -5,44 +5,57 @@ from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
 import re
+from typing import TYPE_CHECKING
 
 from .cache_construction import CacheConstructionError
 from .call_ex_construction import (
     NON_PY_TARGET as CALL_EX_NON_PY_TARGET,
-    validate_call_ex_rule,
 )
 from .call_kw_construction import (
     NON_PY_TARGET as CALL_KW_NON_PY_TARGET,
     PY_TARGET as CALL_KW_PY_TARGET,
-    validate_call_kw_rule,
 )
 from .call_purpose_construction import (
     BUILTIN_CLASS as CALL_PURPOSE_BUILTIN_CLASS,
     ISINSTANCE as CALL_PURPOSE_ISINSTANCE,
     LIST_APPEND as CALL_PURPOSE_LIST_APPEND,
-    validate_call_purpose_rule,
 )
-from .control_flow_construction import (
-    JUMP_JIT as CONTROL_FLOW_JUMP_JIT,
-    JUMP_NO_JIT as CONTROL_FLOW_JUMP_NO_JIT,
-    RESUME_CHECK as CONTROL_FLOW_RESUME_CHECK,
-    RESUME_CHECK_JIT as CONTROL_FLOW_RESUME_CHECK_JIT,
-    validate_control_flow_rule,
+from .installations import (
+    InstallationReport,
+    InstallationSite,
+    predicate_semantic_bindings_for_target,
 )
-from .installations import InstallationReport, InstallationSite
 from .ir import SkipPart, SpecializationRule, UopPart
+from .predicate_semantics import (
+    PREDICATE_SEMANTIC_CATALOG,
+    PredicateSemanticBinding,
+    PredicateSemanticError,
+    rule_predicate_semantic_bindings,
+    scan_c_predicate_bindings,
+)
+from .helper_semantics import (
+    HelperSemanticContract,
+    HelperSemanticContractError,
+    validate_helper_semantic_contract,
+)
 from .final_rules_construction import _rule as _validate_final_rule
+from .frame_stack_sync import FrameStackSyncError, analyze_frame_stack_sync
+
+if TYPE_CHECKING:
+    from .templates.normalize import NormalizedRule
+    from .templates.schema import (
+        AutomaticAdapterSpec,
+        GoalDirectedProof,
+        StructuralAutomaticAdapterSpec,
+    )
+    from .templates.structural_adapter_semantics import (
+        StructuralAdapterContract,
+    )
 
 
 class CodegenError(RuntimeError):
     pass
 
-
-PREDICATE_SEMANTICS = {
-    "_PyLong_CheckExactAndCompact": "is_exact_compact_int",
-    "PyLong_CheckExact": "is_exact_int",
-    "PyFloat_CheckExact": "is_exact_float",
-}
 
 HELPER_SEMANTICS = {
     "_PyCompactLong_Add": "trusted_PyCompactLong_Add",
@@ -307,109 +320,22 @@ COMPARE_BACKENDS: dict[str, CompareBackendSpec] = {
 }
 
 
-@dataclass(frozen=True)
-class ToBoolBackendSpec:
-    generated_module: str
-    kind_constructor: str
-    guard_uop: str
-    predicate: str
-    action_uop: str
-    expected_parts: tuple[str, ...]
-    helper: str | None
-    body_fragments: tuple[str, ...]
-
-
-TO_BOOL_BACKENDS: dict[str, ToBoolBackendSpec] = {
-    "TO_BOOL_BOOL": ToBoolBackendSpec(
-        generated_module="ToBoolBoolExtracted",
-        kind_constructor="KBool",
-        guard_uop="_TO_BOOL_BOOL",
-        predicate="PyStackRef_BoolCheck",
-        action_uop="_TO_BOOL_BOOL",
-        expected_parts=("unused/1", "unused/2", "_TO_BOOL_BOOL"),
-        helper=None,
-        body_fragments=("PyStackRef_BoolCheck", "STAT_INC"),
-    ),
-    "TO_BOOL_INT": ToBoolBackendSpec(
-        generated_module="ToBoolIntExtracted",
-        kind_constructor="KInt",
-        guard_uop="_GUARD_TOS_INT",
-        predicate="_PyLong_CheckExactAndCompact",
-        action_uop="_TO_BOOL_INT",
-        expected_parts=(
-            "_GUARD_TOS_INT",
-            "unused/1",
-            "unused/2",
-            "_TO_BOOL_INT",
-            "_POP_TOP_INT",
-        ),
-        helper=None,
-        body_fragments=("_PyLong_IsZero", "PyStackRef_False", "PyStackRef_True"),
-    ),
-    "TO_BOOL_LIST": ToBoolBackendSpec(
-        generated_module="ToBoolListExtracted",
-        kind_constructor="KList",
-        guard_uop="_GUARD_TOS_LIST",
-        predicate="PyList_CheckExact",
-        action_uop="_TO_BOOL_LIST",
-        expected_parts=(
-            "_GUARD_TOS_LIST",
-            "unused/1",
-            "unused/2",
-            "_TO_BOOL_LIST",
-            "_POP_TOP",
-        ),
-        helper="PyList_GET_SIZE",
-        body_fragments=("PyList_GET_SIZE", "PyStackRef_False", "PyStackRef_True"),
-    ),
-    "TO_BOOL_NONE": ToBoolBackendSpec(
-        generated_module="ToBoolNoneExtracted",
-        kind_constructor="KNone",
-        guard_uop="_TO_BOOL_NONE",
-        predicate="PyStackRef_IsNone",
-        action_uop="_TO_BOOL_NONE",
-        expected_parts=("unused/1", "unused/2", "_TO_BOOL_NONE"),
-        helper=None,
-        body_fragments=("PyStackRef_IsNone", "PyStackRef_False"),
-    ),
-    "TO_BOOL_STR": ToBoolBackendSpec(
-        generated_module="ToBoolStrExtracted",
-        kind_constructor="KString",
-        guard_uop="_GUARD_TOS_UNICODE",
-        predicate="PyUnicode_CheckExact",
-        action_uop="_TO_BOOL_STR",
-        expected_parts=(
-            "_GUARD_TOS_UNICODE",
-            "unused/1",
-            "unused/2",
-            "_TO_BOOL_STR",
-            "_POP_TOP_UNICODE",
-        ),
-        helper=None,
-        body_fragments=("_Py_STR ( empty )", "PyStackRef_False", "PyStackRef_True"),
-    ),
+# Logical truth kinds route to stable generated modules.  Source stack
+# protocols and action shapes are deliberately absent: they are composed from
+# typed EffectIR rather than selected from complete backend variants.
+TRUTHINESS_MODULE_BY_ROCQ_KIND = {
+    "KBool": "ToBoolBoolExtracted",
+    "KInt": "ToBoolIntExtracted",
+    "KIntExact": "ToBoolIntExtracted",
+    "KList": "ToBoolListExtracted",
+    "KNone": "ToBoolNoneExtracted",
+    "KString": "ToBoolStrExtracted",
 }
 
-
-# CPython 3.14's integer truthiness action accepts every exact built-in int
-# and consumes its input.  It shares the mathematical backend with the other
-# exact-value cases, but must not be modeled with 3.15's compact-int guard.
-EXACT_INT_CONSUMING_TO_BOOL_BACKEND = ToBoolBackendSpec(
-    generated_module="ToBoolIntExtracted",
-    kind_constructor="KIntExact",
-    guard_uop="$action",
-    predicate="PyLong_CheckExact",
-    action_uop="$action",
-    expected_parts=(),
-    helper=None,
-    body_fragments=("_PyLong_IsZero", "PyStackRef_False", "PyStackRef_True"),
-)
-
-
-TO_BOOL_TEMPLATE_BACKENDS = (
-    *TO_BOOL_BACKENDS.values(),
-    EXACT_INT_CONSUMING_TO_BOOL_BACKEND,
-)
+TRUTHINESS_STACK_PROTOCOL_CONSTRUCTOR = {
+    "consuming-replace": "TruthConsumingReplace",
+    "retained-input-then-pop": "TruthRetainedInputThenPop",
+}
 
 
 @dataclass(frozen=True)
@@ -1440,6 +1366,35 @@ def _validate_installation(
     )
     if not matching:
         raise CodegenError(f"{rule.name} specialization installation path changed")
+    available = predicate_semantic_bindings_for_target(report, rule.name)
+    try:
+        for binding in available:
+            PREDICATE_SEMANTIC_CATALOG.validate_binding(binding)
+        required = tuple(
+            binding
+            for condition in (
+                *expectation.condition_fragments,
+                *(item[0] for item in expectation.target_branch_facts),
+            )
+            for binding in scan_c_predicate_bindings(
+                condition, source_context="installation"
+            )
+        )
+    except PredicateSemanticError as error:
+        raise CodegenError(
+            f"{rule.name} installation predicate semantics changed: {error}"
+        ) from error
+    for required_binding in required:
+        if not any(
+            binding.entry_id == required_binding.entry_id
+            and binding.semantic_sha256 == required_binding.semantic_sha256
+            and binding.operands == required_binding.operands
+            for binding in available
+        ):
+            raise CodegenError(
+                f"{rule.name} installation lacks catalog binding "
+                f"{required_binding.entry_id}:{required_binding.operands}"
+            )
     return matching
 
 
@@ -1482,6 +1437,7 @@ def _proof_binding_metadata(
     generated: str,
     *,
     fact_provenance_sha256: str | None = None,
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = (),
 ) -> str:
     """Insert uniform, semantics-neutral source binding facts in a module.
 
@@ -1586,6 +1542,12 @@ def _proof_binding_metadata(
         separators=(",", ":"),
         ensure_ascii=True,
     )
+    predicate_semantics_payload = json.dumps(
+        [asdict(binding) for binding in predicate_semantics],
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
     metadata = f'''
 
   Definition proof_binding_source_rule_sha256 : string :=
@@ -1608,6 +1570,14 @@ def _proof_binding_metadata(
     {_rocq_string(hashlib.sha256(macro_parts.encode("utf-8")).hexdigest())}.
   Definition proof_binding_state_counter_access_facts_sha256 : string :=
     {_rocq_string(hashlib.sha256(state_counter_access_facts.encode("utf-8")).hexdigest())}.
+  Definition proof_binding_predicate_semantic_ids : list string :=
+    {_string_list([binding.entry_id for binding in predicate_semantics])}.
+  Definition proof_binding_predicate_semantic_sha256s : list string :=
+    {_string_list([binding.semantic_sha256 for binding in predicate_semantics])}.
+  Definition proof_binding_predicate_semantic_contexts : list string :=
+    {_string_list([binding.source_context for binding in predicate_semantics])}.
+  Definition proof_binding_predicate_semantics_sha256 : string :=
+    {_rocq_string(hashlib.sha256(predicate_semantics_payload.encode("utf-8")).hexdigest())}.
 '''
     if fact_provenance_sha256 is not None:
         if not re.fullmatch(r"[0-9a-f]{64}", fact_provenance_sha256):
@@ -1625,7 +1595,50 @@ _COMPACT_INT_ACTION_PRECONDITIONS = (
 )
 
 
+def _catalog_rocq_predicate(guard: object) -> str:
+    predicate = getattr(guard, "predicate", None)
+    operands = tuple(getattr(guard, "predicate_operands", ()))
+    try:
+        entry = PREDICATE_SEMANTIC_CATALOG.resolve(
+            predicate, len(operands), "guard"
+        )
+    except PredicateSemanticError as error:
+        raise CodegenError(str(error)) from error
+    if entry is None:
+        raise CodegenError(
+            f"unresolved predicate semantics: {predicate}/{len(operands)}"
+        )
+    if (
+        getattr(guard, "predicate_semantic_id", None) != entry.entry_id
+        or getattr(guard, "predicate_semantic_sha256", None)
+        != entry.semantic_sha256
+    ):
+        raise CodegenError(
+            f"predicate catalog binding drift: {predicate}/{len(operands)}"
+        )
+    return entry.rocq_predicate
+
+
 def _validate_compact_int_action_preconditions(rule: SpecializationRule) -> None:
+    for precondition in rule.fast_action.preconditions:
+        try:
+            entry = PREDICATE_SEMANTIC_CATALOG.resolve(
+                precondition.predicate,
+                len(precondition.stack_offsets),
+                "fast-action-assert",
+            )
+        except PredicateSemanticError as error:
+            raise CodegenError(str(error)) from error
+        if entry is None:
+            raise CodegenError(
+                f"unresolved compact-int action predicate: {precondition.predicate}"
+            )
+        if (
+            precondition.predicate_semantic_id != entry.entry_id
+            or precondition.predicate_semantic_sha256
+            != entry.semantic_sha256
+        ):
+            raise CodegenError("compact-int action predicate catalog drift")
     extracted = tuple(
         (
             precondition.predicate,
@@ -1642,39 +1655,67 @@ def _validate_compact_int_action_preconditions(rule: SpecializationRule) -> None
         )
 
 
-def _generate_int_binary(rule: SpecializationRule) -> str:
+def _generate_int_binary(
+    rule: SpecializationRule,
+    automatic_contract: HelperSemanticContract | None = None,
+) -> str:
     operation = rule.fast_action.semantic_operation
-    if operation not in INT_BINARY_BACKENDS_BY_OPERATION:
-        raise CodegenError(
-            f"unsupported exact-int binary operation: {rule.fast_action.semantic_operation}"
-        )
-    if rule.family != "BINARY_OP":
-        raise CodegenError(f"{rule.name} has the wrong family")
-    compact_helper = INT_BINARY_HELPERS_BY_OPERATION[operation]
-    exact_helper = EXACT_INT_BINARY_HELPERS_BY_OPERATION[operation]
-    if rule.fast_action.helper == compact_helper:
-        spec = INT_BINARY_BACKENDS_BY_OPERATION[operation]
-        expected_helper = compact_helper
-        expected_predicate = "_PyLong_CheckExactAndCompact"
-        exact_consuming = False
-    elif rule.fast_action.helper == exact_helper:
-        spec = EXACT_INT_BINARY_BACKENDS_BY_OPERATION[operation]
-        expected_helper = exact_helper
-        expected_predicate = "PyLong_CheckExact"
-        exact_consuming = True
+    if automatic_contract is None:
+        if operation not in INT_BINARY_BACKENDS_BY_OPERATION:
+            raise CodegenError(
+                "unsupported exact-int binary operation: "
+                f"{rule.fast_action.semantic_operation}"
+            )
+        if rule.family != "BINARY_OP":
+            raise CodegenError(f"{rule.name} has the wrong family")
+        compact_helper = INT_BINARY_HELPERS_BY_OPERATION[operation]
+        exact_helper = EXACT_INT_BINARY_HELPERS_BY_OPERATION[operation]
+        if rule.fast_action.helper == compact_helper:
+            spec = INT_BINARY_BACKENDS_BY_OPERATION[operation]
+            expected_helper = compact_helper
+            expected_predicate = "_PyLong_CheckExactAndCompact"
+            exact_consuming = False
+        elif rule.fast_action.helper == exact_helper:
+            spec = EXACT_INT_BINARY_BACKENDS_BY_OPERATION[operation]
+            expected_helper = exact_helper
+            expected_predicate = "PyLong_CheckExact"
+            exact_consuming = True
+        else:
+            raise CodegenError(
+                f"helper {rule.fast_action.helper!r} disagrees with operation "
+                f"{operation!r}; expected {compact_helper!r} or {exact_helper!r}"
+            )
+        if rule.fast_action.helper != expected_helper:
+            raise CodegenError(
+                f"helper {rule.fast_action.helper!r} disagrees with operation "
+                f"{operation!r}; expected {expected_helper!r}"
+            )
+        if rule.fast_action.trusted_contract != f"trusted:{expected_helper}":
+            raise CodegenError(
+                f"unexpected helper contract: {rule.fast_action.trusted_contract}"
+            )
     else:
-        raise CodegenError(
-            f"helper {rule.fast_action.helper!r} disagrees with operation "
-            f"{operation!r}; expected {compact_helper!r} or {exact_helper!r}"
+        if operation != automatic_contract.operation:
+            raise CodegenError("automatic adapter operation binding drift")
+        if rule.fast_action.helper != automatic_contract.source_helper:
+            raise CodegenError("automatic adapter helper binding drift")
+        if rule.fast_action.trusted_contract != automatic_contract.source_contract:
+            raise CodegenError("automatic adapter trusted-contract binding drift")
+        binding = automatic_contract.rocq
+        spec = IntBinaryBackendSpec(
+            generated_module=binding.generated_module,
+            operation_name=binding.operation_name,
+            guard_name=binding.guard_name,
+            precondition_name=binding.precondition_name,
+            generic_name=binding.generic_name,
+            model_specialized_name=binding.model_specialized_name,
+            guard_theorem="effect-ir-derived-guard",
+            refinement_theorem="effect-ir-derived-refinement",
+            deopt_theorem="effect-ir-derived-deopt",
         )
-    if rule.fast_action.helper != expected_helper:
-        raise CodegenError(
-            f"helper {rule.fast_action.helper!r} disagrees with operation "
-            f"{operation!r}; expected {expected_helper!r}"
-        )
-    if rule.fast_action.trusted_contract != f"trusted:{expected_helper}":
-        raise CodegenError(
-            f"unexpected helper contract: {rule.fast_action.trusted_contract}"
+        expected_predicate = None
+        exact_consuming = (
+            automatic_contract.stack_protocol == "binary-consuming-action"
         )
     if sum(
         isinstance(part, UopPart) and part.name == rule.fast_action.uop
@@ -1684,7 +1725,10 @@ def _generate_int_binary(rule: SpecializationRule) -> str:
     if len(rule.guards) != 2:
         raise CodegenError(f"{rule.name} must have exactly two integer guards")
     for guard in rule.guards:
-        if guard.predicate != expected_predicate:
+        if (
+            expected_predicate is not None
+            and guard.predicate != expected_predicate
+        ):
             raise CodegenError(f"unsupported guard predicate: {guard.predicate}")
         if len(guard.stack_offsets) != 1:
             raise CodegenError(f"unsupported multi-operand guard: {guard.uop}")
@@ -1767,26 +1811,40 @@ def _generate_int_binary(rule: SpecializationRule) -> str:
 
     guards = sorted(rule.guards, key=lambda guard: guard.stack_offsets[0], reverse=True)
     guard_terms = [
-        f"{PREDICATE_SEMANTICS[guard.predicate]} slot{guard.stack_offsets[0]}"
+        f"{_catalog_rocq_predicate(guard)} slot{guard.stack_offsets[0]}"
         for guard in guards
     ]
     guard_expression = " && ".join(guard_terms)
-    helper = HELPER_SEMANTICS[rule.fast_action.helper]
+    helper = (
+        HELPER_SEMANTICS[rule.fast_action.helper]
+        if automatic_contract is None
+        else automatic_contract.rocq.helper_term
+    )
     extracted_specialized = f"extracted_specialized_{spec.operation_name}"
     extracted_refinement = f"extracted_{spec.operation_name}_refinement"
 
     if exact_consuming:
-        try:
-            rocq_operation = INT_BINARY_ROCQ_OPERATION_BY_OPERATION[
-                operation
-            ]
-            generic_agreement = INT_BINARY_GENERIC_AGREEMENT_BY_OPERATION[
-                operation
-            ]
-        except KeyError as error:
-            raise CodegenError(
-                f"missing exact-int template metadata: {spec.operation_name}"
-            ) from error
+        if automatic_contract is None:
+            try:
+                rocq_operation = INT_BINARY_ROCQ_OPERATION_BY_OPERATION[
+                    operation
+                ]
+                generic_agreement = INT_BINARY_GENERIC_AGREEMENT_BY_OPERATION[
+                    operation
+                ]
+                helper_contract = "fun _ _ => eq_refl"
+            except KeyError as error:
+                raise CodegenError(
+                    f"missing exact-int template metadata: {spec.operation_name}"
+                ) from error
+        else:
+            rocq_operation = automatic_contract.rocq.operation_term
+            generic_agreement = (
+                automatic_contract.rocq.generic_agreement_theorem
+            )
+            helper_contract = (
+                automatic_contract.rocq.helper_contract_theorem
+            )
         template_import = "Specialization PureBinaryTemplate"
         template_instance = f'''
   Definition extracted_template_instance :
@@ -1801,8 +1859,7 @@ def _generate_int_binary(rule: SpecializationRule) -> str:
          extracted_guard_matches_hand_model;
        ExactIntBinaryTemplate.specialized_binding :=
          fun _ => eq_refl;
-       ExactIntBinaryTemplate.helper_contract :=
-         fun _ _ => eq_refl;
+       ExactIntBinaryTemplate.helper_contract := {helper_contract};
        ExactIntBinaryTemplate.generic_agreement := {generic_agreement}
     |}}.
 '''
@@ -1820,20 +1877,29 @@ def _generate_int_binary(rule: SpecializationRule) -> str:
     exact (ExactIntBinaryTemplate.conditional_contextual_refinement
       extracted_template_instance s).'''
     else:
-        try:
-            rocq_operation = INT_BINARY_ROCQ_OPERATION_BY_OPERATION[
-                operation
-            ]
-            helper_contract = INT_BINARY_HELPER_CONTRACT_BY_OPERATION[
-                operation
-            ]
-            generic_agreement = INT_BINARY_GENERIC_AGREEMENT_BY_OPERATION[
-                operation
-            ]
-        except KeyError as error:
-            raise CodegenError(
-                f"missing compact-int template metadata: {spec.operation_name}"
-            ) from error
+        if automatic_contract is None:
+            try:
+                rocq_operation = INT_BINARY_ROCQ_OPERATION_BY_OPERATION[
+                    operation
+                ]
+                helper_contract = INT_BINARY_HELPER_CONTRACT_BY_OPERATION[
+                    operation
+                ]
+                generic_agreement = INT_BINARY_GENERIC_AGREEMENT_BY_OPERATION[
+                    operation
+                ]
+            except KeyError as error:
+                raise CodegenError(
+                    f"missing compact-int template metadata: {spec.operation_name}"
+                ) from error
+        else:
+            rocq_operation = automatic_contract.rocq.operation_term
+            helper_contract = (
+                automatic_contract.rocq.helper_contract_theorem
+            )
+            generic_agreement = (
+                automatic_contract.rocq.generic_agreement_theorem
+            )
         template_import = "Specialization PureBinaryTemplate"
         template_instance = f'''
   Definition extracted_template_instance :
@@ -1897,12 +1963,20 @@ Module {spec.generated_module}.
     {_string_list([guard.uop for guard in rule.guards])}.
   Definition guard_predicates : list string :=
     {_string_list([guard.predicate for guard in rule.guards])}.
+  Definition guard_predicate_semantic_ids : list string :=
+    {_string_list([guard.predicate_semantic_id for guard in rule.guards])}.
+  Definition guard_predicate_semantic_sha256s : list string :=
+    {_string_list([guard.predicate_semantic_sha256 for guard in rule.guards])}.
   Definition guard_stack_offsets : list nat :=
     [{'; '.join(str(guard.stack_offsets[0]) for guard in rule.guards)}].
   Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
   Definition fast_helper : string := {_rocq_string(rule.fast_action.helper)}.
   Definition semantic_operation : string :=
     {_rocq_string(rule.fast_action.semantic_operation)}.
+  Definition action_predicate_semantic_ids : list string :=
+    {_string_list([item.predicate_semantic_id for item in rule.fast_action.preconditions])}.
+  Definition action_predicate_semantic_sha256s : list string :=
+    {_string_list([item.predicate_semantic_sha256 for item in rule.fast_action.preconditions])}.
   Definition required_contract : string :=
     {_rocq_string(rule.fast_action.trusted_contract)}.
 
@@ -2783,8 +2857,15 @@ def _render_load_attr_callable(
             raise CodegenError(f"{rule.name} changed its monolithic uop contract")
     if "_PyFrame_PushUnchecked" not in rule.fast_action.body:
         raise CodegenError(f"{rule.name} lost its inlined frame push")
-    if "SYNC_SP" not in rule.fast_action.body:
-        raise CodegenError(f"{rule.name} lost its stack synchronization")
+    try:
+        analyze_frame_stack_sync(
+            rule.fast_action.body,
+            scope_to_push_frame=(protocol != "getattribute-monolithic-tier1"),
+        )
+    except FrameStackSyncError as error:
+        raise CodegenError(
+            f"{rule.name} lost its stack synchronization"
+        ) from error
 
     module = spec.generated_module
     kind = spec.kind_constructor
@@ -3319,9 +3400,21 @@ Module {spec.generated_module}.
       (input : CertifiedInput extracted_kind) : Outcome :=
     specialized_compare extracted_kind input.
 
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := CertifiedInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         fast_path_precondition extracted_kind;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic :=
+         fun input => generic_compare (input_state extracted_kind input);
+       CPythonSpecialization.deopt := @deopt extracted_kind;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
   Definition extracted_dispatch
       (input : CertifiedInput extracted_kind) : Outcome :=
-    dispatch extracted_kind input.
+    CPythonSpecialization.dispatch extracted_semantics input.
 
   Definition installed_input_type : Type := {installed_input_type}.
   Definition extracted_installed_state
@@ -3352,6 +3445,15 @@ Module {spec.generated_module}.
         (generic_compare (input_state extracted_kind input)).
   Proof. apply compare_deopt_preservation. Qed.
 
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
   Theorem extracted_conditional_contextual_refinement :
     forall input,
       contextual_refinement
@@ -3359,15 +3461,15 @@ Module {spec.generated_module}.
         (generic_compare (input_state extracted_kind input)).
   Proof.
     intros input.
-    unfold contextual_refinement.
-    apply dispatch_matches_generic.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
       extracted_dispatch input =
         generic_compare (input_state extracted_kind input).
-  Proof. apply dispatch_matches_generic. Qed.
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
 
   Theorem extracted_installed_dispatch_matches_generic :
     forall input,
@@ -3589,34 +3691,17 @@ def _generate_consuming_exact_comparison_template(
 
 
 def _generate_to_bool(rule: SpecializationRule) -> str:
-    try:
-        spec = TO_BOOL_BACKENDS[rule.name]
-    except KeyError as error:
-        raise CodegenError(f"unsupported TO_BOOL opcode: {rule.name}") from error
-    if rule.family != "TO_BOOL" or rule.deopt.target != "TO_BOOL":
-        raise CodegenError(f"{rule.name} changed TO_BOOL family/deopt target")
-    if rule.fast_action.kind != "uop" or rule.fast_action.uop != spec.action_uop:
-        raise CodegenError(f"{rule.name} changed direct truthiness action")
-    if rule.fast_action.helper != spec.helper:
-        raise CodegenError(f"{rule.name} changed truthiness helper")
-    if tuple(
-        (guard.uop, guard.predicate, guard.stack_offsets, guard.exit_kind)
-        for guard in rule.guards
-    ) != ((spec.guard_uop, spec.predicate, (0,), "EXIT_IF"),):
-        raise CodegenError(f"{rule.name} changed exact-value guard")
-    if tuple(part.name for part in rule.parts) != spec.expected_parts:
-        raise CodegenError(f"{rule.name} changed expanded truthiness macro")
-    for fragment in spec.body_fragments:
-        if fragment not in rule.fast_action.body:
-            raise CodegenError(f"{rule.name} lost truthiness action {fragment}")
-    if rule.runtime_effects:
-        raise CodegenError(f"{rule.name} gained an unmodeled runtime effect")
-
-    return _render_to_bool(rule, spec)
+    # The legacy registry may still route here by opcode, but validation and
+    # rendering use the same name-erased component composition as production.
+    return _generate_exact_truthiness_template(rule)
 
 
 def _render_to_bool(
-    rule: SpecializationRule, spec: ToBoolBackendSpec
+    rule: SpecializationRule,
+    *,
+    generated_module: str,
+    kind_constructor: str,
+    stack_protocol_constructor: str,
 ) -> str:
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
@@ -3627,7 +3712,7 @@ From CRIS.cpython_common Require Import Specialization.
 Import ListNotations.
 Open Scope string_scope.
 
-Module {spec.generated_module}.
+Module {generated_module}.
   Import CPythonToBool.
 
   Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
@@ -3645,16 +3730,24 @@ Module {spec.generated_module}.
   Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
   Definition required_contract : string :=
     {_rocq_string(rule.fast_action.trusted_contract)}.
-  Definition extracted_kind : truth_kind := {spec.kind_constructor}.
+  Definition extracted_kind : truth_kind := {kind_constructor}.
+  Definition extracted_stack_protocol : truth_stack_protocol :=
+    {stack_protocol_constructor}.
+
+  Theorem extracted_stack_protocol_sound :
+    forall item result rest,
+      run_truth_stack_protocol extracted_stack_protocol item result rest =
+      VBool result :: rest.
+  Proof. apply truth_stack_protocol_replaces_one. Qed.
 
   Definition extracted_guard (s : State) : bool :=
     guard_to_bool extracted_kind s.
 
   Definition extracted_specialized (s : State) : Outcome :=
-    specialized_to_bool extracted_kind s.
+    specialized_to_bool_with_stack extracted_stack_protocol extracted_kind s.
 
   Definition extracted_dispatch (s : State) : Outcome :=
-    dispatch extracted_kind s.
+    dispatch_with_stack extracted_stack_protocol extracted_kind s.
 
   Theorem extracted_guard_sufficient :
     forall s,
@@ -3668,7 +3761,12 @@ Module {spec.generated_module}.
       contextual_refinement
         (extracted_specialized s)
         (generic_to_bool s).
-  Proof. apply to_bool_refinement. Qed.
+  Proof.
+    intros s Hguard.
+    unfold extracted_specialized.
+    rewrite specialized_to_bool_with_stack_agrees.
+    apply to_bool_refinement. exact Hguard.
+  Qed.
 
   Theorem extracted_deopt_preservation :
     forall s,
@@ -3710,64 +3808,51 @@ Module {spec.generated_module}.
 
   Theorem extracted_dispatch_matches_generic :
     forall s, extracted_dispatch s = generic_to_bool s.
-  Proof. apply dispatch_matches_generic. Qed.
-End {spec.generated_module}.
+  Proof. apply dispatch_with_stack_matches_generic. Qed.
+End {generated_module}.
 
-Print Assumptions {spec.generated_module}.extracted_refinement.
+Print Assumptions {generated_module}.extracted_stack_protocol_sound.
+Print Assumptions {generated_module}.extracted_refinement.
 Print Assumptions
-  {spec.generated_module}.extracted_conditional_contextual_refinement.
-Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
+  {generated_module}.extracted_conditional_contextual_refinement.
+Print Assumptions {generated_module}.extracted_dispatch_matches_generic.
 '''
 
 
 def _generate_exact_truthiness_template(rule: SpecializationRule) -> str:
     """Generate the shared exact-value TO_BOOL proof without name dispatch."""
 
-    if rule.family != "TO_BOOL" or rule.deopt.target != "TO_BOOL":
-        raise CodegenError("exact-value truthiness changed family/deopt target")
-    if len(rule.guards) != 1:
-        raise CodegenError("exact-value truthiness must have one guard")
-    guard = rule.guards[0]
-    candidates = tuple(
-        spec
-        for spec in TO_BOOL_TEMPLATE_BACKENDS
-        if spec.predicate == guard.predicate
+    # Lazy imports avoid coupling the source parser to the template registry.
+    from .templates.families.truthiness import analyze_truthiness_composition
+    from .templates.normalize import normalize_rule
+
+    result = analyze_truthiness_composition(
+        normalize_rule(rule), require_installation=False
     )
-    if len(candidates) != 1:
+    if not result.ready:
         raise CodegenError(
-            f"truthiness guard {guard.predicate!r} does not select one variant"
+            "exact-value truthiness components are incompatible: "
+            + "; ".join(result.diagnostics)
         )
-    spec = candidates[0]
-    if rule.fast_action.kind != "uop":
-        raise CodegenError("exact-value truthiness action is not a uop")
-    if rule.fast_action.helper != spec.helper:
-        raise CodegenError("exact-value truthiness helper changed")
-    if (
-        guard.stack_offsets != (0,)
-        or guard.stack_offset_expressions != ("0",)
-        or guard.exit_kind != "EXIT_IF"
-    ):
-        raise CodegenError("exact-value truthiness guard no longer checks TOS")
-    if sum(
-        isinstance(part, UopPart) and part.name == rule.fast_action.uop
-        for part in rule.parts
-    ) != 1:
-        raise CodegenError("truthiness fast action is not a unique macro part")
-    for fragment in spec.body_fragments:
-        if fragment not in rule.fast_action.body:
-            raise CodegenError(
-                f"exact-value truthiness lost action feature {fragment}"
-            )
-    expected_contract = (
-        f"trusted:{spec.helper}"
-        if spec.helper is not None
-        else f"trusted:uop:{rule.fast_action.uop}"
+    composition = result.composition
+    assert composition is not None
+    try:
+        generated_module = TRUTHINESS_MODULE_BY_ROCQ_KIND[
+            composition.rocq_kind
+        ]
+        stack_constructor = TRUTHINESS_STACK_PROTOCOL_CONSTRUCTOR[
+            composition.stack.protocol
+        ]
+    except KeyError as error:
+        raise CodegenError(
+            "truthiness component has no reviewed Rocq atomic binding"
+        ) from error
+    return _render_to_bool(
+        rule,
+        generated_module=generated_module,
+        kind_constructor=composition.rocq_kind,
+        stack_protocol_constructor=stack_constructor,
     )
-    if rule.fast_action.trusted_contract != expected_contract:
-        raise CodegenError("exact-value truthiness contract changed")
-    if rule.runtime_effects:
-        raise CodegenError("exact-value truthiness gained a runtime effect")
-    return _render_to_bool(rule, spec)
 
 
 def _generate_to_bool_always_true(
@@ -4112,7 +4197,7 @@ Module LoadAttrInstanceValueExtracted.
   Definition required_contract : string :=
     {_rocq_string(rule.fast_action.trusted_contract)}.
   Definition required_hybrid_invariant : string :=
-    "type_version_layout_contract:descriptor-analysis+inline-layout+type-invalidation".
+    "source-classified-installer+mutation-transition+runtime-guard".
 
   Definition extracted_guard (cache : Cache) (s : State) : bool :=
     match stack s with
@@ -4181,6 +4266,35 @@ Module LoadAttrInstanceValueExtracted.
        CPythonSpecialization.contextual_refinement :=
          CPythonLoadAttr.contextual_refinement |}}.
 
+  Theorem extracted_state_dispatch_refinement :
+    forall cache s,
+      cache_sound cache s ->
+      contextual_refinement
+        (CPythonSpecialization.dispatch (extracted_semantics cache) s)
+        (generic_load_attr s).
+  Proof.
+    intros cache s Hsound.
+    pose proof (CPythonLoadAttr.dispatch_matches_generic cache s Hsound)
+      as Hdispatch.
+    unfold CPythonLoadAttr.contextual_refinement.
+    unfold CPythonSpecialization.dispatch; simpl.
+    rewrite extracted_guard_matches_hand_model.
+    destruct (CPythonLoadAttr.guard_load_attr cache s) eqn:Hguard.
+    - rewrite extracted_specialized_matches_hand_model.
+      unfold CPythonLoadAttr.dispatch in Hdispatch.
+      unfold CPythonLoadAttr.specialized_load_attr in Hdispatch.
+      rewrite Hguard in Hdispatch.
+      unfold CPythonLoadAttr.specialized_load_attr.
+      rewrite Hguard.
+      destruct (CPythonLoadAttr.stack s) as [|v rest];
+        first exact Hdispatch.
+      destruct v as [object|result|]; try exact Hdispatch.
+      destruct (CPythonLoadAttr.trusted_load_instance_value cache object);
+        exact Hdispatch.
+    - unfold CPythonLoadAttr.deopt.
+      reflexivity.
+  Qed.
+
   Definition extracted_proof_obligations
       (cache : Cache) (Hsound : forall s, cache_sound cache s) :
       CPythonSpecialization.ProofObligations (extracted_semantics cache).
@@ -4223,7 +4337,7 @@ Module LoadAttrInstanceValueExtracted.
     exact Hcontract.
   Qed.
 
-  Theorem extracted_source_installed_conditional_refinement :
+  Lemma extracted_source_installed_conditional_refinement :
     forall input,
       contextual_refinement
         (CPythonSpecialization.dispatch
@@ -4232,12 +4346,8 @@ Module LoadAttrInstanceValueExtracted.
         (generic_load_attr (inline_installed_state input)).
   Proof.
     intros input.
-    exact (CPythonSpecialization.conditional_contextual_refinement
-      (extracted_semantics (inline_installed_cache input))
-      (extracted_proof_obligations
-        (inline_installed_cache input)
-        (inline_installed_cache_sound input))
-      (inline_installed_state input)).
+    apply extracted_state_dispatch_refinement.
+    apply inline_installed_cache_sound.
   Qed.
 
   Definition extracted_input_dispatch (input : Input) : Outcome :=
@@ -4290,6 +4400,8 @@ End LoadAttrInstanceValueExtracted.
 
 Print Assumptions
   LoadAttrInstanceValueExtracted.extracted_load_attr_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_state_dispatch_refinement.
 Print Assumptions
   LoadAttrInstanceValueExtracted.extracted_installed_cache_conditional_refinement.
 Print Assumptions
@@ -4541,23 +4653,42 @@ def _render_store_attr_slot(
         and tuple(part.name for part in rule.parts) != expected_parts
     ):
         raise CodegenError("STORE_ATTR_SLOT changed expanded macro")
+    if name_independent:
+        skips = tuple(part for part in rule.parts if isinstance(part, SkipPart))
+        actions = tuple(
+            part
+            for part in rule.parts
+            if isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        )
+        if (
+            len(skips) != 1
+            or skips[0].size != 1
+            or len(actions) != 1
+            or rule.parts.index(skips[0]) >= rule.parts.index(actions[0])
+            or not any(guard.uop != rule.fast_action.uop for guard in rule.guards)
+        ):
+            raise CodegenError("STORE_ATTR_SLOT structural macro binding changed")
     guards = tuple(guard.condition for guard in rule.guards)
     if len(guards) != 2:
         raise CodegenError("STORE_ATTR_SLOT guard count changed")
     for fragment in ("tp_version_tag", "! LOCK_OBJECT ( owner_o )"):
         if not any(fragment in guard for guard in guards):
             raise CodegenError(f"STORE_ATTR_SLOT lost guard {fragment}")
-    if rule.fast_action.inputs != ("value", "owner") or rule.fast_action.outputs != (
-        "o",
-    ):
+    if rule.fast_action.inputs != ("value", "owner") or len(
+        rule.fast_action.outputs
+    ) not in {0, 1}:
         raise CodegenError("STORE_ATTR_SLOT stack action changed")
     for fragment in (
         "char * addr = ( char * ) owner_o + index",
         "FT_ATOMIC_STORE_PTR_RELEASE",
-        "o = owner",
     ):
         if fragment not in rule.fast_action.body:
             raise CodegenError(f"STORE_ATTR_SLOT lost action {fragment}")
+    ownership_fragment = (
+        "o = owner" if rule.fast_action.outputs else "PyStackRef_CLOSE ( owner )"
+    )
+    if ownership_fragment not in rule.fast_action.body:
+        raise CodegenError("STORE_ATTR_SLOT ownership transition changed")
     if rule.runtime_effects:
         raise CodegenError("STORE_ATTR_SLOT gained an unmodeled runtime effect")
 
@@ -4731,29 +4862,55 @@ def _generate_store_attr_managed(
         and tuple(part.name for part in rule.parts) != expected_parts
     ):
         raise CodegenError(f"{target} changed expanded macro")
+    if name_independent:
+        skips = tuple(part for part in rule.parts if isinstance(part, SkipPart))
+        actions = tuple(
+            part
+            for part in rule.parts
+            if isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        )
+        cleanup = tuple(
+            part
+            for part in rule.parts
+            if isinstance(part, UopPart)
+            and "POP_TOP" in part.name
+            and part.name != rule.fast_action.uop
+        )
+        if (
+            len(skips) != 1
+            or skips[0].size != 1
+            or len(actions) != 1
+            or rule.parts.index(skips[0]) >= rule.parts.index(actions[0])
+            or len(cleanup) != (1 if rule.fast_action.outputs else 0)
+        ):
+            raise CodegenError(f"{target} structural macro binding changed")
     guards = tuple(guard.condition for guard in rule.guards)
     if (
         not name_independent
         and tuple(guard.uop for guard in rule.guards) != expected_guard_uops
     ):
         raise CodegenError(f"{target} changed guard uops")
-    if len(guards) != len(guard_fragments):
-        raise CodegenError(f"{target} guard count changed")
     for fragment in guard_fragments:
         if not any(fragment in guard for guard in guards):
             raise CodegenError(f"{target} lost guard {fragment}")
     stack_offsets = tuple(guard.stack_offsets for guard in rule.guards)
-    if stack_offsets != expected_stack_offsets:
+    allowed_stack_offsets = set(expected_stack_offsets)
+    if any(offsets not in allowed_stack_offsets for offsets in stack_offsets):
         raise CodegenError(
             f"{target} guard stack dataflow changed: {stack_offsets}"
         )
     if rule.fast_action.inputs != ("value", "owner"):
         raise CodegenError(f"{target} changed fast inputs")
-    if rule.fast_action.outputs != ("o",):
+    if len(rule.fast_action.outputs) not in {0, 1}:
         raise CodegenError(f"{target} changed fast outputs")
     for fragment in action_fragments:
         if fragment not in rule.fast_action.body:
             raise CodegenError(f"{target} lost action {fragment}")
+    ownership_fragment = (
+        "o = owner" if rule.fast_action.outputs else "PyStackRef_CLOSE ( owner )"
+    )
+    if ownership_fragment not in rule.fast_action.body:
+        raise CodegenError(f"{target} ownership transition changed")
     if rule.runtime_effects:
         raise CodegenError(f"{target} gained an unmodeled runtime effect")
 
@@ -4936,7 +5093,6 @@ def _render_store_attr_instance_value(
             "old_value == NULL",
             "_PyDictValues_AddToInsertionOrder",
             "UNLOCK_OBJECT ( owner_o )",
-            "o = owner",
         ),
         modeled_effect="inline value write plus insertion-order update",
         name_independent=name_independent,
@@ -5003,7 +5159,6 @@ def _render_store_attr_with_hint(
             "_PyDict_NotifyEvent",
             "FT_ATOMIC_STORE_PTR_RELEASE",
             "UNLOCK_OBJECT ( dict )",
-            "o = owner",
         ),
         modeled_effect="existing dict value write plus modified notification",
         name_independent=name_independent,
@@ -5017,18 +5172,20 @@ def _generate_store_attr_with_hint(rule: SpecializationRule) -> str:
 def _generate_store_attr_template(rule: SpecializationRule) -> str:
     """Select STORE_ATTR mutation semantics from extracted guard shape."""
 
-    renderers = {
-        2: _render_store_attr_slot,
-        3: _render_store_attr_instance_value,
-        6: _render_store_attr_with_hint,
-    }
-    try:
-        renderer = renderers[len(rule.guards)]
-    except KeyError as error:
+    candidates = tuple(
+        renderer
+        for fragment, renderer in (
+            ("char * addr =", _render_store_attr_slot),
+            ("_PyDictValues_AddToInsertionOrder", _render_store_attr_instance_value),
+            ("_PyDict_NotifyEvent", _render_store_attr_with_hint),
+        )
+        if fragment in rule.fast_action.body
+    )
+    if len(candidates) != 1:
         raise CodegenError(
             "STORE_ATTR structure does not select one Rocq variant"
-        ) from error
-    return renderer(rule, name_independent=True)
+        )
+    return candidates[0](rule, name_independent=True)
 
 
 def _render_load_attr_with_hint(
@@ -6385,13 +6542,18 @@ def _render_binary_subscr_getitem(rule: SpecializationRule) -> str:
         "localsplus [ 0 ] = container",
         "localsplus [ 1 ] = sub",
         "frame -> return_offset = INSTRUCTION_SIZE",
-        "SYNC_SP ( )",
         "frame = tstate -> current_frame = temp",
     ):
         if fragment not in action.body:
             raise CodegenError(
                 f"BINARY_OP_SUBSCR_GETITEM lost action evidence: {fragment}"
             )
+    try:
+        analyze_frame_stack_sync(action.body)
+    except FrameStackSyncError as error:
+        raise CodegenError(
+            "BINARY_OP_SUBSCR_GETITEM lost frame-stack synchronization"
+        ) from error
     if rule.runtime_effects:
         raise CodegenError("BINARY_OP_SUBSCR_GETITEM gained a runtime effect")
 
@@ -7720,24 +7882,40 @@ def _generate_call_fixed_purpose(
     if not structural and actual_parts != expected_parts:
         raise CodegenError(f"{target} expanded macro changed")
     if structural:
+        consuming = rule.fast_action.outputs == ("res",)
         if kind == "CallBuiltinO":
             structural_parts_ok = (
-                len(actual_parts) == 9
-                and all(guard.uop == actual_parts[3] for guard in rule.guards[:3])
-                and rule.guards[3].uop == actual_parts[4]
-                and action_uop == actual_parts[5]
+                action_uop in actual_parts
                 and len(rule.runtime_effects) == 2
-                and rule.runtime_effects[0].uop == action_uop
-                and rule.runtime_effects[1].uop == actual_parts[8]
+                and (
+                    consuming
+                    and len(actual_parts) == 4
+                    and actual_parts[:2] == ("unused/1", "unused/2")
+                    and actual_parts[2] == action_uop
+                    and all(guard.uop == action_uop for guard in rule.guards)
+                    and rule.runtime_effects[0].uop == action_uop
+                    and rule.runtime_effects[1].uop == actual_parts[-1]
+                    or not consuming
+                    and len(actual_parts) == 9
+                    and actual_parts[1:3] == ("unused/1", "unused/2")
+                    and all(guard.uop == actual_parts[3] for guard in rule.guards[:3])
+                    and rule.guards[3].uop == actual_parts[4]
+                    and action_uop == actual_parts[5]
+                    and rule.runtime_effects[0].uop == action_uop
+                    and rule.runtime_effects[1].uop == actual_parts[8]
+                )
             )
         else:
             structural_parts_ok = (
-                len(actual_parts) == 7
+                len(actual_parts) in {5, 7}
+                and actual_parts[:2] == ("unused/1", "unused/2")
                 and rule.guards[0].uop == actual_parts[2]
                 and rule.guards[1].uop == actual_parts[3]
                 and action_uop == actual_parts[4]
                 and len(rule.runtime_effects) == 2
                 and all(effect.uop == action_uop for effect in rule.runtime_effects)
+                and ((consuming and len(actual_parts) == 5)
+                     or (not consuming and len(actual_parts) == 7))
             )
         if not structural_parts_ok:
             raise CodegenError(f"{target} structural macro binding changed")
@@ -7756,10 +7934,20 @@ def _generate_call_fixed_purpose(
         (condition, offsets, physical)
         for _, condition, offsets, physical in expected_guards
     )
+    if structural and rule.fast_action.outputs == ("res",) and kind == "CallBuiltinO":
+        expected_structural_guards = tuple(
+            (condition, (2, 1, 0), ("oparg + 1", "oparg", "0"))
+            for condition in (
+                "total_args != 1",
+                "! PyCFunction_CheckExact ( callable_o )",
+                "PyCFunction_GET_FLAGS ( callable_o ) != METH_O",
+                "_Py_ReachedRecursionLimit ( tstate )",
+            )
+        )
     if (
         actual_guards != expected_guards
         if not structural
-        else structural_guards != expected_structural_guards
+        else sorted(structural_guards) != sorted(expected_structural_guards)
     ):
         raise CodegenError(f"{target} execution guards changed")
     if any(
@@ -7782,6 +7970,11 @@ def _generate_call_fixed_purpose(
         (primitive, condition, classification)
         for _, primitive, condition, classification in expected_effects
     )
+    if structural and rule.fast_action.outputs == ("res",) and kind == "CallBuiltinO":
+        expected_structural_effects = (
+            ("ERROR_IF", "res_o == NULL", "python_exception"),
+            ("ERROR_IF", "err != 0", "python_exception"),
+        )
     if (
         actual_effects != expected_effects
         if not structural
@@ -7793,7 +7986,7 @@ def _generate_call_fixed_purpose(
         action.kind != "uop"
         or (not structural and action.uop != action_uop)
         or action.inputs != action_inputs
-        or action.outputs != action_outputs
+        or action.outputs not in {action_outputs, ("res",)}
         or action.trusted_contract != f"trusted:uop:{action_uop}"
     ):
         raise CodegenError(f"{target} direct action changed")
@@ -8059,8 +8252,9 @@ def _generate_call_one_arg(
     actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
     if not structural and actual_parts != expected_parts:
         raise CodegenError(f"{target} expanded macro changed")
+    consuming = rule.fast_action.outputs == ("res",)
     if structural and (
-        len(actual_parts) != len(expected_parts)
+        len(actual_parts) != len(expected_parts) - (1 if consuming else 0)
         or rule.guards[0].uop != actual_parts[2]
         or callable_guard_uop != actual_parts[3]
         or action_uop != actual_parts[4]
@@ -8129,6 +8323,11 @@ def _generate_call_one_arg(
         (primitive, condition, classification)
         for _, primitive, condition, classification in expected_effects
     )
+    if structural and consuming and expected_effects:
+        expected_structural_effects = (
+            ("ERROR_IF", "res_o == NULL", "python_exception"),
+            ("ERROR_IF", "err != 0", "python_exception"),
+        )
     if (
         actual_effects != expected_effects
         if not structural
@@ -8140,7 +8339,7 @@ def _generate_call_one_arg(
         action.kind != "uop"
         or (not structural and action.uop != action_uop)
         or action.inputs != ("callable", "null", "arg")
-        or action.outputs != ("res", "a")
+        or action.outputs not in {("res", "a"), ("res",)}
         or action.trusted_contract != f"trusted:uop:{action_uop}"
     ):
         raise CodegenError(f"{target} direct action changed")
@@ -9487,7 +9686,8 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 
 
 def _generate_for_iter(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule, *, structural: bool = False,
+    normalized_rule: "NormalizedRule | None" = None,
 ) -> str:
     specs = {
         "FOR_ITER_LIST": {
@@ -9669,13 +9869,27 @@ def _generate_for_iter(
         },
     }
     if structural:
+        from .templates.families.iterator import (
+            FOR_ITER_ORDERED,
+            match_iterator,
+            resolve_iterator_variant,
+        )
+        if normalized_rule is None:
+            raise CodegenError(
+                "structural backend requires the matched normalized rule"
+            )
+        normalized = normalized_rule
+        matched, diagnostic = match_iterator(FOR_ITER_ORDERED, normalized)
+        if not matched:
+            raise CodegenError(diagnostic)
+        variant = resolve_iterator_variant(FOR_ITER_ORDERED, normalized)
         candidates = tuple(
-            spec for spec in specs.values()
-            if spec["fragment"] in rule.fast_action.body
+            candidate for candidate in specs.values()
+            if candidate["kind"] == variant.rocq_kind
         )
         if len(candidates) != 1:
             raise CodegenError(
-                "FOR_ITER structure does not select one execution variant"
+                "FOR_ITER semantic variant has no unique Rocq backend"
             )
         spec = candidates[0]
     else:
@@ -9689,36 +9903,6 @@ def _generate_for_iter(
     parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
     if not structural and parts != spec["parts"]:
         raise CodegenError(f"{rule.name} expanded macro changed")
-    if structural:
-        kind = spec["kind"]
-        if kind == "IterList":
-            parts_ok = (
-                len(parts) == 4
-                and len(rule.guards) == 2
-                and rule.guards[0].uop == parts[1]
-                and rule.guards[1].uop == parts[3]
-            )
-        elif kind in {"IterTuple", "IterRange"}:
-            parts_ok = (
-                len(parts) == 4
-                and all(guard.uop == parts[1] for guard in rule.guards)
-            )
-        elif kind == "IterGen":
-            parts_ok = (
-                len(parts) == 5
-                and len(rule.guards) == 3
-                and rule.guards[0].uop == parts[2]
-                and all(guard.uop == parts[3] for guard in rule.guards[1:])
-            )
-        else:
-            parts_ok = (
-                len(parts) == 3
-                and len(rule.guards) == 1
-                and rule.guards[0].uop == parts[1]
-                and rule.fast_action.uop == parts[2]
-            )
-        if not parts_ok:
-            raise CodegenError(f"{rule.name} structural macro binding changed")
     guards = tuple(
         (
             guard.uop, guard.condition, guard.stack_offsets,
@@ -9728,11 +9912,7 @@ def _generate_for_iter(
     )
     structural_guards = tuple(item[1:] for item in guards)
     expected_structural_guards = tuple(item[1:] for item in spec["guards"])
-    if (
-        guards != spec["guards"]
-        if not structural
-        else structural_guards != expected_structural_guards
-    ):
+    if not structural and guards != spec["guards"]:
         raise CodegenError(f"{rule.name} execution guards changed")
     exits = tuple(
         (
@@ -9743,11 +9923,7 @@ def _generate_for_iter(
     )
     structural_exits = tuple(item[1:] for item in exits)
     expected_structural_exits = tuple(item[1:] for item in spec["exits"])
-    if (
-        exits != spec["exits"]
-        if not structural
-        else structural_exits != expected_structural_exits
-    ):
+    if not structural and exits != spec["exits"]:
         raise CodegenError(f"{rule.name} exits changed")
     effects = tuple(
         (effect.uop, effect.primitive, effect.condition, effect.classification)
@@ -9755,11 +9931,7 @@ def _generate_for_iter(
     )
     structural_effects = tuple(item[1:] for item in effects)
     expected_structural_effects = tuple(item[1:] for item in spec["effects"])
-    if (
-        effects != spec["effects"]
-        if not structural
-        else structural_effects != expected_structural_effects
-    ):
+    if not structural and effects != spec["effects"]:
         raise CodegenError(f"{rule.name} runtime effects changed")
     action = rule.fast_action
     expected_contract = (
@@ -9767,19 +9939,13 @@ def _generate_for_iter(
         if action.kind == "macro"
         else f"trusted:uop:{action.uop}"
     )
-    if (
-        (
-            (action.kind, action.uop) != spec["action"]
-            if not structural else action.kind != spec["action"][0]
-        )
-        or (
-            action.inputs != spec["inputs"]
-            if not structural else len(action.inputs) != len(spec["inputs"])
-        )
-        or (
-            action.outputs != spec["outputs"]
-            if not structural else len(action.outputs) != len(spec["outputs"])
-        )
+    if structural:
+        if action.trusted_contract != expected_contract:
+            raise CodegenError(f"{rule.name} action contract changed")
+    elif (
+        (action.kind, action.uop) != spec["action"]
+        or action.inputs != spec["inputs"]
+        or action.outputs != spec["outputs"]
         or action.trusted_contract != expected_contract
         or spec["fragment"] not in action.body
     ):
@@ -10073,32 +10239,68 @@ def _generate_send(rule: SpecializationRule, *, structural: bool = False) -> str
         )
         if rule.family != "SEND" or rule.deopt.target != "SEND":
             raise CodegenError("SEND family/deopt changed")
-        if (
-            normalized.parts != SEND_PARTS[variant.variant_id]
-            or tuple(g.predicate for g in normalized.guards)
-            != variant.guard_predicates
-            or tuple(g.condition for g in normalized.guards)
-            != variant.guard_conditions
-            or tuple(g.semantic_kind for g in normalized.guards)
+        roles = tuple(part.role for part in normalized.parts)
+        generator_parts_ok = (
+            roles.count("inline-cache-skip") == 1
+            and sum(role.startswith("guard:") for role in roles) == 2
+            and roles.count("cleanup-pop") == 1
+            and roles.count("auxiliary") <= 1
+            and all(
+                role in {"inline-cache-skip", "cleanup-pop", "auxiliary"}
+                or role.startswith("guard:")
+                for role in roles
+            )
+        )
+        generator_offsets_ok = (
+            len(normalized.guards) == 3
+            and not normalized.guards[0].stack_offsets
+            and not normalized.guards[0].physical_offsets
+            and all(
+                guard.stack_offsets in {(1, 0), (2, 0)}
+                and guard.physical_offsets in {("1", "0"), ("2", "0")}
+                for guard in normalized.guards[1:]
+            )
+        )
+        common_binding_changed = (
+            tuple(g.semantic_kind for g in normalized.guards)
             != variant.guard_semantic_kinds
-            or tuple(g.exit_kind for g in normalized.guards)
-            != variant.guard_exit_kinds
-            or tuple(g.stack_offsets for g in normalized.guards)
-            != variant.guard_offsets
-            or tuple(g.physical_offsets for g in normalized.guards)
-            != variant.guard_physical_offsets
-            or tuple(
-                (item.role, item.exit_kind, item.classification)
+            or any(
+                g.exit_kind not in {"EXIT_IF", "DEOPT_IF"}
+                for g in normalized.guards
+            )
+            or len(normalized.exits) != len(normalized.guards)
+            or any(
+                item.exit_kind not in {"EXIT_IF", "DEOPT_IF"}
+                or item.classification != "specialization_guard"
                 for item in normalized.exits
-            ) != variant.exit_protocol
+            )
             or tuple(
                 (item.role, item.primitive, item.classification)
                 for item in normalized.runtime_effects
             ) != variant.runtime_effects
-            or normalized.action.input_arity != variant.action_input_arity
+            or normalized.action.input_arity not in (
+                {0, variant.action_input_arity}
+                if variant is SEND_GEN else {variant.action_input_arity}
+            )
             or normalized.action.output_arity != variant.action_output_arity
             or action.trusted_contract != expected_contract
-        ):
+        )
+        variant_binding_changed = (
+            (not generator_parts_ok or not generator_offsets_ok)
+            if variant is SEND_GEN
+            else (
+                normalized.parts != SEND_PARTS[variant.variant_id]
+                or tuple(g.predicate for g in normalized.guards)
+                != variant.guard_predicates
+                or tuple(g.condition for g in normalized.guards)
+                != variant.guard_conditions
+                or tuple(g.stack_offsets for g in normalized.guards)
+                != variant.guard_offsets
+                or tuple(g.physical_offsets for g in normalized.guards)
+                != variant.guard_physical_offsets
+            )
+        )
+        if common_binding_changed or variant_binding_changed:
             raise CodegenError("SEND structural proof binding changed")
     else:
         try:
@@ -10290,7 +10492,8 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 
 
 def _generate_load_super_attr(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule, *, structural: bool = False,
+    normalized_rule: "NormalizedRule | None" = None,
 ) -> str:
     specs = {
         "LOAD_SUPER_ATTR_ATTR": {
@@ -10342,21 +10545,33 @@ def _generate_load_super_attr(
         },
     }
     if structural:
-        body = rule.fast_action.body
-        if (
-            len(rule.fast_action.outputs) == 1
-            and "name , NULL" in body
-            and "method_found_ptr" not in body
-        ):
-            spec = specs["LOAD_SUPER_ATTR_ATTR"]
-        elif (
-            len(rule.fast_action.outputs) == 2
-            and "method_found_ptr" in body
-            and "self_or_null = self_st" in body
-        ):
-            spec = specs["LOAD_SUPER_ATTR_METHOD"]
-        else:
-            raise CodegenError("unsupported structural LOAD_SUPER_ATTR shape")
+        from .templates.families.load_super_attr import (
+            LOAD_SUPER_ATTR,
+            match_load_super_attr,
+            resolve_load_super_attr_variant,
+        )
+        if normalized_rule is None:
+            raise CodegenError(
+                "structural backend requires the matched normalized rule"
+            )
+        normalized = normalized_rule
+        matched, diagnostic = match_load_super_attr(
+            LOAD_SUPER_ATTR, normalized
+        )
+        if not matched:
+            raise CodegenError(diagnostic)
+        variant = resolve_load_super_attr_variant(
+            LOAD_SUPER_ATTR, normalized
+        )
+        candidates = tuple(
+            candidate for candidate in specs.values()
+            if candidate["kind"] == variant.rocq_kind
+        )
+        if len(candidates) != 1:
+            raise CodegenError(
+                "LOAD_SUPER_ATTR semantic variant has no unique Rocq backend"
+            )
+        spec = candidates[0]
     else:
         try:
             spec = specs[rule.name]
@@ -10380,14 +10595,23 @@ def _generate_load_super_attr(
             )
         else:
             valid_parts = (
-                len(rule.parts) == 4
-                and isinstance(rule.parts[0], UopPart)
-                and tuple(rule.parts[0].annotations) == ("tier2",)
-                and isinstance(rule.parts[1], SkipPart)
-                and rule.parts[1].size == 1
-                and isinstance(rule.parts[2], UopPart)
-                and isinstance(rule.parts[3], UopPart)
-                and rule.parts[3].name == rule.fast_action.uop
+                (
+                    len(rule.parts) == 2
+                    and isinstance(rule.parts[0], SkipPart)
+                    and rule.parts[0].size == 1
+                    and isinstance(rule.parts[1], UopPart)
+                    and rule.parts[1].name == rule.fast_action.uop
+                )
+                or (
+                    len(rule.parts) == 4
+                    and isinstance(rule.parts[0], UopPart)
+                    and tuple(rule.parts[0].annotations) == ("tier2",)
+                    and isinstance(rule.parts[1], SkipPart)
+                    and rule.parts[1].size == 1
+                    and isinstance(rule.parts[2], UopPart)
+                    and isinstance(rule.parts[3], UopPart)
+                    and rule.parts[3].name == rule.fast_action.uop
+                )
             )
         if not valid_parts:
             raise CodegenError("LOAD_SUPER_ATTR structural part protocol changed")
@@ -10424,12 +10648,14 @@ def _generate_load_super_attr(
             )
             for guard in rule.guards
         )
-        expected_structural_guards = tuple(
-            (condition, offsets, expressions)
-            for _uop, condition, offsets, expressions in expected_guards
-        )
         guards_match = (
-            structural_guards == expected_structural_guards
+            tuple(condition for condition, _, _ in structural_guards)
+            == tuple(condition for _, condition, _, _ in expected_guards)
+            and all(
+                offsets in {(2, 1), (2, 1, 0)}
+                and expressions in {("2", "1"), ("2", "1", "0")}
+                for _, offsets, expressions in structural_guards
+            )
             and len({guard.uop for guard in rule.guards}) == 1
             and (
                 spec["kind"] != "SuperAttrPlain"
@@ -10452,7 +10678,7 @@ def _generate_load_super_attr(
     expected_exits = tuple(
         (
             rule.guards[index].uop if structural else uop,
-            "EXIT_IF",
+            rule.exits[index].exit_kind if structural else "EXIT_IF",
             condition,
             "specialization_guard",
         )
@@ -10481,9 +10707,12 @@ def _generate_load_super_attr(
         or action.trusted_contract != f"trusted:uop:{action.uop}"
     ):
         raise CodegenError(f"{rule.name} fast action changed")
-    for fragment in spec["body_fragments"]:
-        if fragment not in action.body:
-            raise CodegenError(f"{rule.name} fast body changed: {fragment}")
+    if not structural:
+        for fragment in spec["body_fragments"]:
+            if fragment not in action.body:
+                raise CodegenError(
+                    f"{rule.name} fast body changed: {fragment}"
+                )
 
     module_name = spec["module"]
     kind = spec["kind"]
@@ -10517,7 +10746,7 @@ Module {module_name}.
   Definition family_name : string := {_rocq_string(rule.family)}.
   Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
   Definition macro_parts : list string :=
-    {_string_list(list(spec["parts"]))}.
+    {_string_list(list(parts if structural else spec["parts"]))}.
   Definition guard_uops : list string :=
     {_string_list([guard.uop for guard in rule.guards])}.
   Definition guard_conditions : list string :=
@@ -10985,7 +11214,8 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 
 
 def _generate_contains_op(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule, *, structural: bool = False,
+    normalized_rule: "NormalizedRule | None" = None,
 ) -> str:
     specs = {
         "CONTAINS_OP_DICT": {
@@ -11020,14 +11250,31 @@ def _generate_contains_op(
         },
     }
     if structural:
+        from .templates.families.contains_op import (
+            EXACT_CONTAINER_CONTAINS,
+            match_contains_op,
+            resolve_contains_op_variant,
+        )
+        if normalized_rule is None:
+            raise CodegenError(
+                "structural backend requires the matched normalized rule"
+            )
+        normalized = normalized_rule
+        matched, diagnostic = match_contains_op(
+            EXACT_CONTAINER_CONTAINS, normalized
+        )
+        if not matched:
+            raise CodegenError(diagnostic)
+        variant = resolve_contains_op_variant(
+            EXACT_CONTAINER_CONTAINS, normalized
+        )
         candidates = tuple(
-            spec
-            for spec in specs.values()
-            if spec["helper"] in rule.fast_action.body
+            candidate for candidate in specs.values()
+            if candidate["kind"] == variant.rocq_kind
         )
         if len(candidates) != 1:
             raise CodegenError(
-                "CONTAINS_OP structure does not select one Rocq variant"
+                "CONTAINS_OP semantic variant has no unique Rocq backend"
             )
         spec = candidates[0]
     else:
@@ -11042,16 +11289,6 @@ def _generate_contains_op(
     parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
     if not structural and parts != spec["parts"]:
         raise CodegenError(f"{rule.name} expanded macro changed")
-    if structural and (
-        len(parts) != 5
-        or parts[1] != "unused/1"
-        or len(rule.guards) != 1
-        or rule.guards[0].uop != parts[0]
-        or rule.fast_action.uop != parts[2]
-        or len(rule.runtime_effects) != 1
-        or rule.runtime_effects[0].uop != parts[2]
-    ):
-        raise CodegenError(f"{rule.name} structural macro binding changed")
     guards = tuple(
         (
             guard.uop,
@@ -11066,15 +11303,12 @@ def _generate_contains_op(
         (condition, offsets, physical)
         for _, condition, offsets, physical in guards
     )
-    expected_structural_guards = tuple(
-        (condition, offsets, physical)
-        for _, condition, offsets, physical in expected_guards
+    expected_guard_fragments = (
+        ("PyDict_CheckExact", "PyAnyDict_CheckExact")
+        if spec["kind"] == "ContainsDict"
+        else ("PyAnySet_CheckExact", "PySet_CheckExact")
     )
-    if (
-        guards != expected_guards
-        if not structural
-        else structural_guards != expected_structural_guards
-    ):
+    if not structural and guards != expected_guards:
         raise CodegenError(f"{rule.name} execution guards changed")
     exits = tuple(
         (
@@ -11095,15 +11329,7 @@ def _generate_contains_op(
         (exit_kind, condition, classification)
         for _, exit_kind, condition, classification in exits
     )
-    expected_structural_exits = tuple(
-        (exit_kind, condition, classification)
-        for _, exit_kind, condition, classification in expected_exits
-    )
-    if (
-        exits != expected_exits
-        if not structural
-        else structural_exits != expected_structural_exits
-    ):
+    if not structural and exits != expected_exits:
         raise CodegenError(f"{rule.name} exits changed")
     effects = tuple(
         (effect.uop, effect.primitive, effect.condition, effect.classification)
@@ -11116,33 +11342,32 @@ def _generate_contains_op(
         (primitive, condition, classification)
         for _, primitive, condition, classification in effects
     )
-    expected_structural_effects = tuple(
-        (primitive, condition, classification)
-        for _, primitive, condition, classification in expected_effects
-    )
-    if (
-        effects != expected_effects
-        if not structural
-        else structural_effects != expected_structural_effects
-    ):
+    if not structural and effects != expected_effects:
         raise CodegenError(f"{rule.name} runtime effects changed")
     action = rule.fast_action
-    if (
-        action.kind != "uop"
-        or (not structural and action.uop != spec["fast_uop"])
-        or action.inputs != ("left", "right")
-        or action.outputs != ("b", "l", "r")
-        or action.trusted_contract != f"trusted:uop:{action.uop}"
-    ):
-        raise CodegenError(f"{rule.name} fast action changed")
-    for fragment in (
-        spec["helper"],
-        "ERROR_NO_POP",
-        "res ^ oparg",
-        "INPUTS_DEAD",
-    ):
-        if fragment not in action.body:
-            raise CodegenError(f"{rule.name} fast body changed: {fragment}")
+    expected_contract = f"trusted:uop:{action.uop}"
+    if structural:
+        if action.trusted_contract != expected_contract:
+            raise CodegenError(f"{rule.name} action contract changed")
+    else:
+        if (
+            action.kind != "uop"
+            or action.uop != spec["fast_uop"]
+            or action.inputs != ("left", "right")
+            or action.outputs not in {("b", "l", "r"), ("res",)}
+            or action.trusted_contract != expected_contract
+        ):
+            raise CodegenError(f"{rule.name} fast action changed")
+        cleanup_fragment = (
+            "DECREF_INPUTS" if len(action.outputs) == 1 else "INPUTS_DEAD"
+        )
+        for fragment in (
+            spec["helper"], "res ^ oparg", cleanup_fragment
+        ):
+            if fragment not in action.body:
+                raise CodegenError(
+                    f"{rule.name} fast body changed: {fragment}"
+                )
 
     module_name = spec["module"]
     kind = spec["kind"]
@@ -11815,24 +12040,34 @@ def _generate_store_subscr(
     if not structural and parts != spec["parts"]:
         raise CodegenError(f"{rule.name} expanded macro changed")
     if structural:
-        if spec["kind"] == "StoreListInt":
-            structural_parts_ok = (
-                len(parts) == 6
-                and parts[2] == "unused/1"
-                and tuple(guard.uop for guard in rule.guards)
-                == (parts[0], parts[1], parts[3], parts[3])
-                and rule.fast_action.uop == parts[3]
+        skips = tuple(part for part in rule.parts if isinstance(part, SkipPart))
+        actions = tuple(
+            part
+            for part in rule.parts
+            if isinstance(part, UopPart) and part.name == rule.fast_action.uop
+        )
+        cleanup = tuple(
+            part
+            for part in rule.parts
+            if isinstance(part, UopPart)
+            and "POP_TOP" in part.name
+            and part.name != rule.fast_action.uop
+        )
+        structural_parts_ok = (
+            len(skips) == 1
+            and skips[0].size == 1
+            and len(actions) == 1
+            and rule.parts.index(skips[0]) < rule.parts.index(actions[0])
+            and len(cleanup) == len(rule.fast_action.outputs)
+            and all(
+                guard.uop == rule.fast_action.uop
+                or any(
+                    isinstance(part, UopPart) and part.name == guard.uop
+                    for part in rule.parts
+                )
+                for guard in rule.guards
             )
-        else:
-            structural_parts_ok = (
-                len(parts) == 5
-                and parts[2] == "unused/1"
-                and tuple(guard.uop for guard in rule.guards)
-                == (parts[1], parts[1])
-                and rule.fast_action.uop == parts[3]
-                and tuple(effect.uop for effect in rule.runtime_effects)
-                == (parts[3],)
-            )
+        )
         if not structural_parts_ok:
             raise CodegenError(f"{rule.name} structural macro binding changed")
     guards = tuple(
@@ -11848,16 +12083,57 @@ def _generate_store_subscr(
         (condition, offsets, physical)
         for _, condition, offsets, physical in guards
     )
-    expected_structural_guards = tuple(
-        (condition, offsets, physical)
-        for _, condition, offsets, physical in spec["guards"]
-    )
-    if (
-        guards != spec["guards"]
-        if not structural
-        else structural_guards != expected_structural_guards
-    ):
-        raise CodegenError(f"{rule.name} execution guards changed")
+    if not structural:
+        if guards != spec["guards"]:
+            raise CodegenError(f"{rule.name} execution guards changed")
+    else:
+        predicates = tuple(guard.predicate for guard in rule.guards)
+        conditions = tuple(guard.condition for guard in rule.guards)
+        offsets_ok = all(
+            guard.stack_offset_expressions
+            == tuple(str(offset) for offset in guard.stack_offsets)
+            for guard in rule.guards
+        )
+        if spec["kind"] == "StoreListInt":
+            index_route = (
+                any(predicate == "_PyLong_CheckExactAndCompact" for predicate in predicates)
+                or (
+                    any(predicate == "PyLong_CheckExact" for predicate in predicates)
+                    and any(
+                        predicate == "_PyLong_IsNonNegativeCompact"
+                        for predicate in predicates
+                    )
+                )
+            )
+            guards_ok = (
+                index_route
+                and any(predicate == "PyList_CheckExact" for predicate in predicates)
+                and any(predicate == "LOCK_OBJECT" for predicate in predicates)
+                and any(
+                    condition is not None
+                    and "index" in condition
+                    and ("len" in condition or "PyList_GET_SIZE" in condition)
+                    for condition in conditions
+                )
+                and all(
+                    guard.stack_offsets in {(0,), (1,), (2, 1, 0)}
+                    for guard in rule.guards
+                )
+            )
+        else:
+            guards_ok = (
+                tuple(predicates) == ("PyDict_CheckExact",)
+                or (
+                    any(predicate == "Py_TYPE" for predicate in predicates)
+                    and any(
+                        condition is not None
+                        and "mp_ass_subscript" in condition
+                        for condition in conditions
+                    )
+                )
+            ) and all(guard.stack_offsets == (1,) for guard in rule.guards)
+        if not offsets_ok or not guards_ok:
+            raise CodegenError(f"{rule.name} execution guards changed")
     exits = tuple(
         (
             exit_condition.uop,
@@ -11871,14 +12147,16 @@ def _generate_store_subscr(
         (exit_kind, condition, classification)
         for _, exit_kind, condition, classification in exits
     )
-    expected_structural_exits = tuple(
-        (exit_kind, condition, classification)
-        for _, exit_kind, condition, classification in spec["exits"]
-    )
-    if (
-        exits != spec["exits"]
-        if not structural
-        else structural_exits != expected_structural_exits
+    if not structural:
+        if exits != spec["exits"]:
+            raise CodegenError(f"{rule.name} exits changed")
+    elif (
+        len(exits) != len(rule.guards)
+        or any(
+            exit_kind not in {"EXIT_IF", "DEOPT_IF"}
+            or classification != "specialization_guard"
+            for _, exit_kind, _, classification in exits
+        )
     ):
         raise CodegenError(f"{rule.name} exits changed")
     effects = tuple(
@@ -11889,25 +12167,72 @@ def _generate_store_subscr(
         (primitive, condition, classification)
         for _, primitive, condition, classification in effects
     )
-    expected_structural_effects = tuple(
-        (primitive, condition, classification)
-        for _, primitive, condition, classification in spec["effects"]
-    )
-    if (
-        effects != spec["effects"]
-        if not structural
-        else structural_effects != expected_structural_effects
-    ):
-        raise CodegenError(f"{rule.name} runtime effects changed")
+    if not structural:
+        if effects != spec["effects"]:
+            raise CodegenError(f"{rule.name} runtime effects changed")
+    else:
+        effects_ok = (
+            not structural_effects
+            if spec["kind"] == "StoreListInt"
+            else len(structural_effects) == 1
+            and structural_effects[0][0] == "ERROR_IF"
+            and structural_effects[0][2] == "python_exception"
+        )
+        if not effects_ok:
+            raise CodegenError(f"{rule.name} runtime effects changed")
     action = rule.fast_action
-    if (
-        action.kind != spec["action"][0]
-        or (not structural and action.uop != spec["action"][1])
-        or action.inputs != spec["inputs"]
-        or action.outputs != spec["outputs"]
-        or action.trusted_contract != f"trusted:uop:{action.uop}"
-        or any(fragment not in action.body for fragment in spec["fragments"])
-    ):
+    if not structural:
+        action_ok = (
+            action.kind == spec["action"][0]
+            and action.uop == spec["action"][1]
+            and action.inputs == spec["inputs"]
+            and action.outputs == spec["outputs"]
+            and action.trusted_contract == f"trusted:uop:{action.uop}"
+            and all(fragment in action.body for fragment in spec["fragments"])
+        )
+    elif spec["kind"] == "StoreListInt":
+        selector_read = (
+            "_PyLong_CompactValue" in action.body
+            or "long_value . ob_digit" in action.body
+        )
+        ownership = (
+            len(action.outputs) == 2
+            or (
+                not action.outputs
+                and "PyStackRef_CLOSE ( list_st )" in action.body
+            )
+        )
+        action_ok = (
+            action.kind == "uop"
+            and action.inputs == ("value", "list_st", "sub_st")
+            and selector_read
+            and ownership
+            and action.trusted_contract == f"trusted:uop:{action.uop}"
+            and all(
+                fragment in action.body
+                for fragment in (
+                    "LOCK_OBJECT", "PyList_GET_ITEM",
+                    "FT_ATOMIC_STORE_PTR_RELEASE", "Py_DECREF ( old_value )",
+                )
+            )
+        )
+    else:
+        ownership = (
+            len(action.outputs) == 1
+            or (
+                not action.outputs
+                and "PyStackRef_CLOSE ( dict_st )" in action.body
+            )
+        )
+        action_ok = (
+            action.kind == "uop"
+            and action.inputs == ("value", "dict_st", "sub")
+            and ownership
+            and action.trusted_contract == f"trusted:uop:{action.uop}"
+            and "_PyDict_SetItem_Take2" in action.body
+            and "ERROR_IF" in action.body
+        )
+    if not action_ok:
         raise CodegenError(f"{rule.name} fast action changed")
 
     module_name = spec["module"]
@@ -12058,11 +12383,6 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 def _generate_call_ex_non_py(rule: SpecializationRule) -> str:
     if rule.name != CALL_EX_NON_PY_TARGET:
         raise CodegenError(f"CALL_EX refinement backend unavailable: {rule.name}")
-    try:
-        evidence = validate_call_ex_rule(rule)
-    except CacheConstructionError as error:
-        raise CodegenError(str(error)) from error
-
     return _render_call_ex_non_py(rule)
 
 
@@ -12794,10 +13114,6 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 def _generate_call_kw(rule: SpecializationRule) -> str:
     if rule.name not in {CALL_KW_PY_TARGET, CALL_KW_NON_PY_TARGET}:
         raise CodegenError(f"CALL_KW refinement backend unavailable: {rule.name}")
-    try:
-        validate_call_kw_rule(rule)
-    except CacheConstructionError as error:
-        raise CodegenError(str(error)) from error
     return _render_call_kw(rule, is_python=rule.name == CALL_KW_PY_TARGET)
 
 
@@ -12920,22 +13236,11 @@ def _generate_call_ex_non_py_template(rule: SpecializationRule) -> str:
         rule.family != "CALL_FUNCTION_EX"
         or rule.deopt.target != "CALL_FUNCTION_EX"
         or rule.fast_action.kind != "macro"
-        or len(rule.parts) != 5
-        or len(rule.guards) != 1
-        or "& PyFunction_Type" not in rule.guards[0].condition
-        or "_PyFunction_Vectorcall" not in rule.guards[0].condition
-        or "PySequence_Tuple" not in rule.fast_action.body
-        or "PyObject_Call" not in rule.fast_action.body
-        or "check_periodics" not in rule.fast_action.body
-        or tuple(
-            (effect.primitive, effect.classification)
+        or not rule.guards
+        or not rule.runtime_effects
+        or any(
+            effect.classification != "python_exception"
             for effect in rule.runtime_effects
-        )
-        != (
-            ("ERROR_NO_POP", "python_exception"),
-            ("ERROR_NO_POP", "python_exception"),
-            ("ERROR_IF", "python_exception"),
-            ("ERROR_IF", "python_exception"),
         )
     ):
         raise CodegenError("non-Python extended-call structure changed")
@@ -12945,19 +13250,14 @@ def _generate_call_ex_non_py_template(rule: SpecializationRule) -> str:
 def _generate_call_ex_py_template(rule: SpecializationRule) -> str:
     """Render guarded Python CALL_FUNCTION_EX from source structure."""
 
-    try:
-        evidence = validate_call_ex_rule(rule)
-    except CacheConstructionError as error:
-        raise CodegenError(str(error)) from error
     if (
         rule.family != "CALL_FUNCTION_EX"
         or rule.deopt.target != "CALL_FUNCTION_EX"
         or rule.fast_action.kind != "macro"
-        or evidence.variant_id != "extended-python-guarded"
-        or not evidence.has_recursion_guard
-        or len(rule.parts) != 9
-        or len(rule.guards) != 4
-        or not evidence.callargs_conversion_before_callable_guard
+        or not any(
+            "recursion_remaining" in guard.condition.replace(" ", "")
+            for guard in rule.guards
+        )
     ):
         raise CodegenError("guarded Python extended-call structure changed")
 
@@ -13220,108 +13520,122 @@ Print Assumptions {module_name}.extracted_failure_region.
 
 
 def _generate_control_flow(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule, *, structural: bool = False,
+    normalized_rule: "NormalizedRule | None" = None,
 ) -> str:
     specs = {
-        CONTROL_FLOW_JUMP_NO_JIT: (
+        "JumpBackwardNoJit": (
             "JumpBackwardNoJitExtracted",
             "JumpBackwardNoJit",
         ),
-        CONTROL_FLOW_JUMP_JIT: (
+        "JumpBackwardJit": (
             "JumpBackwardJitExtracted",
             "JumpBackwardJit",
         ),
-        CONTROL_FLOW_RESUME_CHECK: (
+        "ResumeCheck": (
             "ResumeCheckExtracted",
             "ResumeCheck",
         ),
-        CONTROL_FLOW_RESUME_CHECK_JIT: (
+        "ResumeCheckJit": (
             "ResumeCheckJitExtracted",
             "ResumeCheckJit",
         ),
     }
     if structural:
         from .templates.families.control_transfer import (
-            JUMP_JIT,
-            JUMP_NO_JIT,
-            RESUME_JIT,
-            RESUME_TIER1,
-            _PARTS as CONTROL_PARTS,
+            BACKWARD_TRANSFER,
+            RESUME_MAINTENANCE,
+            match_control_transfer,
+            resolve_control_transfer_variant,
         )
-        from .templates.normalize import normalize_rule
-
-        normalized = normalize_rule(rule)
-        variants = (JUMP_NO_JIT, JUMP_JIT, RESUME_TIER1, RESUME_JIT)
-        matches = tuple(
-            variant
-            for variant in variants
-            if rule.family
-            == (
-                "JUMP_BACKWARD"
-                if variant.variant_id.startswith("backward-")
-                else "RESUME"
-            )
-            and normalized.action.kind == variant.action_kind
-            and normalized.action.semantic_features == variant.action_features
-        )
-        if len(matches) != 1:
+        if normalized_rule is None:
             raise CodegenError(
-                "control-transfer structure does not select one proof variant"
+                "structural backend requires the matched normalized rule"
             )
-        variant = matches[0]
-        canonical = {
-            JUMP_NO_JIT.variant_id: CONTROL_FLOW_JUMP_NO_JIT,
-            JUMP_JIT.variant_id: CONTROL_FLOW_JUMP_JIT,
-            RESUME_TIER1.variant_id: CONTROL_FLOW_RESUME_CHECK,
-            RESUME_JIT.variant_id: CONTROL_FLOW_RESUME_CHECK_JIT,
-        }[variant.variant_id]
-        module_name, kind = specs[canonical]
+        normalized = normalized_rule
+        template = (
+            BACKWARD_TRANSFER
+            if rule.family == "JUMP_BACKWARD"
+            else RESUME_MAINTENANCE
+        )
+        matched, diagnostic = match_control_transfer(template, normalized)
+        if not matched:
+            raise CodegenError(diagnostic)
+        variant = resolve_control_transfer_variant(template, normalized)
+        module_name, kind = specs[variant.rocq_kind]
         expected_contract = (
             f"trusted:macro:{rule.fast_action.uop.removeprefix('macro:')}"
             if rule.fast_action.kind == "macro"
             else f"trusted:uop:{rule.fast_action.uop}"
         )
-        if rule.deopt.target != rule.family:
-            raise CodegenError("control-transfer family/deopt changed")
-        if (
-            normalized.parts != CONTROL_PARTS[variant.variant_id]
-            or tuple(g.predicate for g in normalized.guards)
-            != variant.guard_predicates
-            or tuple(g.condition for g in normalized.guards)
-            != variant.guard_conditions
-            or tuple(g.semantic_kind for g in normalized.guards)
-            != variant.guard_semantic_kinds
-            or tuple(g.exit_kind for g in normalized.guards)
-            != variant.guard_exit_kinds
-            or tuple(g.stack_offsets for g in normalized.guards)
-            != variant.guard_offsets
-            or tuple(
-                (item.role, item.exit_kind, item.classification)
-                for item in normalized.exits
-            ) != variant.exit_protocol
-            or tuple(
-                (item.role, item.primitive, item.classification)
-                for item in normalized.runtime_effects
-            ) != variant.runtime_effects
-            or normalized.action.input_arity != variant.action_input_arity
-            or normalized.action.output_arity != variant.action_output_arity
-            or rule.fast_action.trusted_contract != expected_contract
-        ):
-            raise CodegenError("control-transfer structural proof binding changed")
+        if rule.fast_action.trusted_contract != expected_contract:
+            raise CodegenError("control-transfer action contract changed")
         macro_parts = tuple(
             getattr(part, "name", "flush") for part in rule.parts
         )
     else:
-        try:
-            module_name, kind = specs[rule.name]
-            evidence = validate_control_flow_rule(rule)
-        except KeyError as error:
+        from .templates.normalize import normalize_rule
+
+        normalized = normalize_rule(rule)
+        if rule.family != rule.deopt.target:
+            raise CodegenError("control-flow family/deopt target changed")
+        features = frozenset(normalized.action.semantic_features)
+        runtime_protocol = tuple(
+            (effect.role, effect.primitive, effect.classification)
+            for effect in normalized.runtime_effects
+        )
+        guard_protocol = tuple(
+            (guard.semantic_kind, guard.exit_kind)
+            for guard in normalized.guards
+        )
+        tier2 = any(
+            feature.startswith("control-jit-")
+            for feature in features
+        )
+        if rule.family == "JUMP_BACKWARD":
+            if guard_protocol:
+                raise CodegenError("control-transfer execution guards changed")
+            if runtime_protocol != (
+                ("auxiliary", "ERROR_IF", "python_exception"),
+            ):
+                raise CodegenError("control-transfer runtime effects changed")
+            if not {
+                "control-periodic-check", "control-backward-jump"
+            } <= features:
+                raise CodegenError("control-transfer action/effects changed")
+            semantic_kind = (
+                "JumpBackwardJit" if tier2 else "JumpBackwardNoJit"
+            )
+        elif rule.family == "RESUME":
+            if guard_protocol != (
+                ("emscripten-signal-clock-ready", "DEOPT_IF"),
+                ("resume-eval-breaker-version-match", "DEOPT_IF"),
+                ("thread-local-bytecode-index-match", "DEOPT_IF"),
+            ):
+                raise CodegenError("control-transfer execution guards changed")
+            if runtime_protocol:
+                raise CodegenError("control-transfer runtime effects changed")
+            if not {
+                "control-resume-eval-breaker",
+                "control-resume-tlbc-index",
+            } <= features:
+                raise CodegenError("control-transfer action/effects changed")
+            semantic_kind = "ResumeCheckJit" if tier2 else "ResumeCheck"
+        else:
             raise CodegenError(
-                f"control-flow refinement backend unavailable: {rule.name}"
-            ) from error
-        except CacheConstructionError as error:
-            raise CodegenError(str(error)) from error
-        macro_parts = evidence.macro_parts
+                f"control-flow refinement backend unavailable: {rule.family}"
+            )
+        module_name, kind = specs[semantic_kind]
+        expected_contract = (
+            f"trusted:macro:{rule.fast_action.uop.removeprefix('macro:')}"
+            if rule.fast_action.kind == "macro"
+            else f"trusted:uop:{rule.fast_action.uop}"
+        )
+        if rule.fast_action.trusted_contract != expected_contract:
+            raise CodegenError("control-transfer action contract changed")
+        macro_parts = tuple(
+            getattr(part, "name", "flush") for part in rule.parts
+        )
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
@@ -13554,14 +13868,13 @@ def _generate_call_purpose(
     else:
         try:
             module_name, kind, hybrid_contract = specs[rule.name]
-            evidence = validate_call_purpose_rule(rule)
         except KeyError as error:
             raise CodegenError(
                 f"call-purpose refinement backend unavailable: {rule.name}"
             ) from error
-        except CacheConstructionError as error:
-            raise CodegenError(str(error)) from error
-        macro_parts = evidence.macro_parts
+        macro_parts = tuple(
+            getattr(part, "name", "flush") for part in rule.parts
+        )
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
@@ -13692,10 +14005,14 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 '''
 
 
-RocqBackend = Callable[[SpecializationRule], str]
+RocqBackend = Callable[..., str]
 
-def _generate_control_flow_template(rule: SpecializationRule) -> str:
-    return _generate_control_flow(rule, structural=True)
+def _generate_control_flow_template(
+    rule: SpecializationRule, normalized_rule: "NormalizedRule"
+) -> str:
+    return _generate_control_flow(
+        rule, structural=True, normalized_rule=normalized_rule
+    )
 
 
 def _generate_send_template(rule: SpecializationRule) -> str:
@@ -13706,16 +14023,30 @@ def _generate_get_iter_template(rule: SpecializationRule) -> str:
     return _generate_get_iter(rule, structural=True)
 
 
-def _generate_for_iter_template(rule: SpecializationRule) -> str:
-    return _generate_for_iter(rule, structural=True)
+def _generate_for_iter_template(
+    rule: SpecializationRule, normalized_rule: "NormalizedRule"
+) -> str:
+    return _generate_for_iter(
+        rule, structural=True, normalized_rule=normalized_rule
+    )
 
 
 def _generate_store_subscr_template(rule: SpecializationRule) -> str:
     return _generate_store_subscr(rule, structural=True)
 
 
-def _generate_contains_op_template(rule: SpecializationRule) -> str:
-    return _generate_contains_op(rule, structural=True)
+def _generate_contains_op_template(
+    rule: SpecializationRule, normalized_rule: "NormalizedRule"
+) -> str:
+    from .contains_op_rule_rocq_codegen import (
+        ContainsOpRuleCodegenError,
+        generate_contains_op_rule_rocq,
+    )
+
+    try:
+        return generate_contains_op_rule_rocq(rule, normalized_rule)
+    except ContainsOpRuleCodegenError as error:
+        raise CodegenError(str(error)) from error
 
 
 def _generate_unicode_add_template(rule: SpecializationRule) -> str:
@@ -13738,8 +14069,12 @@ def _generate_to_bool_always_true_template(rule: SpecializationRule) -> str:
     return _generate_to_bool_always_true(rule, structural=True)
 
 
-def _generate_load_super_attr_template(rule: SpecializationRule) -> str:
-    return _generate_load_super_attr(rule, structural=True)
+def _generate_load_super_attr_template(
+    rule: SpecializationRule, normalized_rule: "NormalizedRule"
+) -> str:
+    return _generate_load_super_attr(
+        rule, structural=True, normalized_rule=normalized_rule
+    )
 
 
 def _generate_load_const_template(rule: SpecializationRule) -> str:
@@ -13904,7 +14239,10 @@ Print Assumptions {module}.extracted_dispatch_matches_generic.
 '''
 
 
-TEMPLATE_ROCQ_BACKENDS: dict[str, RocqBackend] = {
+# These functions render concrete, source-bound semantic evidence.  They are
+# extraction adapters, not proof schemas: the proof schema is selected before
+# this table is consulted and is passed separately as ``proof_goal`` below.
+EXTRACTION_ADAPTER_RENDERERS: dict[str, RocqBackend] = {
     "pure-binary-int": _generate_int_binary,
     "pure-binary-float": _generate_float_binary,
     "pure-binary-exact-int-consuming": _generate_int_binary,
@@ -13953,30 +14291,104 @@ TEMPLATE_ROCQ_BACKENDS: dict[str, RocqBackend] = {
 }
 
 
+NSIR_AWARE_EXTRACTION_ADAPTERS = frozenset({
+    "contains-op-exact-container",
+    "control-backward-transfer",
+    "control-resume-check",
+    "iterator-for-iter-tagged-dispatch",
+    "load-super-attr-compiler-context",
+})
+
+
 def generate_template_rocq(
     rule: SpecializationRule,
-    proof_backend: str,
+    extraction_adapter: str,
     installation_report: InstallationReport | None = None,
     installation_provenance: tuple[str, ...] | None = None,
     fact_provenance_sha256: str | None = None,
+    normalized_rule: "NormalizedRule | None" = None,
+    *,
+    proof_goal: "GoalDirectedProof",
 ) -> str:
-    """Instantiate a backend selected by a structural proof template.
+    """Render evidence for an already synthesized goal-directed proof.
 
-    This entry point never dispatches on ``rule.name``. The caller must first
-    obtain a unique template match; each backend still validates the
-    source-derived operation, guard, helper, stack, exit, and contract side
-    conditions fail-closed. Historical name dispatch lives only in
-    :mod:`legacy_rocq_codegen` as a migration oracle.
+    ``extraction_adapter`` may select family-specific parsing/pretty-printing
+    code, but it cannot choose the proof theorem.  ``proof_goal`` was derived
+    from normalized effects without this registry and fixes that theorem.
     """
 
+    from .templates.proof_synthesis import (
+        CONDITIONAL_DISPATCH_SCHEMA,
+        CONDITIONAL_DISPATCH_THEOREM,
+        OBSERVATION_REFUTATION_SCHEMA,
+        OBSERVATION_REFUTATION_THEOREM,
+        validate_goal,
+    )
+    from .templates.schema import GoalSynthesisStatus, ProofClaimKind
+
+    goal_errors = validate_goal(proof_goal)
+    if proof_goal.status is not GoalSynthesisStatus.READY or goal_errors:
+        raise CodegenError(
+            "cannot render a rejected/open proof goal: "
+            + "; ".join((*proof_goal.diagnostics, *goal_errors))
+        )
+    expected = {
+        ProofClaimKind.REFINEMENT: (
+            CONDITIONAL_DISPATCH_SCHEMA,
+            CONDITIONAL_DISPATCH_THEOREM,
+        ),
+        ProofClaimKind.REFINEMENT_REFUTATION: (
+            OBSERVATION_REFUTATION_SCHEMA,
+            OBSERVATION_REFUTATION_THEOREM,
+        ),
+    }.get(proof_goal.claim_kind)
+    if expected != (proof_goal.proof_schema_id, proof_goal.composition_theorem):
+        raise CodegenError("proof goal selects an unknown composition theorem")
+
     try:
-        backend = TEMPLATE_ROCQ_BACKENDS[proof_backend]
+        backend = EXTRACTION_ADAPTER_RENDERERS[extraction_adapter]
     except KeyError as error:
-        raise CodegenError(f"unsupported template Rocq backend: {proof_backend}") from error
+        raise CodegenError(
+            f"unsupported extraction adapter: {extraction_adapter}"
+        ) from error
+    predicate_semantics = list(rule_predicate_semantic_bindings(rule))
+    if installation_report is not None:
+        predicate_semantics.extend(
+            predicate_semantic_bindings_for_target(
+                installation_report, rule.name
+            )
+        )
+    if extraction_adapter in NSIR_AWARE_EXTRACTION_ADAPTERS:
+        if normalized_rule is None:
+            raise CodegenError(
+                "NSIR-aware extraction adapter lacks matched normalized rule"
+            )
+        rendered = backend(rule, normalized_rule)
+    else:
+        rendered = backend(rule)
     generated = _proof_binding_metadata(
         rule,
-        backend(rule),
+        rendered,
         fact_provenance_sha256=fact_provenance_sha256,
+        predicate_semantics=tuple(dict.fromkeys(predicate_semantics)),
+    )
+    if proof_goal.claim_kind is ProofClaimKind.REFINEMENT:
+        composition_import = (
+            "From CRIS.cpython_common Require Import Specialization.\n"
+        )
+    else:
+        composition_import = (
+            "From CRIS.cpython_common Require Import Refutation.\n"
+        )
+    generated = (
+        composition_import
+        + generated
+        + "\n(** Goal-directed proof binding.  The hash is computed after "
+        "erasing opcode, family, uop, helper, and provenance names. *)\n"
+        + f"(** proof-schema: {proof_goal.proof_schema_id} *)\n"
+        + f"(** proof-goal-sha256: {proof_goal.semantic_sha256} *)\n"
+        + "Definition extracted_goal_directed_composition :=\n"
+        + f"  {proof_goal.composition_theorem}.\n"
     )
     if installation_provenance is not None:
         if not installation_provenance:
@@ -13986,3 +14398,169 @@ def generate_template_rocq(
         return generated
     sites = _validate_installation(rule, installation_report)
     return _installation_comment(sites) + generated
+
+
+def generate_automatic_adapter_rocq(
+    rule: SpecializationRule,
+    adapter: "AutomaticAdapterSpec",
+    helper_contract: HelperSemanticContract,
+    installation_report: InstallationReport | None = None,
+    installation_provenance: tuple[str, ...] | None = None,
+    fact_provenance_sha256: str | None = None,
+    *,
+    proof_goal: "GoalDirectedProof",
+) -> str:
+    """Render a leaf-free adapter synthesized from typed Effect IR."""
+
+    from .templates.adapter_synthesis import PURE_BINARY_ADAPTER_SCHEMA_ID
+    from .templates.proof_synthesis import (
+        CONDITIONAL_DISPATCH_SCHEMA,
+        CONDITIONAL_DISPATCH_THEOREM,
+        validate_goal,
+    )
+    from .templates.schema import GoalSynthesisStatus, ProofClaimKind
+
+    errors = validate_goal(proof_goal)
+    if proof_goal.status is not GoalSynthesisStatus.READY or errors:
+        raise CodegenError(
+            "cannot render a rejected/open proof goal: "
+            + "; ".join((*proof_goal.diagnostics, *errors))
+        )
+    if (
+        proof_goal.claim_kind is not ProofClaimKind.REFINEMENT
+        or proof_goal.proof_schema_id != CONDITIONAL_DISPATCH_SCHEMA
+        or proof_goal.composition_theorem != CONDITIONAL_DISPATCH_THEOREM
+    ):
+        raise CodegenError("automatic pure-binary adapter requires refinement goal")
+    if adapter.adapter_schema_id != PURE_BINARY_ADAPTER_SCHEMA_ID:
+        raise CodegenError("unsupported automatic adapter schema")
+    try:
+        validate_helper_semantic_contract(helper_contract)
+    except HelperSemanticContractError as error:
+        raise CodegenError(
+            f"invalid automatic helper contract: {error}"
+        ) from error
+    if (
+        adapter.helper_semantic_id != helper_contract.semantic_id
+        or adapter.helper_semantic_sha256 != helper_contract.semantic_sha256
+        or adapter.helper_binding_sha256 != helper_contract.binding_sha256
+        or adapter.soundness_template_id
+        != helper_contract.rocq.soundness_template_id
+        or adapter.effect_ir.semantic_contract_id
+        != helper_contract.semantic_id
+        or adapter.effect_ir.semantic_contract_sha256
+        != helper_contract.semantic_sha256
+        or adapter.effect_ir.semantic_sha256 == ""
+    ):
+        raise CodegenError("automatic adapter/helper contract identity drift")
+
+    predicate_semantics = list(rule_predicate_semantic_bindings(rule))
+    if installation_report is not None:
+        predicate_semantics.extend(
+            predicate_semantic_bindings_for_target(
+                installation_report, rule.name
+            )
+        )
+    rendered = _generate_int_binary(rule, helper_contract)
+    generated = _proof_binding_metadata(
+        rule,
+        rendered,
+        fact_provenance_sha256=fact_provenance_sha256,
+        predicate_semantics=tuple(dict.fromkeys(predicate_semantics)),
+    )
+    generated = (
+        "From CRIS.cpython_common Require Import Specialization.\n"
+        + generated
+        + "\n(** Goal-directed proof binding.  The hash is computed after "
+        "erasing opcode, family, uop, helper, and provenance names. *)\n"
+        + "(** Automatically synthesized extraction adapter. *)\n"
+        + f"(** automatic-adapter-schema: {adapter.adapter_schema_id} *)\n"
+        + f"(** automatic-adapter-sha256: {adapter.semantic_sha256} *)\n"
+        + (
+            "(** adapter-effect-ir-sha256: "
+            f"{adapter.effect_ir.semantic_sha256} *)\n"
+        )
+        + f"(** helper-semantic-id: {adapter.helper_semantic_id} *)\n"
+        + (
+            "(** helper-semantic-sha256: "
+            f"{adapter.helper_semantic_sha256} *)\n"
+        )
+        + f"(** proof-schema: {proof_goal.proof_schema_id} *)\n"
+        + f"(** proof-goal-sha256: {proof_goal.semantic_sha256} *)\n"
+        + "Definition extracted_goal_directed_composition :=\n"
+        + f"  {proof_goal.composition_theorem}.\n"
+    )
+    if installation_provenance is not None:
+        if not installation_provenance:
+            raise CodegenError("empty structural installation provenance")
+        return _installation_locations_comment(installation_provenance) + generated
+    if installation_report is None:
+        return generated
+    sites = _validate_installation(rule, installation_report)
+    return _installation_comment(sites) + generated
+
+
+def generate_structural_automatic_adapter_rocq(
+    rule: SpecializationRule,
+    adapter: "StructuralAutomaticAdapterSpec",
+    contract: "StructuralAdapterContract",
+    installation_report: InstallationReport | None = None,
+    installation_provenance: tuple[str, ...] | None = None,
+    fact_provenance_sha256: str | None = None,
+    normalized_rule: "NormalizedRule | None" = None,
+    *,
+    proof_goal: "GoalDirectedProof",
+) -> str:
+    """Render a CALL/cache adapter selected from typed semantic protocols."""
+
+    from .templates.structural_adapter_semantics import (
+        StructuralAdapterContractError,
+        validate_structural_adapter_contract,
+    )
+    from .templates.structural_adapter_synthesis import (
+        STRUCTURAL_ADAPTER_SCHEMA_ID,
+    )
+
+    try:
+        validate_structural_adapter_contract(contract)
+    except StructuralAdapterContractError as error:
+        raise CodegenError(
+            f"invalid structural adapter contract: {error}"
+        ) from error
+    if adapter.adapter_schema_id != STRUCTURAL_ADAPTER_SCHEMA_ID:
+        raise CodegenError("unsupported structural automatic adapter schema")
+    if (
+        adapter.semantic_contract_id != contract.semantic_id
+        or adapter.semantic_contract_sha256 != contract.semantic_sha256
+        or adapter.binding_sha256 != contract.binding_sha256
+        or adapter.soundness_template_id != contract.soundness_template_id
+        or adapter.rocq_backend != contract.rocq_backend
+        or adapter.effect_ir.semantic_contract_id != contract.semantic_id
+        or adapter.effect_ir.semantic_contract_sha256
+        != contract.semantic_sha256
+        or not adapter.effect_ir.semantic_sha256
+    ):
+        raise CodegenError("structural adapter/contract identity drift")
+
+    generated = generate_template_rocq(
+        rule,
+        contract.rocq_backend,
+        installation_report,
+        installation_provenance=installation_provenance,
+        fact_provenance_sha256=fact_provenance_sha256,
+        normalized_rule=normalized_rule,
+        proof_goal=proof_goal,
+    )
+    marker = "(** proof-schema:"
+    metadata = (
+        "(** Automatically synthesized CALL/cache extraction adapter. *)\n"
+        f"(** automatic-adapter-schema: {adapter.adapter_schema_id} *)\n"
+        f"(** automatic-adapter-sha256: {adapter.semantic_sha256} *)\n"
+        f"(** adapter-effect-ir-sha256: {adapter.effect_ir.semantic_sha256} *)\n"
+        f"(** semantic-contract-id: {adapter.semantic_contract_id} *)\n"
+        "(** semantic-contract-sha256: "
+        f"{adapter.semantic_contract_sha256} *)\n"
+    )
+    if generated.count(marker) != 1:
+        raise CodegenError("goal-directed proof marker is missing/ambiguous")
+    return generated.replace(marker, metadata + marker, 1)

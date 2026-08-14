@@ -243,6 +243,13 @@ from .manifest import (
     sha256_file,
     sha256_text,
 )
+from .frozen_mode import (
+    FrozenPolicyError,
+    frozen_policy_errors,
+    provisional_policy_errors,
+    reject_provisional_plan,
+    target_identity_errors,
+)
 from .tcb import TCBInventory, build_tcb_inventory, validate_tcb_inventory
 from .template_soundness import (
     TemplateSoundnessError,
@@ -693,6 +700,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="compile the generated final CRIS proof targets before reporting proved",
     )
     parser.add_argument(
+        "--skip-compact-long-c-verification",
+        action="store_true",
+        help=(
+            "leave compact-long plans contract-required when the selected "
+            "CPython revision lacks the verifier's source helpers"
+        ),
+    )
+    parser.add_argument(
         "--check",
         action="store_true",
         help="fail if generated Rocq, ProofPlan, or report artifacts differ",
@@ -703,6 +718,14 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "leave revision-shared source-derived auxiliary outputs untouched; "
             "fail unless routed proof outputs use only content-addressed copies"
+        ),
+    )
+    parser.add_argument(
+        "--frozen-policy",
+        type=Path,
+        help=(
+            "immutable registry/contract/backend allowlist; reject new semantic "
+            "schemas before Rocq generation"
         ),
     )
     parser.add_argument(
@@ -718,6 +741,23 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _main_unlocked(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    frozen_policy: dict[str, object] | None = None
+    if args.frozen_policy is not None:
+        try:
+            value = json.loads(args.frozen_policy.read_text())
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"cannot read frozen policy: {error}", file=sys.stderr)
+            return 2
+        if not isinstance(value, dict):
+            print("frozen policy must be a JSON object", file=sys.stderr)
+            return 2
+        frozen_policy = value
+        policy_errors = frozen_policy_errors(value, project_root=args.rocq_root)
+        if policy_errors:
+            print("frozen policy validation failed:", file=sys.stderr)
+            for error in policy_errors:
+                print(error, file=sys.stderr)
+            return 2
     if args.all_discovered:
         selection_mode = "all-discovered"
         opcodes: tuple[str, ...] = ()
@@ -760,6 +800,23 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         )
         return 2
     else:
+        if frozen_policy is not None:
+            target_errors = target_identity_errors(
+                frozen_policy,
+                source_version=session.cpython_version,
+                source_commit=session.commit,
+            )
+            if target_errors:
+                error = FrozenPolicyError("; ".join(target_errors))
+                _emit_run_failure(
+                    args,
+                    stage="frozen-target-identity",
+                    error=error,
+                    selection_mode=selection_mode,
+                    session=session,
+                    diagnostic_source="templates.frozen_mode.target_identity_errors",
+                )
+                return 2
         if args.all_discovered or args.all_supported:
             opcodes = discovered_selection(session)
         selected_families = {
@@ -767,11 +824,15 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             for opcode in opcodes
             if session.analysis.instructions[opcode].family is not None
         }
-        if set(opcodes).intersection(COMPACT_LONG_OPCODES):
+        if (
+            set(opcodes).intersection(COMPACT_LONG_OPCODES)
+            and not args.skip_compact_long_c_verification
+        ):
             try:
                 compact_long_c_verification = (
                     build_compact_long_c_verification_report(
-                        args.cpython_root, args.rocq_root
+                        args.cpython_root,
+                        Path(__file__).resolve().parents[3],
                     )
                 )
             except (CompactLongCVerificationError, OSError) as error:
@@ -2580,7 +2641,13 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     construction_evidence=construction_evidence,
                     source_root=args.cpython_root,
                     c_helper_verification=compact_long_c_verification,
+                    installation_report=installation_report,
                 )
+                if frozen_policy is not None:
+                    provisional = reject_provisional_plan(
+                        provisional,
+                        provisional_policy_errors(provisional, frozen_policy),
+                    )
                 plans.append(
                     replace(
                         provisional,
@@ -2598,7 +2665,13 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 construction_evidence=construction_evidence,
                 source_root=args.cpython_root,
                 c_helper_verification=compact_long_c_verification,
+                installation_report=installation_report,
             )
+            if frozen_policy is not None:
+                provisional = reject_provisional_plan(
+                    provisional,
+                    provisional_policy_errors(provisional, frozen_policy),
+                )
             artifact = artifact_for_plan(provisional)
             if (
                 provisional.match_status is not MatchStatus.UNIQUE
@@ -2689,6 +2762,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 generated_rocq_sha256=sha256_text(rocq),
                 source_root=args.cpython_root,
                 c_helper_verification=compact_long_c_verification,
+                installation_report=installation_report,
             )
             plan = replace(plan, artifact_identity=artifact_identity)
             if plan.claim_kind is ProofClaimKind.REFINEMENT:

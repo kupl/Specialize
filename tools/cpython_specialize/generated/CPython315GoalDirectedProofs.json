@@ -1,0 +1,1121 @@
+{
+  "before_after": {
+    "after": {
+      "extraction_adapter_count": 38,
+      "goal_synthesis_mechanism_loc": 1074,
+      "manual_semantic_loc": 65,
+      "normalized_contract_bundle_count": 45,
+      "proof_schema_count": 2,
+      "singleton_normalized_contract_bundle_count": 24,
+      "singleton_schema_count": 0
+    },
+    "before": {
+      "manual_semantic_loc": 756,
+      "normalized_contract_bundle_count": 51,
+      "proof_schema_count": 38,
+      "singleton_schema_count": 11
+    }
+  },
+  "contract_bundle_member_counts": [
+    12,
+    5,
+    4,
+    4,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "input_binding": {
+    "before_generality_report_id": "6e10ea2e940388b655e4e0254a85e14dca07b59ac3ac6f1947dc4228acf55212",
+    "core_sources": {
+      "sequential/cpython_common/Refutation.v": "4f068e5159dcf9aedae8b123c3ae4c10d112a24b36d532e4551f099894dd587b",
+      "sequential/cpython_common/Specialization.v": "3e0f601ba3bb48c712ab155c43927e1007058c4a503fd94897eb5f5e846f5422",
+      "tools/cpython_specialize/templates/goal_soundness.py": "04fb714159af4230f8268da38933db8697012f487fee35d8589f580ec2a48df4",
+      "tools/cpython_specialize/templates/proof_effect_lowering.py": "8d633f3709fe8410246826c9d13ea9dfc1deae6f7ef7c5761631d2db6e6d3e38",
+      "tools/cpython_specialize/templates/proof_synthesis.py": "8c15b29742a119ad282f105fe8d3bbe03a72c2e3783853bf24439e5ca6e8f011"
+    },
+    "inventory_report_id": null
+  },
+  "name_bypass_audit": {
+    "legacy_meta_template_production_dependency": false,
+    "production_order": {
+      "checks": {
+        "codegen_has_no_meta_template_dispatch": true,
+        "codegen_registry_is_adapter_named": true,
+        "codegen_requires_proof_goal": true,
+        "instantiate_goal_before_leaf_match": true,
+        "inventory_generation_has_no_legacy_meta_compile": true,
+        "legacy_meta_backend_selector_removed": true,
+        "pipeline_effect_ir_before_goal": true,
+        "pipeline_goal_before_leaf_match": true
+      },
+      "status": "passed"
+    },
+    "production_repository": {
+      "audited_source_count": 219,
+      "audited_sources_sha256": "c2796d8d6f1246dfbe0f3f767903084b90980faf16d84f1afdc7178b90c5f20a",
+      "checks": {
+        "all_goal_schema_symbol_users_classified": true,
+        "goal_constructor_authority_has_no_concrete_name_reads": true,
+        "only_goal_first_pipeline_calls_synthesis": true,
+        "single_goal_constructor_authority": true
+      },
+      "concrete_name_user_count": 79,
+      "concrete_name_users": [
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "uop": 2
+          },
+          "path": "tools/cpython_specialize/cache_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "f095ccd8610d169e524a675b872a287ea5e4e9b170181a48795fd4576d3f7185"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1
+          },
+          "path": "tools/cpython_specialize/cache_rocq_codegen.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "e7302e78378db8fe1839af7e5e05f74fa9b6d53fef307a3d2d7e8a23c6b974d0"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 12,
+            "opcode": 6,
+            "uop": 15
+          },
+          "path": "tools/cpython_specialize/call_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "dfa5bfe864351d3413300a046a95af9b9193887282d8576c7f3f33ede251a626"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "uop": 9
+          },
+          "path": "tools/cpython_specialize/call_construction_rocq_codegen.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "ff75340dc56a3f1044da490a579052309b7988f1a9bdf03c186e6050ab951331"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2,
+            "opcode": 1,
+            "uop": 3
+          },
+          "path": "tools/cpython_specialize/call_ex_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "d4b276bf55d4906a762d146bb910b47cfc0945b183f2137f870e4cc6dac1ce50"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2,
+            "opcode": 1,
+            "uop": 4
+          },
+          "path": "tools/cpython_specialize/call_kw_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "fe4e431ceca9370f4b722bd7e6a33320f88b779ebca6311eb7b14a98705f3e6e"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2,
+            "opcode": 1,
+            "uop": 3
+          },
+          "path": "tools/cpython_specialize/call_purpose_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "64a52f901b0a57367de0a7212c84318f2c11d575a2f842d07942989a792421ba"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 1
+          },
+          "path": "tools/cpython_specialize/cli.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "4161a87e533937a4e17fb79a989ade57d7eaccba0cd8f014360be95536abcc72"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "helper": 5
+          },
+          "path": "tools/cpython_specialize/compact_long_c_verification.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "018e5daa0d1360223a4820605d1360e20db67b40b92c13c1779a9658e648a8a7"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2,
+            "opcode": 1,
+            "uop": 3
+          },
+          "path": "tools/cpython_specialize/control_flow_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "7f014d6951d96071c2e6c286ae30740377be16139b71c1657b5586d569c86451"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "uop": 5
+          },
+          "path": "tools/cpython_specialize/counterexample_repair_search.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "f80b8d69885551d4f2af8393f47dd365cc114f6ddf8feb46d5375bbf3117b4b3"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1,
+            "uop": 1
+          },
+          "path": "tools/cpython_specialize/coverage_report.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "3bb19d09b9f77e37b1561025c02e84af08c6ce0da2dba1a201e8ed83f8cf5f4b"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1
+          },
+          "path": "tools/cpython_specialize/effect_lowering.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "0c695200763ecdb826b7dd46bcaf0ad2d153ff407d1682fac8c73fe7e2d3d29c"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "uop": 2
+          },
+          "path": "tools/cpython_specialize/effect_repair.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "706cfc5d9af11496f86fd3e64f8e2fb6bdfb07df6cccd1d54a714ab90c7669db"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 6
+          },
+          "path": "tools/cpython_specialize/extractor.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "87af2c209d0a198a07a5751f485cd7e1fc170b56ed7ced97f37852b625a434ef"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 3,
+            "opcode": 1,
+            "uop": 1
+          },
+          "path": "tools/cpython_specialize/final_rules_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "b03d09dfa84931e740a2cc7c11e7f7a0e9b53d941565c140af1235c64bb80cdc"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 20,
+            "uop": 7
+          },
+          "path": "tools/cpython_specialize/guard_ab_evaluation.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "ff87e4b76152b2d2adbcbccbe9bc2b1e85daaf9b5eb49944360e79611fe49e1a"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 15,
+            "uop": 3
+          },
+          "path": "tools/cpython_specialize/guard_repair_materialization.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "7c4ff04df30a5e28f137ea0582568caa59240f96a9f008ab5cfda192c8979fcc"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "contract_id": 1
+          },
+          "path": "tools/cpython_specialize/helper_semantics.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "0f833f6e638c91ee2f87277fb56ec991b2002b6d7dab128c157d44e3fab442b1"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 6
+          },
+          "path": "tools/cpython_specialize/load_class_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "fa003f4ab525a5fe1fad04b2726ae49f969bd484b18ee19cb69aef523776288d"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "uop": 4
+          },
+          "path": "tools/cpython_specialize/load_global_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "b47f6c13893755b34058f0750a5d663629b3e291ca0e11a0e48971a8cf2cf4aa"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 7
+          },
+          "path": "tools/cpython_specialize/load_method_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "1510a3a36acc28aea9f992f4db27b2eb1c9ae9afc21f5ff0b97db3f662215503"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "opcode": 1,
+            "uop": 2
+          },
+          "path": "tools/cpython_specialize/obligations.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "f0b64f3a5aec8cb910d52a1360a897820664c4e39fd84b6785be1e1ad23eb01a"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 3,
+            "opcode": 1
+          },
+          "path": "tools/cpython_specialize/patterns.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "4f4fc89e0cf2d911375d647dfbca943453e552a701ca82a62066e0a484dc8ef4"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 94,
+            "helper": 38,
+            "opcode": 43,
+            "uop": 255
+          },
+          "path": "tools/cpython_specialize/rocq_codegen.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "64fbcf6cf4099fcffd2c5c7db5eda29b0d526df2f4e5241bbe11c93d59dadd96"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 6,
+            "uop": 3
+          },
+          "path": "tools/cpython_specialize/rq3_guard_repair_evaluation.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "af8741ebebe0e0cc8dc184872cd9c58ae0ee42113898418b97c08e00442d7e90"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 5
+          },
+          "path": "tools/cpython_specialize/rq3_guard_repair_expanded_evaluation.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "ac75e5a8698abbffa32d18bcd48a9201d6e316470cbea79093ad2f2ff27d38e3"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 5
+          },
+          "path": "tools/cpython_specialize/rq3_guard_repair_v2_evaluation.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "511514062c457c4969f089306ac7df6d98347bcd803542ebfdf86fa6386a0545"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 7
+          },
+          "path": "tools/cpython_specialize/rq3_guard_repair_v2_generalization.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "c1e092d075ca2da150d59e86d410d0b5b82e4c4e9a13cb5c1b1038c49ef08cc8"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2
+          },
+          "path": "tools/cpython_specialize/store_attr_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "81b44773bfde91eb9b8721f5d3c643c12e99d996d3d399be0bed5e2aa3b0db13"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2,
+            "opcode": 1,
+            "uop": 3
+          },
+          "path": "tools/cpython_specialize/subscript_getitem_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "69ea4f9a47d4bc3d87d72a21b2c9f3650dfe1bbf5eb0719faf100a3ac1ae66f8"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "contract_id": 1,
+            "family": 2,
+            "helper": 2
+          },
+          "path": "tools/cpython_specialize/templates/adapter_synthesis.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "81a4c7bb798494eac147d461c43fdfa635f8cbe647f0d24eb7bc00018da23486"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 3
+          },
+          "path": "tools/cpython_specialize/templates/capabilities.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "4202d89e69efd538b37b8e332575a8155a83d2dd782c1d112b5619db1dd22df3"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 29,
+            "opcode": 7
+          },
+          "path": "tools/cpython_specialize/templates/cli.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "3ee9a0b74d30fcade2e5182ff2a741a09fd68bb4f950a549ea94fbe54217e93d"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "contract_id": 17,
+            "helper": 2,
+            "opcode": 13
+          },
+          "path": "tools/cpython_specialize/templates/contract_lint.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "7534fca9c5e64b5a632cf3e1c2ea948839c85215c26177b33ce64747f313c50a"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "contract_id": 46,
+            "family": 10,
+            "helper": 17,
+            "uop": 33
+          },
+          "path": "tools/cpython_specialize/templates/contracts.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "660c3d450af8e5b3eebe79e9658d98102db0ea69d1cf09b714379d02ec2b9637"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 56,
+            "helper": 2,
+            "opcode": 20,
+            "uop": 5
+          },
+          "path": "tools/cpython_specialize/templates/evidence.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "e7aae2add24cbbae85bd155e568a8c60e7ac26feaf330c5d9ba8696ce0d8eb98"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "contract_id": 5,
+            "family": 3,
+            "helper": 1,
+            "opcode": 2,
+            "uop": 2
+          },
+          "path": "tools/cpython_specialize/templates/fact_coverage.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "e69b218cc0feeab3829ac74b269fff5a322d0eed85c676ae824c06df1471cf36"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "contract_id": 4,
+            "family": 1
+          },
+          "path": "tools/cpython_specialize/templates/fact_provenance.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "fadafcdf41fa8c3a6f64a04ff123e5f16c26090408cc31670c8874fe3a77d2d2"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/binary_extend.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "cd530af28f20fe202e9d33ef3e0c8c476d2077d47b1ce16535e3911f73184ea5"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/call_alloc_init.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "1a5bfc9f077fe69c5b267a0af9824d797aa4eed9ab0f8d92969e455f96253230"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/call_builtin.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "dcb711d431b5bd10f9c92d402439e544b4d18d0e35eb213ba512761b8c54fd5b"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/call_extended.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "4e3a2db406165c87d5021b1846c0e53d3438eff02289d993a08452b1ab15cfba"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/call_fixed_purpose.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "1a55c72b7a12cf19337c4f08406326000c286441d6f060113a8188cfb8df71c8"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/call_frame.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "da7e21aaab161b054dd045a07bc133391dd183c09fed782c2ccdfa8f3056f3c4"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/call_method_descriptor.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "08d9b84742133c487c7a42c6e9a7b43b1fe7eadff6690e086fa77e3dba900954"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/call_non_python.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "8b1634b227581e8917e66b642ab3df9b78e890f2e21973890612631a78293094"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/contains_op.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "53f09960b658d6c624c24fb2e5138f767eada7176c3209049bd2babf330e509b"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 3,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/control_transfer.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "335bdf217d94bc54e0f692223ed6d8a340207ded2e65dc7a2ac31f3284d0601c"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/direct_subscript.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "66e141f3af1d81235628eafa5efaf93f35404c1fcb7c0c068276e1a3bd40605c"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 6,
+            "helper": 2
+          },
+          "path": "tools/cpython_specialize/templates/families/exact_comparison.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "18b1687d47f9432967a06e4f017aabc4f1db58762dcd8a0a66f9a32789d7a7a6"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 3,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/exact_sequence.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "277d4ce3a715ee0a48d8adf16659f127800ab1c5c584730e9d0671c96ad7d62d"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/hybrid_getitem.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "6eb434d1e50204fbfb38703dd450be1dab8db0a2ba4b68b16e3bd80c151a3e30"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 3,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/iterator.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "6ecf5add41d5cf0bb3419cf4d7bac685c5ec725fdc85c0d9dd96eca112906838"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/load_attr.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "1fcca5f4cdf5426691f677f5ac09b8e5d49c82da0fc1feecc7a071f80771a8c0"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/load_attr_callable.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "5f12337943527bdfc5b063bad48d0af076cb01a50206cdf9e5edffba9fc52135"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/load_attr_class.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "c900bd3dbe744536be1004a56ae412bb25a748f60b01d22bcc119be17b7bcbc6"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/load_attr_method.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "a7a42103081b447c0acc6f4704a7cbba7221ca8a1cae477a34e84c571bf7460b"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/load_const.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "cb11ccac03c8cafd84c2c21d6b70877d45c062cfcd671a3e82dbf9f491d92c3a"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/load_global.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "a9900990e88e698b6db849f683d038e354d8187459e0d5c362fc0b0c9a2889d3"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/load_super_attr.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "c9e66cd6ee17483f968fee46e53a52b51ab451094e04220ed3000ea2e5b5a952"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 5,
+            "helper": 4
+          },
+          "path": "tools/cpython_specialize/templates/families/pure_binary.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "a1e193cbc1b8a2d2dcba96c99e1a2285bb803465e1b5caa8d977c10483cc5918"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/send.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "119f6eb37b3be84ae7b06c7316ce1e911d8cdf5021a20e82ac104e82edec9f28"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/store_attr.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "30e4b94e2f2ab2de12dd9b04ec448364d7ca807e3a665ea107b19c9405889f36"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/store_subscr.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "318bf8e653865d5bd264d4f3d70f6c04e95f49f3b3583095293a1c54e50fa391"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/to_bool_always_true.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "5ac3640a6a1a6dd8bb1d497c2e0b9f21f706cd1fbf64e2db2c1699e64e151a05"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 3,
+            "helper": 6
+          },
+          "path": "tools/cpython_specialize/templates/families/truthiness.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "f3b3e70da2e8e3cf38ce9b097f15749c7f74a83ad6aa2bfab9aa9ec42ee90a47"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 1
+          },
+          "path": "tools/cpython_specialize/templates/families/unicode_add.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "f5ec15563aa5bfcf447d8d5e9d21030b3d29fe6b8721efae1b58c551e27f3a80"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 1
+          },
+          "path": "tools/cpython_specialize/templates/kernel_binding.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "c803e7f0e55538a92828fec5baafa5dd813017ceb7832e028b47a216cf78e357"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "helper": 2
+          },
+          "path": "tools/cpython_specialize/templates/matcher.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "ac94b86b1cdcc2e41b863f27f24170e6730d66e07c98384f438eba9ae11c4154"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 3
+          },
+          "path": "tools/cpython_specialize/templates/mutation_evaluation.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "28bff002c7cbcc8fbf2cf4e1d1030b6795586a413b95e39f58ffffc48e758470"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 17,
+            "helper": 2,
+            "opcode": 1,
+            "uop": 6
+          },
+          "path": "tools/cpython_specialize/templates/normalize.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "0b8907302ff5341eeca4478c92b29f4ea1eee80cf008ddb94e0ea6569bdb90ee"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 6
+          },
+          "path": "tools/cpython_specialize/templates/pipeline.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "d6f780a36040d3c19e7c59cc000ad6547c2c4b1258eca229d47361dfe04b1ef7"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2,
+            "helper": 1,
+            "opcode": 4,
+            "uop": 2
+          },
+          "path": "tools/cpython_specialize/templates/proof_validation.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "e4e80b94cf12ec92e8a1d20ba161aaf98f416080c010c6b8492a966f318cf4f0"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "opcode": 11
+          },
+          "path": "tools/cpython_specialize/templates/validation.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "b5993d32492d747d905365b517df2153366757ff19f376951b548b42c1c9797d"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 2,
+            "opcode": 4
+          },
+          "path": "tools/cpython_specialize/templates/witness_validation.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "e2bf6fb7ebe4589eb6ebcdeb4f89493d6dcaae43bacbe678668dc339d360d276"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "family": 1,
+            "uop": 2
+          },
+          "path": "tools/cpython_specialize/to_bool_construction.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "09427cb1b0a44e6548ccaa97ab1ab062efd4bab5a11c6a11eb9e7107a877f28c"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "helper": 2
+          },
+          "path": "tools/cpython_specialize/unicode_add_construction_rocq_codegen.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "7d6d025ee899639bc2ebdfbeac23796dd6b2e51928ac10284aca24610f2c0936"
+        },
+        {
+          "classification": "source-extraction-evidence-or-reporting",
+          "concrete_attribute_reads": {
+            "uop": 2
+          },
+          "path": "tools/cpython_specialize/versioned_property.py",
+          "proof_schema_selection_authority": false,
+          "source_sha256": "18dce5a3ee233547614af68b5412c50ed6b10b58ef83de91e57095a6d9ae776c"
+        }
+      ],
+      "goal_constructor_users": [
+        "tools/cpython_specialize/templates/proof_synthesis.py"
+      ],
+      "goal_schema_symbol_users": [
+        "tools/cpython_specialize/rocq_codegen.py",
+        "tools/cpython_specialize/templates/goal_generality.py",
+        "tools/cpython_specialize/templates/goal_soundness.py",
+        "tools/cpython_specialize/templates/proof_synthesis.py"
+      ],
+      "goal_synthesis_callers": [
+        "tools/cpython_specialize/templates/instantiate.py",
+        "tools/cpython_specialize/templates/pipeline.py"
+      ],
+      "status": "passed"
+    },
+    "reachable_generated_proofs": {
+      "legacy_meta_dependency_count": 0,
+      "positive_without_common_obligations": [],
+      "positive_without_common_obligations_count": 0,
+      "reachable_source_count": 91,
+      "status": "passed",
+      "violations": []
+    },
+    "residual_extraction_note": "normalize.py still recognizes source predicate/condition shapes; those facts are lowering inputs and have no proof-schema authority",
+    "residual_name_users": [
+      {
+        "classification": "source-extraction-adapter-only",
+        "concrete_name_occurrence_count": 63,
+        "path": "tools/cpython_specialize/templates/matcher.py",
+        "proof_schema_selection_authority": false,
+        "source_sha256": "ac94b86b1cdcc2e41b863f27f24170e6730d66e07c98384f438eba9ae11c4154"
+      },
+      {
+        "classification": "source-extraction-adapter-only",
+        "concrete_name_occurrence_count": 65,
+        "path": "tools/cpython_specialize/templates/contracts.py",
+        "proof_schema_selection_authority": false,
+        "source_sha256": "660c3d450af8e5b3eebe79e9658d98102db0ea69d1cf09b714379d02ec2b9637"
+      },
+      {
+        "classification": "source-extraction-adapter-only",
+        "concrete_name_occurrence_count": 82,
+        "path": "tools/cpython_specialize/templates/template_soundness.py",
+        "proof_schema_selection_authority": false,
+        "source_sha256": "486d90011b806c12133674f53e897d92835273be72eb7f88bfe0b5232e6ef0cb"
+      },
+      {
+        "classification": "source-extraction-adapter-only",
+        "concrete_name_occurrence_count": 348,
+        "path": "tools/cpython_specialize/rocq_codegen.py",
+        "proof_schema_selection_authority": false,
+        "source_sha256": "64fbcf6cf4099fcffd2c5c7db5eda29b0d526df2f4e5241bbe11c93d59dadd96"
+      }
+    ],
+    "selector_core": [
+      {
+        "forbidden_attribute_reads": [],
+        "forbidden_dispatch_imports": [],
+        "path": "tools/cpython_specialize/templates/proof_synthesis.py",
+        "source_sha256": "8c15b29742a119ad282f105fe8d3bbe03a72c2e3783853bf24439e5ca6e8f011",
+        "status": "passed"
+      },
+      {
+        "forbidden_attribute_reads": [],
+        "forbidden_dispatch_imports": [],
+        "path": "tools/cpython_specialize/templates/proof_effect_lowering.py",
+        "source_sha256": "8d633f3709fe8410246826c9d13ea9dfc1deae6f7ef7c5761631d2db6e6d3e38",
+        "status": "passed"
+      },
+      {
+        "forbidden_attribute_reads": [],
+        "forbidden_dispatch_imports": [],
+        "path": "tools/cpython_specialize/templates/goal_soundness.py",
+        "source_sha256": "04fb714159af4230f8268da38933db8697012f487fee35d8589f580ec2a48df4",
+        "status": "passed"
+      }
+    ]
+  },
+  "proof_schemas": [
+    {
+      "claim_kind": "refinement",
+      "composition_theorem": "CPythonSpecialization.conditional_contextual_refinement",
+      "independent_semantic_reason": "positive conditional refinement composes guard sufficiency, fast/generic agreement, and effect-free deoptimization",
+      "member_count": 89,
+      "members": [
+        "BINARY_OP_ADD_FLOAT",
+        "BINARY_OP_ADD_INT",
+        "BINARY_OP_ADD_UNICODE",
+        "BINARY_OP_EXTEND",
+        "BINARY_OP_INPLACE_ADD_UNICODE",
+        "BINARY_OP_MULTIPLY_FLOAT",
+        "BINARY_OP_MULTIPLY_INT",
+        "BINARY_OP_SUBSCR_DICT",
+        "BINARY_OP_SUBSCR_GETITEM",
+        "BINARY_OP_SUBSCR_LIST_INT",
+        "BINARY_OP_SUBSCR_LIST_SLICE",
+        "BINARY_OP_SUBSCR_STR_INT",
+        "BINARY_OP_SUBSCR_TUPLE_INT",
+        "BINARY_OP_SUBSCR_USTR_INT",
+        "BINARY_OP_SUBTRACT_FLOAT",
+        "BINARY_OP_SUBTRACT_INT",
+        "CALL_ALLOC_AND_ENTER_INIT",
+        "CALL_BOUND_METHOD_EXACT_ARGS",
+        "CALL_BOUND_METHOD_GENERAL",
+        "CALL_BUILTIN_CLASS",
+        "CALL_BUILTIN_FAST",
+        "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+        "CALL_BUILTIN_O",
+        "CALL_EX_NON_PY_GENERAL",
+        "CALL_ISINSTANCE",
+        "CALL_KW_NON_PY",
+        "CALL_KW_PY",
+        "CALL_LEN",
+        "CALL_LIST_APPEND",
+        "CALL_METHOD_DESCRIPTOR_FAST",
+        "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+        "CALL_METHOD_DESCRIPTOR_NOARGS",
+        "CALL_METHOD_DESCRIPTOR_O",
+        "CALL_NON_PY_GENERAL",
+        "CALL_PY_EXACT_ARGS",
+        "CALL_PY_GENERAL",
+        "CALL_STR_1",
+        "CALL_TUPLE_1",
+        "CALL_TYPE_1",
+        "COMPARE_OP_FLOAT",
+        "COMPARE_OP_INT",
+        "COMPARE_OP_STR",
+        "CONTAINS_OP_DICT",
+        "CONTAINS_OP_SET",
+        "FOR_ITER_GEN",
+        "FOR_ITER_LIST",
+        "FOR_ITER_RANGE",
+        "FOR_ITER_TUPLE",
+        "FOR_ITER_VIRTUAL",
+        "GET_ITER_SELF",
+        "GET_ITER_VIRTUAL",
+        "JUMP_BACKWARD_JIT",
+        "JUMP_BACKWARD_NO_JIT",
+        "LOAD_ATTR_CLASS",
+        "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+        "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+        "LOAD_ATTR_INSTANCE_VALUE",
+        "LOAD_ATTR_METHOD_LAZY_DICT",
+        "LOAD_ATTR_METHOD_NO_DICT",
+        "LOAD_ATTR_METHOD_WITH_VALUES",
+        "LOAD_ATTR_MODULE",
+        "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+        "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+        "LOAD_ATTR_PROPERTY",
+        "LOAD_ATTR_SLOT",
+        "LOAD_ATTR_WITH_HINT",
+        "LOAD_GLOBAL_BUILTIN",
+        "LOAD_GLOBAL_MODULE",
+        "LOAD_SUPER_ATTR_ATTR",
+        "LOAD_SUPER_ATTR_METHOD",
+        "RESUME_CHECK",
+        "RESUME_CHECK_JIT",
+        "SEND_ASYNC_GEN",
+        "SEND_GEN",
+        "SEND_VIRTUAL",
+        "STORE_ATTR_INSTANCE_VALUE",
+        "STORE_ATTR_SLOT",
+        "STORE_ATTR_WITH_HINT",
+        "STORE_SUBSCR_DICT",
+        "STORE_SUBSCR_LIST_INT",
+        "TO_BOOL_ALWAYS_TRUE",
+        "TO_BOOL_BOOL",
+        "TO_BOOL_INT",
+        "TO_BOOL_LIST",
+        "TO_BOOL_NONE",
+        "TO_BOOL_STR",
+        "UNPACK_SEQUENCE_LIST",
+        "UNPACK_SEQUENCE_TUPLE",
+        "UNPACK_SEQUENCE_TWO_TUPLE"
+      ],
+      "proof_schema_id": "proof-schema.conditional-dispatch.v1"
+    },
+    {
+      "claim_kind": "refinement-refutation",
+      "composition_theorem": "GoalDirectedRefutation.observation_difference",
+      "independent_semantic_reason": "a source-bound observation difference has opposite claim polarity and therefore cannot share the positive refinement conclusion",
+      "member_count": 2,
+      "members": [
+        "CALL_EX_PY",
+        "CALL_KW_BOUND_METHOD"
+      ],
+      "proof_schema_id": "proof-schema.observation-refutation.v1"
+    }
+  ],
+  "report_id": "979943f614a657e0231948cadde7b50f6f136273deeb905f5df0618f4078bfa4",
+  "schema_version": 2,
+  "semantic_capability_counts": {
+    "action-domain": 101,
+    "cache-backed-transition": 27,
+    "counter-transition": 13,
+    "deopt-transition": 91,
+    "exception-boundary": 41,
+    "frame-entry-transition": 13,
+    "generic-transition": 91,
+    "installer-protocol": 68,
+    "observable-action": 85,
+    "observation-difference-witness": 2,
+    "ordered-selector-protocol": 40,
+    "producer-selected-fast-path": 2,
+    "pure-action": 6,
+    "runtime-guard": 89,
+    "specialized-transition": 91,
+    "version-stability": 30
+  },
+  "typed_obligation_counts": {
+    "cache-stability-or-invalidation": 26,
+    "conditional-dispatch-refinement": 89,
+    "contract-establishes-action-domain": 58,
+    "counter-transition-safety": 11,
+    "effect-free-deopt": 89,
+    "exception-observation-preservation": 39,
+    "fast-generic-agreement": 89,
+    "frame-entry-safety": 11,
+    "guard-entails-action-domain": 41,
+    "guard-sufficiency": 89,
+    "installer-establishes-cache-invariant": 26,
+    "observation-difference": 2,
+    "selector-order-agreement": 38,
+    "source-establishes-action-domain": 2
+  }
+}

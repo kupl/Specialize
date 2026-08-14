@@ -3,7 +3,7 @@
 ## Guard mutation 정리
 
 다음 guard-deletion mutation은 실제 safe relaxation 탐색에서 성과가 없으므로
-제거할 예정이다.
+후보 생성, 분석, recommendation, C materialization 및 생성 산출물에서 제거했다.
 
 - `version-equality-deletion`
   - Version guard 삭제 결과는 전부 `guard-necessary` 또는 미해결이다.
@@ -12,9 +12,7 @@
 - `descriptor-predicate-deletion`
   - Descriptor predicate 완전 삭제에서는 안전한 완화 사례가 없다.
 
-위 mutation들의 후보 생성과 분석 경로를 제거하고, 이들에 의존하는
-recommendation 및 C fix/source-realization·materialization 코드도 함께 제거한다.
-관련 테스트, 문서, 생성 산출물도 새 mutation grammar에 맞게 갱신한다.
+관련 테스트와 생성 산출물도 새 mutation grammar에 맞게 갱신했다.
 
 `routing-predicate-deletion`은 실제 safe relaxation 사례가 있으므로 이번 제거
 대상에 포함하지 않는다. Descriptor 관련 `exact-type-to-subclass` 완화 역시
@@ -22,9 +20,8 @@ descriptor predicate 완전 삭제와 다른 mutation이므로 유지한다.
 
 ## 의미적 maximal guard relaxation 선택
 
-현재 maximal 선택은 `generalization_atoms_removed`의 집합 포함관계에
-의존한다. 이를 개발자가 붙인 atom label이 아니라, 안전한 완화 후보들이
-실제로 허용하는 상태 영역의 포함관계에 기반하도록 바꾸는 방안을 검토한다.
+maximal 선택은 `generalization_atoms_removed`의 집합 포함관계가 아니라,
+안전한 완화 후보들이 실제로 허용하는 상태 영역의 포함관계에 기반한다.
 
 현재 `negative_obligation`은 다음과 같은 unsafe witness의 존재를 묻기 때문에,
 이미 `safe-relaxation`으로 증명된 후보들의 영역 크기를 직접 비교할 수 없다.
@@ -51,7 +48,7 @@ exists s, NewB(s) /\ ~NewA(s)
 maximal recommendation에서 제외한다. 원래 guard가 모든 후보에 포함된다는
 계약이 있으면 `GA -> GB`와 `GB /\ ~GA` witness로 단순화할 수 있다.
 
-구현 검토 사항:
+구현 사항:
 
 - 같은 conjunct의 `safe-relaxation` 후보끼리만 pairwise 비교한다.
 - inclusion theorem과 strict-extension witness를 Rocq kernel artifact에
@@ -72,7 +69,7 @@ guard를 합성하는 것은 범위에 포함하지 않는다.
 ## Guard repair의 deopt 안전성
 
 반례 repair에서 기존 guard의 조건만 같은 위치에서 강화하는 경우와, 새로운
-guard를 별도 위치에 삽입하는 경우를 구분한다.
+guard를 별도 위치에 삽입하는 경우를 구분하도록 구현했다.
 
 - 기존 guard의 조건만 강화하고 guard 이전 실행 prefix가 바뀌지 않으면 기존
   `deopt-preservation` 증명을 재사용한다.
@@ -85,7 +82,7 @@ prefix가 operand stack, instruction pointer, exception state, reference count,
 recursion counter, cache 또는 heap을 변경한 뒤 deopt하는 문제를 검출할 수
 없다.
 
-구현 검토 사항:
+구현 사항:
 
 - repair placement부터 새 guard까지의 source-IR effect를 분류한다.
 - generic 재실행 전에 복구되지 않는 stack write/pop, IP 변경, exception 변경,
@@ -105,11 +102,12 @@ recursion counter, cache 또는 heap을 변경한 뒤 deopt하는 문제를 검�
 ## 공통 predicate semantic catalog
 
 guard, installation condition, fast-action `assert(...)`가 같은 CPython
-predicate를 서로 다른 매핑 테이블과 family별 로직으로 해석하는 중복을
-제거한다. 예를 들어 `PyLong_CheckExact`의 의미는 어느 추출 경로에서든
-동일한 `exact-int` Rocq semantics로 낮춰져야 한다.
+predicate를 서로 다른 매핑 테이블과 family별 로직으로 해석하던 중복을
+제거하고, 공통 typed `PredicateSemanticCatalog`를 사용하도록 구현했다. 예를
+들어 `PyLong_CheckExact`의 의미는 어느 추출 경로에서든 동일한 `exact-int`
+Rocq semantics로 낮춰진다.
 
-구현 검토 사항:
+구현 사항:
 
 - 현재의 guard `PREDICATE_SEMANTICS`, fast-action
   `_ACTION_ASSERTION_SEMANTICS`, installation certificate의 family별 predicate

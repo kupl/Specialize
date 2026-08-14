@@ -21,6 +21,7 @@ from tools.cpython_specialize.templates.schema import (
     FactProvenance,
     FailureWitnessBinding,
     FAILURE_MODEL_ID,
+    GOAL_SYNTHESIS_SCHEMA_VERSION,
     MatchStatus,
     PositiveProofBinding,
     PROOF_PLAN_SCHEMA_VERSION,
@@ -30,7 +31,16 @@ from tools.cpython_specialize.templates.schema import (
     RuntimeReproductionStatus,
     SourceSpanBinding,
     TrustStatus,
+    GoalDirectedProof,
+    GoalSynthesisStatus,
 )
+from tools.cpython_specialize.templates.proof_synthesis import (
+    CONDITIONAL_DISPATCH_SCHEMA,
+    CONDITIONAL_DISPATCH_THEOREM,
+    OBSERVATION_REFUTATION_SCHEMA,
+    OBSERVATION_REFUTATION_THEOREM,
+)
+from tools.cpython_specialize.templates.goal_soundness import soundness_for_goal
 from tools.cpython_specialize.templates.fact_provenance import (
     fact_provenance_sha256,
 )
@@ -55,12 +65,31 @@ from tools.cpython_specialize.templates.parameterized_artifacts import (
     artifact_identity_for_plan,
 )
 from tools.cpython_specialize.templates.contracts import PROFILE_EXCLUSIONS
-from tools.cpython_specialize.templates.template_soundness import (
-    soundness_for,
-)
 
 
 class TemplateReportValidationTests(unittest.TestCase):
+    def _goal(self, claim: ProofClaimKind) -> GoalDirectedProof:
+        refutation = claim is ProofClaimKind.REFINEMENT_REFUTATION
+        return GoalDirectedProof(
+            schema_version=GOAL_SYNTHESIS_SCHEMA_VERSION,
+            status=GoalSynthesisStatus.READY,
+            proof_schema_id=(
+                OBSERVATION_REFUTATION_SCHEMA
+                if refutation
+                else CONDITIONAL_DISPATCH_SCHEMA
+            ),
+            claim_kind=claim,
+            capabilities=(),
+            obligations=(),
+            semantic_contract_schema_ids=(),
+            composition_theorem=(
+                OBSERVATION_REFUTATION_THEOREM
+                if refutation
+                else CONDITIONAL_DISPATCH_THEOREM
+            ),
+            semantic_sha256="9" * 64,
+        )
+
     def _fact_provenance(self) -> tuple[FactProvenance, ...]:
         span = SourceSpanBinding(
             source_file="Python/bytecodes.c",
@@ -72,10 +101,14 @@ class TemplateReportValidationTests(unittest.TestCase):
             "rule.payload": "c" * 64,
             "nsir.payload": "e" * 64,
             "nsir.semantic": "b" * 64,
+            "predicate_semantics": (
+                "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            ),
         }
         paths = (
             "nsir.payload",
             "nsir.semantic",
+            "predicate_semantics",
             "rule.deopt",
             "rule.exits",
             "rule.family",
@@ -108,27 +141,21 @@ class TemplateReportValidationTests(unittest.TestCase):
         if not generated_kernel_path.exists():
             generated_kernel_path.write_bytes(b"generated theorem kernel artifact")
         dependencies = f"./{plan.kernel_artifact}: ./{generated_kernel}\n"
-        if plan.claim_kind is ProofClaimKind.REFINEMENT:
-            assert plan.template_id is not None
-            soundness = soundness_for(plan.template_id)
-            assert soundness.theorem_source is not None
-            assert soundness.theorem_name is not None
-            assert soundness.dependency_kernel_artifact is not None
-            theorem_source = root / soundness.theorem_source
-            theorem_source.parent.mkdir(parents=True, exist_ok=True)
-            theorem_name = soundness.theorem_name.rpartition(".")[-1]
-            theorem_source.write_text(
-                f"Theorem {theorem_name} : True. Proof. exact I. Qed.\n"
-            )
-            theorem_kernel = (
-                root / soundness.dependency_kernel_artifact
-            )
-            theorem_kernel.parent.mkdir(parents=True, exist_ok=True)
-            theorem_kernel.write_bytes(b"generic template theorem")
-            dependencies += (
-                f"./{generated_kernel}: "
-                f"./{soundness.dependency_kernel_artifact}\n"
-            )
+        assert plan.goal_directed_proof is not None
+        soundness = soundness_for_goal(plan.goal_directed_proof)
+        theorem_source = root / soundness.theorem_source
+        theorem_source.parent.mkdir(parents=True, exist_ok=True)
+        theorem_name = soundness.theorem_name.rpartition(".")[-1]
+        theorem_source.write_text(
+            f"Theorem {theorem_name} : True. Proof. exact I. Qed.\n"
+        )
+        theorem_kernel = root / soundness.dependency_kernel_artifact
+        theorem_kernel.parent.mkdir(parents=True, exist_ok=True)
+        theorem_kernel.write_bytes(b"generic goal theorem")
+        dependencies += (
+            f"./{generated_kernel}: "
+            f"./{soundness.dependency_kernel_artifact}\n"
+        )
         (root / ".Makefile.coq.d").write_text(dependencies)
         return mark_kernel_binding_validated(plan, root)
 
@@ -136,6 +163,10 @@ class TemplateReportValidationTests(unittest.TestCase):
         assert plan.generated_rocq is not None
         assert plan.kernel_artifact is not None
         generated_kernel = str(Path(plan.generated_rocq).with_suffix(".vo"))
+        assert plan.goal_directed_proof is not None
+        goal_kernel = soundness_for_goal(
+            plan.goal_directed_proof
+        ).dependency_kernel_artifact
         return replace(
             plan,
             generated_kernel_artifact=generated_kernel,
@@ -145,6 +176,8 @@ class TemplateReportValidationTests(unittest.TestCase):
                 generated_kernel,
             ),
             kernel_dependency_path_sha256="4" * 64,
+            goal_kernel_dependency_path=(generated_kernel, goal_kernel),
+            goal_kernel_dependency_path_sha256="8" * 64,
             kernel_binding_validation_status="passed",
         )
 
@@ -174,6 +207,7 @@ class TemplateReportValidationTests(unittest.TestCase):
             kernel_artifact=None,
             shadow_status="not-run",
             claim_kind=ProofClaimKind.REFINEMENT,
+            goal_directed_proof=self._goal(ProofClaimKind.REFINEMENT),
         )
 
     def _positive_source(self) -> str:
@@ -190,6 +224,10 @@ Definition proof_binding_action_precondition_facts_sha256 : string := "4f53cda18
 Definition proof_binding_guard_facts_sha256 : string := "c19c6785b755e4ac4cafc5d02af04271295a0c822628821f5abbcee241e01efd".
 Definition proof_binding_macro_parts_sha256 : string := "a4f674f6a0270adb6fbb4ac5465e283cfc2296a4d38a0661579b61ca7eacd1d4".
 Definition proof_binding_state_counter_access_facts_sha256 : string := "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
+Definition proof_binding_predicate_semantic_ids : list string := [].
+Definition proof_binding_predicate_semantic_sha256s : list string := [].
+Definition proof_binding_predicate_semantic_contexts : list string := [].
+Definition proof_binding_predicate_semantics_sha256 : string := "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
 Definition proof_binding_fact_provenance_sha256 : string := "__PROVENANCE_SHA256__".
 Definition source_version : string := "3.test".
 Definition source_commit : string := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".
@@ -251,7 +289,7 @@ Print Assumptions
             base, artifact_identity=artifact_identity_for_plan(base)
         )
         binding = PositiveProofBinding(
-            schema_version=4,
+            schema_version=5,
             template_id=base.template_id or "",
             template_bindings=base.template_bindings,
             nsir_fingerprint=base.nsir_fingerprint,
@@ -306,6 +344,10 @@ Print Assumptions
         provenance_sha256 = fact_provenance_sha256(self._fact_provenance())
         return '''From CRIS.cpython_call.generated Require Import CallKwBoundMethodConstructionExtracted.
 Module CallKwBoundMethodFailureExtracted.
+Definition proof_binding_predicate_semantic_ids : list string := [].
+Definition proof_binding_predicate_semantic_sha256s : list string := [].
+Definition proof_binding_predicate_semantic_contexts : list string := [].
+Definition proof_binding_predicate_semantics_sha256 : string := "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
 Definition proof_binding_fact_provenance_sha256 : string := "__PROVENANCE_SHA256__".
 Definition source_version : string := "3.test".
 Definition source_commit : string := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".
@@ -336,6 +378,9 @@ End CallKwBoundMethodFailureExtracted.
             template_id="call.frame-entry-missing-recursion-guard.v1",
             trust_status=TrustStatus.SOURCE_DERIVED,
             claim_kind=ProofClaimKind.REFINEMENT_REFUTATION,
+            goal_directed_proof=self._goal(
+                ProofClaimKind.REFINEMENT_REFUTATION
+            ),
             generated_rocq="CallKwBoundMethodFailureExtracted.v",
             generated_rocq_sha256=sha256_text(self._failure_source()),
             kernel_artifact="kernel.vo",
@@ -352,7 +397,7 @@ End CallKwBoundMethodFailureExtracted.
             base, artifact_identity=artifact_identity_for_plan(base)
         )
         binding = FailureWitnessBinding(
-            schema_version=2,
+            schema_version=3,
             template_id=base.template_id or "",
             template_bindings=base.template_bindings,
             nsir_fingerprint=base.nsir_fingerprint,
@@ -393,7 +438,7 @@ End CallKwBoundMethodFailureExtracted.
         self, plan: ProofPlan, *, kernel_check_requested: bool = False
     ) -> RunManifest:
         manifest = RunManifest(
-            schema_version=1,
+            schema_version=2,
             run_id="",
             selection_mode="all-discovered",
             kernel_check_requested=kernel_check_requested,
@@ -413,6 +458,7 @@ End CallKwBoundMethodFailureExtracted.
             proof_implementation_sha256="e" * 64,
             template_registry_sha256="f" * 64,
             contract_registry_sha256="1" * 64,
+            semantic_backend_sha256="0" * 64,
             selected_contracts_sha256=selected_contracts_hash((plan,)),
             proof_profile_id=PROOF_PROFILE_ID,
             proof_profile_sha256=sha256_text(canonical_json([])),

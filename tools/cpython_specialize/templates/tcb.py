@@ -144,8 +144,14 @@ def build_tcb_inventory(
         TrustedComponent(
             component_id="trusted-contract-registry",
             category="imaginary-specification",
-            trust_role="axiomatizes approved C helper and cache boundaries",
-            identity="approved-contracts",
+            trust_role=(
+                "axiomatizes approved predicate/action-precondition meanings, "
+                "C helper semantics and Rocq bindings, CALL/cache structural "
+                "profiles, and cache boundaries"
+            ),
+            identity=(
+                "approved-contracts-helper-and-structural-adapter-semantics"
+            ),
             content_sha256=manifest.contract_registry_sha256,
             tracked_dirty=manifest.project_tracked_dirty,
         ),

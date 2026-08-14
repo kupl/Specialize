@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from .for_iter_construction import ForIterConstructionReport, EXPECTED_PATHS
+import re
+
+from .for_iter_construction import (
+    FOR_ITER_CONSTRUCTION_SCHEMA_VERSION,
+    ForIterConstructionReport,
+)
 
 
 class ForIterConstructionCodegenError(RuntimeError):
@@ -19,66 +24,90 @@ def _bool_list(values: list[bool]) -> str:
     return "[" + "; ".join("true" if value else "false" for value in values) + "]"
 
 
+def _identifier(value: str) -> str:
+    result = re.sub(r"[^A-Za-z0-9_]", "_", value).strip("_").lower()
+    if not result or result[0].isdigit():
+        raise ForIterConstructionCodegenError(
+            f"invalid FOR_ITER semantic identifier: {value!r}"
+        )
+    return result
+
+
 def generate_for_iter_construction_rocq(
     report: ForIterConstructionReport,
 ) -> str:
-    if report.schema_version != 1:
+    if report.schema_version != FOR_ITER_CONSTRUCTION_SCHEMA_VERSION:
         raise ForIterConstructionCodegenError("FOR_ITER construction schema changed")
-    paths = {path.target: path for path in report.installation_paths}
-    if set(paths) != set(EXPECTED_PATHS):
-        raise ForIterConstructionCodegenError("FOR_ITER installation targets changed")
-    for target, expected in EXPECTED_PATHS.items():
-        actual = tuple(
-            (fact.condition, fact.branch_taken)
-            for fact in paths[target].branch_facts
+    if not report.installation_paths:
+        raise ForIterConstructionCodegenError("FOR_ITER installation paths are empty")
+
+    semantic_kinds = tuple(
+        path.action.semantic_kind for path in report.installation_paths
+    )
+    if len(set(semantic_kinds)) != len(semantic_kinds):
+        raise ForIterConstructionCodegenError(
+            "FOR_ITER semantic action components are ambiguous"
         )
-        if actual != expected:
+    binding_by_capability = {}
+    for binding in report.source_effect_bindings:
+        binding_by_capability.setdefault(binding.capability, []).append(binding)
+    for path in report.installation_paths:
+        action = path.action
+        if (
+            not path.branch_facts
+            or not action.semantic_kind
+            or not action.rocq_kind
+            or not action.source_effect_semantic_hash
+            or not action.atomic_contract_hash
+            or not action.source_content_hash
+            or not action.interprocedural_dataflow_hash
+            or len(binding_by_capability.get(path.binding_capability, ())) != 1
+        ):
             raise ForIterConstructionCodegenError(
-                f"{target} selector path changed"
+                "FOR_ITER typed source component is incomplete"
             )
+
     helper = report.generic_next
     marker = report.marker_origin
-    if (
-        helper.function != "_PyForIter_VirtualIteratorNext"
-        or not helper.updates_tagged_index
-        or not helper.distinguishes_error_from_exhaustion
-        or not helper.clears_stop_iteration
-        or marker.function != "_PyEval_GetIter"
-        or marker.virtual_selector != "tp -> _tp_iteritem != NULL"
-        or marker.tagged_zero_assignment
-        != "* index_or_null = PyStackRef_TagInt ( 0 )"
+    protocol_pairs = {
+        "tagged-index-dispatch": (
+            "exception-match-clear-or-item",
+            "tagged-zero-or-null-marker",
+        ),
+        "iterator-object-dispatch": (
+            "status-distinguishes-error-item-exhaustion",
+            "iterator-object-state",
+        ),
+    }
+    if protocol_pairs.get(helper.protocol_kind) != (
+        helper.outcome_protocol,
+        marker.marker_kind,
     ):
         raise ForIterConstructionCodegenError(
             "FOR_ITER generic/helper protocol evidence changed"
         )
 
-    kind_by_target = {
-        "FOR_ITER_LIST": "IterList",
-        "FOR_ITER_TUPLE": "IterTuple",
-        "FOR_ITER_RANGE": "IterRange",
-        "FOR_ITER_GEN": "IterGen",
-        "FOR_ITER_VIRTUAL": "IterVirtual",
-    }
     path_defs = []
-    for target in EXPECTED_PATHS:
-        path = paths[target]
-        suffix = target.removeprefix("FOR_ITER_").lower()
+    constructors = []
+    for path in report.installation_paths:
+        suffix = _identifier(path.action.semantic_kind)
         path_defs.append(
-            f'''  Definition {suffix}_install_line : nat := {path.source_line}.
+            f"""  Definition {suffix}_install_line : nat := {path.source_line}.
+  Definition {suffix}_source_target : string := {_rocq_string(path.target)}.
   Definition {suffix}_branch_conditions : list string :=
     {_string_list([fact.condition for fact in path.branch_facts])}.
   Definition {suffix}_branch_directions : list bool :=
-    {_bool_list([fact.branch_taken for fact in path.branch_facts])}.'''
+    {_bool_list([fact.branch_taken for fact in path.branch_facts])}."""
         )
-    constructors = "\n".join(
-        f"  | source_{target.removeprefix('FOR_ITER_').lower()}_path : "
-        f"SuccessfulSourcePath {kind}"
-        for target, kind in kind_by_target.items()
-    )
+        constructors.append(
+            f"  | source_{suffix}_path : "
+            f"SuccessfulSourcePath {path.action.rocq_kind}"
+        )
+    constructor_text = "\n".join(constructors)
 
-    return f'''(** Generated from [{report.installation_function}],
-    [{helper.function}], and [{marker.function}] in CPython
-    {report.cpython_version} ({report.commit}). Do not edit. *)
+    return f"""(** Generated from name-independent typed SourceEffectIR evidence.
+    Concrete provider names below are diagnostic provenance only.
+    CPython {report.cpython_version} ({report.commit}). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_for_iter Require Import ForIter.
 
@@ -103,11 +132,11 @@ Module ForIterConstructionExtracted.
 {chr(10).join(path_defs)}
 
   Definition generic_next_line : nat := {helper.function_source_line}.
-  Definition tagged_selector_line : nat := {helper.tagged_selector_line}.
-  Definition get_iter_virtual_line : nat := {marker.virtual_branch_line}.
+  Definition selector_line : nat := {helper.selector_source_line}.
+  Definition marker_origin_line : nat := {marker.source_line}.
 
   Inductive SuccessfulSourcePath : ForIterKind -> Prop :=
-{constructors}.
+{constructor_text}.
 
   Record InstalledInput (kind : ForIterKind) : Type := {{
     installed_state : State;
@@ -123,9 +152,8 @@ Module ForIterConstructionExtracted.
     intros kind input. exact (installed_protocol_relation kind input).
   Qed.
 
-  (** Emitted only after checking the tagged/NULL selector, the virtual
-      error-versus-exhaustion split, tagged-index update, tp_iternext call,
-      StopIteration clearing, and the GET_ITER tagged-marker producer. *)
+  (** Emitted only after checking the typed producer/consumer protocol,
+      observable outcome boundaries, action effects, and dataflow binding. *)
   Theorem source_generic_step_sound :
     forall kind (input : InstalledInput kind),
       guard_for_iter kind (installed_state kind input) = true ->
@@ -142,4 +170,4 @@ End ForIterConstructionExtracted.
 
 Print Assumptions ForIterConstructionExtracted.source_installation_sound.
 Print Assumptions ForIterConstructionExtracted.source_generic_step_sound.
-'''
+"""

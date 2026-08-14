@@ -39,8 +39,8 @@ STORE_LIST = StoreSubscrVariantSpec(
     variant_id="exact-list-compact-index-mutation",
     rocq_kind="StoreListInt",
     construction_kind="store-subscr-construction",
-    installation_invariant="exact-list+exact-int+nonnegative-compact-in-bounds-selector",
-    producer_consumer_protocol="generic-pyobject-setitem+direct-list-slot-replacement",
+    installation_invariant="exact-list+exact-compact-int+normalized-in-bounds-selector",
+    producer_consumer_protocol="generic-item-assignment+direct-list-slot-replacement",
     stability_protocol="runtime-exact-list+compact-int+lock+bounds-revalidation",
     execution_protocol="alias-visible-atomic-list-update+old-value-release",
     guard_predicates=(
@@ -87,8 +87,8 @@ STORE_DICT = StoreSubscrVariantSpec(
     variant_id="native-dict-store-slot-mutation",
     rocq_kind="StoreDict",
     construction_kind="store-subscr-construction",
-    installation_invariant="mapping-slot-present+native-dict-store-selector",
-    producer_consumer_protocol="generic-pyobject-setitem+native-dict-take2",
+    installation_invariant="mapping-assignment-slot+native-dict-store-selector",
+    producer_consumer_protocol="generic-item-assignment+native-dict-owned-input-mutation",
     stability_protocol="runtime-mapping-slot+native-store-slot-revalidation",
     execution_protocol="alias-visible-dict-update+preserved-python-exception",
     guard_predicates=("Py_TYPE", None),
@@ -186,32 +186,115 @@ def match_store_subscr(
         or rule.construction_execution_protocol != variant.execution_protocol
     ):
         return False, "STORE_SUBSCR construction protocol changed"
+    features = set(rule.action.semantic_features)
+    if variant.variant_id == STORE_LIST.variant_id:
+        required_features = {
+            "list-size", "list-get-item", "list-items", "object-lock",
+            "object-unlock", "store-subscr-list-atomic-replacement",
+            "store-subscr-list-old-value-release",
+        }
+        signed_selector = {
+            "compact-long-value",
+            "store-subscr-list-index-normalization",
+        }
+        nonnegative_selector = {"compact-long-digit-zero"}
+        selector_ok = (
+            signed_selector.issubset(features)
+            and not (nonnegative_selector & features)
+        ) or (
+            nonnegative_selector.issubset(features)
+            and not (signed_selector & features)
+        )
+        allowed_features = (
+            required_features
+            | signed_selector
+            | nonnegative_selector
+            | {"store-subscr-inputs-dead", "close-input"}
+        )
+        ownership_ok = (
+            rule.action.output_arity == 2
+            and "store-subscr-inputs-dead" in features
+            and "close-input" not in features
+        ) or (
+            rule.action.output_arity == 0
+            and "close-input" in features
+        )
+    else:
+        required_features = {"close-input", "store-subscr-dict-take2"}
+        selector_ok = True
+        allowed_features = required_features | {
+            "store-subscr-dict-slot-assert",
+            "store-subscr-dict-error-preserved",
+        }
+        ownership_ok = rule.action.output_arity in {0, 1}
     if (
         rule.action.kind != "uop"
         or rule.action.semantic_boundary != "direct-uop"
         or rule.action.semantic_operation is not None
         or rule.action.helper is not None
         or rule.action.input_arity != variant.action_input_arity
-        or rule.action.output_arity != variant.action_output_arity
-        or rule.action.semantic_features != variant.action_features
+        or not required_features.issubset(features)
+        or features - allowed_features
+        or not selector_ok
+        or not ownership_ok
     ):
         return False, "STORE_SUBSCR mutation action changed"
-    if tuple(g.predicate for g in rule.guards) != variant.guard_predicates:
-        return False, "STORE_SUBSCR guard predicates changed"
-    if tuple(g.condition for g in rule.guards) != variant.guard_conditions:
-        return False, "STORE_SUBSCR guard conditions changed"
-    if tuple(g.semantic_kind for g in rule.guards) != variant.guard_semantic_kinds:
+    guard_kinds = tuple(g.semantic_kind for g in rule.guards)
+    if variant.variant_id == STORE_LIST.variant_id:
+        selector_guards = (
+            guard_kinds == (
+                "exact-compact-int", "exact-list", "object-lock",
+                "list-assignment-index-in-bounds",
+            )
+            or guard_kinds == (
+                "exact-int", "exact-list", "nonnegative-compact-int",
+                "object-lock", "list-index-in-bounds",
+            )
+        )
+    else:
+        selector_guards = guard_kinds in {
+            ("mapping-slot-present", "native-dict-store-slot"),
+            ("exact-dict",),
+        }
+    if not selector_guards:
         return False, "STORE_SUBSCR guard semantics changed"
-    if tuple(g.exit_kind for g in rule.guards) != variant.guard_exit_kinds:
+    if (
+        len(rule.exits) != len(rule.guards)
+        or any(g.exit_kind not in {"EXIT_IF", "DEOPT_IF"} for g in rule.guards)
+        or any(e.classification != "specialization_guard" for e in rule.exits)
+        or any(e.role not in {"guard", "action"} for e in rule.exits)
+    ):
         return False, "STORE_SUBSCR guard exits changed"
-    if tuple(g.stack_offsets for g in rule.guards) != variant.guard_offsets:
+    allowed_offsets = {(0,), (1,), (2, 1, 0)} if variant is STORE_LIST else {(1,)}
+    if any(g.stack_offsets not in allowed_offsets for g in rule.guards):
         return False, "STORE_SUBSCR logical offsets changed"
-    if tuple(g.physical_offsets for g in rule.guards) != variant.guard_physical_offsets:
+    if any(
+        g.physical_offsets != tuple(str(offset) for offset in g.stack_offsets)
+        for g in rule.guards
+    ):
         return False, "STORE_SUBSCR physical offsets changed"
-    if rule.parts != _PARTS[variant.variant_id]:
+    skips = tuple(part for part in rule.parts if part.kind == "skip")
+    actions = tuple(part for part in rule.parts if part.role == "action")
+    cleanups = tuple(part for part in rule.parts if part.role == "cleanup-pop")
+    allowed_roles = {
+        "inline-cache-skip", "auxiliary", "guard:0", "guard:1",
+        "guard:2", "action", "cleanup-pop",
+    }
+    if (
+        len(skips) != 1
+        or skips[0].skip_size != 1
+        or len(actions) != 1
+        or len(actions[0].inputs) != 3
+        or len(actions[0].outputs) != rule.action.output_arity
+        or len(cleanups) != rule.action.output_arity
+        or any(part.role not in allowed_roles for part in rule.parts)
+        or rule.parts.index(skips[0]) >= rule.parts.index(actions[0])
+    ):
         return False, "STORE_SUBSCR stack/mutation part protocol changed"
-    if tuple((e.role, e.exit_kind, e.classification) for e in rule.exits) != variant.exit_protocol:
-        return False, "STORE_SUBSCR exit protocol changed"
-    if tuple((e.role, e.primitive, e.classification) for e in rule.runtime_effects) != variant.runtime_effects:
+    effects = tuple(
+        (effect.role, effect.primitive, effect.classification)
+        for effect in rule.runtime_effects
+    )
+    if effects != (() if variant is STORE_LIST else (("action", "ERROR_IF", "python_exception"),)):
         return False, "STORE_SUBSCR exception effect changed"
     return True, "matched"

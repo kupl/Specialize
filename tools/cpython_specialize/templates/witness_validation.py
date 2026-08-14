@@ -7,12 +7,13 @@ from pathlib import Path
 import re
 
 from ..ir import SpecializationRule
+from ..predicate_semantics import PredicateSemanticBinding
 from .evidence import ConstructionEvidence
 from .schema import FactProvenance, FailureWitnessBinding, ProofPlan
 from .fact_provenance import fact_provenance_sha256
 
 
-FAILURE_WITNESS_BINDING_SCHEMA_VERSION = 2
+FAILURE_WITNESS_BINDING_SCHEMA_VERSION = 3
 _ARTIFACT_IDENTITY_PREFIX = "artifact-v1-"
 _PARAMETERIZED_MODULE_MARKER = "__artifact_"
 
@@ -37,6 +38,10 @@ def _canonical_json(value: object) -> str:
     )
 
 
+def _sha256_text(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
 def failure_evidence_bundle_sha256(binding: FailureWitnessBinding) -> str:
     return hashlib.sha256(
         _canonical_json(asdict(binding)).encode("utf-8")
@@ -53,6 +58,7 @@ def build_failure_witness_binding(
     source_evidence: tuple[str, ...],
     fact_provenance: tuple[FactProvenance, ...] = (),
     fact_provenance_sha256: str = "",
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = (),
 ) -> FailureWitnessBinding:
     required = (
         construction_evidence.failure_witness_theorem,
@@ -95,6 +101,7 @@ def build_failure_witness_binding(
         bug_classification=False,
         fact_provenance=fact_provenance,
         fact_provenance_sha256=fact_provenance_sha256,
+        predicate_semantics=predicate_semantics,
     )
 
 
@@ -234,6 +241,51 @@ def validate_failure_witness_source(
     if binding.schema_version != FAILURE_WITNESS_BINDING_SCHEMA_VERSION:
         raise FailureWitnessValidationError(
             "unsupported failure-witness binding schema"
+        )
+    if binding.predicate_semantics != plan.predicate_semantics:
+        raise FailureWitnessValidationError(
+            "failure-witness predicate semantics differ from ProofPlan"
+        )
+    expected_predicate_semantics_sha256 = _sha256_text(
+        _canonical_json(
+            [asdict(item) for item in binding.predicate_semantics]
+        )
+    )
+    if (
+        _string_definition(
+            source, "proof_binding_predicate_semantics_sha256"
+        )
+        != expected_predicate_semantics_sha256
+    ):
+        raise FailureWitnessValidationError(
+            "generated failure adapter predicate semantics hash differs from evidence"
+        )
+    if (
+        _string_list_definition(
+            source, "proof_binding_predicate_semantic_ids"
+        )
+        != tuple(item.entry_id for item in binding.predicate_semantics)
+    ):
+        raise FailureWitnessValidationError(
+            "generated failure adapter predicate semantic ids differ from evidence"
+        )
+    if (
+        _string_list_definition(
+            source, "proof_binding_predicate_semantic_sha256s"
+        )
+        != tuple(item.semantic_sha256 for item in binding.predicate_semantics)
+    ):
+        raise FailureWitnessValidationError(
+            "generated failure adapter predicate semantic hashes differ from evidence"
+        )
+    if (
+        _string_list_definition(
+            source, "proof_binding_predicate_semantic_contexts"
+        )
+        != tuple(item.source_context for item in binding.predicate_semantics)
+    ):
+        raise FailureWitnessValidationError(
+            "generated failure adapter predicate semantic contexts differ from evidence"
         )
     expected_module, construction_module, expected_statement = _expected_adapter(
         binding

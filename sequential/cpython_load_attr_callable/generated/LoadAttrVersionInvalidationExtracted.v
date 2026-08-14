@@ -1,5 +1,5 @@
 (** Generated from CPython type/function invalidation sources.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
+    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38).  Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
 
@@ -9,8 +9,8 @@ Open Scope string_scope.
 Module LoadAttrVersionInvalidationExtracted.
   Import CPythonLoadAttrCallable.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition type_source : string := "Objects/typeobject.c".
   Definition type_invalidator : string :=
     "type_modified_unlocked".
@@ -28,9 +28,9 @@ Module LoadAttrVersionInvalidationExtracted.
   Definition function_clear_line : nat :=
     349.
   Definition versioned_mutators : list string :=
-    ["PyFunction_SetDefaults"; "PyFunction_SetVectorcall"; "PyFunction_SetKwDefaults"; "PyFunction_SetClosure"; "func_set_code"; "func_set_defaults"; "func_set_kwdefaults"].
+    ["PyFunction_SetDefaults"; "PyFunction_SetVectorcall"; "PyFunction_SetKwDefaults"; "PyFunction_SetClosure"; "func_set_code"; "func_set_defaults"; "func_set_kwdefaults"; "func_clear"].
   Definition versioned_mutator_clear_lines : list nat :=
-    [453; 462; 495; 528; 688; 775; 818].
+    [441; 455; 491; 530; 700; 852; 900; 1184].
 
   (** Source inspection proves where invalidation is implemented and guarded.
       Turning those C mechanisms into semantic stability is deliberately the

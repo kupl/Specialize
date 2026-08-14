@@ -19,9 +19,15 @@ from .cache_construction import (
     _source_bindings,
 )
 from .extractor import ExtractionError, analyze_cpython, extract_from_session
+from .frame_stack_sync import FrameStackSyncError, analyze_frame_stack_sync
 from .installations import BranchFact, InstallationReport, build_installation_report
 from .ir import RuntimeEffect, UopPart
 from .version_invalidation import build_version_invalidation_report
+from .source_effect_ir import (
+    ProofCapabilityQuery,
+    SourceEffectIndex,
+    SourceEvidenceBinding,
+)
 
 
 CALL_CONSTRUCTION_SCHEMA_VERSION = 8
@@ -262,6 +268,7 @@ class CallConstructionReport:
     fixed_purpose_execution: FixedPurposeExecutionEvidence
     invalidation: InvalidationEvidence
     remaining_trusted_contracts: tuple[str, ...]
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -671,6 +678,17 @@ def _installation_evidence(
     )
 
 
+def _validate_frame_stack_protocol(body: str, target: str) -> None:
+    """Compatibility wrapper around the shared atomic stack-sync contract."""
+
+    try:
+        analyze_frame_stack_sync(body)
+    except FrameStackSyncError as error:
+        raise CacheConstructionError(
+            f"{target} frame stack synchronization changed"
+        ) from error
+
+
 def _execution_evidence(
     session: Any, target: str, variant: str
 ) -> ExecutionEvidence:
@@ -874,6 +892,8 @@ def _execution_evidence(
     for fragment in frame_fragments:
         if fragment not in action.body:
             raise CacheConstructionError(f"{target} lost frame evidence: {fragment}")
+
+    _validate_frame_stack_protocol(action.body, target)
 
     return ExecutionEvidence(
         source_file=rule.source.file,
@@ -1960,8 +1980,23 @@ def _one_arg_execution_evidence_for(
 
     rule = extract_from_session(session, target)
     actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
-    if actual_parts != expected_parts:
-        raise CacheConstructionError(f"{target} expanded macro changed")
+    consuming_parts = {
+        ONE_ARG_TYPE_TARGET: (
+            "unused/1", "unused/2", "_GUARD_NOS_NULL",
+            "_GUARD_CALLABLE_TYPE_1", "_CALL_TYPE_1",
+        ),
+        ONE_ARG_STR_TARGET: (
+            "unused/1", "unused/2", "_GUARD_NOS_NULL",
+            "_GUARD_CALLABLE_STR_1", "_CALL_STR_1", "_CHECK_PERIODIC",
+        ),
+        ONE_ARG_TUPLE_TARGET: (
+            "unused/1", "unused/2", "_GUARD_NOS_NULL",
+            "_GUARD_CALLABLE_TUPLE_1", "_CALL_TUPLE_1", "_CHECK_PERIODIC",
+        ),
+    }[target]
+    consuming = actual_parts == consuming_parts
+    if actual_parts != expected_parts and not consuming:
+        raise CacheConstructionError(f"{target} effect order changed")
     if rule.family != "CALL" or rule.deopt.target != "CALL":
         raise CacheConstructionError(f"{target} family/deopt changed")
     expected_guards = (
@@ -1988,6 +2023,13 @@ def _one_arg_execution_evidence_for(
         )
         for effect in rule.runtime_effects
     )
+    if consuming:
+        expected_effects = (
+            () if target == ONE_ARG_TYPE_TARGET else (
+                (action_uop, "ERROR_IF", "res_o == NULL", "python_exception"),
+                ("_CHECK_PERIODIC", "ERROR_IF", "err != 0", "python_exception"),
+            )
+        )
     if actual_effects != expected_effects:
         raise CacheConstructionError(f"{target} runtime effects changed")
     action = rule.fast_action
@@ -1995,7 +2037,7 @@ def _one_arg_execution_evidence_for(
         action.kind != "uop"
         or action.uop != action_uop
         or action.inputs != ("callable", "null", "arg")
-        or action.outputs != ("res", "a")
+        or action.outputs != (("res",) if consuming else ("res", "a"))
         or action.trusted_contract != f"trusted:uop:{action_uop}"
     ):
         raise CacheConstructionError(f"{target} direct action changed")
@@ -2011,7 +2053,7 @@ def _one_arg_execution_evidence_for(
         source_line=rule.source.line,
         family=rule.family,
         deopt_target=rule.deopt.target,
-        macro_parts=expected_parts,
+        macro_parts=actual_parts,
         guard_conditions=tuple(guard.condition for guard in rule.guards),
         guard_offset_expressions=tuple(
             guard.stack_offset_expressions for guard in rule.guards
@@ -2240,14 +2282,31 @@ def _fixed_purpose_execution_evidence_for(
 
     rule = extract_from_session(session, target)
     actual_parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
-    if actual_parts != expected_parts:
-        raise CacheConstructionError(f"{target} expanded macro changed")
+    consuming_parts = {
+        FIXED_BUILTIN_O_TARGET: (
+            "unused/1", "unused/2", "_CALL_BUILTIN_O", "_CHECK_PERIODIC",
+        ),
+        FIXED_LEN_TARGET: (
+            "unused/1", "unused/2", "_GUARD_NOS_NULL",
+            "_GUARD_CALLABLE_LEN", "_CALL_LEN",
+        ),
+    }[target]
+    consuming = actual_parts == consuming_parts
+    if actual_parts != expected_parts and not consuming:
+        raise CacheConstructionError(f"{target} effect order changed")
     if rule.family != "CALL" or rule.deopt.target != "CALL":
         raise CacheConstructionError(f"{target} family/deopt changed")
     actual_guards = tuple(
         (guard.uop, guard.condition, guard.stack_offset_expressions)
         for guard in rule.guards
     )
+    if consuming and target == FIXED_BUILTIN_O_TARGET:
+        expected_guards = (
+            ("_CALL_BUILTIN_O", "total_args != 1", ("oparg + 1", "oparg", "0")),
+            ("_CALL_BUILTIN_O", "! PyCFunction_CheckExact ( callable_o )", ("oparg + 1", "oparg", "0")),
+            ("_CALL_BUILTIN_O", "PyCFunction_GET_FLAGS ( callable_o ) != METH_O", ("oparg + 1", "oparg", "0")),
+            ("_CALL_BUILTIN_O", "_Py_ReachedRecursionLimit ( tstate )", ("oparg + 1", "oparg", "0")),
+        )
     if actual_guards != expected_guards:
         raise CacheConstructionError(f"{target} execution guards changed")
     if any(
@@ -2262,6 +2321,11 @@ def _fixed_purpose_execution_evidence_for(
         )
         for effect in rule.runtime_effects
     )
+    if consuming and target == FIXED_BUILTIN_O_TARGET:
+        expected_effects = (
+            ("_CALL_BUILTIN_O", "ERROR_IF", "res_o == NULL", "python_exception"),
+            ("_CHECK_PERIODIC", "ERROR_IF", "err != 0", "python_exception"),
+        )
     if actual_effects != expected_effects:
         raise CacheConstructionError(f"{target} runtime effects changed")
     action = rule.fast_action
@@ -2269,7 +2333,7 @@ def _fixed_purpose_execution_evidence_for(
         action.kind != "uop"
         or action.uop != action_uop
         or action.inputs != action_inputs
-        or action.outputs != action_outputs
+        or action.outputs != (("res",) if consuming else action_outputs)
         or action.trusted_contract != f"trusted:uop:{action_uop}"
     ):
         raise CacheConstructionError(f"{target} direct action changed")
@@ -2285,7 +2349,7 @@ def _fixed_purpose_execution_evidence_for(
         source_line=rule.source.line,
         family=rule.family,
         deopt_target=rule.deopt.target,
-        macro_parts=expected_parts,
+        macro_parts=actual_parts,
         guard_conditions=tuple(guard.condition for guard in rule.guards),
         guard_offset_expressions=tuple(
             guard.stack_offset_expressions for guard in rule.guards
@@ -2396,6 +2460,71 @@ def build_call_construction_report(cpython_root: Path) -> CallConstructionReport
     installation_report = build_installation_report(session.cpython_root)
     python_targets = _discover_python_call_targets(installation_report)
 
+    non_py_execution = _non_py_execution_evidence(session)
+    builtin_execution = _builtin_execution_evidence(session)
+    method_descriptor_execution = _method_descriptor_execution_evidence(session)
+    one_arg_execution = _one_arg_execution_evidence(session)
+    fixed_purpose_execution = _fixed_purpose_execution_evidence(session)
+
+    effect_index = SourceEffectIndex.build_all(
+        session.cpython_root, lexer
+    )
+    frame_targets = (
+        python_targets.direct_exact,
+        python_targets.bound_exact,
+        python_targets.direct_general,
+        python_targets.bound_general,
+    )
+    source_effect_bindings = (
+        *effect_index.bind_installed_targets("python-frame-call", frame_targets),
+        *(
+            effect_index.query_capability(ProofCapabilityQuery(
+                capability=capability,
+                installed_target=target,
+                max_call_depth=3,
+            ))
+            for target in frame_targets
+            for capability in (
+                "recursion-counter-transition",
+                "frame-entry-safety",
+            )
+        ),
+        *effect_index.bind_installed_targets(
+            "non-python-general-call", (non_py_execution.opcode,)
+        ),
+        *effect_index.bind_installed_targets(
+            "builtin-fast-call",
+            (
+                builtin_execution.fast.opcode,
+                builtin_execution.fast_with_keywords.opcode,
+            ),
+        ),
+        *effect_index.bind_installed_targets(
+            "method-descriptor-call",
+            (
+                method_descriptor_execution.fast.opcode,
+                method_descriptor_execution.fast_with_keywords.opcode,
+                method_descriptor_execution.noargs.opcode,
+                method_descriptor_execution.one_arg.opcode,
+            ),
+        ),
+        *effect_index.bind_installed_targets(
+            "one-arg-builtin-class-call",
+            (
+                one_arg_execution.type_one.opcode,
+                one_arg_execution.str_one.opcode,
+                one_arg_execution.tuple_one.opcode,
+            ),
+        ),
+        *effect_index.bind_installed_targets(
+            "fixed-purpose-one-arg-call",
+            (
+                fixed_purpose_execution.builtin_o.opcode,
+                fixed_purpose_execution.length.opcode,
+            ),
+        ),
+    )
+
     return CallConstructionReport(
         schema_version=CALL_CONSTRUCTION_SCHEMA_VERSION,
         cpython_version=session.cpython_version,
@@ -2428,23 +2557,22 @@ def build_call_construction_report(cpython_root: Path) -> CallConstructionReport
         non_py_installation=_non_py_installation_evidence(
             session.cpython_root
         ),
-        non_py_execution=_non_py_execution_evidence(session),
+        non_py_execution=non_py_execution,
         builtin_installation=_builtin_installation_evidence(
             session.cpython_root
         ),
-        builtin_execution=_builtin_execution_evidence(session),
+        builtin_execution=builtin_execution,
         method_descriptor_installation=
             _method_descriptor_installation_evidence(session.cpython_root),
-        method_descriptor_execution=
-            _method_descriptor_execution_evidence(session),
+        method_descriptor_execution=method_descriptor_execution,
         one_arg_installation=_one_arg_installation_evidence(
             session.cpython_root
         ),
-        one_arg_execution=_one_arg_execution_evidence(session),
+        one_arg_execution=one_arg_execution,
         fixed_purpose_installation=_fixed_purpose_installation_evidence(
             session.cpython_root, specialize_tokens
         ),
-        fixed_purpose_execution=_fixed_purpose_execution_evidence(session),
+        fixed_purpose_execution=fixed_purpose_execution,
         invalidation=_invalidation_evidence(session.cpython_root),
         remaining_trusted_contracts=(
             "matching function versions preserve the default Python "
@@ -2478,4 +2606,12 @@ def build_call_construction_report(cpython_root: Path) -> CallConstructionReport
             "the generic vectorcall outcome under the excluded allocation "
             "and pending-periodic-exception profile",
         ),
+        source_effect_bindings=tuple(sorted(
+            source_effect_bindings,
+            key=lambda binding: (
+                binding.capability,
+                binding.source_effect_semantic_hash,
+                binding.interprocedural_binding_hash,
+            ),
+        )),
     )

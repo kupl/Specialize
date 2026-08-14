@@ -15,19 +15,19 @@
       "_SAVE_RETURN_OFFSET",
       "_PUSH_FRAME"
     ],
-    "preserved_non_target_guards_sha256": "501c06bb937e1f5edc61da3c6f93f47c8789e0735a1b99cf21e32bda5af1f797",
+    "preserved_non_target_guards_sha256": "1ca25cf909aa73592b468897dfa998cf5e3c4b4268c6b67e5e565d1161cb1e29",
     "protected_original_guards": {
       "CALL_ALLOC_AND_ENTER_INIT": {
         "guard_condition": "tstate -> py_recursion_remaining <= 1",
-        "guard_set_sha256": "caeb91a83522d9dac74f60196854ba44c1a3c83d85f1bd3c6ab41391a8cc5d2a",
+        "guard_set_sha256": "0c39c838f343b573f76348ce6a1d09ee55af8d342c0017d8e4f8b04b9059feca",
         "guard_uop": "_CHECK_RECURSION_REMAINING",
         "patched_guard_absent": "_CHECK_RECURSION_REMAINING_ONE_FRAME"
       }
     }
   },
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "c61551d6cbc41f0fcbe7098f902bf7dacef91e65465b4eed0a70f214c1d78042",
-  "mutation_id": "02070219f1896caa2f17e2f0660b32526ba70adbd49336404affbbfabe2f8662",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "4b19d86c8394a0bf162045e2b4eb367ca74cd152099199d991bb8cbdd3676df0",
+  "mutation_id": "6ca00766dff485e8c18d96c7235e931f5c52eb1c0133cd98ee615abdf24d2197",
   "mutation_kind": "recursion-threshold-relaxation",
   "opcode": "CALL_PY_GENERAL",
   "patch_scope": "rule-local-new-guard-variant",
@@ -40,14 +40,14 @@
     "signal-handling"
   ],
   "proof": {
-    "evidence_id": "107c60db8e26d3c52036ff0c5a0196b9e154c320b45691413877e6b7c88c362f",
-    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_02070219f1896caa2f17.vo",
-    "kernel_artifact_sha256": "c816c5b6f5de55d86c31c06789c339375b7b19606c26d9c6435e6d5aa43e7f32",
+    "evidence_id": "bf3d23f0f3004f8088c55427ce3ee530acdc657eadfd560c62dd2559984cb5ea",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_6ca00766dff485e8c18d.vo",
+    "kernel_artifact_sha256": "8a5219f0d79110bbeb81de92ac3478ceaa41f16a9c2df4fe23abd710efbc928f",
     "status": "safe-relaxation",
-    "theorem": "GuardMutation_02070219f1896caa2f17.safe_relaxation"
+    "theorem": "GuardMutation_6ca00766dff485e8c18d.safe_relaxation"
   },
   "proof_source_contract": {
-    "contract_id": "3e596667d65c9f31a2ddf5181375d8b8a0093d7853e8b7f54302549aaaacc365",
+    "contract_id": "c696fd140ae3dd3facc5502647fff88e0d3de1986440a5560d028a6820840257",
     "contract_kind": "source-bound-recursion-transfer-depth",
     "derivation_method": "extracted-macro-parts+extracted-uop-counter-accesses",
     "macro_parts": [
@@ -82,7 +82,7 @@
     "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
     "file": "Python/bytecodes.c",
     "patch_sha256": "8245b864a8c33379f819a4e5935fa31caefa257c22135eed0415502b7cf939a7",
-    "source_rule_sha256": "23e5ac23b724040dc0d4210cb66dbd39748476c3ea12275a1b85af4205961ab8",
+    "source_rule_sha256": "cbe09dcbea8b2a239c96c8894ed2c7b5e82073821ba521de2f6392345618ef73",
     "touched_files": [
       "Python/bytecodes.c"
     ]

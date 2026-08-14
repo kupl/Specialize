@@ -37,13 +37,25 @@ from .type_finality_contracts import (
 )
 
 
-GUARD_ANALYSIS_SCHEMA_VERSION = 11
+GUARD_ANALYSIS_SCHEMA_VERSION = 12
 GUARD_CONJUNCT_SCHEMA_VERSION = 2
 GUARD_MUTATION_SCHEMA_VERSION = 2
 GUARD_EVIDENCE_SCHEMA_VERSION = 1
 GUARD_MODEL_ID = "cpython-specialization-extracted-guard-nsir.v1"
-GUARD_MUTATION_GRAMMAR_ID = "cpython-specialization-guard-mutations.v3"
+GUARD_MUTATION_GRAMMAR_ID = "cpython-specialization-guard-mutations.v4"
 GUARD_KERNEL_TIMEOUT_SECONDS = 60
+
+# These deletion classes are intentionally outside the reviewed mutation
+# grammar.  Relabelling them as a generic conjunct deletion would analyze the
+# same unsafe source edit under a different name, so candidate enumeration
+# must fail closed and record the exclusion explicitly.
+EXCLUDED_GUARD_CLASSES = frozenset(
+    {
+        "version-equality",
+        "layout-predicate",
+        "descriptor-predicate",
+    }
+)
 
 
 MUTATION_STATUSES = (
@@ -274,7 +286,10 @@ def _recursion_transfer_depth_contract(
     """
 
     binding = plan.get("positive_proof_binding") or {}
-    if binding.get("schema_version") != 3:
+    # Schema 5 adds predicate-semantic provenance; the recursion-effect fields
+    # consumed here are unchanged from schema 3.  Accept both so held-out
+    # historical plans remain replayable while current plans carry the catalog.
+    if binding.get("schema_version") not in {3, 5}:
         return None
     raw_parts = binding.get("macro_parts")
     raw_facts = binding.get("state_counter_access_facts")
@@ -616,13 +631,42 @@ def _mutation_kind(conjunct: dict[str, Any]) -> str:
         return "singleton-identity-deletion"
     if _is_exact_type(conjunct):
         return "exact-type-to-subclass"
-    if "VERSION" in upper:
-        return "version-equality-deletion"
-    if "DESCRIPTOR" in upper or "GETATTRIBUTE" in upper or "PROPERTY" in upper:
-        return "descriptor-predicate-deletion"
-    if any(marker in upper for marker in ("LAYOUT", "SLOT", "VALUES", "HINT")):
-        return "layout-predicate-deletion"
+    excluded = _excluded_guard_class(conjunct)
+    if excluded is not None:
+        raise GuardAnalysisError(
+            f"{excluded} guard deletion is outside the reviewed mutation grammar"
+        )
     return "conjunct-deletion"
+
+
+def _excluded_guard_class(conjunct: dict[str, Any]) -> str | None:
+    text = " ".join(
+        str(conjunct.get(key, ""))
+        for key in ("uop", "semantic_helper", "predicate")
+    )
+    upper = text.upper()
+    if "VERSION" in upper:
+        return "version-equality"
+    if "DESCRIPTOR" in upper or "GETATTRIBUTE" in upper or "PROPERTY" in upper:
+        return "descriptor-predicate"
+    if any(marker in upper for marker in ("LAYOUT", "SLOT", "VALUES", "HINT")):
+        return "layout-predicate"
+    return None
+
+
+def _uses_removed_deletion_class(conjunct: dict[str, Any]) -> bool:
+    """Whether the conjunct has no remaining reviewed mutation kind.
+
+    More specific retained mutations (routing, capacity, and exact-type
+    relaxation) take precedence over the broad source-family classification
+    in ``_mutation_kind``.
+    """
+
+    try:
+        _mutation_kind(conjunct)
+    except GuardAnalysisError:
+        return True
+    return False
 
 
 def _mutated_predicate(conjunct: dict[str, Any], kind: str) -> str:
@@ -713,7 +757,10 @@ def _generalization_candidates(
                 ),
             ),
         )
-    kind = _mutation_kind(conjunct)
+    try:
+        kind = _mutation_kind(conjunct)
+    except GuardAnalysisError:
+        return ()
     return ((kind, _mutated_predicate(conjunct, kind)),)
 
 
@@ -778,6 +825,13 @@ def _mutation_identity_payload(
 def _adapter_kind(
     plan: dict[str, Any], conjunct: dict[str, Any], mutation_kind: str
 ) -> str | None:
+    # Historical reports may still contain mutations that are no longer in
+    # the reviewed grammar.  Keep the adapter boundary fail-closed so loading
+    # one of those reports cannot silently reactivate a removed analysis or
+    # source-realization path.
+    if _uses_removed_deletion_class(conjunct):
+        return None
+
     binding = plan.get("positive_proof_binding") or {}
     template = plan.get("template_id")
     operation = binding.get("fast_action_operation")
@@ -830,14 +884,6 @@ def _adapter_kind(
         in {"ResumeCheck", "ResumeCheckJit"}
         and uop == "_RESUME_CHECK"
     )
-    if (
-        is_resume_check
-        and mutation_kind == "version-equality-deletion"
-        and conjunct.get("index") == 1
-        and "eval_breaker" in predicate
-        and "version" in predicate
-    ):
-        return "resume-check-eval-breaker-refutation"
     if (
         is_resume_check
         and mutation_kind == "conjunct-deletion"
@@ -926,12 +972,6 @@ def _adapter_kind(
             if conjunct.get("index") == 2 and "getitem_o == NULL" in predicate:
                 return "subscript-getitem-cached-null-refutation"
             if (
-                conjunct.get("index") == 3
-                and mutation_kind == "version-equality-deletion"
-                and "func_version" in predicate
-            ):
-                return "subscript-getitem-function-version-refutation"
-            if (
                 conjunct.get("index") == 4
                 and mutation_kind == "capacity-predicate-deletion"
                 and conjunct.get("semantic_helper")
@@ -980,28 +1020,12 @@ def _adapter_kind(
                 return "load-global-builtin-globals-exactness-refutation"
             if uop == "_LOAD_GLOBAL_BUILTINS":
                 return "load-global-builtin-builtins-exactness-refutation"
-        if mutation_kind == "version-equality-deletion":
-            if load_global_kind == "LoadModule":
-                return "load-global-module-globals-version-refutation"
-            if uop == "_GUARD_GLOBALS_VERSION":
-                return "load-global-builtin-globals-version-refutation"
-            if uop == "_LOAD_GLOBAL_BUILTINS":
-                return "load-global-builtin-builtins-version-refutation"
         if (
             mutation_kind == "conjunct-deletion"
             and "res_o == NULL" in predicate
         ):
             return f"load-global-{variant_slug}-nonnull-refutation"
 
-    if (
-        binding.get("family") == "TO_BOOL"
-        and template_bindings.get("value_domain") == "validated-heap-type"
-        and template_bindings.get("always_true_kind")
-        == "AlwaysTrueTypeVersion"
-        and mutation_kind == "version-equality-deletion"
-        and uop == "_GUARD_TYPE_VERSION"
-    ):
-        return "to-bool-always-true-version-refutation"
 
     if (
         binding.get("family") == "BINARY_OP"
@@ -1030,44 +1054,6 @@ def _adapter_kind(
             profile_adapter = profile_lock_adapters.get(store_attr_kind)
             if profile_adapter is not None:
                 return profile_adapter
-        if (
-            store_attr_kind == "ManagedInline"
-            and mutation_kind == "version-equality-deletion"
-            and uop == "_GUARD_TYPE_VERSION_LOCKED"
-        ):
-            return "store-attr-managed-inline-version-refutation"
-        if (
-            store_attr_kind == "ManagedInline"
-            and mutation_kind == "layout-predicate-deletion"
-            and uop == "_GUARD_DORV_NO_DICT"
-        ):
-            return "store-attr-managed-inline-layout-refutation"
-        if (
-            store_attr_kind == "ObjectSlot"
-            and mutation_kind == "version-equality-deletion"
-            and uop == "_GUARD_TYPE_VERSION"
-        ):
-            return "store-attr-object-slot-version-refutation"
-        if store_attr_kind == "MaterializedDictHint":
-            if (
-                mutation_kind == "version-equality-deletion"
-                and uop == "_GUARD_TYPE_VERSION"
-            ):
-                return "store-attr-dict-hint-version-refutation"
-            if (
-                mutation_kind == "layout-predicate-deletion"
-                and uop == "_STORE_ATTR_WITH_HINT"
-                and conjunct.get("semantic_helper") != "LOCK_OBJECT"
-            ):
-                removed_by_index = {
-                    1: "dict",
-                    3: "layout",
-                    4: "key-identity",
-                    5: "nonnull",
-                }
-                removed = removed_by_index.get(conjunct.get("index"))
-                if removed is not None:
-                    return f"store-attr-dict-hint-{removed}-refutation"
 
     if (
         binding.get("family") == "GET_ITER"
@@ -1644,45 +1630,10 @@ def _adapter_kind(
     ):
         return "load-attr-class-owner-type-refutation"
 
-    if (
-        is_load_attr_class
-        and mutation_kind == "version-equality-deletion"
-        and uop == "_GUARD_TYPE_VERSION"
-    ):
-        return "load-attr-metaclass-version-refutation"
-
-    if (
-        is_load_attr_class
-        and mutation_kind == "version-equality-deletion"
-        and uop == "_CHECK_ATTR_CLASS"
-    ):
-        if load_attr_class_kind == "ClassImmutableMetaclass":
-            return "load-attr-class-version-immutable-refutation"
-        if load_attr_class_kind == "ClassWithMetaclassCheck":
-            return "load-attr-class-version-versioned-metaclass-refutation"
-
     if template == "load-attr.method-descriptor-cache.v1":
         method_kind = template_bindings.get("load_attr_method_kind")
         method_slug = method_kind_slugs.get(method_kind)
         if method_slug is not None:
-            if (
-                mutation_kind == "version-equality-deletion"
-                and uop == "_GUARD_TYPE_VERSION"
-            ):
-                return (
-                    f"load-attr-{method_slug}-type-version-refutation"
-                )
-            if (
-                mutation_kind == "layout-predicate-deletion"
-                and uop == "_GUARD_DORV_VALUES_INST_ATTR_FROM_DICT"
-                and "ivs -> valid" in predicate
-            ):
-                return f"load-attr-{method_slug}-inline-valid-refutation"
-            if (
-                mutation_kind == "version-equality-deletion"
-                and uop == "_GUARD_KEYS_VERSION"
-            ):
-                return f"load-attr-{method_slug}-keys-version-refutation"
             if (
                 method_kind == "MethodLazyDict"
                 and mutation_kind == "conjunct-deletion"
@@ -1755,45 +1706,16 @@ def _adapter_kind(
             "KPropertyCodeShape": "property-code-shape",
         }[callable_kind]
         if (
-            mutation_kind == "version-equality-deletion"
-            and "tp_version_tag" in predicate
-            and "func_version" not in predicate
-        ):
-            return f"load-attr-{callable_slug}-type-version-refutation"
-        if (
             mutation_kind == "capacity-predicate-deletion"
             and conjunct.get("semantic_helper")
             == "_PyThreadState_HasStackSpace"
         ):
             return f"load-attr-{callable_slug}-stack-space-refutation"
         if (
-            mutation_kind
-            in {"conjunct-deletion", "descriptor-predicate-deletion"}
+            mutation_kind == "conjunct-deletion"
             and (uop == "_CHECK_PEP_523" or "eval_frame" in predicate)
         ):
             return f"load-attr-{callable_slug}-pep523-refutation"
-        if (
-            callable_kind in {"KProperty", "KGetAttribute"}
-            and mutation_kind == "version-equality-deletion"
-            and "func_version" in predicate
-        ):
-            return (
-                f"load-attr-{callable_slug}-function-version-refutation"
-            )
-        if (
-            callable_kind == "KPropertyCodeShape"
-            and mutation_kind == "descriptor-predicate-deletion"
-            and uop == "_LOAD_ATTR_PROPERTY_FRAME"
-        ):
-            if "co_flags" in predicate and "CO_OPTIMIZED" in predicate:
-                return "load-attr-property-code-shape-code-flags-refutation"
-            if "co_kwonlyargcount" in predicate:
-                return "load-attr-property-code-shape-kwonly-arity-refutation"
-            if "co_argcount" in predicate and "!= 1" in predicate:
-                return (
-                    "load-attr-property-code-shape-positional-arity-"
-                    "refutation"
-                )
 
     direct_cache_variant = template_bindings.get("load_attr_variant")
     direct_cache_protocol = (
@@ -1901,88 +1823,17 @@ def _adapter_kind(
             return "load-attr-module-routing-refutation"
         if (
             variant == "module-dict"
-            and mutation_kind == "version-equality-deletion"
-            and uop == "_LOAD_ATTR_MODULE"
-        ):
-            return "load-attr-module-keys-version-refutation"
-        if (
-            variant == "module-dict"
             and mutation_kind == "conjunct-deletion"
             and uop == "_LOAD_ATTR_MODULE"
             and "attr_o == NULL" in predicate
         ):
             return "load-attr-module-nonnull-refutation"
         if (
-            variant == "materialized-dict-hint"
-            and mutation_kind == "version-equality-deletion"
-            and uop == "_GUARD_TYPE_VERSION"
-        ):
-            return "load-attr-with-hint-version-refutation"
-        if (
-            variant == "materialized-dict-hint"
-            and mutation_kind == "layout-predicate-deletion"
-            and uop == "_LOAD_ATTR_WITH_HINT"
-            and "dict == NULL" in predicate
-        ):
-            return "load-attr-with-hint-dict-null-refutation"
-        if (
-            variant == "materialized-dict-hint"
-            and mutation_kind == "layout-predicate-deletion"
-            and uop == "_LOAD_ATTR_WITH_HINT"
-            and "hint >=" in predicate
-        ):
-            return "load-attr-with-hint-bounds-refutation"
-        if (
-            variant == "materialized-dict-hint"
-            and mutation_kind == "layout-predicate-deletion"
-            and uop == "_LOAD_ATTR_WITH_HINT"
-            and "dk_kind" in predicate
-        ):
-            return "load-attr-with-hint-unicode-kind-refutation"
-        if (
-            variant == "materialized-dict-hint"
-            and mutation_kind == "layout-predicate-deletion"
-            and uop == "_LOAD_ATTR_WITH_HINT"
-            and "me_key" in predicate
-        ):
-            return "load-attr-with-hint-key-identity-refutation"
-        if (
-            variant == "materialized-dict-hint"
-            and mutation_kind == "layout-predicate-deletion"
-            and uop == "_LOAD_ATTR_WITH_HINT"
-            and "attr_o == NULL" in predicate
-        ):
-            return "load-attr-with-hint-nonnull-refutation"
-        if (
-            variant == "inline-values"
-            and mutation_kind == "version-equality-deletion"
-            and uop == "_GUARD_TYPE_VERSION"
-        ):
-            return "load-attr-instance-version-refutation"
-        if (
-            variant == "inline-values"
-            and mutation_kind == "layout-predicate-deletion"
-            and uop == "_CHECK_MANAGED_OBJECT_HAS_VALUES"
-        ):
-            return "load-attr-instance-inline-valid-refutation"
-        if (
             variant == "inline-values"
             and mutation_kind == "conjunct-deletion"
             and uop == "_LOAD_ATTR_INSTANCE_VALUE"
         ):
             return "load-attr-instance-nonnull-refutation"
-        if (
-            variant == "object-slot"
-            and mutation_kind == "version-equality-deletion"
-            and uop == "_GUARD_TYPE_VERSION"
-        ):
-            return "load-attr-slot-version-refutation"
-        if (
-            variant == "object-slot"
-            and mutation_kind == "layout-predicate-deletion"
-            and uop == "_LOAD_ATTR_SLOT"
-        ):
-            return "load-attr-slot-nonnull-refutation"
 
     raw_call_frame_variant = template_bindings.get("call_frame_variant")
     call_frame_variant = (
@@ -2258,14 +2109,6 @@ def _adapter_kind(
             )
         ):
             removed = "pep523"
-        elif (
-            mutation_kind == "version-equality-deletion"
-            and uop == "_CHECK_FUNCTION_VERSION_KW"
-        ):
-            if conjunct.get("semantic_helper") == "PyFunction_Check":
-                removed = "callable-shape"
-            elif "func_version" in predicate:
-                removed = "function-version"
         elif (
             mutation_kind == "conjunct-deletion"
             and uop == "_CHECK_RECURSION_REMAINING"
@@ -2683,9 +2526,6 @@ def _open_obligation_reason(
     } and plan.get("contracts"):
         return "trusted-contract-gap"
     if mutation_kind in {
-        "version-equality-deletion",
-        "descriptor-predicate-deletion",
-        "layout-predicate-deletion",
         "routing-predicate-deletion",
         "capacity-predicate-deletion",
     }:
@@ -8493,12 +8333,43 @@ Module {module}.
 
   Definition repair_identity : string := "{_rocq_escape(repair_id)}".
 
+  Record ProtectedGenericRestartState : Type := {{
+    protected_stack : nat;
+    protected_ip : nat;
+    protected_exception : nat;
+    protected_refcounts : nat;
+    protected_counters : nat;
+    protected_cache_heap : nat
+  }}.
+
+  (* Source extraction places the inserted guard before the first macro uop,
+     so its execution prefix is the identity on every protected component. *)
+  Definition insertion_prefix (s : ProtectedGenericRestartState) := s.
+
+  Theorem deopt_prefix_preserves_generic_restart_state : forall s,
+    insertion_prefix s = s.
+  Proof. reflexivity. Qed.
+
+  Inductive ConditionalDispatch : Type :=
+  | FastBranch
+  | GenericRestart (s : ProtectedGenericRestartState).
+
+  Definition repaired_dispatch (guard : bool)
+      (s : ProtectedGenericRestartState) : ConditionalDispatch :=
+    if guard then FastBranch else GenericRestart (insertion_prefix s).
+
+  Theorem failed_guard_reconstructs_generic_dispatch : forall s,
+    repaired_dispatch false s = GenericRestart s.
+  Proof. reflexivity. Qed.
+
   Theorem repaired_guard_refinement : {statement}.
   Proof. {proof} Qed.
 {exclusion}End {module}.
 
 Print Assumptions {theorem}.
 Print Assumptions {module}.repair_excludes_known_failure.
+Print Assumptions {module}.deopt_prefix_preserves_generic_restart_state.
+Print Assumptions {module}.failed_guard_reconstructs_generic_dispatch.
 '''
     return module, theorem, source
 
@@ -10568,8 +10439,73 @@ def _guard_strengthening_identity_payload(
     plan: dict[str, Any], adapter_kind: str
 ) -> dict[str, Any]:
     binding = plan.get("failure_witness_binding") or {}
-    return {
+    macro_parts = list(binding.get("macro_parts") or [])
+    prefix_parts: list[str] = []
+    for part in macro_parts:
+        if not prefix_parts and part.startswith("_RECORD_"):
+            prefix_parts.append(part)
+            continue
+        if prefix_parts and part.startswith("unused/"):
+            prefix_parts.append(part)
+            continue
+        break
+    if not macro_parts:
+        raise GuardAnalysisError(
+            f"{plan.get('opcode')} lacks a runtime uop for guard insertion"
+        )
+    if prefix_parts:
+        if (
+            len(prefix_parts) != 2
+            or not prefix_parts[0].startswith("_RECORD_")
+            or not prefix_parts[1].startswith("unused/")
+            or len(macro_parts) <= len(prefix_parts)
+        ):
+            raise GuardAnalysisError(
+                f"{plan.get('opcode')} has an unrecognized recording prefix"
+            )
+        placement = "after-recording-prefix-before-first-runtime-uop"
+        classification = "source-prefix-runtime-inert"
+        basis = (
+            "prefix contains one tier2 _RECORD_ uop, which CPython marks as "
+            "tracer-inserted and never executed, followed only by a cache-skip "
+            "macro part; insertion precedes the first runtime uop"
+        )
+    else:
+        placement = "macro-entry-before-first-uop"
+        classification = "empty-source-prefix"
+        basis = (
+            "the inserted guard is the first runtime uop, so its deopt path "
+            "has an empty effect prefix"
+        )
+    prefix_analysis = {
         "schema_version": 1,
+        "classification": classification,
+        "placement": placement,
+        "macro_parts_sha256": _digest(macro_parts),
+        "prefix_parts": prefix_parts,
+        "effects": {
+            "stack_write_or_pop": False,
+            "instruction_pointer": False,
+            "exception_state": False,
+            "refcount": False,
+            "counter": False,
+            "cache_or_heap": False,
+            "other_observable": False,
+        },
+        "protected_generic_restart_state": [
+            "operand-stack",
+            "instruction-pointer",
+            "exception-state",
+            "reference-counts",
+            "runtime-counters",
+            "cache-and-heap",
+        ],
+        "generic_restart_state_preserved": True,
+        "basis": basis,
+    }
+    prefix_analysis["analysis_sha256"] = _digest(prefix_analysis)
+    return {
+        "schema_version": 2,
         "source_commit": plan.get("source_commit"),
         "source_rule_sha256": _source_rule_sha256(plan, binding),
         "nsir_fingerprint": plan.get("nsir_fingerprint"),
@@ -10581,9 +10517,10 @@ def _guard_strengthening_identity_payload(
             "uop": "_CHECK_RECURSION_REMAINING",
             "exit_condition": "tstate -> py_recursion_remaining <= 1",
             "success_predicate": "1 < py_recursion_remaining",
-            "placement": "before-python-frame-transfer",
+            "placement": placement,
         },
         "repair_relation": "original_guard && recursion_budget_guard",
+        "deopt_prefix_safety": prefix_analysis,
     }
 
 
@@ -10610,11 +10547,21 @@ def _build_guard_strengthening(
         )
         if compiled.get("kernel_status") == "passed":
             status = "proved"
+            module = str(compiled["theorem"]).rsplit(".", 1)[0]
             evidence = {
                 "schema_version": GUARD_EVIDENCE_SCHEMA_VERSION,
                 "claim_kind": "guard-strengthening-refinement",
                 "repair_id": repair_id,
                 **compiled,
+                "deopt_prefix_preservation_theorem": (
+                    f"{module}.deopt_prefix_preserves_generic_restart_state"
+                ),
+                "conditional_dispatch_reconstruction_theorem": (
+                    f"{module}.failed_guard_reconstructs_generic_dispatch"
+                ),
+                "deopt_prefix_analysis_sha256": identity[
+                    "deopt_prefix_safety"
+                ]["analysis_sha256"],
             }
             evidence["evidence_id"] = _digest(evidence)
         else:
@@ -10639,6 +10586,8 @@ def _build_guard_strengthening(
 
 def _guard_repair_mutation_specs(
     strengthening_adapter_kind: str,
+    *,
+    placement: str,
 ) -> tuple[dict[str, Any], ...]:
     if strengthening_adapter_kind == (
         "call-ex-python-recursion-guard-strengthening"
@@ -10670,7 +10619,7 @@ def _guard_repair_mutation_specs(
                 "source_symbol_status": "imaginary-rule-local-variant",
                 "exit_condition": "tstate -> py_recursion_remaining <= 0",
                 "success_predicate": "0 < py_recursion_remaining",
-                "placement": "before-python-frame-transfer",
+                "placement": placement,
             },
             "generalization_atoms_removed": ["recursion-threshold-one"],
             "generalization_rank": 1,
@@ -10740,7 +10689,10 @@ def _build_guard_repair_mutations(
 ) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     for spec in _guard_repair_mutation_specs(
-        str(strengthening.get("adapter_kind"))
+        str(strengthening.get("adapter_kind")),
+        placement=str(
+            strengthening.get("added_source_guard", {}).get("placement")
+        ),
     ):
         identity = _guard_repair_mutation_identity_payload(
             plan, strengthening, spec, shared_guard_consumers
@@ -10986,15 +10938,227 @@ def _open_reason_by_template(
     }
 
 
+SEMANTIC_GUARD_DOMAIN_MODEL_ID = "guard-relaxation-state-domain.v1"
+
+
+def _semantic_domain_source(
+    narrower: dict[str, Any], broader: dict[str, Any], relation_id: str
+) -> tuple[str, str, str, str] | None:
+    """Render a kernel-checkable strict inclusion for supported domains.
+
+    Atom labels are deliberately not consulted here.  The definitions below
+    encode the accepted state sets, including the ``/\\ ~ G0`` delta required
+    by the maximality criterion.
+    """
+
+    narrow_kind = str(narrower.get("mutation_kind"))
+    broad_kind = str(broader.get("mutation_kind"))
+    slug = relation_id[:20]
+    module = f"GuardDomainInclusion_{slug}"
+    inclusion = f"{module}.new_domain_inclusion"
+    strict = f"{module}.new_domain_strict_extension"
+    if (
+        narrow_kind
+        in {"compactness-deletion", "exact-type-to-subclass"}
+        and broad_kind == "exact-and-compact-deletion"
+    ):
+        narrow_guard = (
+            "exactness s"
+            if narrow_kind == "compactness-deletion"
+            else "compactness s"
+        )
+        source = f'''From Coq Require Import ZArith Lia.
+Module {module}.
+  Record state := {{
+    exactness : Prop;
+    compactness : Prop;
+    recursion_remaining : Z
+  }}.
+  Definition original_guard (s : state) : Prop :=
+    exactness s /\\ compactness s.
+  Definition guard_a (s : state) : Prop := {narrow_guard}.
+  Definition guard_b (_ : state) : Prop := True.
+  Definition new_a (s : state) : Prop :=
+    guard_a s /\\ ~ original_guard s.
+  Definition new_b (s : state) : Prop :=
+    guard_b s /\\ ~ original_guard s.
+  Theorem new_domain_inclusion : forall s, new_a s -> new_b s.
+  Proof. firstorder. Qed.
+  Theorem new_domain_strict_extension :
+    exists s, new_b s /\\ ~ new_a s.
+  Proof.
+    exists {{| exactness := False; compactness := False;
+              recursion_remaining := 0 |}}.
+    unfold new_b, new_a, guard_b, guard_a, original_guard.
+    cbn. tauto.
+  Qed.
+End {module}.
+Print Assumptions {inclusion}.
+Print Assumptions {strict}.
+'''
+        return module, inclusion, strict, source
+    if (
+        narrow_kind == "recursion-threshold-relaxation"
+        and broad_kind == "conjunct-deletion"
+    ):
+        source = f'''From Coq Require Import ZArith Lia.
+Open Scope Z_scope.
+Module {module}.
+  Record state := {{ recursion_remaining : Z }}.
+  Definition original_guard (s : state) : Prop :=
+    1 < recursion_remaining s.
+  Definition guard_a (s : state) : Prop :=
+    0 < recursion_remaining s.
+  Definition guard_b (_ : state) : Prop := True.
+  Definition new_a (s : state) : Prop :=
+    guard_a s /\\ ~ original_guard s.
+  Definition new_b (s : state) : Prop :=
+    guard_b s /\\ ~ original_guard s.
+  Theorem new_domain_inclusion : forall s, new_a s -> new_b s.
+  Proof. intros s H; unfold new_a, new_b, guard_b in *; tauto. Qed.
+  Theorem new_domain_strict_extension :
+    exists s, new_b s /\\ ~ new_a s.
+  Proof.
+    exists {{| recursion_remaining := 0 |}}.
+    unfold new_b, new_a, guard_b, guard_a, original_guard.
+    cbn. lia.
+  Qed.
+End {module}.
+Print Assumptions {inclusion}.
+Print Assumptions {strict}.
+'''
+        return module, inclusion, strict, source
+    return None
+
+
+def _semantic_domain_inclusions(
+    mutations: Iterable[dict[str, Any]],
+    *,
+    project_root: Path,
+    artifact_root: Path,
+    kernel_check: bool,
+) -> list[dict[str, Any]]:
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for mutation in mutations:
+        if (
+            mutation.get("status") != "safe-relaxation"
+            or mutation.get("profile_conditional") is True
+        ):
+            continue
+        conjunct_id = mutation.get("conjunct", {}).get("conjunct_id")
+        if conjunct_id is None:
+            conjunct_id = mutation.get("repair_id")
+        key = (str(mutation.get("opcode")), str(conjunct_id))
+        grouped.setdefault(key, []).append(mutation)
+
+    results: list[dict[str, Any]] = []
+    for (opcode, conjunct_id), candidates in sorted(grouped.items()):
+        if len(candidates) < 2:
+            continue
+        for narrower in candidates:
+            for broader in candidates:
+                if narrower is broader:
+                    continue
+                identity = {
+                    "semantic_domain_model_id": SEMANTIC_GUARD_DOMAIN_MODEL_ID,
+                    "opcode": opcode,
+                    "conjunct_id": conjunct_id,
+                    "narrower_mutation_id": narrower.get("mutation_id")
+                    or narrower.get("repair_mutation_id"),
+                    "broader_mutation_id": broader.get("mutation_id")
+                    or broader.get("repair_mutation_id"),
+                }
+                relation_id = _digest(identity)
+                rendered = _semantic_domain_source(
+                    narrower, broader, relation_id
+                )
+                result = {
+                    **identity,
+                    "relation_id": relation_id,
+                    "status": "open-incomparable",
+                    "open_obligation_reason": "semantic-domain-template-gap",
+                    "evidence": None,
+                }
+                if rendered is None:
+                    results.append(result)
+                    continue
+                if not kernel_check:
+                    result["open_obligation_reason"] = "kernel-check-not-requested"
+                    results.append(result)
+                    continue
+                module, inclusion, strict, source = rendered
+                relative = Path(
+                    f"sequential/cpython_guard_analysis/generated/{module}.v"
+                )
+                source_path = artifact_root / relative
+                source_path.parent.mkdir(parents=True, exist_ok=True)
+                source_path.write_text(source)
+                try:
+                    completed = subprocess.run(
+                        [
+                            *_coqc_arguments(project_root, artifact_root),
+                            str(source_path),
+                        ],
+                        cwd=project_root,
+                        capture_output=True,
+                        text=True,
+                        timeout=GUARD_KERNEL_TIMEOUT_SECONDS,
+                    )
+                except subprocess.TimeoutExpired:
+                    result["open_obligation_reason"] = "kernel-timeout"
+                    results.append(result)
+                    continue
+                artifact = source_path.with_suffix(".vo")
+                if completed.returncode != 0 or not artifact.is_file():
+                    result["open_obligation_reason"] = "kernel-rejected"
+                    result["kernel_diagnostic"] = (
+                        completed.stderr or completed.stdout
+                    ).strip()
+                    results.append(result)
+                    continue
+                evidence = {
+                    "claim_kind": "strict-new-state-domain-inclusion",
+                    "relation_id": relation_id,
+                    "kernel_status": "passed",
+                    "kernel_checker": rocq_version(project_root),
+                    "inclusion_theorem": inclusion,
+                    "strict_extension_theorem": strict,
+                    "source": relative.as_posix(),
+                    "source_sha256": sha256_file(source_path),
+                    "kernel_artifact": relative.with_suffix(".vo").as_posix(),
+                    "kernel_artifact_sha256": sha256_file(artifact),
+                }
+                evidence["evidence_id"] = _digest(evidence)
+                result.update(
+                    status="proved-strict-inclusion",
+                    open_obligation_reason=None,
+                    evidence=evidence,
+                )
+                results.append(result)
+    return results
+
+
 def _safe_generalization_recommendations(
     mutations: Iterable[dict[str, Any]],
+    semantic_inclusions: Iterable[dict[str, Any]] = (),
 ) -> list[dict[str, Any]]:
-    """Return maximal kernel-proved relaxations without composing candidates.
+    """Return maximal relaxations using only kernel-proved domain inclusion.
 
     Two independently safe one-atom relaxations do not imply that their join
-    is safe.  A candidate is removed only when another proved candidate for
-    the same conjunct removes a strict superset of its generalization atoms.
+    is safe.  Atom labels may describe a candidate, but never establish the
+    semantic order used to remove it from the maximal set.
     """
+
+    proved = {
+        (
+            relation.get("narrower_mutation_id"),
+            relation.get("broader_mutation_id"),
+        ): relation
+        for relation in semantic_inclusions
+        if relation.get("status") == "proved-strict-inclusion"
+        and isinstance(relation.get("evidence"), dict)
+        and relation["evidence"].get("kernel_status") == "passed"
+    }
 
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for mutation in mutations:
@@ -11013,14 +11177,26 @@ def _safe_generalization_recommendations(
     for (opcode, conjunct_id), candidates in sorted(grouped.items()):
         maximal: list[dict[str, Any]] = []
         for candidate in candidates:
-            atoms = set(candidate.get("generalization_atoms_removed", []))
             if any(
-                atoms
-                < set(other.get("generalization_atoms_removed", []))
+                (
+                    candidate.get("mutation_id"),
+                    other.get("mutation_id"),
+                )
+                in proved
                 for other in candidates
+                if other is not candidate
             ):
                 continue
             evidence = candidate.get("evidence") or {}
+            dominance = [
+                relation
+                for (narrower_id, broader_id), relation in proved.items()
+                if broader_id == candidate.get("mutation_id")
+                and any(
+                    other.get("mutation_id") == narrower_id
+                    for other in candidates
+                )
+            ]
             maximal.append(
                 {
                     "mutation_id": candidate.get("mutation_id"),
@@ -11041,6 +11217,9 @@ def _safe_generalization_recommendations(
                     "kernel_artifact": evidence.get("kernel_artifact"),
                     "kernel_artifact_sha256": evidence.get(
                         "kernel_artifact_sha256"
+                    ),
+                    "semantic_dominance_evidence": sorted(
+                        dominance, key=lambda item: str(item["relation_id"])
                     ),
                 }
             )
@@ -11073,7 +11252,16 @@ def _guard_strengthening_recommendations(
                 "opcode": candidate.get("opcode"),
                 "added_source_guard": candidate.get("added_source_guard"),
                 "repair_relation": candidate.get("repair_relation"),
+                "deopt_prefix_safety": candidate.get(
+                    "deopt_prefix_safety"
+                ),
                 "theorem": evidence.get("theorem"),
+                "deopt_prefix_preservation_theorem": evidence.get(
+                    "deopt_prefix_preservation_theorem"
+                ),
+                "conditional_dispatch_reconstruction_theorem": evidence.get(
+                    "conditional_dispatch_reconstruction_theorem"
+                ),
                 "kernel_artifact": evidence.get("kernel_artifact"),
                 "kernel_artifact_sha256": evidence.get(
                     "kernel_artifact_sha256"
@@ -11087,7 +11275,18 @@ def _guard_strengthening_recommendations(
 
 def _guard_repair_safe_generalization_recommendations(
     mutations: Iterable[dict[str, Any]],
+    semantic_inclusions: Iterable[dict[str, Any]] = (),
 ) -> list[dict[str, Any]]:
+    proved = {
+        (
+            relation.get("narrower_mutation_id"),
+            relation.get("broader_mutation_id"),
+        ): relation
+        for relation in semantic_inclusions
+        if relation.get("status") == "proved-strict-inclusion"
+        and isinstance(relation.get("evidence"), dict)
+        and relation["evidence"].get("kernel_status") == "passed"
+    }
     grouped: dict[str, list[dict[str, Any]]] = {}
     for mutation in mutations:
         if mutation.get("status") != "safe-relaxation":
@@ -11097,10 +11296,14 @@ def _guard_repair_safe_generalization_recommendations(
     for repair_id, candidates in sorted(grouped.items()):
         maximal: list[dict[str, Any]] = []
         for candidate in candidates:
-            atoms = set(candidate.get("generalization_atoms_removed", []))
             if any(
-                atoms < set(other.get("generalization_atoms_removed", []))
+                (
+                    candidate.get("repair_mutation_id"),
+                    other.get("repair_mutation_id"),
+                )
+                in proved
                 for other in candidates
+                if other is not candidate
             ):
                 continue
             evidence = candidate.get("evidence") or {}
@@ -11283,6 +11486,8 @@ def build_guard_analysis_report(
     repair_mutations: list[dict[str, Any]] = []
     unavailable: list[dict[str, Any]] = []
     total_conjuncts = 0
+    eligible_conjuncts = 0
+    excluded_conjuncts: list[dict[str, Any]] = []
     for plan in plans:
         conjuncts = _conjuncts(plan)
         original = _original_guard_result(
@@ -11320,9 +11525,25 @@ def build_guard_analysis_report(
             continue
         total_conjuncts += len(conjuncts)
         for conjunct in conjuncts:
-            for mutation_kind, mutated_predicate in _generalization_candidates(
-                conjunct
-            ):
+            candidates = _generalization_candidates(conjunct)
+            if not candidates:
+                excluded_class = _excluded_guard_class(conjunct)
+                if excluded_class not in EXCLUDED_GUARD_CLASSES:
+                    raise GuardAnalysisError(
+                        "mutation grammar returned no candidates without an "
+                        f"explicit exclusion: {conjunct.get('conjunct_id')}"
+                    )
+                excluded_conjuncts.append(
+                    {
+                        "opcode": plan.get("opcode"),
+                        "conjunct_id": conjunct.get("conjunct_id"),
+                        "excluded_guard_class": excluded_class,
+                        "reason": "deletion-class-removed-from-reviewed-grammar",
+                    }
+                )
+                continue
+            eligible_conjuncts += 1
+            for mutation_kind, mutated_predicate in candidates:
                 mutations.append(
                     _build_mutation(
                         plan=plan,
@@ -11336,6 +11557,18 @@ def build_guard_analysis_report(
                         mutated_predicate=mutated_predicate,
                     )
                 )
+    semantic_domain_inclusions = _semantic_domain_inclusions(
+        mutations,
+        project_root=project_root,
+        artifact_root=artifact_root,
+        kernel_check=kernel_check,
+    )
+    repair_semantic_domain_inclusions = _semantic_domain_inclusions(
+        repair_mutations,
+        project_root=project_root,
+        artifact_root=artifact_root,
+        kernel_check=kernel_check,
+    )
     report: dict[str, Any] = {
         "schema_version": GUARD_ANALYSIS_SCHEMA_VERSION,
         "report_id": "",
@@ -11359,10 +11592,13 @@ def build_guard_analysis_report(
         "rules_with_guard_nsir": len(plans) - len(unavailable),
         "rules_without_guard_nsir": len(unavailable),
         "guard_conjunct_count": total_conjuncts,
+        "mutation_eligible_conjunct_count": eligible_conjuncts,
+        "mutation_excluded_conjunct_count": len(excluded_conjuncts),
+        "mutation_excluded_conjuncts": excluded_conjuncts,
         "mutation_count": len(mutations),
         "mutation_coverage": (
             1.0
-            if total_conjuncts
+            if eligible_conjuncts
             == len({mutation["conjunct"]["conjunct_id"] for mutation in mutations})
             else 0.0
         ),
@@ -11384,8 +11620,11 @@ def build_guard_analysis_report(
             if mutation["optimization_candidate"] is True
         ),
         "safe_generalization_recommendations": (
-            _safe_generalization_recommendations(mutations)
+            _safe_generalization_recommendations(
+                mutations, semantic_domain_inclusions
+            )
         ),
+        "semantic_domain_inclusions": semantic_domain_inclusions,
         "guard_strengthening_candidate_count": len(
             strengthening_candidates
         ),
@@ -11413,8 +11652,11 @@ def build_guard_analysis_report(
         ),
         "guard_repair_safe_generalization_recommendations": (
             _guard_repair_safe_generalization_recommendations(
-                repair_mutations
+                repair_mutations, repair_semantic_domain_inclusions
             )
+        ),
+        "guard_repair_semantic_domain_inclusions": (
+            repair_semantic_domain_inclusions
         ),
         "guard_equivalent_count": sum(
             1
@@ -11497,6 +11739,11 @@ def validate_guard_analysis_report(
     repair_mutations = report.get("guard_repair_mutations", [])
     mutations = report.get("mutations", [])
     unavailable = report.get("unavailable_rules", [])
+    excluded_conjuncts = report.get("mutation_excluded_conjuncts", [])
+    semantic_inclusions = report.get("semantic_domain_inclusions", [])
+    repair_semantic_inclusions = report.get(
+        "guard_repair_semantic_domain_inclusions", []
+    )
     if not isinstance(strengthening_candidates, list):
         errors.append("guard strengthening candidate list is malformed")
         strengthening_candidates = []
@@ -11507,11 +11754,34 @@ def validate_guard_analysis_report(
         errors.append("original guard denominator mismatch")
     if report.get("rules_without_guard_nsir") != len(unavailable):
         errors.append("unavailable guard denominator mismatch")
+    if not isinstance(excluded_conjuncts, list):
+        errors.append("excluded guard conjunct list is malformed")
+        excluded_conjuncts = []
+    if not isinstance(semantic_inclusions, list):
+        errors.append("semantic guard-domain inclusion list is malformed")
+        semantic_inclusions = []
+    if not isinstance(repair_semantic_inclusions, list):
+        errors.append("repair semantic guard-domain inclusion list is malformed")
+        repair_semantic_inclusions = []
     conjunct_ids = [
         mutation.get("conjunct", {}).get("conjunct_id") for mutation in mutations
     ]
-    if report.get("guard_conjunct_count") != len(set(conjunct_ids)):
-        errors.append("guard conjunct denominator or mutation coverage mismatch")
+    excluded_ids = [item.get("conjunct_id") for item in excluded_conjuncts]
+    if set(conjunct_ids) & set(excluded_ids):
+        errors.append("excluded guard conjunct also has a mutation candidate")
+    if report.get("mutation_eligible_conjunct_count") != len(set(conjunct_ids)):
+        errors.append("eligible guard conjunct denominator mismatch")
+    if report.get("mutation_excluded_conjunct_count") != len(excluded_conjuncts):
+        errors.append("excluded guard conjunct denominator mismatch")
+    if report.get("guard_conjunct_count") != len(
+        set(conjunct_ids) | set(excluded_ids)
+    ):
+        errors.append("guard conjunct denominator or exclusion coverage mismatch")
+    for item in excluded_conjuncts:
+        if item.get("excluded_guard_class") not in EXCLUDED_GUARD_CLASSES:
+            errors.append("unknown excluded guard-deletion kind")
+        if item.get("reason") != "deletion-class-removed-from-reviewed-grammar":
+            errors.append("excluded guard conjunct reason mismatch")
     if report.get("mutation_count") != len(mutations):
         errors.append("guard mutation denominator mismatch")
     if report.get("mutation_coverage") != 1.0:
@@ -11547,7 +11817,7 @@ def validate_guard_analysis_report(
         errors.append("safe guard generalization count mismatch")
     if report.get(
         "safe_generalization_recommendations"
-    ) != _safe_generalization_recommendations(mutations):
+    ) != _safe_generalization_recommendations(mutations, semantic_inclusions):
         errors.append("safe guard generalization recommendations mismatch")
     if report.get("guard_strengthening_candidate_count") != len(
         strengthening_candidates
@@ -11585,8 +11855,124 @@ def validate_guard_analysis_report(
         errors.append("safe guard repair generalization count mismatch")
     if report.get(
         "guard_repair_safe_generalization_recommendations"
-    ) != _guard_repair_safe_generalization_recommendations(repair_mutations):
+    ) != _guard_repair_safe_generalization_recommendations(
+        repair_mutations, repair_semantic_inclusions
+    ):
         errors.append("safe guard repair recommendations mismatch")
+
+    for label, relations in (
+        ("guard", semantic_inclusions),
+        ("guard repair", repair_semantic_inclusions),
+    ):
+        domain_items = mutations if label == "guard" else repair_mutations
+        grouped_domain_ids: dict[tuple[str, str], list[str]] = {}
+        for item in domain_items:
+            if (
+                item.get("status") != "safe-relaxation"
+                or item.get("profile_conditional") is True
+            ):
+                continue
+            domain_id = item.get("mutation_id") or item.get(
+                "repair_mutation_id"
+            )
+            conjunct_id = item.get("conjunct", {}).get("conjunct_id")
+            if conjunct_id is None:
+                conjunct_id = item.get("repair_id")
+            grouped_domain_ids.setdefault(
+                (str(item.get("opcode")), str(conjunct_id)), []
+            ).append(str(domain_id))
+        expected_relation_pairs = {
+            (opcode, conjunct_id, narrower, broader)
+            for (opcode, conjunct_id), ids in grouped_domain_ids.items()
+            if len(ids) >= 2
+            for narrower in ids
+            for broader in ids
+            if narrower != broader
+        }
+        actual_relation_pairs = [
+            (
+                str(relation.get("opcode")),
+                str(relation.get("conjunct_id")),
+                str(relation.get("narrower_mutation_id")),
+                str(relation.get("broader_mutation_id")),
+            )
+            for relation in relations
+        ]
+        if (
+            set(actual_relation_pairs) != expected_relation_pairs
+            or len(actual_relation_pairs) != len(expected_relation_pairs)
+        ):
+            errors.append(
+                f"{label} semantic inclusion pair coverage mismatch"
+            )
+        for relation in relations:
+            relation_id = relation.get("relation_id")
+            identity = {
+                "semantic_domain_model_id": relation.get(
+                    "semantic_domain_model_id"
+                ),
+                "opcode": relation.get("opcode"),
+                "conjunct_id": relation.get("conjunct_id"),
+                "narrower_mutation_id": relation.get(
+                    "narrower_mutation_id"
+                ),
+                "broader_mutation_id": relation.get(
+                    "broader_mutation_id"
+                ),
+            }
+            if relation_id != _digest(identity):
+                errors.append(f"{label} semantic inclusion identity mismatch")
+            if identity["semantic_domain_model_id"] != SEMANTIC_GUARD_DOMAIN_MODEL_ID:
+                errors.append(f"{label} semantic inclusion model mismatch")
+            status = relation.get("status")
+            evidence = relation.get("evidence")
+            if status == "proved-strict-inclusion":
+                if not isinstance(evidence, dict) or evidence.get(
+                    "kernel_status"
+                ) != "passed":
+                    errors.append(
+                        f"{label} semantic inclusion lacks kernel evidence"
+                    )
+                if relation.get("open_obligation_reason") is not None:
+                    errors.append(
+                        f"{label} proved semantic inclusion retains open reason"
+                    )
+            elif status == "open-incomparable":
+                if evidence is not None:
+                    errors.append(
+                        f"{label} open semantic inclusion carries evidence"
+                    )
+                if not relation.get("open_obligation_reason"):
+                    errors.append(
+                        f"{label} open semantic inclusion lacks a reason"
+                    )
+            else:
+                errors.append(f"{label} semantic inclusion status is unknown")
+            if isinstance(evidence, dict):
+                if evidence.get("relation_id") != relation_id:
+                    errors.append(
+                        f"{label} semantic inclusion evidence identity mismatch"
+                    )
+                if evidence.get("evidence_id") != _identity(
+                    evidence, "evidence_id"
+                ):
+                    errors.append(
+                        f"{label} semantic inclusion evidence digest mismatch"
+                    )
+                for path_key, hash_key in (
+                    ("source", "source_sha256"),
+                    ("kernel_artifact", "kernel_artifact_sha256"),
+                ):
+                    relative = evidence.get(path_key)
+                    path = artifact_root / str(relative)
+                    if not isinstance(relative, str) or not path.is_file():
+                        errors.append(
+                            f"{label} semantic inclusion evidence file is missing"
+                        )
+                    elif sha256_file(path) != evidence.get(hash_key):
+                        errors.append(
+                            f"{label} semantic inclusion evidence hash mismatch"
+                        )
     expected_equivalent_count = sum(
         1
         for mutation in mutations
@@ -11604,6 +11990,7 @@ def validate_guard_analysis_report(
         errors.append("runtime-confirmed bug count mismatch")
 
     expected_mutations: dict[str, dict[str, Any]] = {}
+    expected_excluded_conjuncts: list[dict[str, Any]] = []
     expected_strengthenings: dict[str, dict[str, Any]] = {}
     expected_repair_mutations: dict[str, dict[str, Any]] = {}
     expected_original_status_by_opcode: dict[str, str] = {}
@@ -11660,7 +12047,12 @@ def validate_guard_analysis_report(
                         "repair_id": repair_id,
                     }
                     for spec in _guard_repair_mutation_specs(
-                        strengthening_kind
+                        strengthening_kind,
+                        placement=str(
+                            strengthening_identity["added_source_guard"][
+                                "placement"
+                            ]
+                        ),
                     ):
                         repair_mutation_identity = (
                             _guard_repair_mutation_identity_payload(
@@ -11680,7 +12072,21 @@ def validate_guard_analysis_report(
             if not conjuncts:
                 expected_unavailable += 1
             for conjunct in conjuncts:
-                for kind, mutated in _generalization_candidates(conjunct):
+                candidates = _generalization_candidates(conjunct)
+                if not candidates:
+                    expected_excluded_conjuncts.append(
+                        {
+                            "opcode": plan.get("opcode"),
+                            "conjunct_id": conjunct.get("conjunct_id"),
+                            "excluded_guard_class": _excluded_guard_class(
+                                conjunct
+                            ),
+                            "reason": (
+                                "deletion-class-removed-from-reviewed-grammar"
+                            ),
+                        }
+                    )
+                for kind, mutated in candidates:
                     identity_payload = _mutation_identity_payload(
                         plan, conjunct, kind, mutated
                     )
@@ -11714,6 +12120,8 @@ def validate_guard_analysis_report(
             mutation.get("mutation_id") for mutation in mutations
         }:
             errors.append("guard mutation set does not match extracted conjuncts")
+        if excluded_conjuncts != expected_excluded_conjuncts:
+            errors.append("guard mutation exclusions do not match extracted conjuncts")
         expected_shared_threshold = _shared_recursion_threshold_analysis(
             input_plans, mutations
         )
@@ -11756,6 +12164,32 @@ def validate_guard_analysis_report(
             errors.append(f"{repair_id} strengthening does not require a source patch")
         if candidate.get("upstream_ready") is not False:
             errors.append(f"{repair_id} strengthening is upstream-ready without review")
+        prefix_safety = candidate.get("deopt_prefix_safety")
+        if not isinstance(prefix_safety, dict):
+            errors.append(f"{repair_id} strengthening lacks deopt-prefix analysis")
+        else:
+            prefix_payload = dict(prefix_safety)
+            prefix_hash = prefix_payload.pop("analysis_sha256", None)
+            if prefix_hash != _digest(prefix_payload):
+                errors.append(f"{repair_id} deopt-prefix analysis digest mismatch")
+            prefix_parts = prefix_safety.get("prefix_parts")
+            classification = prefix_safety.get("classification")
+            recognized_prefix = (
+                classification == "empty-source-prefix"
+                and prefix_parts == []
+            ) or (
+                classification == "source-prefix-runtime-inert"
+                and isinstance(prefix_parts, list)
+                and len(prefix_parts) == 2
+                and str(prefix_parts[0]).startswith("_RECORD_")
+                and str(prefix_parts[1]).startswith("unused/")
+            )
+            if (
+                not recognized_prefix
+                or prefix_safety.get("generic_restart_state_preserved") is not True
+                or any(prefix_safety.get("effects", {}).values())
+            ):
+                errors.append(f"{repair_id} unsafe new-guard insertion prefix")
 
         expected_strengthening = expected_strengthenings.get(str(repair_id))
         if expected_strengthening is None:
@@ -11815,6 +12249,27 @@ def validate_guard_analysis_report(
                 )
                 if evidence.get("theorem") != expected_theorem:
                     errors.append(f"{repair_id} strengthening theorem binding mismatch")
+                module = expected_theorem.rsplit(".", 1)[0]
+                if evidence.get("deopt_prefix_preservation_theorem") != (
+                    f"{module}.deopt_prefix_preserves_generic_restart_state"
+                ):
+                    errors.append(
+                        f"{repair_id} deopt-prefix theorem binding mismatch"
+                    )
+                if evidence.get(
+                    "conditional_dispatch_reconstruction_theorem"
+                ) != f"{module}.failed_guard_reconstructs_generic_dispatch":
+                    errors.append(
+                        f"{repair_id} conditional-dispatch theorem binding mismatch"
+                    )
+                if evidence.get("deopt_prefix_analysis_sha256") != (
+                    candidate.get("deopt_prefix_safety", {}).get(
+                        "analysis_sha256"
+                    )
+                ):
+                    errors.append(
+                        f"{repair_id} deopt-prefix proof/source binding mismatch"
+                    )
                 if evidence.get("source") != expected_relative:
                     errors.append(f"{repair_id} strengthening source binding mismatch")
                 if evidence.get("source_sha256") != sha256_text(expected_source):

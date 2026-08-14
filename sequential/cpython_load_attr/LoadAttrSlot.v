@@ -2,9 +2,11 @@ From Stdlib Require Import List Bool Arith.
 
 Import ListNotations.
 
-(** Logical model of CPython 3.15's [LOAD_ATTR_SLOT].  The model deliberately
-    leaves descriptor analysis, object layout, and type-version invalidation as
-    one named hybrid contract.  The opcode proof itself is fully discharged. *)
+(** Logical model of CPython 3.15's [LOAD_ATTR_SLOT]. The unrestricted opcode
+    theorem still accepts [cache_sound] for arbitrary external states. The
+    source-installed path instead constructs state from an installer snapshot
+    and a classified relation-preserving or version-invalidating transition,
+    and derives [cache_sound] without a caller routing contract. *)
 Module CPythonLoadAttrSlot.
   Inductive exception : Type :=
   | EAttributeError
@@ -115,6 +117,113 @@ Module CPythonLoadAttrSlot.
       owner_type_version object = expected_type_version cache ->
       owner_memory object (cached_offset cache) = Some result ->
       owner_generic_behavior object = LookupSlot (cached_offset cache).
+
+  (** Installer snapshot for the two source routes that produce
+      [LOAD_ATTR_SLOT].  The classification itself remains provenance in the
+      generated construction certificate; the semantic payload is the
+      captured type version and byte offset. *)
+  Record SlotCacheConstruction : Type := {
+    captured_type_version : nat;
+    captured_offset : nat;
+    captured_version_nonzero : captured_type_version <> 0;
+  }.
+
+  Definition install_slot_cache (construction : SlotCacheConstruction)
+      : Cache :=
+    {| expected_type_version := captured_type_version construction;
+       cached_offset := captured_offset construction |}.
+
+  (** Source-classified relation transitions.  Object/member value writes are
+      represented by the arbitrary [memory] argument below: they never change
+      the name-to-offset route, and a deletion makes the non-null guard fail.
+      Type or recursive subclass mutation may change the route, but CPython
+      clears the guarded version first. *)
+  Inductive SlotMutationTransition : Type :=
+  | SlotNoRelevantMutation
+  | SlotValueRelationPreserved
+  | SlotExactNameRelationRevalidated
+  | SlotTypeVersionInvalidated (post_route : lookup_behavior)
+  | SlotRecursiveSubclassVersionInvalidated (post_route : lookup_behavior).
+
+  Definition slot_transition_version
+      (construction : SlotCacheConstruction)
+      (transition : SlotMutationTransition) : nat :=
+    match transition with
+    | SlotTypeVersionInvalidated _
+    | SlotRecursiveSubclassVersionInvalidated _ => 0
+    | _ => captured_type_version construction
+    end.
+
+  Definition slot_transition_route
+      (construction : SlotCacheConstruction)
+      (transition : SlotMutationTransition) : lookup_behavior :=
+    match transition with
+    | SlotTypeVersionInvalidated route
+    | SlotRecursiveSubclassVersionInvalidated route => route
+    | _ => LookupSlot (captured_offset construction)
+    end.
+
+  Definition slot_protocol_owner
+      (construction : SlotCacheConstruction)
+      (transition : SlotMutationTransition)
+      (memory : nat -> option nat) : owner :=
+    {| owner_type_version := slot_transition_version construction transition;
+       owner_memory := memory;
+       owner_generic_behavior := slot_transition_route construction transition |}.
+
+  Theorem guarded_slot_transition_preserves_installed_route :
+    forall construction transition memory,
+      owner_type_version (slot_protocol_owner construction transition memory) =
+        captured_type_version construction ->
+      owner_generic_behavior (slot_protocol_owner construction transition memory) =
+        LookupSlot (captured_offset construction).
+  Proof.
+    intros construction transition memory Hversion.
+    destruct transition; simpl in Hversion |- *; try reflexivity.
+    - exfalso. apply (captured_version_nonzero construction).
+      symmetry. exact Hversion.
+    - exfalso. apply (captured_version_nonzero construction).
+      symmetry. exact Hversion.
+  Qed.
+
+  (** Source-installed input contains only installer data, a classified
+      transition, and ordinary runtime data.  In particular, callers no
+      longer provide [cache_sound] or a type-version/layout theorem. *)
+  Record SlotCertifiedInput : Type := {
+    slot_input_construction : SlotCacheConstruction;
+    slot_input_transition : SlotMutationTransition;
+    slot_input_memory : nat -> option nat;
+    slot_input_rest : list value;
+    slot_input_ip : nat;
+    slot_input_exception : option exception;
+    slot_input_events : list event;
+  }.
+
+  Definition slot_input_owner (input : SlotCertifiedInput) : owner :=
+    slot_protocol_owner
+      (slot_input_construction input)
+      (slot_input_transition input)
+      (slot_input_memory input).
+
+  Definition slot_input_state (input : SlotCertifiedInput) : State :=
+    {| stack := VOwner (slot_input_owner input) :: slot_input_rest input;
+       ip := slot_input_ip input;
+       exc := slot_input_exception input;
+       events := slot_input_events input |}.
+
+  Definition slot_input_cache (input : SlotCertifiedInput) : Cache :=
+    install_slot_cache (slot_input_construction input).
+
+  Theorem slot_input_cache_sound :
+    forall input, cache_sound (slot_input_cache input) (slot_input_state input).
+  Proof.
+    intros input object rest result Hstack Hversion Hmemory.
+    simpl in Hstack.
+    injection Hstack as Hobject Hrest.
+    subst object rest.
+    apply guarded_slot_transition_preserves_installed_route.
+    exact Hversion.
+  Qed.
 
   Definition trusted_slot_read (cache : Cache) (object : owner) : option nat :=
     owner_memory object (cached_offset cache).
@@ -232,5 +341,8 @@ Print Assumptions CPythonLoadAttrSlot.guard_sufficient.
 Print Assumptions CPythonLoadAttrSlot.guarded_refinement.
 Print Assumptions CPythonLoadAttrSlot.deopt_preservation.
 Print Assumptions CPythonLoadAttrSlot.dispatch_matches_generic.
+Print Assumptions
+  CPythonLoadAttrSlot.guarded_slot_transition_preserves_installed_route.
+Print Assumptions CPythonLoadAttrSlot.slot_input_cache_sound.
 Print Assumptions
   CPythonLoadAttrSlot.version_and_nonnull_without_layout_contract_is_unsound.

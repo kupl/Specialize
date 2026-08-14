@@ -207,7 +207,9 @@ def build_call_kw_guard_transition_evaluation(
                 "guard repair lacks kernel artifact routing"
             )
         generated = generate_template_rocq(
-            rule, "call-keyword-python-frame"
+            rule,
+            "call-keyword-python-frame",
+            proof_goal=plan.goal_directed_proof,
         )
         construction_source = (
             generate_bound_method_call_kw_construction_rocq(

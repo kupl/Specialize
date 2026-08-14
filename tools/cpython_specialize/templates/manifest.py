@@ -13,7 +13,7 @@ from .registry import registered_templates
 from .schema import ProofPlan
 
 
-RUN_MANIFEST_SCHEMA_VERSION = 1
+RUN_MANIFEST_SCHEMA_VERSION = 2
 PROOF_PROFILE_ID = "cpython-specialization-initial-exclusions.v1"
 OBSERVATION_BOUNDARY_ID = "cris-conditional-contextual-refinement.v1"
 
@@ -124,9 +124,45 @@ def _contract_registry_hash(project_root: Path) -> str:
     return _sha256_paths(
         project_root,
         (
+            project_root / "tools/cpython_specialize/helper_semantics.py",
+            project_root / "tools/cpython_specialize/predicate_semantics.py",
+            project_root
+            / "tools/cpython_specialize/templates/action_precondition_semantics.py",
+            project_root
+            / "tools/cpython_specialize/templates/structural_adapter_semantics.py",
             project_root / "tools/cpython_specialize/templates/contracts.py",
             project_root / "tools/cpython_specialize/templates/contract_lint.py",
         ),
+    )
+
+
+def semantic_backend_hash(project_root: Path) -> str:
+    """Hash proof backends independently from template/contract registries."""
+
+    backend_paths = (
+        project_root / "tools/cpython_specialize/effect_ir.py",
+        project_root / "tools/cpython_specialize/rocq_codegen.py",
+        project_root / "tools/cpython_specialize/templates/adapter_synthesis.py",
+        project_root
+        / "tools/cpython_specialize/templates/structural_adapter_synthesis.py",
+        project_root / "tools/cpython_specialize/templates/instantiate.py",
+        project_root / "tools/cpython_specialize/templates/artifacts.py",
+        project_root / "tools/cpython_specialize/templates/rule_certificates.py",
+        project_root / "tools/cpython_specialize/templates/kernel_binding.py",
+    )
+    rocq_paths = tuple(
+        path
+        for path in (project_root / "sequential").rglob("*.v")
+        if "generated" not in path.parts and "__artifact_" not in path.name
+    )
+    payload_hash = _sha256_paths(project_root, (*backend_paths, *rocq_paths))
+    backend_ids = sorted(
+        {template.proof_backend for template in registered_templates()}
+    )
+    return sha256_text(
+        canonical_json(
+            {"backend_ids": backend_ids, "backend_sources_sha256": payload_hash}
+        )
     )
 
 
@@ -155,6 +191,7 @@ class RunManifest:
     proof_implementation_sha256: str
     template_registry_sha256: str
     contract_registry_sha256: str
+    semantic_backend_sha256: str
     selected_contracts_sha256: str
     proof_profile_id: str
     proof_profile_sha256: str
@@ -208,6 +245,7 @@ def build_run_manifest(
         proof_implementation_sha256=_implementation_hash(project_root),
         template_registry_sha256=_template_registry_hash(),
         contract_registry_sha256=_contract_registry_hash(project_root),
+        semantic_backend_sha256=semantic_backend_hash(project_root),
         selected_contracts_sha256=selected_contracts_hash(plans),
         proof_profile_id=PROOF_PROFILE_ID,
         proof_profile_sha256=sha256_text(

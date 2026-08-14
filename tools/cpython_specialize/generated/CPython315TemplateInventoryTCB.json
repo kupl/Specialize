@@ -11,15 +11,23 @@
     {
       "category": "custom-verifier",
       "component_id": "specialization-proof-implementation",
-      "content_sha256": "8c9e88b503024d16584939d445a655c1ab1888121e0a94639c5d8c1af206c873",
-      "identity": "24b0d45ccb5fae337e7e8b03a60b8394e000f8c9",
+      "content_sha256": "797bd59a0b82027564ed1027122b2a01437d23616c2a2e3f852c3c685839f6a6",
+      "identity": "1ecaf4c1a4e4933ddafee73f221e0491308aa4e3",
       "tracked_dirty": true,
       "trust_role": "extracts, normalizes, matches, generates, and validates proof plans"
     },
     {
+      "category": "source-translation-validator",
+      "component_id": "compact-long-c-translation-validator",
+      "content_sha256": "59ec91a66b3c2a07b8b4e6790128fe0c19396bccd7772f0a26484a62256aabc4",
+      "identity": "source-bound-receipts:3",
+      "tracked_dirty": true,
+      "trust_role": "binds exact CPython C helper fragments and integer representation to kernel-checked arithmetic theorems"
+    },
+    {
       "category": "proof-schema",
       "component_id": "structural-template-registry",
-      "content_sha256": "a00bcc27f8735b8c1a25cda6ff80815b206bc986ffdab61730fac769f013033f",
+      "content_sha256": "ab4d71b9ee5932f1bbc327d614203ee21ff836d2714a479f983b4305061307fd",
       "identity": "registered-templates",
       "tracked_dirty": true,
       "trust_role": "selects the proof schema from normalized source structure"
@@ -27,23 +35,23 @@
     {
       "category": "proof-schema",
       "component_id": "template-soundness-theorems",
-      "content_sha256": "27ed1da575bc44af6a6560bc874a48e7bd2268a8939494ccd522df648f62bce8",
-      "identity": "registered-template-soundness:48",
+      "content_sha256": "a486fb59e20bb81b757930519d64eed4e98af8f8979de1eaec6c616a99a9a0ce",
+      "identity": "registered-template-soundness:49",
       "tracked_dirty": true,
       "trust_role": "supplies parameterized obligation-lifting and structural template soundness theorems"
     },
     {
       "category": "imaginary-specification",
       "component_id": "trusted-contract-registry",
-      "content_sha256": "b0071f68e1fbe26e283bb3382ceee2984d626d0c4dfa39514b4c7977c2e59a9c",
-      "identity": "approved-contracts",
+      "content_sha256": "f70190fbca847fca896220769efa3793d878b085af6b8fd798582d35a88e2790",
+      "identity": "approved-contracts-helper-and-structural-adapter-semantics",
       "tracked_dirty": true,
-      "trust_role": "axiomatizes approved C helper and cache boundaries"
+      "trust_role": "axiomatizes approved predicate/action-precondition meanings, C helper semantics and Rocq bindings, CALL/cache structural profiles, and cache boundaries"
     },
     {
       "category": "imaginary-specification",
       "component_id": "selected-trusted-contracts",
-      "content_sha256": "a281147b6f844c777d5c95be454410b380526ae26c696a3522bd4e870cf30800",
+      "content_sha256": "a0a38df3dfccb5074c9db6f6392648ed4a12968a9e990849921fdb28265a4f94",
       "identity": "count=260",
       "tracked_dirty": null,
       "trust_role": "records the exact contract subset consumed by this run"
@@ -98,10 +106,10 @@
     }
   ],
   "excluded_runtime_feature_count": 6,
-  "inventory_id": "7cc10c9a5d4eed764af95d4e1ac997b13123e69b4b7c062f0521d6017ddf5c15",
+  "inventory_id": "ebd6d07cf281bffd516c2005d9b47a340f33a083006f12004512befe081431dc",
   "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
-  "run_id": "8f725003bc7a14ffc1c101cc01a1da234013055f7fbbea0e6333b5d9e38a4190",
+  "run_id": "c9aab989f44d03819899c1bfa583b61383a2dd940c81f78bf98c4fb1662e76fd",
   "schema_version": 1,
   "selected_trusted_contract_count": 260,
-  "selected_trusted_contracts_sha256": "a281147b6f844c777d5c95be454410b380526ae26c696a3522bd4e870cf30800"
+  "selected_trusted_contracts_sha256": "a0a38df3dfccb5074c9db6f6392648ed4a12968a9e990849921fdb28265a4f94"
 }

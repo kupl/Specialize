@@ -11,15 +11,15 @@
     {
       "category": "custom-verifier",
       "component_id": "specialization-proof-implementation",
-      "content_sha256": "8dad9d89a86844afd9251c0e1716e0dd08a549861645ee57af93cae9ceb8412b",
-      "identity": "24b0d45ccb5fae337e7e8b03a60b8394e000f8c9",
+      "content_sha256": "d4528e4be2cbe140fbb5833d37c31749572001dfa59188ae7659139dedf88b07",
+      "identity": "1ecaf4c1a4e4933ddafee73f221e0491308aa4e3",
       "tracked_dirty": true,
       "trust_role": "extracts, normalizes, matches, generates, and validates proof plans"
     },
     {
       "category": "proof-schema",
       "component_id": "structural-template-registry",
-      "content_sha256": "a00bcc27f8735b8c1a25cda6ff80815b206bc986ffdab61730fac769f013033f",
+      "content_sha256": "940768c995ace277d4918adff2434b1b4573b9f4431aa75ecd9387a7dff176aa",
       "identity": "registered-templates",
       "tracked_dirty": true,
       "trust_role": "selects the proof schema from normalized source structure"
@@ -27,15 +27,15 @@
     {
       "category": "proof-schema",
       "component_id": "template-soundness-theorems",
-      "content_sha256": "27ed1da575bc44af6a6560bc874a48e7bd2268a8939494ccd522df648f62bce8",
-      "identity": "registered-template-soundness:48",
+      "content_sha256": "a486fb59e20bb81b757930519d64eed4e98af8f8979de1eaec6c616a99a9a0ce",
+      "identity": "registered-template-soundness:49",
       "tracked_dirty": true,
       "trust_role": "supplies parameterized obligation-lifting and structural template soundness theorems"
     },
     {
       "category": "imaginary-specification",
       "component_id": "trusted-contract-registry",
-      "content_sha256": "b0071f68e1fbe26e283bb3382ceee2984d626d0c4dfa39514b4c7977c2e59a9c",
+      "content_sha256": "e6dd4b7dd72810099020cc46c3b5cdfee20a78800b3788e4cb72cec653f254c5",
       "identity": "approved-contracts",
       "tracked_dirty": true,
       "trust_role": "axiomatizes approved C helper and cache boundaries"
@@ -98,9 +98,9 @@
     }
   ],
   "excluded_runtime_feature_count": 6,
-  "inventory_id": "cb1663c19904fcc03b27af073fa11cbd238d3bf8e786dc2a37f6b86ab7f0f35c",
+  "inventory_id": "3b2db1be37cba7ae9585a55e3cdfd1c7482c409d3da2d6320b7c288dd5894f5d",
   "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
-  "run_id": "5826064bfb72da1fc4fb2dbea09be9be80b4228bef554ebe3e28f707bd67463c",
+  "run_id": "d5f1f649fd361610c6e64c6b33d7301f7e33ee8362501953f818c7016c8866be",
   "schema_version": 1,
   "selected_trusted_contract_count": 260,
   "selected_trusted_contracts_sha256": "e4f5eb2c0101d66e02b24174309c3a928d81485af13c9839eab644894f1d3889"

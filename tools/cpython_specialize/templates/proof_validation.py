@@ -6,6 +6,7 @@ import json
 import re
 
 from ..ir import SpecializationRule
+from ..predicate_semantics import PredicateSemanticBinding
 from .normalize import NormalizedRule
 from .schema import (
     ContractRequirement,
@@ -17,7 +18,7 @@ from .fact_provenance import fact_provenance_sha256
 from .template_soundness import TemplateSoundnessError, soundness_for
 
 
-POSITIVE_PROOF_BINDING_SCHEMA_VERSION = 4
+POSITIVE_PROOF_BINDING_SCHEMA_VERSION = 5
 
 
 class PositiveProofValidationError(ValueError):
@@ -68,6 +69,7 @@ def build_positive_proof_binding(
     source_evidence: tuple[str, ...],
     fact_provenance: tuple[FactProvenance, ...] = (),
     fact_provenance_sha256: str = "",
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = (),
 ) -> PositiveProofBinding:
     return PositiveProofBinding(
         schema_version=POSITIVE_PROOF_BINDING_SCHEMA_VERSION,
@@ -139,6 +141,7 @@ def build_positive_proof_binding(
         source_evidence=source_evidence,
         fact_provenance=fact_provenance,
         fact_provenance_sha256=fact_provenance_sha256,
+        predicate_semantics=predicate_semantics,
     )
 
 
@@ -268,6 +271,10 @@ def validate_positive_proof_source(
         raise PositiveProofValidationError(
             "unsupported positive proof binding schema"
         )
+    if binding.predicate_semantics != plan.predicate_semantics:
+        raise PositiveProofValidationError(
+            "positive proof predicate semantics differ from ProofPlan"
+        )
     if re.search(r"\b(?:Admitted|admit|Abort)\b", source):
         raise PositiveProofValidationError(
             "generated positive proof contains an unchecked admission"
@@ -329,12 +336,44 @@ def validate_positive_proof_source(
         "proof_binding_state_counter_access_facts_sha256": _sha256_text(
             _canonical_json(binding.state_counter_access_facts)
         ),
+        "proof_binding_predicate_semantics_sha256": _sha256_text(
+            _canonical_json(
+                [asdict(item) for item in binding.predicate_semantics]
+            )
+        ),
     }
     for name, expected in action_metadata.items():
         if _string_definition(source, name) != expected:
             raise PositiveProofValidationError(
                 f"generated proof definition {name} differs from evidence"
             )
+    semantic_ids = _optional_string_list_definition(
+        source, "proof_binding_predicate_semantic_ids"
+    )
+    semantic_hashes = _optional_string_list_definition(
+        source, "proof_binding_predicate_semantic_sha256s"
+    )
+    semantic_contexts = _optional_string_list_definition(
+        source, "proof_binding_predicate_semantic_contexts"
+    )
+    if semantic_ids != tuple(
+        item.entry_id for item in binding.predicate_semantics
+    ):
+        raise PositiveProofValidationError(
+            "generated predicate semantic ids differ from evidence"
+        )
+    if semantic_hashes != tuple(
+        item.semantic_sha256 for item in binding.predicate_semantics
+    ):
+        raise PositiveProofValidationError(
+            "generated predicate semantic hashes differ from evidence"
+        )
+    if semantic_contexts != tuple(
+        item.source_context for item in binding.predicate_semantics
+    ):
+        raise PositiveProofValidationError(
+            "generated predicate semantic contexts differ from evidence"
+        )
     if binding.fact_provenance:
         if not binding.fact_provenance_sha256:
             raise PositiveProofValidationError(

@@ -70,8 +70,8 @@
       "source_line": 6440
     }
   },
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "cpython_version": "3.15.0rc1+dev",
   "execution": {
     "assertions": [
       "PyFunction_Check ( getitem_o )",
@@ -146,11 +146,13 @@
     "branch_facts": [
       {
         "branch_taken": true,
-        "condition": "descriptor && Py_TYPE ( descriptor ) == & PyFunction_Type && container_type -> tp_flags & Py_TPFLAGS_HEAPTYPE"
+        "condition": "descriptor && Py_TYPE ( descriptor ) == & PyFunction_Type && container_type -> tp_flags & Py_TPFLAGS_HEAPTYPE",
+        "predicate_semantics": []
       },
       {
         "branch_taken": true,
-        "condition": "kind == SIMPLE_FUNCTION && fcode -> co_argcount == 2 && _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ) && _PyType_CacheGetItemForSpecialization ( ht , descriptor , ( uint32_t ) tp_version )"
+        "condition": "kind == SIMPLE_FUNCTION && fcode -> co_argcount == 2 && _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ) && _PyType_CacheGetItemForSpecialization ( ht , descriptor , ( uint32_t ) tp_version )",
+        "predicate_semantics": []
       }
     ],
     "cache_constructor_call": {
@@ -240,13 +242,14 @@
     "function_clear_line": 349,
     "function_clearer": "func_clear_version",
     "function_mutator_clear_lines": [
-      453,
-      462,
-      495,
-      528,
-      688,
-      775,
-      818
+      441,
+      455,
+      491,
+      530,
+      700,
+      852,
+      900,
+      1184
     ],
     "function_mutators": [
       "PyFunction_SetDefaults",
@@ -255,7 +258,8 @@
       "PyFunction_SetClosure",
       "func_set_code",
       "func_set_defaults",
-      "func_set_kwdefaults"
+      "func_set_kwdefaults",
+      "func_clear"
     ],
     "function_source_file": "Objects/funcobject.c",
     "type_sites": [

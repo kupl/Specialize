@@ -4,9 +4,14 @@ from dataclasses import asdict, dataclass, is_dataclass
 from enum import Enum
 from typing import Any
 
+from ..effect_ir import AdapterEffectIR
+from ..predicate_semantics import PredicateSemanticBinding
 
-TEMPLATE_SCHEMA_VERSION = 3
-PROOF_PLAN_SCHEMA_VERSION = 12
+
+TEMPLATE_SCHEMA_VERSION = 4
+PROOF_PLAN_SCHEMA_VERSION = 16
+
+GOAL_SYNTHESIS_SCHEMA_VERSION = 2
 
 FAILURE_MODEL_BOUNDARY_SCHEMA_VERSION = 1
 FAILURE_MODEL_ID = "cpython-specialization-extracted-nsir.v1"
@@ -49,6 +54,12 @@ class TrustStatus(_ValueEnum):
     CONTRACTS_USED = "trusted-contracts-used"
     CONTRACT_REQUIRED = "trusted-contract-required"
     NOT_APPLICABLE = "not-applicable"
+
+
+class GoalSynthesisStatus(_ValueEnum):
+    READY = "ready"
+    OPEN = "open"
+    REJECTED = "rejected"
 
 
 class RuntimeReproductionStatus(_ValueEnum):
@@ -121,6 +132,110 @@ class ContractRequirement:
 
 
 @dataclass(frozen=True)
+class SemanticCapability:
+    """One name-independent fact available to goal-directed proof search.
+
+    ``kind`` belongs to the small capability vocabulary in
+    :mod:`proof_synthesis`.  Parameter values are evidence bindings, never
+    dispatch keys; ``semantic_sha256`` identifies the reusable capability
+    shape after those values and all CPython source names are erased.
+    """
+
+    kind: str
+    parameters: tuple[tuple[str, str], ...]
+    evidence_paths: tuple[str, ...]
+    semantic_sha256: str
+
+
+@dataclass(frozen=True)
+class TypedProofObligation:
+    """A proof goal produced from capabilities instead of a leaf template."""
+
+    obligation_id: str
+    kind: str
+    required_capabilities: tuple[str, ...]
+    semantic_contract_schema_ids: tuple[str, ...]
+    parameters: tuple[tuple[str, str], ...]
+    conclusion: str
+    semantic_sha256: str
+
+
+@dataclass(frozen=True)
+class GoalDirectedProof:
+    """Opcode-free proof-search result attached to every ProofPlan."""
+
+    schema_version: int
+    status: GoalSynthesisStatus
+    proof_schema_id: str | None
+    claim_kind: ProofClaimKind
+    capabilities: tuple[SemanticCapability, ...]
+    obligations: tuple[TypedProofObligation, ...]
+    semantic_contract_schema_ids: tuple[str, ...]
+    composition_theorem: str | None
+    semantic_sha256: str
+    diagnostics: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class AutomaticAdapterSpec:
+    """Effect-derived recipe for one generated extraction adapter.
+
+    This record contains semantic parameters and structural facts only.  The
+    concrete helper spelling remains in source provenance and its separately
+    reviewed ``binding_sha256``.
+    """
+
+    schema_version: int
+    adapter_schema_id: str
+    semantic_profile_id: str
+    effect_ir: AdapterEffectIR
+    helper_semantic_id: str
+    helper_semantic_sha256: str
+    helper_binding_sha256: str
+    operation: str
+    value_domain: str
+    semantic_boundary: str
+    stack_protocol: str
+    input_arity: int
+    output_arity: int
+    soundness_template_id: str
+    rocq_backend: str
+    semantic_sha256: str
+
+
+@dataclass(frozen=True)
+class StructuralAutomaticAdapterSpec:
+    """Effect-derived CALL/cache adapter backed by a reviewed profile.
+
+    The profile supplies semantic and Rocq witnesses.  Source opcode, family,
+    uop, and variant spellings are absent from this recipe; concrete names are
+    retained only by the separately hashed profile binding/provenance.
+    """
+
+    schema_version: int
+    adapter_schema_id: str
+    semantic_profile_id: str
+    effect_ir: AdapterEffectIR
+    semantic_contract_id: str
+    semantic_contract_sha256: str
+    binding_sha256: str
+    profile_kind: str
+    construction_kind: str
+    generic_operation: str
+    installation_invariant: str
+    producer_consumer_protocol: str
+    stability_protocol: str
+    execution_protocol: str
+    action_kind: str
+    semantic_boundary: str
+    input_arity: int
+    output_arity: int
+    soundness_template_id: str
+    rocq_backend: str
+    semantic_sha256: str
+
+
+@dataclass(frozen=True)
 class FailureWitnessBinding:
     """Canonical evidence bundle for a generated refinement refutation.
 
@@ -153,6 +268,7 @@ class FailureWitnessBinding:
     bug_classification: bool
     fact_provenance: tuple[FactProvenance, ...] = ()
     fact_provenance_sha256: str = ""
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -199,22 +315,7 @@ class PositiveProofBinding:
     state_counter_access_facts: tuple[
         tuple[str, str, str, str, int, str, int, str], ...
     ] = ()
-
-
-@dataclass(frozen=True)
-class TruthinessVariantSpec:
-    value_domain: str
-    installed_domain: str
-    guard_predicate: str
-    guard_semantic_kind: str
-    selector_predicate: str
-    semantic_boundary: str
-    helper: str | None
-    action_features: tuple[str, ...]
-    action_input_arity: int
-    action_output_arity: int
-    stack_protocol: str
-    rocq_kind: str
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -254,6 +355,7 @@ class SubscriptVariantSpec:
 @dataclass(frozen=True)
 class GetitemVariantSpec:
     variant_id: str
+    construction_kind: str
     installation_invariant: str
     cache_protocol: str
     invalidation_protocol: str
@@ -808,7 +910,6 @@ class TemplateSpec:
     action_output_arity: int | None = None
     stack_protocol: str | None = None
     requires_installation_evidence: bool = False
-    truthiness_variants: tuple[TruthinessVariantSpec, ...] = ()
     comparison_variants: tuple[ComparisonVariantSpec, ...] = ()
     subscript_variants: tuple[SubscriptVariantSpec, ...] = ()
     getitem_variants: tuple[GetitemVariantSpec, ...] = ()
@@ -905,6 +1006,8 @@ class ProofPlan:
     generated_kernel_artifact_sha256: str | None = None
     kernel_dependency_path: tuple[str, ...] = ()
     kernel_dependency_path_sha256: str | None = None
+    goal_kernel_dependency_path: tuple[str, ...] = ()
+    goal_kernel_dependency_path_sha256: str | None = None
     kernel_binding_validation_status: str = "not-run"
     negative_witness: str | None = None
     negative_witness_sha256: str | None = None
@@ -932,6 +1035,12 @@ class ProofPlan:
     fact_provenance: tuple[FactProvenance, ...] = ()
     fact_provenance_sha256: str | None = None
     fact_provenance_validation_status: str = "not-run"
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = ()
+    goal_directed_proof: GoalDirectedProof | None = None
+    extraction_adapter_id: str | None = None
+    automatic_adapter: (
+        AutomaticAdapterSpec | StructuralAutomaticAdapterSpec | None
+    ) = None
 
     def to_dict(self) -> dict[str, Any]:
         return _json_value(self)

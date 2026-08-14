@@ -33,11 +33,11 @@
       "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
     }
   },
-  "evaluation_id": "f69e6993386535c0505a4ac2eb4abac8f1cc96d67ba18722a26dff9a93ca6ec3",
+  "evaluation_id": "cd30f3e11508323b79cd6ec78c033666b278a9fec88c65ea1cbbb6e88bb90175",
   "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "d618c3b9ee8a332b7d84b470dc22a711644af250599f4003e66da08813c86142",
-  "mutation_id": "f4c233aab2e231b7d1b533d7725370c35ca4b44d9cae8f1d2bb59dfa45b383bc",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "a489e5c8f0ac2c1a301fd1d5a450fb2051bcd2d8d585d05cf94aeab959ee2638",
+  "mutation_id": "2f25f646b3f2d9cd3c5f978abbe4a1d4740c359d28dd7db7d0fe09884bbcd2a2",
   "observation_equivalence": {
     "observations": {
       "missing": 7,
@@ -65,65 +65,65 @@
   },
   "performance": {
     "baseline_median_ns": {
-      "exact_receiver": 20340808,
-      "subclass_receiver": 23151988
+      "exact_receiver": 18999454,
+      "subclass_receiver": 21681715
     },
     "baseline_samples_ns": {
       "exact_receiver": [
-        20626632,
-        20728190,
-        21086672,
-        20133542,
-        20019674,
-        20190101,
-        20340808,
-        20251160,
-        20946314
+        18879538,
+        18980205,
+        18915526,
+        19101050,
+        19016293,
+        19244275,
+        19029303,
+        18869687,
+        18999454
       ],
       "subclass_receiver": [
-        23351324,
-        23080100,
-        22842114,
-        22635159,
-        23079110,
-        23208646,
-        23417792,
-        23151988,
-        23645197
+        22589885,
+        22171968,
+        21861200,
+        21627136,
+        21681715,
+        21640767,
+        21487391,
+        21469502,
+        21787281
       ]
     },
     "interpretation": "measurement-only-no-upstream-claim",
     "iterations_per_sample": 200000,
     "patched_median_ns": {
-      "exact_receiver": 20899256,
-      "subclass_receiver": 21700878
+      "exact_receiver": 19693740,
+      "subclass_receiver": 20270301
     },
     "patched_over_baseline": {
-      "exact_receiver": 1.0274545632602206,
-      "subclass_receiver": 0.9373224450530987
+      "exact_receiver": 1.0365424185347643,
+      "subclass_receiver": 0.9349030277355828
     },
     "patched_samples_ns": {
       "exact_receiver": [
-        20899256,
-        21258898,
-        20873346,
-        20709899,
-        20491824,
-        20559653,
-        21207119,
-        20906715,
-        21001584
+        19437299,
+        19738009,
+        19901634,
+        19717380,
+        19693740,
+        19373971,
+        19580555,
+        19628902,
+        19694831
       ],
       "subclass_receiver": [
-        21724107,
-        21785777,
-        21847285,
-        21645030,
-        21536712,
-        21377585,
-        21468444,
-        21700878,
-        21735588
+        20373308,
+        20285211,
+        20725116,
+        20255622,
+        20239973,
+        20179994,
+        20174195,
+        20270301,
+        20414537
       ]
     },
     "sample_count": 9

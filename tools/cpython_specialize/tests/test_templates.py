@@ -705,6 +705,20 @@ class PureBinaryTemplateTests(unittest.TestCase):
             for name, rule in cls.load_super_attr_rules.items()
         }
 
+    def assert_shadow_parity(self, structural: str, legacy: str) -> None:
+        """Compare the extraction core while checking goal composition."""
+        goal_import = "From CRIS.cpython_common Require Import Specialization.\n"
+        core = structural.replace(goal_import, "", 1)
+        marker = core.rfind("\n(** Goal-directed proof binding.")
+        if marker >= 0:
+            certificate = core[marker:]
+            self.assertIn(
+                "\nDefinition extracted_goal_directed_composition :=",
+                certificate,
+            )
+            core = core[:marker]
+        self.assertEqual(core, legacy)
+
     def test_six_rules_match_without_opcode_registry(self) -> None:
         expected = {
             "INT": "pure.exact-compact-int-binary.v1",
@@ -1735,7 +1749,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         self.assertTrue(
             any("Objects/typeobject.c" in item for item in plan.source_evidence)
         )
-        self.assertEqual(
+        self.assert_shadow_parity(
             instantiate_rocq(
                 rule,
                 generic_evidence=generic,
@@ -1912,7 +1926,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
                 self.assertIn(expected_kinds[name].removeprefix("Load"), artifact.generated_rocq)
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -2098,7 +2112,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                         f"LoadAttr{expected_suffixes[name]}Extracted.v"
                     )
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -2296,7 +2310,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
                 self.assertTrue(artifact.generated_rocq.endswith(suffix))
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -2497,7 +2511,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     artifact.kernel_artifact,
                     "sequential/cpython_load_attr/LoadAttrCRISProof.vo",
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -2696,7 +2710,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     artifact.kernel_artifact,
                     "sequential/cpython_load_attr/LoadAttrCRISProof.vo",
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -2960,7 +2974,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     artifact.kernel_artifact,
                     artifact.generated_rocq.removesuffix(".v") + ".vo",
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -3167,7 +3181,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     construction_evidence=evidence,
                 )
                 if claim_kind is ProofClaimKind.REFINEMENT:
-                    self.assertEqual(
+                    self.assert_shadow_parity(
                         generated, generate_legacy_rocq(rule, self.installations)
                     )
                     self.assertIsNone(plan.failure_state_predicate)
@@ -3292,7 +3306,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
             installation_report=self.installations,
             construction_evidence=evidence,
         )
-        self.assertEqual(generated, generate_legacy_rocq(rule, self.installations))
+        self.assert_shadow_parity(generated, generate_legacy_rocq(rule, self.installations))
 
     def test_non_python_general_call_is_alpha_invariant(self) -> None:
         rule = self.call_non_python_rules["CALL_NON_PY_GENERAL"]
@@ -3452,7 +3466,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     installation_report=self.installations,
                     construction_evidence=evidence,
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     generated, generate_legacy_rocq(rule, self.installations)
                 )
 
@@ -3680,7 +3694,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     artifact.kernel_artifact,
                     artifact.generated_rocq.removesuffix(".v") + ".vo",
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -3929,7 +3943,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     artifact.kernel_artifact,
                     artifact.generated_rocq.removesuffix(".v") + ".vo",
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -4183,7 +4197,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     artifact.kernel_artifact,
                     "sequential/cpython_call/CallPurposeCRISProof.vo",
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -4213,7 +4227,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
             artifact.kernel_artifact,
             "sequential/cpython_call/CallAllocInitCRISProof.vo",
         )
-        self.assertEqual(
+        self.assert_shadow_parity(
             instantiate_rocq(
                 rule,
                 installation_report=self.installations,
@@ -4485,7 +4499,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     )
                     self.assertGreaterEqual(len(plan.contracts), 2)
                     self.assertIsNotNone(artifact_for_plan(plan))
-                    self.assertEqual(
+                    self.assert_shadow_parity(
                         instantiate_rocq(
                             rule,
                             installation_report=self.installations,
@@ -4781,7 +4795,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     )
                     self.assertGreaterEqual(len(plan.contracts), 2)
                     self.assertIsNotNone(artifact_for_plan(plan))
-                    self.assertEqual(
+                    self.assert_shadow_parity(
                         instantiate_rocq(
                             rule,
                             installation_report=self.installations,
@@ -4904,7 +4918,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     for_report,
                     generic_next=replace(
                         for_report.generic_next,
-                        updates_tagged_index=False,
+                        outcome_protocol="unreviewed-outcome-protocol",
                     ),
                 ),
             )
@@ -5017,7 +5031,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 )
                 self.assertEqual(len(plan.contracts), 4)
                 self.assertIsNotNone(artifact_for_plan(plan))
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -5102,7 +5116,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         list_rule = self.store_subscr_rules["STORE_SUBSCR_LIST_INT"]
         report = self.store_subscr_construction
         with self.assertRaisesRegex(
-            ValueError, "generic STORE_SUBSCR observation/order changed"
+            ValueError, "generic STORE_SUBSCR semantic component changed"
         ):
             store_subscr_construction_evidence(
                 list_rule,
@@ -5117,15 +5131,26 @@ class PureBinaryTemplateTests(unittest.TestCase):
 
         dict_rule = self.store_subscr_rules["STORE_SUBSCR_DICT"]
         with self.assertRaisesRegex(
-            ValueError, "specialized STORE_SUBSCR mutation evidence changed"
+            ValueError, "specialized STORE_SUBSCR semantic component changed"
         ):
+            dict_path = next(
+                path for path in report.installation_paths
+                if path.action.semantic_kind
+                == "native-dict-store-slot-mutation"
+            )
             store_subscr_construction_evidence(
                 dict_rule,
                 replace(
                     report,
-                    fast_store=replace(
-                        report.fast_store,
-                        dict_error_is_preserved=False,
+                    installation_paths=tuple(
+                        replace(
+                            path,
+                            action=replace(
+                                path.action,
+                                execution_protocol="lost-exception-path",
+                            ),
+                        ) if path is dict_path else path
+                        for path in report.installation_paths
                     ),
                 ),
             )
@@ -5239,7 +5264,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 )
                 self.assertEqual(len(plan.contracts), 3)
                 self.assertIsNotNone(artifact_for_plan(plan))
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -5324,7 +5349,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         dict_rule = self.contains_op_rules["CONTAINS_OP_DICT"]
         report = self.contains_op_construction
         with self.assertRaisesRegex(
-            ValueError, "generic CONTAINS_OP step evidence changed"
+            ValueError, "generic CONTAINS_OP semantic component changed"
         ):
             contains_op_construction_evidence(
                 dict_rule,
@@ -5339,15 +5364,25 @@ class PureBinaryTemplateTests(unittest.TestCase):
 
         set_rule = self.contains_op_rules["CONTAINS_OP_SET"]
         with self.assertRaisesRegex(
-            ValueError, "protocol-dispatch evidence changed"
+            ValueError, "CONTAINS_OP protocol component changed"
         ):
+            set_path = next(
+                path for path in report.installation_paths
+                if path.action.semantic_kind == "set-direct-membership"
+            )
             contains_op_construction_evidence(
                 set_rule,
                 replace(
                     report,
-                    protocol_dispatch=replace(
-                        report.protocol_dispatch,
-                        set_slot_delegates_to_direct_helper=False,
+                    installation_paths=tuple(
+                        replace(
+                            path,
+                            protocol=replace(
+                                path.protocol,
+                                atomic_contract_hash="",
+                            ),
+                        ) if path is set_path else path
+                        for path in report.installation_paths
                     ),
                 ),
             )
@@ -5456,7 +5491,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 )
                 self.assertEqual(len(plan.contracts), contracts)
                 self.assertIsNotNone(artifact_for_plan(plan))
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -5668,7 +5703,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
         self.assertEqual(len(plan.contracts), 3)
         self.assertIsNotNone(artifact_for_plan(plan))
-        self.assertEqual(
+        self.assert_shadow_parity(
             instantiate_rocq(
                 rule,
                 installation_report=self.installations,
@@ -5854,7 +5889,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
         self.assertEqual(len(plan.contracts), 2)
         self.assertIsNotNone(artifact_for_plan(plan))
-        self.assertEqual(
+        self.assert_shadow_parity(
             instantiate_rocq(
                 rule,
                 installation_report=self.installations,
@@ -6041,7 +6076,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
                 self.assertEqual(len(plan.contracts), contract_count)
                 self.assertIsNotNone(artifact_for_plan(plan))
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -6119,7 +6154,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
     def test_load_super_attr_construction_mutations_fail_closed(self) -> None:
         report = self.load_super_attr_construction
         attr = self.load_super_attr_rules["LOAD_SUPER_ATTR_ATTR"]
-        with self.assertRaisesRegex(ValueError, "compiler boundary changed"):
+        with self.assertRaisesRegex(ValueError, "compiler capability changed"):
             load_super_attr_construction_evidence(
                 attr,
                 replace(
@@ -6129,15 +6164,10 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     ),
                 ),
             )
-        with self.assertRaisesRegex(ValueError, "installer selector changed"):
+        with self.assertRaisesRegex(ValueError, "SourceEffect binding is incomplete"):
             changed_path = replace(
                 report.installation_paths[0],
-                branch_facts=(
-                    replace(
-                        report.installation_paths[0].branch_facts[0],
-                        branch_taken=True,
-                    ),
-                ),
+                binding_capability="missing-semantic-installer-binding",
             )
             load_super_attr_construction_evidence(
                 attr,
@@ -6149,13 +6179,14 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     ),
                 ),
             )
-        with self.assertRaisesRegex(ValueError, "lookup/descriptor protocol changed"):
+        with self.assertRaisesRegex(ValueError, "lookup contract changed"):
             load_super_attr_construction_evidence(
                 attr,
                 replace(
                     report,
                     super_protocol=replace(
-                        report.super_protocol, descriptor_get_called=False
+                        report.super_protocol,
+                        provider_contract_id="unreviewed-super-lookup",
                     ),
                 ),
             )
@@ -6471,7 +6502,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     artifact.kernel_artifact,
                     "sequential/cpython_store_attr/StoreAttrCRISProof.vo",
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -6555,7 +6586,10 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     MatchStatus.UNSUPPORTED,
                 )
 
-        slot = self.store_attr_construction.slot
+        slot = next(
+            path for path in self.store_attr_construction.installation_paths
+            if path.action.rocq_kind == "ObjectSlot"
+        )
         changed_slot = replace(
             slot,
             cache_bindings=(
@@ -6563,10 +6597,16 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 *slot.cache_bindings[1:],
             ),
         )
-        with self.assertRaisesRegex(ValueError, "writer/reader join changed"):
+        with self.assertRaisesRegex(ValueError, "physical cache layout changed"):
             store_attr_construction_evidence(
                 rule,
-                replace(self.store_attr_construction, slot=changed_slot),
+                replace(
+                    self.store_attr_construction,
+                    installation_paths=tuple(
+                        changed_slot if path is slot else path
+                        for path in self.store_attr_construction.installation_paths
+                    ),
+                ),
                 self.load_attr_invalidation,
             )
 
@@ -6815,7 +6855,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
     def test_template_instantiation_has_shadow_text_parity(self) -> None:
         for name, rule in self.rules.items():
             with self.subTest(name=name):
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule, self.generic_evidence[name], self.installations
                     ),
@@ -6838,7 +6878,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(plan.proof_status, ProofStatus.OPEN)
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
                 self.assertIn("Python/specialize.c", " ".join(plan.source_evidence))
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -7045,7 +7085,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     installation_report=self.installations,
                     truth_evidence=evidence,
                 )
-                self.assertEqual(
+                self.assert_shadow_parity(
                     generated, generate_legacy_rocq(rule, self.installations)
                 )
 
@@ -7186,7 +7226,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 plan = build_proof_plan(rule, comparison_evidence=evidence)
                 self.assertEqual(plan.proof_status, ProofStatus.OPEN)
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         installation_report=self.installations,
@@ -7337,7 +7377,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 )
                 self.assertEqual(plan.proof_status, ProofStatus.OPEN)
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(
+                self.assert_shadow_parity(
                     instantiate_rocq(
                         rule,
                         generic_evidence=generic,

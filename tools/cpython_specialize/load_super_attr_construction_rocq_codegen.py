@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 from .load_super_attr_construction import (
-    ATTR_TARGET,
-    EXPECTED_PATHS,
-    METHOD_TARGET,
+    LOAD_SUPER_ATTR_CONSTRUCTION_SCHEMA_VERSION,
+    SUPER_ATTR_SEMANTIC_PROFILES,
     LoadSuperAttrConstructionReport,
 )
 
@@ -27,34 +26,75 @@ def _bool_list(values: list[bool]) -> str:
 def generate_load_super_attr_construction_rocq(
     report: LoadSuperAttrConstructionReport,
 ) -> str:
-    if report.schema_version != 1:
+    if report.schema_version != LOAD_SUPER_ATTR_CONSTRUCTION_SCHEMA_VERSION:
         raise LoadSuperAttrConstructionCodegenError(
             "LOAD_SUPER_ATTR construction schema changed"
         )
     paths = {path.target: path for path in report.installation_paths}
-    if set(paths) != set(EXPECTED_PATHS):
+    if len(paths) != len(SUPER_ATTR_SEMANTIC_PROFILES):
         raise LoadSuperAttrConstructionCodegenError(
-            "LOAD_SUPER_ATTR installation targets changed"
+            "LOAD_SUPER_ATTR installation paths are incomplete or ambiguous"
         )
-    for target, expected in EXPECTED_PATHS.items():
-        actual = tuple(
-            (fact.condition, fact.branch_taken)
-            for fact in paths[target].branch_facts
+    if any(not path.branch_facts for path in paths.values()):
+        raise LoadSuperAttrConstructionCodegenError(
+            "LOAD_SUPER_ATTR installer capability changed"
         )
-        if actual != expected:
+
+    steps = (report.attr_fast_step, report.method_fast_step)
+    by_kind = {step.rocq_kind: step for step in steps}
+    if set(by_kind) != {profile.rocq_kind for profile in SUPER_ATTR_SEMANTIC_PROFILES}:
+        raise LoadSuperAttrConstructionCodegenError(
+            "LOAD_SUPER_ATTR semantic action set changed"
+        )
+    for profile in SUPER_ATTR_SEMANTIC_PROFILES:
+        step = by_kind[profile.rocq_kind]
+        contracts = frozenset(step.atomic_contract_ids)
+        if (
+            step.target not in paths
+            or step.semantic_kind != profile.semantic_kind
+            or step.variant_id != profile.variant_id
+            or not frozenset(profile.required_atomic_contracts) <= contracts
+            or frozenset(profile.forbidden_atomic_contracts) & contracts
+            or step.installation_invariant != profile.installation_invariant
+            or step.stability_protocol != profile.stability_protocol
+            or step.execution_protocol != profile.execution_protocol
+            or step.remaining_contract_indexes
+            != profile.remaining_contract_indexes
+            or step.passes_method_found_pointer_conditionally
+            != (profile.rocq_kind == "SuperAttrMethod")
+            or step.returns_self_or_null_call_shape
+            != (profile.rocq_kind == "SuperAttrMethod")
+            or any(not value for value in (
+                step.source_effect_semantic_hash,
+                step.atomic_contract_hash,
+                step.source_content_hash,
+                step.interprocedural_dataflow_hash,
+            ))
+        ):
             raise LoadSuperAttrConstructionCodegenError(
-                f"{target} selector path changed"
+                "LOAD_SUPER_ATTR semantic action component changed"
             )
 
     compiler = report.compiler
-    if not all(
-        (
+    if (
+        not {
+            "ast-sequence-length",
+            "bytecode-emission",
+            "bytecode-name-emission",
+            "compiler-name-predicate",
+            "compiler-recursive-visit",
+            "compiler-reference-kind",
+            "compiler-scope-read",
+        } <= frozenset(compiler.atomic_contract_ids)
+        or not all((
             compiler.excludes_dunder_class,
             compiler.requires_global_implicit_super,
             compiler.accepts_exactly_zero_or_two_args,
             compiler.method_emits_following_call,
-        )
-    ) or (compiler.attr_low_bits, compiler.method_low_bits) != (2, 3):
+        ))
+        or (compiler.attr_low_bits, compiler.method_low_bits) != (2, 3)
+        or not compiler.binding_capability
+    ):
         raise LoadSuperAttrConstructionCodegenError(
             "LOAD_SUPER_ATTR compiler evidence changed"
         )
@@ -67,54 +107,57 @@ def generate_load_super_attr_construction_rocq(
             generic.models_python_exception,
             generic.pushes_null_conditionally,
         )
-    ) or generic.op != "_LOAD_SUPER_ATTR":
+    ) or not {
+        "exception-boundary",
+        "generic-attribute-lookup",
+        "generic-call-boundary",
+        "indexed-static-read",
+        "null-marker-write",
+    } <= frozenset(generic.atomic_contract_ids):
         raise LoadSuperAttrConstructionCodegenError(
             "LOAD_SUPER_ATTR generic step changed"
         )
 
-    attr = report.attr_fast_step
-    method = report.method_fast_step
-    if (
-        attr.target != ATTR_TARGET
-        or attr.guard_op != ATTR_TARGET
-        or attr.action_op != ATTR_TARGET
-        or attr.error_primitive != "ERROR_IF"
-        or not attr.checks_exact_global_super
-        or not attr.checks_class_is_type
-        or not attr.calls_direct_super_lookup
-        or attr.passes_method_found_pointer_conditionally
-        or attr.returns_self_or_null_call_shape
-        or method.target != METHOD_TARGET
-        or method.guard_op != "_GUARD_LOAD_SUPER_ATTR_METHOD"
-        or method.action_op != "_LOAD_SUPER_ATTR_METHOD"
-        or method.error_primitive != "ERROR_NO_POP"
-        or not method.checks_exact_global_super
-        or not method.checks_class_is_type
-        or not method.calls_direct_super_lookup
-        or not method.passes_method_found_pointer_conditionally
-        or not method.returns_self_or_null_call_shape
-    ):
-        raise LoadSuperAttrConstructionCodegenError(
-            "LOAD_SUPER_ATTR specialized steps changed"
-        )
+    attr = by_kind["SuperAttrPlain"]
+    method = by_kind["SuperAttrMethod"]
 
     protocol = report.super_protocol
-    if not all(
-        (
-            protocol.lookup_calls_supercheck,
-            protocol.lookup_calls_do_super_lookup,
-            protocol.method_descriptor_flag_checked,
-            protocol.descriptor_get_called,
-            protocol.generic_getattr_fallback,
-            protocol.getattro_special_cases_dunder_class,
-        )
-    ) or protocol.lookup_function != "_PySuper_Lookup":
+    if (
+        protocol.provider_contract_id != "super-lookup-boundary"
+        or not protocol.atomic_contract_hash
+    ):
         raise LoadSuperAttrConstructionCodegenError(
             "CPython super protocol evidence changed"
         )
 
-    attr_path = paths[ATTR_TARGET]
-    method_path = paths[METHOD_TARGET]
+    wanted_capabilities = {
+        compiler.binding_capability,
+        generic.binding_capability,
+        f"super-attr-action-profile:{attr.semantic_kind}",
+        f"super-attr-action-profile:{method.semantic_kind}",
+        paths[attr.target].binding_capability,
+        paths[method.target].binding_capability,
+    }
+    bindings = tuple(
+        binding for binding in report.source_effect_bindings
+        if binding.capability in wanted_capabilities
+    )
+    if (
+        {binding.capability for binding in bindings} != wanted_capabilities
+        or len(bindings) != len(wanted_capabilities)
+        or any(not value for binding in bindings for value in (
+            binding.source_effect_semantic_hash,
+            binding.atomic_contract_hash,
+            binding.source_content_hash,
+            binding.interprocedural_binding_hash,
+        ))
+    ):
+        raise LoadSuperAttrConstructionCodegenError(
+            "LOAD_SUPER_ATTR SourceEffect binding is incomplete or ambiguous"
+        )
+
+    attr_path = paths[attr.target]
+    method_path = paths[method.target]
     return f'''(** Generated from CPython's LOAD_SUPER_ATTR compiler lowering,
     installer, generic bytecode, specialized uops, and super lookup protocol
     in CPython {report.cpython_version} ({report.commit}). Do not edit. *)

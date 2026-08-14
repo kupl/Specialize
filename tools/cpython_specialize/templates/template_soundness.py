@@ -179,13 +179,17 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             claim_kind=claim_kind,
             soundness_kind=SoundnessKind.STRUCTURAL_PARAMETERIZED,
             theorem_source="sequential/cpython_to_bool/ToBool.v",
-            theorem_name="CPythonToBool.dispatch_matches_generic",
-            certificate_kind="CPythonToBool.truth_kind",
+            theorem_name="CPythonToBool.dispatch_with_stack_matches_generic",
+            certificate_kind=(
+                "CPythonToBool.truth_kind+truth_stack_protocol"
+            ),
             generated_markers=(
                 "Definition extracted_kind : truth_kind",
+                "Definition extracted_stack_protocol : truth_stack_protocol",
+                "Theorem extracted_stack_protocol_sound",
                 "Definition extracted_dispatch (s : State) : Outcome :=\n"
-                "    dispatch extracted_kind s",
-                "Proof. apply dispatch_matches_generic. Qed.",
+                "    dispatch_with_stack extracted_stack_protocol extracted_kind s",
+                "Proof. apply dispatch_with_stack_matches_generic. Qed.",
             ),
             dependency_kernel_artifact="sequential/cpython_to_bool/ToBool.vo",
         )
@@ -445,15 +449,6 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
              "apply source_non_py_runtime_sound"),
             "sequential/cpython_call/CallNonPyGeneral.vo",
         ),
-        "call.cached-init-frame-entry.v1": (
-            "sequential/cpython_call/CallAllocInit.v",
-            "CPythonCallAllocInit.dispatch_alloc_init_matches_generic",
-            "CallAllocInitConstructionExtracted.InstalledInput",
-            ("dispatch_alloc_init (extracted_state input)",
-             "apply dispatch_alloc_init_matches_generic",
-             "apply installed_init_cache_contract"),
-            "sequential/cpython_call/CallAllocInit.vo",
-        ),
         "call.extended-non-python-direct.v1": (
             "sequential/cpython_call/CallEx.v",
             "CPythonCallEx.dispatch_call_ex_non_py_matches_generic",
@@ -531,6 +526,30 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             dependency_kernel_artifact=kernel,
         )
     variant_dispatches: dict[str, tuple[str, tuple[TheoremVariant, ...]]] = {
+        "call.cached-init-frame-entry.v1": (
+            "CallAllocInitConstructionExtracted.InstalledInput",
+            (
+                TheoremVariant(
+                    "sequential/cpython_call/CallAllocInit.v",
+                    "CPythonCallAllocInit.dispatch_alloc_init_matches_generic",
+                    ("dispatch_alloc_init (extracted_state input)",
+                     "apply dispatch_alloc_init_matches_generic",
+                     "apply installed_init_cache_contract"),
+                    "sequential/cpython_call/CallAllocInit.vo",
+                ),
+                TheoremVariant(
+                    "sequential/cpython_call/CallAllocInit.v",
+                    (
+                        "CPythonCallAllocInit."
+                        "dispatch_alloc_init_consuming_matches_generic"
+                    ),
+                    ("dispatch_alloc_init_consuming (extracted_state input)",
+                     "apply dispatch_alloc_init_consuming_matches_generic",
+                     "apply installed_init_cache_contract"),
+                    "sequential/cpython_call/CallAllocInit.vo",
+                ),
+            ),
+        ),
         "call.python-function-frame-entry.v1": (
             "CallPythonFrameConstructionExtracted.InstalledInput",
             tuple(

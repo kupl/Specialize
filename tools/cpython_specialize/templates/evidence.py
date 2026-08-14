@@ -10,6 +10,7 @@ from ..cache_construction import (
     callable_construction_source_protocol,
 )
 from ..control_flow_construction import (
+    CONTROL_BASE_SEMANTICS,
     CONTROL_FLOW_CONSTRUCTION_SCHEMA_VERSION,
     ControlFlowConstructionReport,
 )
@@ -42,17 +43,22 @@ from ..call_kw_capability_construction import (
     PythonFrameCallKwConstructionReport,
 )
 from ..installations import InstallationReport
+from ..predicate_semantics import PREDICATE_SEMANTIC_CATALOG
 from ..extractor import ExtractionSession
 from ..ir import SpecializationRule, UopPart
-from ..load_global_construction import LoadGlobalConstructionReport
+from ..load_global_construction import (
+    LOAD_GLOBAL_CONSTRUCTION_SCHEMA_VERSION,
+    LOAD_GLOBAL_SEMANTIC_PROFILES,
+    LoadGlobalConstructionReport,
+)
 from ..load_class_construction import (
     LoadClassConstructionReport,
     load_class_source_protocol,
 )
 from ..load_method_construction import LoadMethodConstructionReport
 from ..send_construction import (
-    EXPECTED_PATHS as SEND_EXPECTED_PATHS,
     SEND_CONSTRUCTION_SCHEMA_VERSION,
+    SEND_SEMANTIC_PROFILES,
     SendConstructionReport,
 )
 from ..get_iter_construction import (
@@ -60,20 +66,23 @@ from ..get_iter_construction import (
     GetIterConstructionReport,
 )
 from ..for_iter_construction import (
-    EXPECTED_PATHS as FOR_ITER_EXPECTED_PATHS,
     FOR_ITER_CONSTRUCTION_SCHEMA_VERSION,
     ForIterConstructionReport,
 )
 from ..subscript_getitem_construction import SubscriptGetitemConstructionReport
-from ..store_attr_construction import StoreAttrConstructionReport
+from ..store_attr_construction import (
+    STORE_ATTR_CONSTRUCTION_SCHEMA_VERSION,
+    STORE_ATTR_SEMANTIC_PROFILES,
+    StoreAttrConstructionReport,
+)
 from ..store_subscr_construction import (
-    EXPECTED_PATHS as STORE_SUBSCR_EXPECTED_PATHS,
     STORE_SUBSCR_CONSTRUCTION_SCHEMA_VERSION,
+    STORE_SUBSCR_SEMANTIC_PROFILES,
     StoreSubscrConstructionReport,
 )
 from ..contains_op_construction import (
     CONTAINS_OP_CONSTRUCTION_SCHEMA_VERSION,
-    EXPECTED_PATHS as CONTAINS_OP_EXPECTED_PATHS,
+    CONTAINS_SEMANTIC_PROFILES,
     ContainsOpConstructionReport,
 )
 from ..binary_extend_construction import (
@@ -86,10 +95,8 @@ from ..to_bool_construction import (
     ToBoolAlwaysTrueConstructionReport,
 )
 from ..load_super_attr_construction import (
-    ATTR_TARGET as LOAD_SUPER_ATTR_ATTR_TARGET,
-    EXPECTED_PATHS as LOAD_SUPER_ATTR_EXPECTED_PATHS,
     LOAD_SUPER_ATTR_CONSTRUCTION_SCHEMA_VERSION,
-    METHOD_TARGET as LOAD_SUPER_ATTR_METHOD_TARGET,
+    SUPER_ATTR_SEMANTIC_PROFILES,
     LoadSuperAttrConstructionReport,
 )
 from ..unicode_add_construction import (
@@ -133,6 +140,8 @@ class TruthinessEvidence:
     selector_predicate: str
     installation_locations: tuple[str, ...]
     provenance: tuple[str, ...]
+    selector_semantic_id: str | None = None
+    selector_semantic_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -168,6 +177,51 @@ class ConstructionEvidence:
     failure_generic_observation: str | None = None
     failure_specialized_observation: str | None = None
     bug_classification: bool | None = None
+    source_effect_semantic_hashes: tuple[str, ...] = ()
+    atomic_contract_hashes: tuple[str, ...] = ()
+    source_content_hashes: tuple[str, ...] = ()
+    interprocedural_binding_hashes: tuple[str, ...] = ()
+
+
+def _source_effect_binding_hash_fields(
+    bindings: tuple[object, ...],
+) -> dict[str, tuple[str, ...]]:
+    """Project verified SourceEffect bindings into typed evidence hashes."""
+
+    if not bindings:
+        raise ValueError("SourceEffectIR evidence binding is missing")
+    for binding in bindings:
+        hashes = (
+            binding.source_effect_semantic_hash,
+            binding.atomic_contract_hash,
+            binding.source_content_hash,
+            binding.interprocedural_binding_hash,
+        )
+        if any(not value for value in hashes):
+            raise ValueError("SourceEffectIR evidence binding has an empty hash")
+    return {
+        "source_effect_semantic_hashes": tuple(dict.fromkeys(
+            binding.source_effect_semantic_hash for binding in bindings
+        )),
+        "atomic_contract_hashes": tuple(dict.fromkeys(
+            binding.atomic_contract_hash for binding in bindings
+        )),
+        "source_content_hashes": tuple(dict.fromkeys(
+            binding.source_content_hash for binding in bindings
+        )),
+        "interprocedural_binding_hashes": tuple(dict.fromkeys(
+            binding.interprocedural_binding_hash for binding in bindings
+        )),
+    }
+
+
+def _source_effect_hash_fields(report: object) -> dict[str, tuple[str, ...]]:
+    bindings = tuple(getattr(report, "source_effect_bindings", ()))
+    if not bindings:
+        raise ValueError(
+            f"{type(report).__name__} lacks SourceEffectIR evidence bindings"
+        )
+    return _source_effect_binding_hash_fields(bindings)
 
 
 def load_const_construction_evidence(
@@ -308,12 +362,7 @@ def control_transfer_construction_evidence(
     rule: SpecializationRule,
     report: ControlFlowConstructionReport,
 ) -> ConstructionEvidence:
-    """Bind JUMP/RESUME rules to installer, generic, and execution evidence.
-
-    The concrete target spelling is only a cross-report join key.  The
-    semantic variant is recovered from branch facts and typed action
-    fragments, so a template never dispatches on an opcode name.
-    """
+    """Bind a rule through typed, name-independent control components."""
 
     if report.schema_version != CONTROL_FLOW_CONSTRUCTION_SCHEMA_VERSION:
         raise ValueError("control-transfer construction schema changed")
@@ -322,12 +371,12 @@ def control_transfer_construction_evidence(
         rule.source.commit,
     ):
         raise ValueError("control-transfer construction revision mismatch")
-    if rule.family not in {"JUMP_BACKWARD", "RESUME"}:
-        raise ValueError("control-transfer evidence bound to another family")
     if rule.deopt.target != rule.family:
         raise ValueError("control-transfer family/deopt target changed")
 
-    executions = tuple(item for item in report.execution if item.target == rule.name)
+    executions = tuple(
+        item for item in report.execution if item.target == rule.name
+    )
     installations = tuple(
         item for item in report.installations if item.target == rule.name
     )
@@ -338,6 +387,7 @@ def control_transfer_construction_evidence(
         )
     execution = executions[0]
     installation = installations[0]
+    action = installation.action
     parts = tuple(getattr(part, "name", "flush") for part in rule.parts)
     guards = tuple((guard.uop, guard.condition) for guard in rule.guards)
     if (
@@ -349,121 +399,126 @@ def control_transfer_construction_evidence(
         or execution.guards != guards
         or execution.runtime_effects != rule.runtime_effects
         or execution.trusted_contract != rule.fast_action.trusted_contract
+        or execution.semantic_kind != action.semantic_kind
+        or execution.tier2_enabled != action.tier2_enabled
     ):
         raise ValueError("control-transfer execution evidence changed")
-    if tuple(item.name for item in report.generic_instructions) != (
-        "JUMP_BACKWARD",
-        "RESUME",
+
+    generics = tuple(
+        item
+        for item in report.generic_instructions
+        if item.family_join_key == rule.family
+    )
+    if len(generics) != 1 or generics[0].semantic_kind != action.semantic_kind:
+        raise ValueError("control-transfer generic component changed")
+    bases = tuple(
+        base
+        for base in CONTROL_BASE_SEMANTICS
+        if base.semantic_kind == action.semantic_kind
+    )
+    if len(bases) != 1:
+        raise ValueError("control-transfer semantic base is missing/ambiguous")
+    base = bases[0]
+    contracts = frozenset(action.atomic_contract_ids)
+    fields = frozenset(action.field_kinds)
+    if (
+        not frozenset(base.required_atomic_contracts) <= contracts
+        or frozenset(base.forbidden_atomic_contracts) & contracts
+        or not frozenset(base.required_field_kinds) <= fields
     ):
-        raise ValueError("control-transfer generic evidence changed")
-    if not (
-        report.jit.checks_backoff_counter
-        and report.jit.excludes_active_jit_tracing
-        and report.jit.excludes_existing_executor
-        and report.jit.calls_try_initialize_tracing
-        and report.jit.enters_tracing_on_success
-        and report.jit.restarts_or_advances_counter
+        raise ValueError("control-transfer action capability changed")
+    tier2_contracts = frozenset({
+        "adaptive-counter-transition",
+        "tier2-entry-boundary",
+        "tier2-entry-predicate",
+        "tier2-entry-transfer",
+    })
+    present_tier2 = contracts & tier2_contracts
+    if present_tier2 and present_tier2 != tier2_contracts:
+        raise ValueError("control-transfer tier-2 bundle is partial")
+    if action.tier2_enabled != bool(present_tier2):
+        raise ValueError("control-transfer tier-2 classification changed")
+
+    expected = (
+        base.tier2_variant if action.tier2_enabled else base.tier1_variant,
+        base.tier2_rocq_kind if action.tier2_enabled else base.tier1_rocq_kind,
+        base.tier2_execution_protocol
+        if action.tier2_enabled else base.tier1_execution_protocol,
+        base.tier2_remaining_contract_indexes
+        if action.tier2_enabled else base.tier1_remaining_contract_indexes,
+    )
+    if (
+        (
+            action.variant_id,
+            action.rocq_kind,
+            action.execution_protocol,
+            action.remaining_contract_indexes,
+        ) != expected
+        or action.installation_invariant != base.installation_invariant
+        or action.producer_consumer_protocol
+        != base.producer_consumer_protocol
+        or action.stability_protocol != base.stability_protocol
+        or action.generic_operation != base.generic_operation
+        or not action.source_effect_semantic_hash
+        or not action.atomic_contract_hash
+        or not action.source_content_hash
+        or not action.interprocedural_dataflow_hash
     ):
-        raise ValueError("control-transfer JIT evidence changed")
-    if len(report.remaining_trusted_contracts) != 5:
-        raise ValueError("control-transfer contract boundary changed")
+        raise ValueError("control-transfer typed action component changed")
 
     facts = tuple(
-        (fact.condition, fact.branch_taken) for fact in installation.branch_facts
+        (fact.condition, fact.branch_taken)
+        for fact in installation.branch_facts
     )
-    has_jump = "JUMPBY ( - oparg )" in rule.fast_action.body
-    has_resume = "eval_breaker != version" in rule.fast_action.body
-    has_jit = "_PyJit_TryInitializeTracing" in rule.fast_action.body
-    candidates: list[tuple[str, str, str, str, str, tuple[int, ...], str]] = []
-    if facts == (
-        ("this_instr -> op . code == JUMP_BACKWARD", True),
-        ("tstate -> interp -> jit", False),
-    ) and has_jump and not has_resume and not has_jit:
-        candidates.append((
-            "backward-periodic-tier1",
-            "generic-backward-opcode+interpreter-jit-disabled",
-            "generic-backward-specializer+atomic-opcode-replacement",
-            "verified-backward-offset+periodic-check-before-jump",
-            "periodic-exception-then-negative-oparg-transfer",
-            (0,),
-            "backward-control-transfer",
-        ))
-    if facts == (
-        ("this_instr -> op . code == JUMP_BACKWARD", True),
-        ("tstate -> interp -> jit", True),
-    ) and has_jump and not has_resume and has_jit:
-        candidates.append((
-            "backward-periodic-jit",
-            "generic-backward-opcode+interpreter-jit-enabled",
-            "generic-backward-specializer+atomic-opcode-replacement",
-            "verified-backward-offset+periodic-check-before-jump",
-            "periodic-exception+negative-oparg-transfer+guarded-tier2-entry",
-            (0, 2, 3, 4),
-            "backward-control-transfer",
-        ))
-    if facts == (
-        ("tstate -> tracing == 0 && instr -> op . code == RESUME", True),
-    ) and has_resume and not has_jump and not has_jit:
-        candidates.append((
-            "resume-maintenance-tier1",
-            "untraced-resume+interpreter-jit-disabled-or-ineligible",
-            "resume-specializer+direct-maintenance-check",
-            "runtime-signal+eval-breaker-version+tlbc-revalidation",
-            "three-way-deopt-or-observationally-silent-resume",
-            (1, 4),
-            "resume-maintenance-check",
-        ))
-    if facts == (
-        ("tstate -> tracing == 0 && instr -> op . code == RESUME", True),
-        ("tstate -> interp -> jit", True),
-        (
-            "co != NULL && PyCode_Check ( co ) && ( co -> co_flags & "
-            "( CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR ) ) == 0",
-            True,
-        ),
-    ) and has_resume and not has_jump and has_jit:
-        candidates.append((
-            "resume-maintenance-jit",
-            "untraced-resume+interpreter-jit-enabled+non-generator-code",
-            "resume-specializer+maintenance-check+jit-counter",
-            "runtime-signal+eval-breaker-version+tlbc-revalidation",
-            "three-way-deopt+observationally-silent-resume+guarded-tier2-entry",
-            (1, 2, 3, 4),
-            "resume-maintenance-check",
-        ))
-    if len(candidates) != 1:
-        raise ValueError("control-transfer installer/action route is unknown")
-    (
-        variant,
-        invariant,
-        producer_consumer,
-        stability,
-        protocol,
-        contract_indexes,
-        generic_operation,
-    ) = candidates[0]
+    if not facts or not any(taken for _, taken in facts):
+        raise ValueError("control-transfer installer has no successful path")
+    bindings = tuple(
+        binding
+        for binding in report.source_effect_bindings
+        if binding.capability == installation.binding_capability
+    )
+    if len(bindings) != 1:
+        raise ValueError(
+            "control-transfer capability binding is missing/ambiguous"
+        )
+    if not (
+        report.jit.checks_tier2_eligibility
+        and report.jit.performs_counter_transition
+        and report.jit.crosses_tier2_boundary
+        and report.jit.transfers_to_tier2
+    ):
+        raise ValueError("control-transfer tier-2 evidence changed")
+    if len(report.remaining_trusted_contracts) != 5 or any(
+        index < 0 or index >= len(report.remaining_trusted_contracts)
+        for index in action.remaining_contract_indexes
+    ):
+        raise ValueError("control-transfer contract boundary changed")
+
     return ConstructionEvidence(
         evidence_kind="control-transfer-construction",
-        variant_id=variant,
-        installation_invariant=invariant,
-        producer_consumer_protocol=producer_consumer,
-        stability_protocol=stability,
-        execution_protocol=protocol,
+        variant_id=action.variant_id,
+        installation_invariant=action.installation_invariant,
+        producer_consumer_protocol=action.producer_consumer_protocol,
+        stability_protocol=action.stability_protocol,
+        execution_protocol=action.execution_protocol,
         installation_locations=(
             f"{installation.source_file}:{installation.source_line} "
             f"({installation.function})",
         ),
         provenance=(
             f"{installation.source_file}:{installation.source_line}:"
-            f"{installation.function}:branch-facts",
-            f"{report.bytecode_source_file}:{execution.source_line}:"
-            "typed-control-action+guards+effects",
+            "interprocedural-opcode-install",
+            f"{action.source_file}:{action.source_line}:"
+            f"source-effect-action:{action.semantic_kind}",
+            f"{generics[0].source_file}:{generics[0].source_line}:"
+            f"generic-component:{generics[0].semantic_kind}",
         ),
         remaining_contracts=tuple(
             report.remaining_trusted_contracts[index]
-            for index in contract_indexes
+            for index in action.remaining_contract_indexes
         ),
-        generic_operation=generic_operation,
+        generic_operation=action.generic_operation,
+        **_source_effect_binding_hash_fields(bindings),
     )
 
 
@@ -493,83 +548,112 @@ def send_construction_evidence(
     facts = tuple(
         (fact.condition, fact.branch_taken) for fact in path.branch_facts
     )
-    if facts not in SEND_EXPECTED_PATHS.values():
+    if not facts:
         raise ValueError("SEND installer branch facts changed")
-    generic = report.generic_send
-    marker = report.marker_origin
+    action = path.action
+    profiles = tuple(
+        profile
+        for profile in SEND_SEMANTIC_PROFILES
+        if profile.semantic_kind == action.semantic_kind
+    )
+    if len(profiles) != 1:
+        raise ValueError("SEND semantic profile is missing/ambiguous")
+    profile = profiles[0]
+    contracts = frozenset(action.atomic_contract_ids)
+    fields = frozenset(action.field_kinds)
     if (
-        generic.op != "_SEND"
+        not frozenset(profile.required_atomic_contracts) <= contracts
+        or frozenset(profile.forbidden_atomic_contracts) & contracts
+        or not frozenset(profile.required_field_kinds) <= fields
+        or action.variant_id != profile.variant_id
+        or action.rocq_kind != profile.rocq_kind
+        or action.installation_invariant != profile.installation_invariant
+        or action.producer_consumer_protocol
+        != profile.producer_consumer_protocol
+        or action.stability_protocol != profile.stability_protocol
+        or action.execution_protocol != profile.execution_protocol
+        or action.remaining_contract_index
+        != profile.remaining_contract_index
+        or any(not value for value in (
+            action.source_effect_semantic_hash,
+            action.atomic_contract_hash,
+            action.source_content_hash,
+            action.interprocedural_dataflow_hash,
+        ))
+    ):
+        raise ValueError("SEND typed action component changed")
+
+    generic = report.generic_send
+    generic_contracts = frozenset(generic.atomic_contract_ids)
+    marker = report.marker_origin
+    required_generic = {
+        "frame-stack-transition", "iterator-none-predicate",
+        "control-transfer", "exception-boundary",
+    }
+    required_await = {
+        "await-expression-case", "await-value-compilation",
+        "bytecode-emit-get-awaitable", "bytecode-emit-none-marker",
+        "bytecode-emit-yield-from",
+    }
+    if (
+        not required_generic <= generic_contracts
+        or "iterator-state" not in generic.field_kinds
         or not generic.dispatches_inlined_frame
         or not generic.distinguishes_virtual_error_from_return
         or not generic.iter_send_is_virtual_else
         or not generic.distinguishes_send_error_from_return
-        or marker.get_iter_function != "_PyEval_GetIter"
-        or marker.await_codegen_function not in {
-            "codegen_visit_expr",
-            "codegen_visit_expr_impl",
-        }
-        or "PUSH_NULL" not in marker.await_sequence
+        or not required_await <= frozenset(marker.atomic_contract_ids)
+        or (
+            marker.retained_null_marker
+            != ("bytecode-emit-null-marker" in marker.atomic_contract_ids)
+        )
     ):
-        raise ValueError("SEND generic/marker evidence changed")
+        raise ValueError("SEND generic/marker component changed")
+    if action.semantic_kind == "virtual-indexed-send" and (
+        "tagged-iterator-marker" not in marker.marker_kind
+        or not marker.get_iter_function
+    ):
+        raise ValueError("SEND tagged iterator marker component is missing")
     if len(report.remaining_trusted_contracts) != 5:
         raise ValueError("SEND contract boundary changed")
-
-    body = rule.fast_action.body
-    candidates: list[tuple[str, str, str, str, str, int]] = []
-    if facts == tuple(SEND_EXPECTED_PATHS["SEND_GEN"]) and "gen -> gi_iframe" in body:
-        candidates.append((
-            "generator-frame-entry",
-            "exact-generator-or-coroutine-first-selector",
-            "generic-send-generator-first+inlined-frame-dispatch",
-            "runtime-no-pep523+exact-generator-or-coroutine+execution-claim",
-            "generator-frame-push+exception-state-link+return-offset+recursion-accounting",
-            2,
-        ))
-    if facts == tuple(SEND_EXPECTED_PATHS["SEND_VIRTUAL"]) and "_tp_iteritem ( iter_o , index )" in body:
-        candidates.append((
-            "virtual-indexed-send",
-            "generator-selector-false+iteritem-slot-present",
-            "tagged-get-iter-marker+generic-virtual-before-pyiter-send",
-            "runtime-none-value+non-null-tagged-index+type-slot-stability",
-            "iteritem-index-step+tagged-index-update+return-or-oparg-transfer",
-            3,
-        ))
-    if facts == tuple(SEND_EXPECTED_PATHS["SEND_ASYNC_GEN"]) and "_PyAsyncGenASend_Send" in body:
-        candidates.append((
-            "async-generator-asend",
-            "generator-selector-false+iteritem-slot-absent+exact-async-asend",
-            "await-null-marker+generic-pyiter-send-fallback",
-            "runtime-exact-async-asend+null-marker-protocol+type-stability",
-            "async-send-helper+marker-forward+return-or-oparg-transfer",
-            4,
-        ))
-    if len(candidates) != 1:
-        raise ValueError("SEND installer/action route is unknown")
-    variant, invariant, producer_consumer, stability, protocol, contract_index = candidates[0]
+    capabilities = {
+        path.binding_capability,
+        f"send-action-effect-profile:{action.semantic_kind}",
+        generic.binding_capability,
+        *marker.binding_capabilities,
+    }
+    bindings = tuple(
+        binding for binding in report.source_effect_bindings
+        if binding.capability in capabilities
+    )
+    if {binding.capability for binding in bindings} != capabilities:
+        raise ValueError("SEND capability binding is missing")
     return ConstructionEvidence(
         evidence_kind="ordered-send-construction",
-        variant_id=variant,
-        installation_invariant=invariant,
-        producer_consumer_protocol=producer_consumer,
-        stability_protocol=stability,
-        execution_protocol=protocol,
+        variant_id=action.variant_id,
+        installation_invariant=action.installation_invariant,
+        producer_consumer_protocol=action.producer_consumer_protocol,
+        stability_protocol=action.stability_protocol,
+        execution_protocol=action.execution_protocol,
         installation_locations=(
-            f"{report.installation_source_file}:{path.source_line} "
-            f"({report.installation_function})",
+            f"{path.source_file}:{path.source_line} ({path.function})",
         ),
         provenance=(
-            f"{report.installation_source_file}:{path.source_line}:"
-            "ordered-selector-branch-facts",
-            f"{rule.source.file}:{rule.source.line}:typed-send-action+guards+effects",
+            f"{path.source_file}:{path.source_line}:semantic-selector-path",
+            f"{action.source_file}:{action.source_line}:"
+            f"action-effect-profile:{action.semantic_kind}",
             f"{generic.source_file}:{generic.op_source_line}:generic-send-order",
-            f"Python/codegen.c:{marker.await_case_line}:marker-origin",
+            f"{marker.await_codegen_function}:await-marker-origin",
         ),
         remaining_contracts=(
             report.remaining_trusted_contracts[0],
             report.remaining_trusted_contracts[1],
-            report.remaining_trusted_contracts[contract_index],
+            report.remaining_trusted_contracts[
+                action.remaining_contract_index
+            ],
         ),
         generic_operation="ordered-send-dispatch",
+        **_source_effect_binding_hash_fields(bindings),
     )
 
 
@@ -675,7 +759,7 @@ def for_iter_construction_evidence(
     rule: SpecializationRule,
     report: ForIterConstructionReport,
 ) -> ConstructionEvidence:
-    """Bind FOR_ITER to installer order and GET_ITER's tagged marker."""
+    """Bind FOR_ITER through typed SourceEffect component evidence."""
 
     if report.schema_version != FOR_ITER_CONSTRUCTION_SCHEMA_VERSION:
         raise ValueError("FOR_ITER construction schema changed")
@@ -694,117 +778,104 @@ def for_iter_construction_evidence(
             f"expected one FOR_ITER construction for {rule.name}, got {len(matches)}"
         )
     path = matches[0]
-    facts = tuple(
-        (fact.condition, fact.branch_taken) for fact in path.branch_facts
-    )
-    if facts not in FOR_ITER_EXPECTED_PATHS.values():
-        raise ValueError("FOR_ITER installer branch facts changed")
+    if not path.branch_facts:
+        raise ValueError("FOR_ITER has no successful installer path")
+
     helper = report.generic_next
     marker = report.marker_origin
+    protocol_schemas = {
+        "tagged-index-dispatch": (
+            "tagged-zero-or-null-marker",
+            "exception-match-clear-or-item",
+            "tagged-marker-iteration-dispatch",
+            frozenset({
+                "exception-boundary", "iterator-boundary",
+                "tagged-index-codec", "tagged-index-predicate",
+            }),
+            frozenset({
+                "iterator-producer", "stackref-ownership",
+                "tagged-index-codec",
+            }),
+        ),
+        "iterator-object-dispatch": (
+            "iterator-object-state",
+            "status-distinguishes-error-item-exhaustion",
+            "iterator-object-tp-iternext-dispatch",
+            frozenset({
+                "control-transfer", "exception-boundary", "iterator-boundary",
+            }),
+            frozenset({"iterator-producer", "stackref-ownership"}),
+        ),
+    }
+    schema = protocol_schemas.get(helper.protocol_kind)
+    if schema is None:
+        raise ValueError("FOR_ITER protocol kind is unreviewed")
+    (
+        marker_kind,
+        outcome_protocol,
+        generic_operation,
+        required_helper_contracts,
+        required_marker_contracts,
+    ) = schema
     if (
-        helper.source_file != "Python/ceval.c"
-        or helper.function != "_PyForIter_VirtualIteratorNext"
-        or helper.tagged_selector != "PyStackRef_IsTaggedInt ( index )"
-        or helper.virtual_call
-        != "Py_TYPE ( iter_o ) -> _tp_iteritem ( iter_o , i )"
-        or not helper.updates_tagged_index
-        or not helper.distinguishes_error_from_exhaustion
-        or helper.tp_iternext_call
-        != "( * Py_TYPE ( iter_o ) -> tp_iternext ) ( iter_o )"
-        or not helper.clears_stop_iteration
-        or marker.source_file != "Python/ceval.c"
-        or marker.function != "_PyEval_GetIter"
-        or marker.virtual_selector != "tp -> _tp_iteritem != NULL"
-        or marker.tagged_zero_assignment
-        != "* index_or_null = PyStackRef_TagInt ( 0 )"
+        marker.marker_kind != marker_kind
+        or helper.outcome_protocol != outcome_protocol
+        or not required_helper_contracts <= frozenset(helper.atomic_contract_ids)
+        or not required_marker_contracts <= frozenset(marker.atomic_contract_ids)
     ):
         raise ValueError("FOR_ITER generic/marker protocol evidence changed")
     if len(report.remaining_trusted_contracts) != 5:
         raise ValueError("FOR_ITER contract boundary changed")
 
-    body = rule.fast_action.body
-    candidates: list[
-        tuple[str, str, str, str, str, tuple[int, ...]]
-    ] = []
-    routes = (
-        (
-            "FOR_ITER_LIST", "PyList_GET_ITEM", "tagged-list-direct-step",
-            "tagged-marker+iteritem-slot+exact-list-selector",
-            "get-iter-tagged-marker+generic-virtual-next",
-            "runtime-exact-list+tagged-index+gil-or-retry",
-            "direct-list-item+index-update+exhaustion-transfer", (0, 1),
-        ),
-        (
-            "FOR_ITER_TUPLE", "PyTuple_GET_ITEM", "tagged-tuple-direct-step",
-            "tagged-marker+iteritem-slot+list-selector-false+exact-tuple-selector",
-            "get-iter-tagged-marker+generic-virtual-next",
-            "runtime-exact-tuple+tagged-index",
-            "direct-tuple-item+index-update+exhaustion-transfer", (0, 1),
-        ),
-        (
-            "FOR_ITER_RANGE", "PyLong_FromLong", "null-range-direct-step",
-            "null-marker+exact-range-selector",
-            "get-iter-null-marker+generic-tp-iternext",
-            "runtime-exact-range+unique-reference-when-free-threaded",
-            "direct-range-state-update+boxing+exhaustion-transfer", (0, 2, 4),
-        ),
-        (
-            "FOR_ITER_GEN", "gen -> gi_iframe", "null-generator-frame-step",
-            "null-marker+range-selector-false+exact-generator-selector+short-oparg",
-            "get-iter-null-marker+generic-generator-tp-iternext",
-            "runtime-no-pep523+exact-generator+execution-claim",
-            "generator-frame-push+exception-link+return-offset+recursion-accounting",
-            (0, 3),
-        ),
-        (
-            "FOR_ITER_VIRTUAL", "_tp_iteritem ( iter_o , index )",
-            "tagged-virtual-iteritem-step",
-            "non-null-tagged-marker-fallback-selector",
-            "get-iter-tagged-marker+generic-virtual-next",
-            "runtime-non-null-marker+iteritem-slot-stability",
-            "virtual-iteritem+index-update+error-or-exhaustion-transfer", (0,),
-        ),
+    action = path.action
+    if (
+        not action.semantic_kind
+        or not action.variant_id
+        or not action.rocq_kind
+        or not action.source_effect_semantic_hash
+        or not action.atomic_contract_hash
+        or not action.source_content_hash
+        or not action.interprocedural_dataflow_hash
+        or not action.atomic_contract_ids
+        or any(
+            index < 0 or index >= len(report.remaining_trusted_contracts)
+            for index in action.remaining_contract_indexes
+        )
+    ):
+        raise ValueError("FOR_ITER typed action component is incomplete")
+    bindings = tuple(
+        binding
+        for binding in report.source_effect_bindings
+        if binding.capability == path.binding_capability
     )
-    for (
-        target, fragment, variant, invariant, producer_consumer, stability,
-        protocol, contract_indexes,
-    ) in routes:
-        if facts == tuple(FOR_ITER_EXPECTED_PATHS[target]) and fragment in body:
-            candidates.append((
-                variant, invariant, producer_consumer, stability, protocol,
-                contract_indexes,
-            ))
-    if len(candidates) != 1:
-        raise ValueError("FOR_ITER installer/action route is unknown")
-    (
-        variant, invariant, producer_consumer, stability, protocol,
-        contract_indexes,
-    ) = candidates[0]
+    if len(bindings) != 1:
+        raise ValueError("FOR_ITER action capability binding is missing/ambiguous")
+
     return ConstructionEvidence(
         evidence_kind="ordered-for-iter-construction",
-        variant_id=variant,
-        installation_invariant=invariant,
-        producer_consumer_protocol=producer_consumer,
-        stability_protocol=stability,
-        execution_protocol=protocol,
+        variant_id=action.variant_id,
+        installation_invariant=action.installation_invariant,
+        producer_consumer_protocol=action.producer_consumer_protocol,
+        stability_protocol=action.stability_protocol,
+        execution_protocol=action.execution_protocol,
         installation_locations=(
-            f"{report.installation_source_file}:{path.source_line} "
-            f"({report.installation_function})",
+            f"{path.source_file}:{path.source_line} ({path.function})",
         ),
         provenance=(
-            f"{report.installation_source_file}:{path.source_line}:"
-            "ordered-selector-branch-facts",
-            f"{rule.source.file}:{rule.source.line}:typed-for-iter-action+guards+effects",
+            f"{path.source_file}:{path.source_line}:typed-installation-path",
+            f"{action.source_file}:{action.source_line}:"
+            f"source-effect-action:{action.semantic_kind}",
             f"{helper.source_file}:{helper.function_source_line}:"
-            "tagged-or-null-generic-next",
-            f"{marker.source_file}:{marker.virtual_branch_line}:"
-            "tagged-marker-origin",
+            f"generic-protocol:{helper.protocol_kind}",
+            f"{marker.source_file}:{marker.source_line}:"
+            f"marker-producer:{marker.marker_kind}",
         ),
         remaining_contracts=tuple(
             report.remaining_trusted_contracts[index]
-            for index in contract_indexes
+            for index in action.remaining_contract_indexes
         ),
-        generic_operation="tagged-marker-iteration-dispatch",
+        generic_operation=generic_operation,
+        **_source_effect_binding_hash_fields(bindings),
     )
 
 
@@ -812,12 +883,7 @@ def store_subscr_construction_evidence(
     rule: SpecializationRule,
     report: StoreSubscrConstructionReport,
 ) -> ConstructionEvidence:
-    """Bind STORE_SUBSCR selectors and direct mutations to PyObject_SetItem.
-
-    The opcode spelling is only a join key between independently extracted
-    reports.  The semantic route is selected from installer branch facts and
-    typed action fragments, so an alpha-renamed rule follows the same template.
-    """
+    """Bind a STORE_SUBSCR rule to its semantic source-effect component."""
 
     if report.schema_version != STORE_SUBSCR_CONSTRUCTION_SCHEMA_VERSION:
         raise ValueError("STORE_SUBSCR construction schema changed")
@@ -838,113 +904,93 @@ def store_subscr_construction_evidence(
             f"got {len(matches)}"
         )
     path = matches[0]
-    facts = tuple(
-        (fact.condition, fact.branch_taken) for fact in path.branch_facts
-    )
-    if facts not in STORE_SUBSCR_EXPECTED_PATHS.values():
-        raise ValueError("STORE_SUBSCR installer branch facts changed")
+    if not path.branch_facts or not path.branch_facts[-1].branch_taken:
+        raise ValueError("STORE_SUBSCR has no successful installer path")
 
     generic = report.generic_store
     if (
-        generic.source_file != "Python/bytecodes.c"
-        or generic.op != "_STORE_SUBSCR"
-        or "PyObject_SetItem" not in generic.setitem_call
+        not {
+            "exception-boundary",
+            "generic-item-assignment",
+            "stackref-borrow-projection",
+            "stackref-ownership",
+        } <= frozenset(generic.atomic_contract_ids)
         or not generic.decref_precedes_error_check
-        or not (
-            generic.source_line
-            < generic.setitem_line
-            <= generic.decref_inputs_line
-            <= generic.error_check_line
-        )
+        or not generic.binding_capability
     ):
-        raise ValueError("generic STORE_SUBSCR observation/order changed")
+        raise ValueError("generic STORE_SUBSCR semantic component changed")
 
-    fast = report.fast_store
+    action = path.action
+    profiles = tuple(
+        profile
+        for profile in STORE_SUBSCR_SEMANTIC_PROFILES
+        if profile.semantic_kind == action.semantic_kind
+    )
+    if len(profiles) != 1:
+        raise ValueError("STORE_SUBSCR semantic action profile is unknown")
+    profile = profiles[0]
+    contracts = frozenset(action.atomic_contract_ids)
+    fields = frozenset(action.field_kinds)
     if (
-        fast.source_file != "Python/bytecodes.c"
-        or fast.list_op != "_STORE_SUBSCR_LIST_INT"
-        or "LOCK_OBJECT" not in fast.list_lock_guard
-        or "index < 0 || index >= len" not in fast.list_bounds_guard
-        or "FT_ATOMIC_STORE_PTR_RELEASE" not in fast.list_update
-        or not fast.list_unlock_precedes_decref
-        or fast.dict_op != "_STORE_SUBSCR_DICT"
-        or "_PyDict_StoreSubscript" not in fast.dict_slot_assertion
-        or "_PyDict_SetItem_Take2" not in fast.dict_update_call
-        or "ERROR_IF" not in fast.dict_error_check
-        or not fast.dict_error_is_preserved
+        not frozenset(profile.required_atomic_contracts) <= contracts
+        or frozenset(profile.forbidden_atomic_contracts) & contracts
+        or not frozenset(profile.required_field_kinds) <= fields
+        or action.variant_id != profile.variant_id
+        or action.rocq_kind != profile.rocq_kind
+        or action.installation_invariant != profile.installation_invariant
+        or action.producer_consumer_protocol
+        != profile.producer_consumer_protocol
+        or action.stability_protocol != profile.stability_protocol
+        or action.execution_protocol != profile.execution_protocol
+        or action.remaining_contract_indexes
+        != profile.remaining_contract_indexes
+        or any(not value for value in (
+            action.source_effect_semantic_hash,
+            action.atomic_contract_hash,
+            action.source_content_hash,
+            action.interprocedural_dataflow_hash,
+        ))
     ):
-        raise ValueError("specialized STORE_SUBSCR mutation evidence changed")
+        raise ValueError("specialized STORE_SUBSCR semantic component changed")
     if len(report.remaining_trusted_contracts) != 4:
         raise ValueError("STORE_SUBSCR contract boundary changed")
-
-    body = rule.fast_action.body
-    candidates: list[
-        tuple[str, str, str, str, str, tuple[int, ...], int]
-    ] = []
-    if (
-        facts == tuple(STORE_SUBSCR_EXPECTED_PATHS["STORE_SUBSCR_LIST_INT"])
-        and "FT_ATOMIC_STORE_PTR_RELEASE" in body
-    ):
-        candidates.append((
-            "exact-list-compact-index-mutation",
-            "exact-list+exact-int+nonnegative-compact-in-bounds-selector",
-            "generic-pyobject-setitem+direct-list-slot-replacement",
-            "runtime-exact-list+compact-int+lock+bounds-revalidation",
-            "alias-visible-atomic-list-update+old-value-release",
-            (0, 2, 3),
-            fast.list_source_line,
-        ))
-    if (
-        facts == tuple(STORE_SUBSCR_EXPECTED_PATHS["STORE_SUBSCR_DICT"])
-        and "_PyDict_SetItem_Take2" in body
-    ):
-        candidates.append((
-            "native-dict-store-slot-mutation",
-            "mapping-slot-present+native-dict-store-selector",
-            "generic-pyobject-setitem+native-dict-take2",
-            "runtime-mapping-slot+native-store-slot-revalidation",
-            "alias-visible-dict-update+preserved-python-exception",
-            (1, 2, 3),
-            fast.dict_source_line,
-        ))
-    if len(candidates) != 1:
-        raise ValueError("STORE_SUBSCR installer/action route is unknown")
-    (
-        variant,
-        invariant,
-        producer_consumer,
-        stability,
-        protocol,
-        contract_indexes,
-        expected_source_line,
-    ) = candidates[0]
-    if expected_source_line != rule.fast_action.source_line:
-        raise ValueError("STORE_SUBSCR action source binding changed")
+    wanted_capabilities = {
+        generic.binding_capability,
+        f"store-subscr-action-effect-profile:{action.semantic_kind}",
+        path.binding_capability,
+    }
+    bindings = tuple(
+        binding
+        for binding in report.source_effect_bindings
+        if binding.capability in wanted_capabilities
+    )
+    if {binding.capability for binding in bindings} != wanted_capabilities:
+        raise ValueError("STORE_SUBSCR SourceEffect binding is incomplete")
 
     return ConstructionEvidence(
         evidence_kind="store-subscr-construction",
-        variant_id=variant,
-        installation_invariant=invariant,
-        producer_consumer_protocol=producer_consumer,
-        stability_protocol=stability,
-        execution_protocol=protocol,
+        variant_id=action.variant_id,
+        installation_invariant=action.installation_invariant,
+        producer_consumer_protocol=action.producer_consumer_protocol,
+        stability_protocol=action.stability_protocol,
+        execution_protocol=action.execution_protocol,
         installation_locations=(
-            f"{report.installation_source_file}:{path.source_line} "
-            f"({report.installation_function})",
+            f"{path.source_file}:{path.source_line} ({path.function})",
         ),
         provenance=(
-            f"{report.installation_source_file}:{path.source_line}:"
-            "ordered-selector-branch-facts",
-            f"{rule.source.file}:{rule.fast_action.source_line}:"
-            "typed-store-subscr-action+guards+effects",
+            f"{path.source_file}:{path.source_line}:"
+            "source-effect-installer-selector",
+            f"{action.source_file}:{action.source_line}:"
+            f"source-effect-action:{action.semantic_kind}",
             f"{generic.source_file}:{generic.source_line}:"
-            "generic-pyobject-setitem+cleanup-order",
+            "generic-item-assignment+ownership+exception-order",
         ),
         remaining_contracts=tuple(
             report.remaining_trusted_contracts[index]
-            for index in contract_indexes
+            for index in action.remaining_contract_indexes
         ),
         generic_operation="alias-visible-item-assignment",
+        **_source_effect_binding_hash_fields(bindings),
     )
 
 
@@ -973,129 +1019,144 @@ def contains_op_construction_evidence(
             f"got {len(matches)}"
         )
     path = matches[0]
-    facts = tuple(
-        (fact.condition, fact.branch_taken) for fact in path.branch_facts
-    )
-    if facts not in CONTAINS_OP_EXPECTED_PATHS.values():
-        raise ValueError("CONTAINS_OP installer branch facts changed")
+    if (
+        not path.branch_facts
+        or not path.branch_facts[-1].branch_taken
+        or not path.branch_path_hash
+        or path.resolution != "source-effect-callgraph-dataflow"
+    ):
+        raise ValueError("CONTAINS_OP has no successful installer path")
 
     generic = report.generic_step
     if (
-        generic.source_file != "Python/bytecodes.c"
-        or generic.op != "_CONTAINS_OP"
-        or "PySequence_Contains" not in generic.helper_call
+        generic.semantic_kind != "generic-protocol-membership"
+        or not {
+            "generic-membership-dispatch",
+            "exception-boundary",
+            "membership-result-normalization",
+        } <= frozenset(generic.atomic_contract_ids)
         or not generic.error_no_pop
         or not generic.boolean_xor_oparg
-        or not generic.source_line < generic.helper_line
+        or any(not value for value in (
+            generic.source_effect_semantic_hash,
+            generic.atomic_contract_hash,
+            generic.source_content_hash,
+            generic.interprocedural_dataflow_hash,
+        ))
     ):
-        raise ValueError("generic CONTAINS_OP step evidence changed")
-    fast_steps = (report.dict_fast_step, report.set_fast_step)
-    if any(
-        step.source_file != "Python/bytecodes.c"
-        or not step.error_no_pop
-        or not step.boolean_xor_oparg
-        or not step.source_line < step.helper_line
-        for step in fast_steps
-    ) or (
-        report.dict_fast_step.op != "_CONTAINS_OP_DICT"
-        or "PyDict_Contains" not in report.dict_fast_step.helper_call
-        or report.set_fast_step.op != "_CONTAINS_OP_SET"
-        or "_PySet_Contains" not in report.set_fast_step.helper_call
-    ):
-        raise ValueError("specialized CONTAINS_OP step evidence changed")
+        raise ValueError("generic CONTAINS_OP semantic component changed")
 
-    protocol = report.protocol_dispatch
+    action = path.action
+    profiles = tuple(
+        profile
+        for profile in CONTAINS_SEMANTIC_PROFILES
+        if profile.semantic_kind == action.semantic_kind
+    )
+    if len(profiles) != 1:
+        raise ValueError("CONTAINS_OP semantic action profile is unknown")
+    profile = profiles[0]
+    action_contracts = frozenset(action.atomic_contract_ids)
     if (
-        protocol.abstract_source_file != "Objects/abstract.c"
-        or protocol.sequence_function != "PySequence_Contains"
-        or not protocol.reads_sequence_slot
-        or not protocol.calls_sq_contains
-        or not protocol.iterator_fallback
-        or protocol.dict_source_file != "Objects/dictobject.c"
-        or protocol.dict_public_helper != "PyDict_Contains"
-        or protocol.dict_slot_helper != "dict_contains"
-        or not protocol.dict_direct_and_slot_share_helper
-        or not protocol.dict_and_frozendict_share_sequence_table
-        or protocol.set_source_file != "Objects/setobject.c"
-        or protocol.set_direct_helper != "_PySet_Contains"
-        or protocol.set_slot_helper != "set_contains"
-        or not protocol.set_slot_delegates_to_direct_helper
-        or not protocol.set_and_frozenset_share_sequence_table
+        action.provider_contract_id != profile.provider_contract_id
+        or profile.provider_contract_id not in action_contracts
+        or profile.forbidden_provider_contract_id in action_contracts
+        or action.variant_id != profile.variant_id
+        or action.rocq_kind != profile.rocq_kind
+        or action.guard_semantic_kind not in profile.allowed_guard_semantics
+        or action.installation_invariant != profile.installation_invariant
+        or action.producer_consumer_protocol
+        != profile.producer_consumer_protocol
+        or action.stability_protocol != profile.stability_protocol
+        or action.execution_protocol != profile.execution_protocol
+        or action.remaining_contract_indexes
+        != profile.remaining_contract_indexes
+        or not action.error_no_pop
+        or not action.boolean_xor_oparg
+        or any(not value for value in (
+            action.source_effect_semantic_hash,
+            action.atomic_contract_hash,
+            action.source_content_hash,
+            action.interprocedural_dataflow_hash,
+        ))
     ):
-        raise ValueError("CONTAINS_OP protocol-dispatch evidence changed")
+        raise ValueError("specialized CONTAINS_OP semantic component changed")
+
+    protocol = path.protocol
+    if (
+        protocol.provider_contract_id != action.provider_contract_id
+        or protocol.type_consumer_count < (
+            2 if action.guard_semantic_kind.endswith("-family") else 1
+        )
+        or any(not value for value in (
+            protocol.source_effect_semantic_hash,
+            protocol.atomic_contract_hash,
+            protocol.source_content_hash,
+            protocol.interprocedural_dataflow_hash,
+        ))
+    ):
+        raise ValueError("CONTAINS_OP protocol component changed")
     if len(report.remaining_trusted_contracts) != 3:
         raise ValueError("CONTAINS_OP contract boundary changed")
 
-    body = rule.fast_action.body
-    candidates: list[
-        tuple[str, str, str, str, str, tuple[int, ...], int]
-    ] = []
+    def same_protocol_hashes(binding: object) -> bool:
+        return (
+            binding.source_effect_semantic_hash
+            == protocol.source_effect_semantic_hash
+            and binding.atomic_contract_hash == protocol.atomic_contract_hash
+            and binding.source_content_hash == protocol.source_content_hash
+            and binding.interprocedural_binding_hash
+            == protocol.interprocedural_dataflow_hash
+        )
+
+    wanted = {
+        "generic-membership-action",
+        f"membership-action:{action.semantic_kind}",
+        path.binding_capability,
+    }
+    bindings = tuple(
+        binding
+        for binding in report.source_effect_bindings
+        if binding.capability in wanted
+        or (
+            binding.capability == "protocol-slot-provider-agreement"
+            and same_protocol_hashes(binding)
+        )
+    )
     if (
-        facts == tuple(CONTAINS_OP_EXPECTED_PATHS["CONTAINS_OP_DICT"])
-        and "PyDict_Contains" in body
+        not wanted <= {binding.capability for binding in bindings}
+        or sum(
+            binding.capability == "protocol-slot-provider-agreement"
+            for binding in bindings
+        ) != 1
     ):
-        candidates.append((
-            "exact-dict-family-direct-membership",
-            "exact-dict-or-frozendict-selector",
-            "generic-sq-contains+dict-direct-helper-shared-implementation",
-            "runtime-exact-dict-family",
-            "boolean-xor-oparg+python-exception+inputs-dead",
-            (0, 2),
-            report.dict_fast_step.source_line,
-        ))
-    if (
-        facts == tuple(CONTAINS_OP_EXPECTED_PATHS["CONTAINS_OP_SET"])
-        and "_PySet_Contains" in body
-    ):
-        candidates.append((
-            "exact-set-family-direct-membership",
-            "dict-selector-false+exact-set-or-frozenset-selector",
-            "generic-sq-contains+set-direct-helper-shared-implementation",
-            "runtime-exact-set-family",
-            "boolean-xor-oparg+python-exception+inputs-dead",
-            (1, 2),
-            report.set_fast_step.source_line,
-        ))
-    if len(candidates) != 1:
-        raise ValueError("CONTAINS_OP installer/action route is unknown")
-    (
-        variant,
-        invariant,
-        producer_consumer,
-        stability,
-        execution,
-        contract_indexes,
-        expected_action_line,
-    ) = candidates[0]
-    if expected_action_line != rule.fast_action.source_line:
-        raise ValueError("CONTAINS_OP action source binding changed")
+        raise ValueError("CONTAINS_OP SourceEffect binding is incomplete")
 
     return ConstructionEvidence(
         evidence_kind="contains-op-construction",
-        variant_id=variant,
-        installation_invariant=invariant,
-        producer_consumer_protocol=producer_consumer,
-        stability_protocol=stability,
-        execution_protocol=execution,
+        variant_id=action.variant_id,
+        installation_invariant=action.installation_invariant,
+        producer_consumer_protocol=action.producer_consumer_protocol,
+        stability_protocol=action.stability_protocol,
+        execution_protocol=action.execution_protocol,
         installation_locations=(
-            f"{report.installation_source_file}:{path.source_line} "
-            f"({report.installation_function})",
+            f"{path.source_file}:{path.source_line} ({path.function})",
         ),
         provenance=(
-            f"{report.installation_source_file}:{path.source_line}:"
-            "ordered-exact-container-selector",
-            f"{rule.source.file}:{rule.fast_action.source_line}:"
-            "typed-membership-action+guard+error-effect",
+            f"{path.source_file}:{path.source_line}:"
+            "source-effect-predicate-selector",
+            f"{action.source_file}:{action.source_line}:"
+            f"source-effect-action:{action.semantic_kind}",
             f"{generic.source_file}:{generic.source_line}:"
-            "generic-sequence-membership+xor+error",
-            f"{protocol.abstract_source_file}:{protocol.sequence_function_line}:"
-            "sequence-slot-or-iterator-dispatch",
+            "generic-membership+normalization+exception",
+            f"{protocol.provider_source_file}:{protocol.provider_source_line}:"
+            f"protocol-slot-provider:{protocol.provider_contract_id}",
         ),
         remaining_contracts=tuple(
             report.remaining_trusted_contracts[index]
-            for index in contract_indexes
+            for index in action.remaining_contract_indexes
         ),
         generic_operation="membership-with-protocol-effects",
+        **_source_effect_binding_hash_fields(bindings),
     )
 
 
@@ -1699,7 +1760,7 @@ def load_super_attr_construction_evidence(
     rule: SpecializationRule,
     report: LoadSuperAttrConstructionReport,
 ) -> ConstructionEvidence:
-    """Bind compiler lowering through installer selection to super lookup."""
+    """Bind semantic compiler, generic, installer, and fast components."""
 
     if report.schema_version != LOAD_SUPER_ATTR_CONSTRUCTION_SCHEMA_VERSION:
         raise ValueError("LOAD_SUPER_ATTR construction schema changed")
@@ -1710,158 +1771,175 @@ def load_super_attr_construction_evidence(
         raise ValueError("LOAD_SUPER_ATTR construction revision mismatch")
     if rule.family != "LOAD_SUPER_ATTR" or rule.deopt.target != "LOAD_SUPER_ATTR":
         raise ValueError("LOAD_SUPER_ATTR evidence bound to another family")
-    if (
-        report.installation_source_file != "Python/specialize.c"
-        or report.bytecode_source_file != rule.source.file
-        or report.installation_function != "_Py_Specialize_LoadSuperAttr"
-    ):
+    if report.bytecode_source_file != rule.source.file:
         raise ValueError("LOAD_SUPER_ATTR source ownership changed")
-
-    paths = {path.target: path for path in report.installation_paths}
-    if set(paths) != set(LOAD_SUPER_ATTR_EXPECTED_PATHS):
-        raise ValueError("LOAD_SUPER_ATTR installation targets changed")
-    for target, expected in LOAD_SUPER_ATTR_EXPECTED_PATHS.items():
-        actual = tuple(
-            (fact.condition, fact.branch_taken)
-            for fact in paths[target].branch_facts
+    paths = tuple(
+        path for path in report.installation_paths if path.target == rule.name
+    )
+    if len(paths) != 1:
+        raise ValueError(
+            f"expected one LOAD_SUPER_ATTR construction for {rule.name}, "
+            f"got {len(paths)}"
         )
-        if actual != expected or paths[target].source_line <= 0:
-            raise ValueError("LOAD_SUPER_ATTR installer selector changed")
+    path = paths[0]
+    if not path.branch_facts or path.source_line <= 0:
+        raise ValueError("LOAD_SUPER_ATTR installer path is incomplete")
 
     compiler = report.compiler
+    compiler_contracts = frozenset(compiler.atomic_contract_ids)
+    required_compiler_contracts = frozenset({
+        "ast-sequence-length",
+        "bytecode-emission",
+        "bytecode-name-emission",
+        "compiler-name-predicate",
+        "compiler-recursive-visit",
+        "compiler-reference-kind",
+        "compiler-scope-read",
+    })
     if (
-        compiler.source_file != "Python/codegen.c"
-        or compiler.optimize_function != "can_optimize_super_call"
-        or compiler.method_function != "maybe_optimize_method_call"
-        or compiler.encoding_function != "codegen_addop_name"
+        not required_compiler_contracts <= compiler_contracts
         or not compiler.excludes_dunder_class
         or not compiler.requires_global_implicit_super
         or not compiler.accepts_exactly_zero_or_two_args
         or not compiler.method_emits_following_call
         or (compiler.attr_low_bits, compiler.method_low_bits) != (2, 3)
-        or min(
-            compiler.optimize_function_line,
-            compiler.method_function_line,
-            compiler.encoding_function_line,
-        )
-        <= 0
+        or not compiler.binding_capability
+        or any(not value for value in (
+            compiler.source_effect_semantic_hash,
+            compiler.atomic_contract_hash,
+            compiler.source_content_hash,
+            compiler.interprocedural_dataflow_hash,
+        ))
     ):
-        raise ValueError("LOAD_SUPER_ATTR compiler boundary changed")
+        raise ValueError("LOAD_SUPER_ATTR compiler capability changed")
 
     generic = report.generic_step
     if (
-        generic.source_file != rule.source.file
-        or generic.op != "_LOAD_SUPER_ATTR"
+        not {
+            "exception-boundary",
+            "generic-attribute-lookup",
+            "generic-call-boundary",
+            "indexed-static-read",
+            "null-marker-write",
+        } <= frozenset(generic.atomic_contract_ids)
         or not generic.constructs_super_with_vectorcall
         or not generic.gets_attribute_from_super_object
         or not generic.models_python_exception
         or not generic.pushes_null_conditionally
-        or min(generic.source_line, generic.push_null_line) <= 0
+        or not generic.binding_capability
+        or any(not value for value in (
+            generic.source_effect_semantic_hash,
+            generic.atomic_contract_hash,
+            generic.source_content_hash,
+            generic.interprocedural_dataflow_hash,
+        ))
     ):
-        raise ValueError("LOAD_SUPER_ATTR generic execution changed")
+        raise ValueError("LOAD_SUPER_ATTR generic capability changed")
 
     protocol = report.super_protocol
     if (
-        protocol.source_file != "Objects/typeobject.c"
-        or protocol.lookup_function != "_PySuper_Lookup"
-        or not protocol.lookup_calls_supercheck
-        or not protocol.lookup_calls_do_super_lookup
-        or not protocol.method_descriptor_flag_checked
-        or not protocol.descriptor_get_called
-        or not protocol.generic_getattr_fallback
-        or not protocol.getattro_special_cases_dunder_class
-        or min(
-            protocol.lookup_function_line,
-            protocol.do_lookup_function_line,
-            protocol.getattro_function_line,
-        )
-        <= 0
+        protocol.provider_contract_id != "super-lookup-boundary"
+        or not protocol.atomic_contract_hash
     ):
-        raise ValueError("LOAD_SUPER_ATTR lookup/descriptor protocol changed")
+        raise ValueError("LOAD_SUPER_ATTR lookup contract changed")
 
-    steps = {
-        report.attr_fast_step.target: report.attr_fast_step,
-        report.method_fast_step.target: report.method_fast_step,
-    }
-    if set(steps) != {
-        LOAD_SUPER_ATTR_ATTR_TARGET,
-        LOAD_SUPER_ATTR_METHOD_TARGET,
-    }:
-        raise ValueError("LOAD_SUPER_ATTR specialized targets changed")
-    step = steps.get(rule.name)
-    if step is None:
-        raise ValueError("LOAD_SUPER_ATTR rule has no construction path")
+    step = path.action
+    profiles = tuple(
+        profile
+        for profile in SUPER_ATTR_SEMANTIC_PROFILES
+        if profile.semantic_kind == step.semantic_kind
+    )
+    if len(profiles) != 1:
+        raise ValueError("LOAD_SUPER_ATTR semantic action profile is unknown")
+    profile = profiles[0]
+    contracts = frozenset(step.atomic_contract_ids)
     if (
-        step.action_line != rule.fast_action.source_line
+        not frozenset(profile.required_atomic_contracts) <= contracts
+        or frozenset(profile.forbidden_atomic_contracts) & contracts
+        or step.variant_id != profile.variant_id
+        or step.rocq_kind != profile.rocq_kind
+        or step.installation_invariant != profile.installation_invariant
+        or step.stability_protocol != profile.stability_protocol
+        or step.execution_protocol != profile.execution_protocol
+        or step.remaining_contract_indexes
+        != profile.remaining_contract_indexes
         or not step.checks_exact_global_super
         or not step.checks_class_is_type
         or not step.calls_direct_super_lookup
+        or step.passes_method_found_pointer_conditionally
+        != (profile.rocq_kind == "SuperAttrMethod")
+        or step.returns_self_or_null_call_shape
+        != (profile.rocq_kind == "SuperAttrMethod")
+        or any(not value for value in (
+            step.source_effect_semantic_hash,
+            step.atomic_contract_hash,
+            step.source_content_hash,
+            step.interprocedural_dataflow_hash,
+        ))
     ):
-        raise ValueError("LOAD_SUPER_ATTR source action binding changed")
-
-    if step.target == LOAD_SUPER_ATTR_ATTR_TARGET:
-        if (
-            step.guard_op != step.target
-            or step.action_op != step.target
-            or step.guard_line != step.action_line
-            or step.passes_method_found_pointer_conditionally
-            or step.returns_self_or_null_call_shape
-            or step.error_primitive != "ERROR_IF"
-        ):
-            raise ValueError("LOAD_SUPER_ATTR plain fast path changed")
-        variant = "plain-non-dunder-super-lookup"
-        installation_invariant = (
-            "compiler-global-super+zero-or-two-args+non-dunder+attr-low-bits+"
-            "load-method-false"
-        )
-        stability = "compiler-certified-name-boundary"
-        execution = (
-            "exact-super+type-guard+direct-lookup+error+three-input-close"
-        )
-        contract_indexes = (0, 2)
-    else:
-        if (
-            step.guard_op == step.action_op
-            or step.guard_line == step.action_line
-            or not step.passes_method_found_pointer_conditionally
-            or not step.returns_self_or_null_call_shape
-            or step.error_primitive != "ERROR_NO_POP"
-        ):
-            raise ValueError("LOAD_SUPER_ATTR method fast path changed")
-        variant = "method-following-call-super-lookup"
-        installation_invariant = (
-            "compiler-global-super+zero-or-two-args+non-dunder+method-low-bits+"
-            "load-method-true+following-call"
-        )
-        stability = "compiler-certified-name+following-call-boundary"
-        execution = (
-            "exact-super+type-guard+conditional-method-binding+error-no-pop+"
-            "self-or-null-shape"
-        )
-        contract_indexes = (0, 1, 2)
+        raise ValueError("LOAD_SUPER_ATTR semantic action component changed")
 
     if len(report.remaining_trusted_contracts) != 3:
         raise ValueError("LOAD_SUPER_ATTR hybrid contract boundary changed")
+    if any(
+        index < 0 or index >= len(report.remaining_trusted_contracts)
+        for index in step.remaining_contract_indexes
+    ):
+        raise ValueError("LOAD_SUPER_ATTR remaining contract selection changed")
+
+    action_capability = f"super-attr-action-profile:{step.semantic_kind}"
+    wanted_capabilities = {
+        compiler.binding_capability,
+        generic.binding_capability,
+        action_capability,
+        path.binding_capability,
+    }
+    bindings = tuple(
+        binding
+        for binding in report.source_effect_bindings
+        if binding.capability in wanted_capabilities
+    )
+    if {binding.capability for binding in bindings} != wanted_capabilities:
+        raise ValueError("LOAD_SUPER_ATTR SourceEffect binding is incomplete")
+    if len(bindings) != len(wanted_capabilities):
+        raise ValueError("LOAD_SUPER_ATTR SourceEffect binding is ambiguous")
+
+    by_capability = {binding.capability: binding for binding in bindings}
+    component_hashes = (
+        (compiler.binding_capability, compiler),
+        (generic.binding_capability, generic),
+        (action_capability, step),
+    )
+    for capability, component in component_hashes:
+        binding = by_capability[capability]
+        if (
+            binding.source_effect_semantic_hash
+            != component.source_effect_semantic_hash
+            or binding.atomic_contract_hash != component.atomic_contract_hash
+            or binding.source_content_hash != component.source_content_hash
+            or binding.interprocedural_binding_hash
+            != component.interprocedural_dataflow_hash
+        ):
+            raise ValueError(
+                "LOAD_SUPER_ATTR component/binding hash mismatch"
+            )
+
     return ConstructionEvidence(
         evidence_kind="load-super-attr-construction",
-        variant_id=variant,
-        installation_invariant=installation_invariant,
-        producer_consumer_protocol=(
-            "compiler-lowering+installer-selector+runtime-kind"
-        ),
-        stability_protocol=stability,
-        execution_protocol=execution,
+        variant_id=step.variant_id,
+        installation_invariant=step.installation_invariant,
+        producer_consumer_protocol=step.producer_consumer_protocol,
+        stability_protocol=step.stability_protocol,
+        execution_protocol=step.execution_protocol,
         installation_locations=(
-            f"{report.installation_source_file}:{paths[step.target].source_line} "
-            f"({report.installation_function})",
+            f"{path.source_file}:{path.source_line} ({path.function})",
         ),
         provenance=(
             f"{compiler.source_file}:{compiler.optimize_function_line}:"
             "global-super+arity+non-dunder-compiler-gate",
             f"{compiler.source_file}:{compiler.encoding_function_line}:"
             f"low-bit-encoding:{compiler.attr_low_bits}/{compiler.method_low_bits}",
-            f"{report.installation_source_file}:{paths[step.target].source_line}:"
-            f"load-method-selector:{step.target}",
+            f"{path.source_file}:{path.source_line}:semantic-installer-selector",
             f"{generic.source_file}:{generic.source_line}:"
             "generic-vectorcall+getattr+exception",
             f"{rule.source.file}:{step.guard_line}:"
@@ -1873,11 +1951,12 @@ def load_super_attr_construction_evidence(
         ),
         remaining_contracts=tuple(
             report.remaining_trusted_contracts[index]
-            for index in contract_indexes
+            for index in step.remaining_contract_indexes
         ),
         generic_operation=(
             "super-attribute-lookup-with-descriptor-and-call-effects"
         ),
+        **_source_effect_binding_hash_fields(bindings),
     )
 
 
@@ -2034,8 +2113,20 @@ def truthiness_evidence(
             f"got {len(matches)}"
         )
     site, target, selector = matches[0]
+    selector_semantics = PREDICATE_SEMANTIC_CATALOG.resolve(
+        selector, 1, "installation"
+    )
+    if selector_semantics is None:
+        raise ValueError(
+            f"TO_BOOL installer selector {selector!r} lacks reviewed semantics"
+        )
+    value_domain = TRUTHINESS_SELECTORS[selector]
+    if selector_semantics.semantic_kind != value_domain:
+        raise ValueError(
+            "TO_BOOL installer selector catalog and dataflow domain disagree"
+        )
     return TruthinessEvidence(
-        value_domain=TRUTHINESS_SELECTORS[selector],
+        value_domain=value_domain,
         selector_predicate=selector,
         installation_locations=(
             f"{site.source_file}:{site.source_line} ({site.function})",
@@ -2044,6 +2135,8 @@ def truthiness_evidence(
             f"{site.source_file}:{site.source_line}:{site.function}",
             f"{site.source_file}:{target.origin_line}:selector:{selector}",
         ),
+        selector_semantic_id=selector_semantics.entry_id,
+        selector_semantic_sha256=selector_semantics.semantic_sha256,
     )
 
 
@@ -2273,6 +2366,8 @@ def load_global_construction_evidence(
     the producer/consumer cache fields.
     """
 
+    if report.schema_version != LOAD_GLOBAL_CONSTRUCTION_SCHEMA_VERSION:
+        raise ValueError("LOAD_GLOBAL construction schema changed")
     if (report.cpython_version, report.commit) != (
         rule.source.cpython_version,
         rule.source.commit,
@@ -2289,30 +2384,40 @@ def load_global_construction_evidence(
             f"got {len(paths)}"
         )
     path = paths[0]
-    branch = tuple(
-        (fact.condition, fact.branch_taken) for fact in path.branch_facts
+    action = path.action
+    profiles = tuple(
+        profile
+        for profile in LOAD_GLOBAL_SEMANTIC_PROFILES
+        if profile.semantic_kind == action.semantic_kind
     )
-    if branch == (("index != DKIX_EMPTY", True),):
-        variant = "globals-hit"
-        installation = "exact-globals+name-present"
-        expected_fields = {"module_keys_version", "index"}
-        cache_protocol = "globals-version+index"
-    elif branch == (("index != DKIX_EMPTY", False),):
-        variant = "builtins-fallback"
-        installation = "exact-globals-absent+exact-builtins+name-present"
-        expected_fields = {
-            "module_keys_version",
-            "builtin_keys_version",
-            "index",
-        }
-        cache_protocol = "globals-version+builtins-version+index"
-    else:
-        raise ValueError("LOAD_GLOBAL installer selector path changed")
+    if len(profiles) != 1:
+        raise ValueError("LOAD_GLOBAL semantic action profile is unknown")
+    profile = profiles[0]
+    if (
+        action.variant_id != profile.variant_id
+        or action.installation_invariant != profile.installation_invariant
+        or action.producer_consumer_protocol
+        != profile.producer_consumer_protocol
+        or any(not value for value in (
+            action.source_effect_semantic_hash,
+            action.atomic_contract_hash,
+            action.source_content_hash,
+            action.interprocedural_dataflow_hash,
+        ))
+        or not path.branch_facts
+    ):
+        raise ValueError("LOAD_GLOBAL semantic action component changed")
 
     bindings = tuple(
         binding for binding in report.cache_bindings if binding.target == rule.name
     )
-    if {binding.field for binding in bindings} != expected_fields:
+    expected_binding_count = profile.cache_version_read_count + 1
+    if (
+        len(bindings) != expected_binding_count
+        or sum("version" in binding.field for binding in bindings)
+        != profile.cache_version_read_count
+        or sum(binding.field.endswith("index") for binding in bindings) != 1
+    ):
         raise ValueError("LOAD_GLOBAL cache producer/consumer field join changed")
     layout = {field.name: (field.offset, field.size) for field in report.cache_layout}
     for binding in bindings:
@@ -2320,37 +2425,39 @@ def load_global_construction_evidence(
             raise ValueError("LOAD_GLOBAL cache producer/consumer layout mismatch")
     generic = report.generic_load
     if (
-        generic.op != "_LOAD_GLOBAL"
-        or "_PyEval_LoadGlobalStackRef" not in generic.helper_call
-        or "PyStackRef_IsNull" not in generic.error_check
-        or not (generic.source_line < generic.helper_line < generic.error_line)
+        not {
+            "exception-boundary", "generic-global-lookup",
+            "namespace-projection",
+        } <= frozenset(generic.atomic_contract_ids)
+        or not generic.binding_capability
     ):
         raise ValueError("LOAD_GLOBAL ordered generic lookup evidence changed")
     if len(report.remaining_trusted_contracts) != 4:
         raise ValueError("LOAD_GLOBAL hybrid contract boundary changed")
     semantic_contracts = report.remaining_trusted_contracts[:3]
-    profile_boundary = report.remaining_trusted_contracts[3]
-    if not all(
-        fragment in profile_boundary
-        for fragment in (
-            "allocation failure",
-            "free-threaded retry",
-            "tracing",
-            "Tier 2/JIT",
-            "signals",
-        )
-    ):
-        raise ValueError("LOAD_GLOBAL proof-profile boundary changed")
+    wanted_capabilities = {
+        generic.binding_capability,
+        f"load-global-action-profile:{action.semantic_kind}",
+        path.binding_capability,
+    }
+    source_bindings = tuple(
+        binding
+        for binding in report.source_effect_bindings
+        if binding.capability in wanted_capabilities
+    )
+    if {
+        binding.capability for binding in source_bindings
+    } != wanted_capabilities:
+        raise ValueError("LOAD_GLOBAL SourceEffect binding is incomplete")
     return ConstructionEvidence(
         evidence_kind="cache-version-ordered-lookup",
-        variant_id=variant,
-        installation_invariant=installation,
-        producer_consumer_protocol=cache_protocol,
+        variant_id=action.variant_id,
+        installation_invariant=action.installation_invariant,
+        producer_consumer_protocol=action.producer_consumer_protocol,
         stability_protocol="watched-dict-keys-version+name-index",
         execution_protocol="ordered-globals-then-builtins+name-error",
         installation_locations=(
-            f"{report.construction_source_file}:{path.source_line} "
-            f"({report.construction_function})",
+            f"{path.source_file}:{path.source_line} ({path.function})",
         ),
         provenance=(
             f"{report.construction_source_file}:{path.source_line}:installer",
@@ -2370,6 +2477,7 @@ def load_global_construction_evidence(
         ),
         remaining_contracts=semantic_contracts,
         generic_operation="ordered-global-lookup",
+        **_source_effect_binding_hash_fields(source_bindings),
     )
 
 
@@ -3438,9 +3546,11 @@ def store_attr_construction_evidence(
     report: StoreAttrConstructionReport,
     invalidation_report: VersionInvalidationReport,
 ) -> ConstructionEvidence:
-    """Bind STORE_ATTR routing, cache layout, and mutation observations."""
+    """Bind semantic STORE_ATTR route, cache agreement, and mutation."""
 
     revision = (rule.source.cpython_version, rule.source.commit)
+    if report.schema_version != STORE_ATTR_CONSTRUCTION_SCHEMA_VERSION:
+        raise ValueError("STORE_ATTR construction schema changed")
     if (report.cpython_version, report.commit) != revision:
         raise ValueError("STORE_ATTR construction revision mismatch")
     if (
@@ -3450,113 +3560,73 @@ def store_attr_construction_evidence(
         raise ValueError("STORE_ATTR invalidation revision mismatch")
     if rule.family != "STORE_ATTR" or rule.deopt.target != "STORE_ATTR":
         raise ValueError("STORE_ATTR evidence bound to another family")
-    layout = tuple((field.name, field.offset, field.size) for field in report.cache_layout)
-    if layout != (("counter", 0, 1), ("version", 1, 2), ("index", 3, 1)):
-        raise ValueError("STORE_ATTR physical cache layout changed")
-    candidates = (report.slot, report.instance_value, report.with_hint)
-    matches = tuple(item for item in candidates if item.target_opcode == rule.name)
+    matches = tuple(
+        path for path in report.installation_paths if path.target == rule.name
+    )
     if len(matches) != 1:
         raise ValueError(
             f"expected one STORE_ATTR construction for {rule.name}, got {len(matches)}"
         )
-    item = matches[0]
-    if (
-        item.execution_source_line != rule.source.line
-        or item.deopt_target != rule.deopt.target
-        or item.fast_contract != rule.fast_action.trusted_contract
-        or item.cache_type != "_PyAttrCache"
-        or item.cache_size != 4
-    ):
-        raise ValueError("STORE_ATTR construction does not bind this rule")
-    bindings = tuple(
-        (
-            binding.offset,
-            binding.size,
-            binding.layout_field,
-            binding.written_value,
-            binding.execution_name,
-        )
-        for binding in item.cache_bindings
+    path = matches[0]
+    action = path.action
+    profiles = tuple(
+        profile for profile in STORE_ATTR_SEMANTIC_PROFILES
+        if profile.semantic_kind == action.semantic_kind
     )
-    if item is report.slot:
-        variant = "object-slot"
-        installation = "object-slot-descriptor+type-version+byte-offset"
-        execution = "locked-raw-slot-pointer-write"
-        expected_bindings = (
-            (1, 2, "version", "tp_version", "type_version"),
-            (3, 1, "index", "( uint16_t ) offset", "index"),
-        )
-        if (
-            item.construction_function != "_Py_Specialize_StoreAttr"
-            or item.construction_case != "OBJECT_SLOT"
-            or item.descriptor_analysis_function != "analyze_descriptor_store"
-        ):
-            raise ValueError("STORE_ATTR slot descriptor routing changed")
-        checks = tuple(check.condition for check in item.failure_checks)
-        required_checks = (
-            "_PyType_IsReady", "PyModule_CheckExact", "tp_version == 0",
-            "PyObject_TypeCheck", "_Py_AFTER_ITEMS", "Py_READONLY",
-            "offset != ( uint16_t ) offset",
-        )
-        contract_indexes = (0, 1, 4)
-    else:
-        managed = item
-        if managed.target_origin_switch_cases != ("ABSENT",):
-            raise ValueError("STORE_ATTR managed descriptor routing changed")
-        paths = tuple(
-            (path.condition, path.branch_taken)
-            for path in managed.routing_path_conditions
-        )
-        if managed is report.instance_value:
-            variant = "managed-inline"
-            installation = (
-                "absent-descriptor+managed-inline+unmaterialized-dict+offset"
-            )
-            execution = "locked-inline-value-write+insertion-order"
-            expected_bindings = (
-                (1, 2, "version", "tp_version", "type_version"),
-                (3, 1, "index", "( uint16_t ) offset", "offset"),
-            )
-            expected_path_fragments = (
-                ("Py_TPFLAGS_MANAGED_DICT", False),
-                ("Py_TPFLAGS_INLINE_VALUES", True),
-                ("dict == NULL", True),
-            )
-            required_checks = ("index == DKIX_EMPTY", "offset != ( uint16_t ) offset")
-            contract_indexes = (0, 2, 4)
-        else:
-            variant = "materialized-dict-hint"
-            installation = (
-                "absent-descriptor+materialized-exact-dict+name-index-hint"
-            )
-            execution = (
-                "locked-existing-dict-value-write+modified-notification"
-            )
-            expected_bindings = (
-                (1, 2, "version", "tp_version", "type_version"),
-                (3, 1, "index", "( uint16_t ) index", "hint"),
-            )
-            expected_path_fragments = (
-                ("Py_TPFLAGS_MANAGED_DICT", False),
-                ("Py_TPFLAGS_INLINE_VALUES", False),
-                ("dict == NULL || ! PyDict_CheckExact", False),
-            )
-            required_checks = ("_PyDict_HasSplitTable", "index != ( uint16_t ) index")
-            contract_indexes = (0, 3, 4)
-        if not all(
-            any(fragment in condition and taken is expected_taken for condition, taken in paths)
-            for fragment, expected_taken in expected_path_fragments
-        ):
-            raise ValueError("STORE_ATTR managed installation routing changed")
-        checks = tuple(check.condition for check in managed.failure_checks)
-    if bindings != expected_bindings:
+    if len(profiles) != 1:
+        raise ValueError("STORE_ATTR semantic action profile is unknown")
+    profile = profiles[0]
+    contracts = frozenset(action.atomic_contract_ids)
+    if (
+        not frozenset(profile.required_action_contracts) <= contracts
+        or frozenset(profile.forbidden_action_contracts) & contracts
+        or action.variant_id != profile.variant_id
+        or action.rocq_kind != profile.rocq_kind
+        or action.installation_invariant != profile.installation_invariant
+        or action.producer_consumer_protocol
+        != profile.producer_consumer_protocol
+        or action.stability_protocol != profile.stability_protocol
+        or action.execution_protocol != profile.execution_protocol
+        or action.remaining_contract_indexes
+        != profile.remaining_contract_indexes
+        or any(not value for value in (
+            action.source_effect_semantic_hash,
+            action.atomic_contract_hash,
+            action.source_content_hash,
+            action.interprocedural_dataflow_hash,
+        ))
+    ):
+        raise ValueError("STORE_ATTR semantic action component changed")
+
+    if {binding.field_kind for binding in path.cache_bindings} != {
+        "cache-index", "cache-version",
+    } or len(path.cache_bindings) != 2:
         raise ValueError("STORE_ATTR cache writer/reader join changed")
-    if not all(any(fragment in check for check in checks) for fragment in required_checks):
-        raise ValueError("STORE_ATTR construction checks changed")
-    if tuple(item.macro_parts) != tuple(part.name for part in rule.parts):
-        raise ValueError("STORE_ATTR execution macro binding changed")
-    if tuple(item.execution_guards) != tuple(guard.condition for guard in rule.guards):
-        raise ValueError("STORE_ATTR execution guard binding changed")
+    layout = {
+        (field.name, field.offset, field.size) for field in report.cache_layout
+    }
+    for binding in path.cache_bindings:
+        if (binding.field, binding.offset, binding.size) not in layout:
+            raise ValueError("STORE_ATTR physical cache layout changed")
+    if report.cache_size != max(
+        field.offset + field.size for field in report.cache_layout
+    ):
+        raise ValueError("STORE_ATTR cache extent changed")
+
+    generic = report.generic_store
+    if (
+        not {
+            "exception-boundary", "generic-attribute-assignment",
+            "indexed-static-read", "stackref-ownership",
+        } <= frozenset(generic.atomic_contract_ids)
+        or any(not value for value in (
+            generic.source_effect_semantic_hash,
+            generic.atomic_contract_hash,
+            generic.source_content_hash,
+            generic.interprocedural_dataflow_hash,
+        ))
+    ):
+        raise ValueError("STORE_ATTR generic semantic component changed")
 
     type_evidence = invalidation_report.type_invalidation
     if (
@@ -3569,34 +3639,72 @@ def store_attr_construction_evidence(
         raise ValueError("STORE_ATTR type invalidation evidence is incomplete")
     if len(report.remaining_trusted_contracts) != 5:
         raise ValueError("STORE_ATTR hybrid contract boundary changed")
-    contracts = tuple(
-        report.remaining_trusted_contracts[index] for index in contract_indexes
+    if any(
+        index < 0 or index >= len(report.remaining_trusted_contracts)
+        for index in action.remaining_contract_indexes
+    ):
+        raise ValueError("STORE_ATTR remaining contract selection changed")
+    selected_contracts = tuple(
+        report.remaining_trusted_contracts[index]
+        for index in action.remaining_contract_indexes
     )
+    wanted_capabilities = {
+        generic.binding_capability,
+        f"store-attr-action-profile:{action.semantic_kind}",
+        path.route_binding_capability,
+        path.context_binding_capability,
+        *(binding.binding_capability for binding in path.cache_bindings),
+    }
+    source_bindings = tuple(
+        binding for binding in report.source_effect_bindings
+        if binding.capability in wanted_capabilities
+    )
+    if (
+        {binding.capability for binding in source_bindings}
+        != wanted_capabilities
+        or len(source_bindings) != len(wanted_capabilities)
+    ):
+        raise ValueError("STORE_ATTR SourceEffect binding is incomplete or ambiguous")
+    by_capability = {
+        binding.capability: binding for binding in source_bindings
+    }
+    for capability, component in (
+        (generic.binding_capability, generic),
+        (f"store-attr-action-profile:{action.semantic_kind}", action),
+    ):
+        binding = by_capability[capability]
+        if (
+            binding.source_effect_semantic_hash
+            != component.source_effect_semantic_hash
+            or binding.atomic_contract_hash != component.atomic_contract_hash
+            or binding.source_content_hash != component.source_content_hash
+            or binding.interprocedural_binding_hash
+            != component.interprocedural_dataflow_hash
+        ):
+            raise ValueError("STORE_ATTR component/binding hash mismatch")
+
     return ConstructionEvidence(
         evidence_kind="cache-version-store-mutation-routing",
-        variant_id=variant,
-        installation_invariant=installation,
-        producer_consumer_protocol="attr-version+index-writer-reader-join",
-        stability_protocol=(
-            "recursive-type-version+descriptor-routing+mutation-layout"
-        ),
-        execution_protocol=execution,
+        variant_id=action.variant_id,
+        installation_invariant=action.installation_invariant,
+        producer_consumer_protocol=action.producer_consumer_protocol,
+        stability_protocol=action.stability_protocol,
+        execution_protocol=action.execution_protocol,
         installation_locations=(
-            f"{report.construction_source_file}:{item.install_source_line} "
-            f"({item.construction_function})",
+            f"{path.source_file}:{path.source_line} ({path.function})",
         ),
         provenance=(
-            f"{report.construction_source_file}:{item.construction_source_line}:"
-            f"variant:{variant}",
+            f"{path.source_file}:{path.source_line}:"
+            f"semantic-route:{action.semantic_kind}",
             *(
-                f"{report.construction_source_file}:{write.source_line}:"
+                f"{path.source_file}:{write.source_line}:"
                 f"write:{write.field}"
-                for write in item.cache_writes
+                for write in path.cache_writes
             ),
             *(
-                f"{rule.source.file}:{read.source_line}:"
-                f"read:{read.name}@{read.offset}"
-                for read in item.execution_cache_reads
+                f"{action.source_file}:{binding.reader_line}:"
+                f"read:{binding.reader_name}@{binding.offset}"
+                for binding in path.cache_bindings
             ),
             *(
                 f"{type_evidence.source_file}:{call.source_line}:"
@@ -3605,8 +3713,9 @@ def store_attr_construction_evidence(
                 if call.arguments == ("subclass",)
             ),
         ),
-        remaining_contracts=contracts,
+        remaining_contracts=selected_contracts,
         generic_operation="attribute-store-with-descriptor-and-mutation-effects",
+        **_source_effect_binding_hash_fields(source_bindings),
     )
 
 
@@ -3615,6 +3724,110 @@ def call_frame_construction_evidence(
     report: CallConstructionReport | PythonFrameCallConstructionReport,
 ) -> ConstructionEvidence:
     """Bind Python-call dispatch, function-version cache, and frame transfer."""
+
+    if hasattr(report, "rules"):
+        if (report.cpython_version, report.commit) != (
+            rule.source.cpython_version,
+            rule.source.commit,
+        ):
+            raise ValueError("Python-call construction revision mismatch")
+        if rule.family != "CALL" or rule.deopt.target != "CALL":
+            raise ValueError("Python-call evidence bound to another family")
+        if report.schema_version != CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION:
+            raise ValueError("Python-call construction schema changed")
+        matches = tuple(item for item in report.rules if item.target == rule.name)
+        if len(matches) != 1:
+            raise ValueError(
+                f"expected one semantic Python-call component for {rule.name}, "
+                f"got {len(matches)}"
+            )
+        component = matches[0]
+        if (
+            component.source_file != rule.source.file
+            or component.source_line != rule.source.line
+            or component.opcode != rule.opcode
+            or component.family != rule.family
+            or component.deopt_target != rule.deopt.target
+            or component.macro_parts
+            != tuple(getattr(part, "name", "flush") for part in rule.parts)
+            or component.guard_conditions
+            != tuple(guard.condition for guard in rule.guards)
+            or component.guard_offset_expressions
+            != tuple(guard.stack_offset_expressions for guard in rule.guards)
+            or component.runtime_effects != rule.runtime_effects
+            or component.fast_inputs != rule.fast_action.inputs
+            or component.fast_outputs != rule.fast_action.outputs
+            or component.trusted_contract != rule.fast_action.trusted_contract
+        ):
+            raise ValueError("Python-call semantic component does not bind this rule")
+        if not {
+            "frame-entry", "guard-control-exit", "inline-cache-read",
+        } <= set(component.action_atomic_contracts) or not {
+            "cache-version", "recursion-counter",
+        } <= set(component.action_field_kinds):
+            raise ValueError("Python-call action capability is incomplete")
+        cache_fields = tuple(
+            field for field in report.cache_layout
+            if field.name == component.cache_field
+            and (field.offset, field.size)
+            == (component.cache_offset, component.cache_size)
+        )
+        if len(cache_fields) != 1 or report.cache_size != (
+            component.cache_offset + component.cache_size
+        ):
+            raise ValueError("Python-call physical cache join changed")
+        wanted = {
+            report.generic_call.binding_capability,
+            report.invalidation_binding_capability,
+            component.action_binding_capability,
+            component.route_binding_capability,
+            component.cache_binding_capability,
+            component.context_binding_capability,
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted
+        )
+        if (
+            len(source_bindings) != len(wanted)
+            or {binding.capability for binding in source_bindings} != wanted
+        ):
+            raise ValueError(
+                "Python-call SourceEffect binding is incomplete or ambiguous"
+            )
+        if len(report.remaining_trusted_contracts) != 4:
+            raise ValueError("Python-call contract boundary changed")
+        return ConstructionEvidence(
+            evidence_kind="python-function-version-frame-entry",
+            variant_id=component.variant_id,
+            installation_invariant=component.installation_invariant,
+            producer_consumer_protocol=(
+                "function-version-cache-writer-reader-join"
+            ),
+            stability_protocol=(
+                "function-version-invalidation+default-vectorcall"
+            ),
+            execution_protocol=component.execution_protocol,
+            installation_locations=(
+                f"{component.installer_source_file}:"
+                f"{component.installer_line} ({component.installer_function})",
+            ),
+            provenance=(
+                f"{component.installer_source_file}:"
+                f"{component.cache_writer_line}:write:{component.cache_field}",
+                f"{component.source_file}:{component.cache_reader_line}:"
+                f"read:{component.cache_field}",
+                f"{component.source_file}:{component.source_line}:"
+                f"semantic-action:{component.semantic_kind}",
+            ),
+            remaining_contracts=(
+                report.remaining_trusted_contracts[0],
+                report.remaining_trusted_contracts[component.frame_contract_index],
+                report.remaining_trusted_contracts[3],
+            ),
+            generic_operation="python-call-with-frame-and-exception-effects",
+            **_source_effect_binding_hash_fields(source_bindings),
+        )
 
     if (report.cpython_version, report.commit) != (
         rule.source.cpython_version,
@@ -3628,6 +3841,18 @@ def call_frame_construction_evidence(
         CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
     }:
         raise ValueError("Python-call construction schema changed")
+    if report.schema_version == CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION:
+        capabilities = {
+            binding.capability for binding in report.source_effect_bindings
+        }
+        required_capabilities = {
+            "recursion-counter-transition",
+            "frame-entry-safety",
+        }
+        if not required_capabilities.issubset(capabilities):
+            raise ValueError(
+                "Python-call recursion/frame SourceEffect components are missing"
+            )
     layout = tuple(
         (field.name, field.offset, field.size) for field in report.cache_layout
     )
@@ -3870,6 +4095,7 @@ def call_frame_construction_evidence(
         ),
         remaining_contracts=remaining_contracts,
         generic_operation="python-call-with-frame-and-exception-effects",
+        **_source_effect_hash_fields(report),
     )
 
 
@@ -3878,6 +4104,90 @@ def call_non_python_construction_evidence(
     report: CallConstructionReport | NonPythonGeneralCallConstructionReport,
 ) -> ConstructionEvidence:
     """Bind the generic non-Python vectorcall fallback to its source routes."""
+
+    if hasattr(report, "action") and hasattr(report, "routes"):
+        if (report.cpython_version, report.commit) != (
+            rule.source.cpython_version,
+            rule.source.commit,
+        ):
+            raise ValueError("non-Python call construction revision mismatch")
+        if rule.family != "CALL" or rule.deopt.target != "CALL":
+            raise ValueError("non-Python call evidence bound to another family")
+        if report.schema_version != CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION:
+            raise ValueError("non-Python call construction schema changed")
+        action = report.action
+        if (
+            action.target != rule.name
+            or action.opcode != rule.opcode
+            or action.source_file != rule.source.file
+            or action.source_line != rule.source.line
+            or action.family != rule.family
+            or action.deopt_target != rule.deopt.target
+            or action.macro_parts
+            != tuple(getattr(part, "name", "flush") for part in rule.parts)
+            or action.guard_conditions
+            != tuple(guard.condition for guard in rule.guards)
+            or action.guard_offset_expressions
+            != tuple(guard.stack_offset_expressions for guard in rule.guards)
+            or action.runtime_effects != rule.runtime_effects
+            or action.fast_inputs != rule.fast_action.inputs
+            or action.fast_outputs != rule.fast_action.outputs
+            or action.trusted_contract != rule.fast_action.trusted_contract
+        ):
+            raise ValueError("non-Python CALL semantic component changed")
+        if not {
+            "generic-call-boundary", "periodic-event-boundary",
+        } <= set(action.atomic_contract_ids) or "frame-entry" in set(
+            action.atomic_contract_ids
+        ):
+            raise ValueError("non-Python CALL action capability is incomplete")
+        if len(report.routes) != 4:
+            raise ValueError("non-Python CALL fallback route set changed")
+        wanted = {
+            report.generic_call.binding_capability,
+            action.action_binding_capability,
+            action.context_binding_capability,
+            *(route.binding_capability for route in report.routes),
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted
+        )
+        if (
+            len(source_bindings) != len(wanted)
+            or {binding.capability for binding in source_bindings} != wanted
+        ):
+            raise ValueError(
+                "non-Python CALL SourceEffect binding is incomplete or ambiguous"
+            )
+        if len(report.remaining_trusted_contracts) != 2:
+            raise ValueError("non-Python CALL contract boundary changed")
+        return ConstructionEvidence(
+            evidence_kind="non-python-general-vectorcall",
+            variant_id=action.variant_id,
+            installation_invariant=action.installation_invariant,
+            producer_consumer_protocol=action.producer_consumer_protocol,
+            stability_protocol=action.stability_protocol,
+            execution_protocol=action.execution_protocol,
+            installation_locations=tuple(
+                f"{route.source_file}:{route.source_line} ({route.function})"
+                for route in report.routes
+            ),
+            provenance=(
+                *(
+                    f"{route.source_file}:{route.source_line}:"
+                    "semantic-fallback-route"
+                    for route in report.routes
+                ),
+                f"{action.source_file}:{action.source_line}:"
+                "generic-vectorcall+periodic-effect",
+            ),
+            remaining_contracts=report.remaining_trusted_contracts,
+            generic_operation=(
+                "non-python-call-with-vectorcall-and-periodic-effects"
+            ),
+            **_source_effect_binding_hash_fields(source_bindings),
+        )
 
     if (report.cpython_version, report.commit) != (
         rule.source.cpython_version,
@@ -3990,6 +4300,7 @@ def call_non_python_construction_evidence(
         generic_operation=(
             "non-python-call-with-vectorcall-and-periodic-effects"
         ),
+        **_source_effect_hash_fields(report),
     )
 
 
@@ -4003,6 +4314,90 @@ def call_builtin_construction_evidence(
     construction report.  The semantic variant comes from the installer
     switch case and the extracted helper/action protocol.
     """
+
+    if hasattr(report, "rules"):
+        if (report.cpython_version, report.commit) != (
+            rule.source.cpython_version,
+            rule.source.commit,
+        ):
+            raise ValueError("builtin CALL construction revision mismatch")
+        if rule.family != "CALL" or rule.deopt.target != "CALL":
+            raise ValueError("builtin CALL evidence bound to another family")
+        if report.schema_version != CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION:
+            raise ValueError("builtin CALL construction schema changed")
+        matches = tuple(item for item in report.rules if item.target == rule.name)
+        if len(matches) != 1:
+            raise ValueError(
+                f"expected one semantic builtin CALL component for {rule.name}, "
+                f"got {len(matches)}"
+            )
+        action = matches[0]
+        if (
+            action.opcode != rule.opcode
+            or action.source_file != rule.source.file
+            or action.source_line != rule.source.line
+            or action.family != rule.family
+            or action.deopt_target != rule.deopt.target
+            or action.macro_parts
+            != tuple(getattr(part, "name", "flush") for part in rule.parts)
+            or action.guard_conditions
+            != tuple(guard.condition for guard in rule.guards)
+            or action.guard_offset_expressions
+            != tuple(guard.stack_offset_expressions for guard in rule.guards)
+            or action.runtime_effects != rule.runtime_effects
+            or action.fast_inputs != rule.fast_action.inputs
+            or action.fast_outputs != rule.fast_action.outputs
+            or action.trusted_contract != rule.fast_action.trusted_contract
+        ):
+            raise ValueError("builtin CALL semantic component changed")
+        if (
+            "periodic-event-boundary" not in action.atomic_contract_ids
+            or "builtin-cfunction-state" not in action.field_kinds
+            or "method-descriptor-state" in action.field_kinds
+        ):
+            raise ValueError("builtin CALL action capability is incomplete")
+        wanted = {
+            report.generic_call.binding_capability,
+            action.action_binding_capability,
+            action.route_binding_capability,
+            action.context_binding_capability,
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted
+        )
+        if (
+            len(source_bindings) != len(wanted)
+            or {binding.capability for binding in source_bindings} != wanted
+        ):
+            raise ValueError(
+                "builtin CALL SourceEffect binding is incomplete or ambiguous"
+            )
+        if len(report.remaining_trusted_contracts) != 2:
+            raise ValueError("builtin CALL contract boundary changed")
+        return ConstructionEvidence(
+            evidence_kind="exact-cfunction-direct-call",
+            variant_id=action.variant_id,
+            installation_invariant=action.installation_invariant,
+            producer_consumer_protocol=action.producer_consumer_protocol,
+            stability_protocol=action.stability_protocol,
+            execution_protocol=action.execution_protocol,
+            installation_locations=(
+                f"{action.installer_source_file}:{action.installer_line} "
+                f"({action.installer_function})",
+            ),
+            provenance=(
+                f"{action.installer_source_file}:{action.installer_line}:"
+                f"semantic-selector:{action.semantic_kind}",
+                f"{action.source_file}:{action.source_line}:"
+                f"semantic-action:{action.semantic_kind}",
+            ),
+            remaining_contracts=report.remaining_trusted_contracts,
+            generic_operation=(
+                "exact-cfunction-direct-call-with-periodic-effects"
+            ),
+            **_source_effect_binding_hash_fields(source_bindings),
+        )
 
     if (report.cpython_version, report.commit) != (
         rule.source.cpython_version,
@@ -4132,6 +4527,7 @@ def call_builtin_construction_evidence(
         generic_operation=(
             "exact-cfunction-direct-call-with-periodic-effects"
         ),
+        **_source_effect_hash_fields(report),
     )
 
 
@@ -4145,6 +4541,90 @@ def call_method_descriptor_construction_evidence(
     selected from the installer flag arm and the direct helper found in the
     extracted action body.
     """
+
+    if hasattr(report, "rules"):
+        if (report.cpython_version, report.commit) != (
+            rule.source.cpython_version,
+            rule.source.commit,
+        ):
+            raise ValueError("method-descriptor CALL construction revision mismatch")
+        if rule.family != "CALL" or rule.deopt.target != "CALL":
+            raise ValueError("method-descriptor CALL evidence bound to another family")
+        if report.schema_version != CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION:
+            raise ValueError("method-descriptor CALL construction schema changed")
+        matches = tuple(item for item in report.rules if item.target == rule.name)
+        if len(matches) != 1:
+            raise ValueError(
+                f"expected one semantic method-descriptor component for {rule.name}, "
+                f"got {len(matches)}"
+            )
+        action = matches[0]
+        if (
+            action.opcode != rule.opcode
+            or action.source_file != rule.source.file
+            or action.source_line != rule.source.line
+            or action.family != rule.family
+            or action.deopt_target != rule.deopt.target
+            or action.macro_parts
+            != tuple(getattr(part, "name", "flush") for part in rule.parts)
+            or action.guard_conditions
+            != tuple(guard.condition for guard in rule.guards)
+            or action.guard_offset_expressions
+            != tuple(guard.stack_offset_expressions for guard in rule.guards)
+            or action.runtime_effects != rule.runtime_effects
+            or action.fast_inputs != rule.fast_action.inputs
+            or action.fast_outputs != rule.fast_action.outputs
+            or action.trusted_contract != rule.fast_action.trusted_contract
+        ):
+            raise ValueError("method-descriptor CALL semantic component changed")
+        if (
+            "periodic-event-boundary" not in action.atomic_contract_ids
+            or "method-descriptor-state" not in action.field_kinds
+            or "builtin-cfunction-state" in action.field_kinds
+        ):
+            raise ValueError("method-descriptor CALL action capability is incomplete")
+        wanted = {
+            report.generic_call.binding_capability,
+            action.action_binding_capability,
+            action.route_binding_capability,
+            action.context_binding_capability,
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted
+        )
+        if (
+            len(source_bindings) != len(wanted)
+            or {binding.capability for binding in source_bindings} != wanted
+        ):
+            raise ValueError(
+                "method-descriptor SourceEffect binding is incomplete or ambiguous"
+            )
+        if len(report.remaining_trusted_contracts) != 2:
+            raise ValueError("method-descriptor CALL contract boundary changed")
+        return ConstructionEvidence(
+            evidence_kind="exact-method-descriptor-direct-call",
+            variant_id=action.variant_id,
+            installation_invariant=action.installation_invariant,
+            producer_consumer_protocol=action.producer_consumer_protocol,
+            stability_protocol=action.stability_protocol,
+            execution_protocol=action.execution_protocol,
+            installation_locations=(
+                f"{action.installer_source_file}:{action.installer_line} "
+                f"({action.installer_function})",
+            ),
+            provenance=(
+                f"{action.installer_source_file}:{action.installer_line}:"
+                f"semantic-selector:{action.semantic_kind}",
+                f"{action.source_file}:{action.source_line}:"
+                f"semantic-action:{action.semantic_kind}",
+            ),
+            remaining_contracts=report.remaining_trusted_contracts,
+            generic_operation=(
+                "exact-method-descriptor-direct-call-with-periodic-effects"
+            ),
+            **_source_effect_binding_hash_fields(source_bindings),
+        )
 
     if (report.cpython_version, report.commit) != (
         rule.source.cpython_version,
@@ -4330,6 +4810,7 @@ def call_method_descriptor_construction_evidence(
         generic_operation=(
             "exact-method-descriptor-direct-call-with-periodic-effects"
         ),
+        **_source_effect_hash_fields(report),
     )
 
 
@@ -4347,6 +4828,187 @@ def call_fixed_purpose_construction_evidence(
     selected semantic variant comes from installer branch facts and the
     extracted direct action helper.
     """
+
+    if (
+        isinstance(report, OneArgBuiltinClassCallConstructionReport)
+        and hasattr(report, "rules")
+    ):
+        if (report.cpython_version, report.commit) != (
+            rule.source.cpython_version,
+            rule.source.commit,
+        ):
+            raise ValueError("one-arg builtin CALL construction revision mismatch")
+        if rule.family != "CALL" or rule.deopt.target != "CALL":
+            raise ValueError("one-arg builtin evidence bound to another family")
+        if report.schema_version != CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION:
+            raise ValueError("one-arg builtin CALL construction schema changed")
+        matches = tuple(item for item in report.rules if item.target == rule.name)
+        if len(matches) != 1:
+            raise ValueError(
+                f"expected one semantic one-arg builtin component for {rule.name}, "
+                f"got {len(matches)}"
+            )
+        action = matches[0]
+        if (
+            action.opcode != rule.opcode
+            or action.source_file != rule.source.file
+            or action.source_line != rule.source.line
+            or action.family != rule.family
+            or action.deopt_target != rule.deopt.target
+            or action.macro_parts
+            != tuple(getattr(part, "name", "flush") for part in rule.parts)
+            or action.guard_conditions
+            != tuple(guard.condition for guard in rule.guards)
+            or action.guard_offset_expressions
+            != tuple(guard.stack_offset_expressions for guard in rule.guards)
+            or action.runtime_effects != rule.runtime_effects
+            or action.fast_inputs != rule.fast_action.inputs
+            or action.fast_outputs != rule.fast_action.outputs
+            or action.trusted_contract != rule.fast_action.trusted_contract
+        ):
+            raise ValueError("one-arg builtin CALL semantic component changed")
+        operation_contracts = {
+            "exact-type-projection",
+            "string-conversion-boundary",
+            "tuple-conversion-boundary",
+        }
+        if len(operation_contracts & set(action.atomic_contract_ids)) != 1:
+            raise ValueError("one-arg builtin action capability is ambiguous")
+        wanted = {
+            report.generic_call.binding_capability,
+            action.action_binding_capability,
+            action.route_binding_capability,
+            action.context_binding_capability,
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted
+        )
+        if (
+            len(source_bindings) != len(wanted)
+            or {binding.capability for binding in source_bindings} != wanted
+        ):
+            raise ValueError(
+                "one-arg builtin SourceEffect binding is incomplete or ambiguous"
+            )
+        if len(report.remaining_trusted_contracts) != 1:
+            raise ValueError("one-arg builtin contract boundary changed")
+        return ConstructionEvidence(
+            evidence_kind="exact-builtin-class-one-arg",
+            variant_id=action.variant_id,
+            installation_invariant=action.installation_invariant,
+            producer_consumer_protocol=action.producer_consumer_protocol,
+            stability_protocol=action.stability_protocol,
+            execution_protocol=action.execution_protocol,
+            installation_locations=(
+                f"{action.installer_source_file}:{action.installer_line} "
+                f"({action.installer_function})",
+            ),
+            provenance=(
+                f"{action.installer_source_file}:{action.installer_line}:"
+                f"semantic-selector:{action.semantic_kind}",
+                f"{action.source_file}:{action.source_line}:"
+                f"semantic-action:{action.semantic_kind}",
+            ),
+            remaining_contracts=report.remaining_trusted_contracts,
+            generic_operation="exact-builtin-class-one-arg-direct-call",
+            **_source_effect_binding_hash_fields(source_bindings),
+        )
+
+    if (
+        isinstance(report, FixedPurposeOneArgCallConstructionReport)
+        and hasattr(report, "rules")
+    ):
+        if (report.cpython_version, report.commit) != (
+            rule.source.cpython_version,
+            rule.source.commit,
+        ):
+            raise ValueError("fixed-purpose CALL construction revision mismatch")
+        if rule.family != "CALL" or rule.deopt.target != "CALL":
+            raise ValueError("fixed-purpose CALL evidence bound to another family")
+        if report.schema_version != CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION:
+            raise ValueError("fixed-purpose CALL construction schema changed")
+        matches = tuple(item for item in report.rules if item.target == rule.name)
+        if len(matches) != 1:
+            raise ValueError(
+                f"expected one semantic fixed-purpose component for {rule.name}, "
+                f"got {len(matches)}"
+            )
+        action = matches[0]
+        if (
+            action.opcode != rule.opcode
+            or action.source_file != rule.source.file
+            or action.source_line != rule.source.line
+            or action.family != rule.family
+            or action.deopt_target != rule.deopt.target
+            or action.macro_parts
+            != tuple(getattr(part, "name", "flush") for part in rule.parts)
+            or action.guard_conditions
+            != tuple(guard.condition for guard in rule.guards)
+            or action.guard_offset_expressions
+            != tuple(guard.stack_offset_expressions for guard in rule.guards)
+            or action.runtime_effects != rule.runtime_effects
+            or action.fast_inputs != rule.fast_action.inputs
+            or action.fast_outputs != rule.fast_action.outputs
+            or action.trusted_contract != rule.fast_action.trusted_contract
+        ):
+            raise ValueError("fixed-purpose CALL semantic component changed")
+        profiles = {
+            "fixed-builtin-o": {
+                "native-trampoline-call-boundary", "periodic-event-boundary",
+            },
+            "fixed-len-one": {
+                "length-query-boundary", "ssize-int-boxing-boundary",
+            },
+        }
+        required = profiles.get(action.semantic_kind)
+        if required is None or not required <= set(action.atomic_contract_ids):
+            raise ValueError("fixed-purpose CALL action capability is incomplete")
+        wanted = {
+            report.generic_call.binding_capability,
+            action.action_binding_capability,
+            action.route_binding_capability,
+            action.context_binding_capability,
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted
+        )
+        if (
+            len(source_bindings) != len(wanted)
+            or {binding.capability for binding in source_bindings} != wanted
+        ):
+            raise ValueError(
+                "fixed-purpose SourceEffect binding is incomplete or ambiguous"
+            )
+        if (
+            len(report.remaining_trusted_contracts) != 2
+            or action.contract_index not in (0, 1)
+        ):
+            raise ValueError("fixed-purpose CALL contract boundary changed")
+        return ConstructionEvidence(
+            evidence_kind="fixed-purpose-native-call",
+            variant_id=action.variant_id,
+            installation_invariant=action.installation_invariant,
+            producer_consumer_protocol=action.producer_consumer_protocol,
+            stability_protocol=action.stability_protocol,
+            execution_protocol=action.execution_protocol,
+            installation_locations=(
+                f"{action.installer_source_file}:{action.installer_line} "
+                f"({action.installer_function})",
+            ),
+            provenance=(
+                f"{action.installer_source_file}:{action.installer_line}:"
+                f"semantic-selector:{action.semantic_kind}",
+                f"{action.source_file}:{action.source_line}:"
+                f"semantic-action:{action.semantic_kind}",
+            ),
+            remaining_contracts=(
+                report.remaining_trusted_contracts[action.contract_index],
+            ),
+            generic_operation="fixed-purpose-native-one-arg-call",
+            **_source_effect_binding_hash_fields(source_bindings),
+        )
 
     if (report.cpython_version, report.commit) != (
         rule.source.cpython_version,
@@ -4501,6 +5163,7 @@ def call_fixed_purpose_construction_evidence(
                 report.remaining_trusted_contracts[0 if split_report else 7],
             ),
             generic_operation="exact-builtin-class-one-arg-direct-call",
+            **_source_effect_hash_fields(report),
         )
 
     fixed = report.fixed_purpose_installation
@@ -4608,6 +5271,7 @@ def call_fixed_purpose_construction_evidence(
         ),
         remaining_contracts=(contract,),
         generic_operation="fixed-purpose-native-one-arg-call",
+        **_source_effect_hash_fields(report),
     )
 
 
@@ -4624,6 +5288,116 @@ def call_purpose_construction_evidence(
         rule.source.commit,
     ):
         raise ValueError("call-purpose construction revision mismatch")
+    if report.semantic_rules:
+        if rule.family != "CALL" or rule.deopt.target != "CALL":
+            raise ValueError("call-purpose evidence bound to another family")
+        if not generic_call_evidence_is_supported(report.generic_call):
+            raise ValueError("generic CALL semantic observation changed")
+        matches = tuple(
+            item for item in report.semantic_rules if item.target == rule.name
+        )
+        if len(matches) != 1:
+            raise ValueError(
+                f"expected one semantic CALL-purpose component for {rule.name}, "
+                f"got {len(matches)}"
+            )
+        action = matches[0]
+        if (
+            action.opcode != rule.opcode
+            or action.source_file != rule.source.file
+            or action.source_line != rule.source.line
+            or action.family != rule.family
+            or action.deopt_target != rule.deopt.target
+            or action.macro_parts
+            != tuple(getattr(part, "name", "flush") for part in rule.parts)
+            or action.guards
+            != tuple(
+                (guard.uop, guard.condition, guard.stack_offset_expressions)
+                for guard in rule.guards
+            )
+            or action.runtime_effects != rule.runtime_effects
+            or action.fast_inputs != rule.fast_action.inputs
+            or action.fast_outputs != rule.fast_action.outputs
+            or action.trusted_contract != rule.fast_action.trusted_contract
+        ):
+            raise ValueError("CALL-purpose semantic component changed")
+        required_profiles = {
+            "builtin-class": (
+                {"builtin-class-call-boundary", "type-vectorcall-boundary"},
+                True,
+            ),
+            "isinstance": ({"isinstance-call-boundary"}, False),
+            "list-append": ({"list-append-mutation-boundary"}, False),
+        }
+        profile = required_profiles.get(action.semantic_kind)
+        contracts = set(action.atomic_contract_ids)
+        if (
+            profile is None
+            or not (profile[0] & contracts)
+            or (("periodic-event-boundary" in contracts) != profile[1])
+        ):
+            raise ValueError("CALL-purpose action capability is incomplete")
+        wanted = {
+            report.generic_binding_capability,
+            action.action_binding_capability,
+            action.route_binding_capability,
+            action.context_binding_capability,
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted
+        )
+        if (
+            len(source_bindings) != len(wanted)
+            or {binding.capability for binding in source_bindings} != wanted
+        ):
+            raise ValueError(
+                "CALL-purpose SourceEffect binding is incomplete or ambiguous"
+            )
+        if (
+            len(report.remaining_trusted_contracts) != 4
+            or not action.contract_indexes
+            or any(index not in range(4) for index in action.contract_indexes)
+        ):
+            raise ValueError("CALL-purpose trusted boundary registry changed")
+        failure_kinds = {
+            item.semantic_kind
+            for item in report.semantic_rules
+            if item.target in {
+                failure.target for failure in report.verification_failure_regions
+            }
+        }
+        if failure_kinds != {"isinstance", "list-append"}:
+            raise ValueError("CALL-purpose failure-region binding changed")
+        return ConstructionEvidence(
+            evidence_kind="fixed-purpose-observable-call",
+            variant_id=action.variant_id,
+            installation_invariant=action.installation_invariant,
+            producer_consumer_protocol=action.producer_consumer_protocol,
+            stability_protocol=action.stability_protocol,
+            execution_protocol=action.execution_protocol,
+            installation_locations=(
+                f"{action.installer_source_file}:{action.installer_line} "
+                f"({action.installer_function})",
+            ),
+            provenance=(
+                f"{action.installer_source_file}:{action.installer_line}:"
+                f"semantic-selector:{action.semantic_kind}",
+                f"{action.source_file}:{action.source_line}:"
+                f"semantic-action:{action.semantic_kind}",
+                f"{report.generic_call.periodic_definition_source_file}:"
+                f"{report.generic_call.periodic_definition_line}:"
+                "semantic-generic-call-observation",
+            ),
+            remaining_contracts=tuple(
+                report.remaining_trusted_contracts[index]
+                for index in action.contract_indexes
+            ),
+            generic_operation=(
+                "fixed-purpose-call-with-heap-and-periodic-effects"
+            ),
+            **_source_effect_binding_hash_fields(source_bindings),
+        )
     if (
         report.bytecode_source_file != "Python/bytecodes.c"
         or report.specialization_source_file != "Python/specialize.c"
@@ -4874,6 +5648,7 @@ def call_purpose_construction_evidence(
             for index in contract_indexes
         ),
         generic_operation="fixed-purpose-call-with-heap-and-periodic-effects",
+        **_source_effect_hash_fields(report),
     )
 
 
@@ -4883,7 +5658,7 @@ def call_alloc_init_construction_evidence(
 ) -> ConstructionEvidence:
     """Bind cached allocation/init frame entry to cross-file cache evidence."""
 
-    if report.schema_version != 1:
+    if report.schema_version not in {1, 2}:
         raise ValueError("alloc-init construction schema changed")
     if (report.cpython_version, report.commit) != (
         rule.source.cpython_version,
@@ -4911,6 +5686,86 @@ def call_alloc_init_construction_evidence(
         or source.trusted_contract != rule.fast_action.trusted_contract
     ):
         raise ValueError("alloc-init execution evidence changed")
+    if (
+        isinstance(report, CallAllocInitConstructionReport)
+        and report.schema_version == 2
+    ):
+        if not {
+            "frame-entry", "object-allocation-boundary", "atomic-load",
+        } <= set(report.action_atomic_contracts) or not {
+            "cache-version", "type-init-cache", "recursion-counter",
+        } <= set(report.action_field_kinds):
+            raise ValueError("alloc-init action capability is incomplete")
+        wanted = {
+            report.action_binding_capability,
+            report.route_binding_capability,
+            report.frame_binding_capability,
+            report.cache_binding_capability,
+            report.cleanup_binding_capability,
+            report.context_binding_capability,
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted
+        )
+        if (
+            len(source_bindings) != len(wanted)
+            or {binding.capability for binding in source_bindings} != wanted
+        ):
+            raise ValueError(
+                "alloc-init SourceEffect binding is incomplete or ambiguous"
+            )
+        if len(report.remaining_trusted_contracts) != 2:
+            raise ValueError("alloc-init trusted boundary registry changed")
+        if report.protocol == "retained-split-guards":
+            expected_variant = "cached-init-frame-entry"
+            stability_protocol = (
+                "runtime-type-version+pep523+recursion+stack-space-revalidation"
+            )
+            execution_protocol = (
+                "generic-allocation+python-init-frame+exit-init-check+"
+                "two-frame-accounting"
+            )
+        elif report.protocol == "consuming-inline-guards":
+            expected_variant = "cached-init-frame-entry-consuming"
+            stability_protocol = (
+                "runtime-type-version+pep523+stack-space-revalidation"
+            )
+            execution_protocol = (
+                "generic-allocation+python-init-frame+exit-init-check+"
+                "two-frame-accounting-consuming"
+            )
+        else:
+            raise ValueError("alloc-init execution protocol changed")
+        if report.variant_id != expected_variant:
+            raise ValueError("alloc-init semantic variant changed")
+        return ConstructionEvidence(
+            evidence_kind="call-alloc-init-construction",
+            variant_id=report.variant_id,
+            installation_invariant=(
+                "simple-managed-python-class+cached-init-function+type-version"
+            ),
+            producer_consumer_protocol=(
+                "type-init-cache-acquire+func-version-read+init-cleanup-shim"
+            ),
+            stability_protocol=stability_protocol,
+            execution_protocol=execution_protocol,
+            installation_locations=(
+                f"{report.call_installation_source_file}:"
+                f"{report.call_installation_line} "
+                f"({report.call_installation_function})",
+            ),
+            provenance=(
+                f"{source.source_file}:{source.source_line}:"
+                "semantic-alloc-init-frame-entry",
+                f"{report.call_installation_source_file}:"
+                f"{report.call_installation_line}:"
+                "semantic-cache-producer-route",
+            ),
+            remaining_contracts=report.remaining_trusted_contracts,
+            generic_operation="class-call-with-init-frame-and-cleanup-effects",
+            **_source_effect_binding_hash_fields(source_bindings),
+        )
     if report.call_installer_fragments != (
         "get_init_for_simple_managed_python_class(tp, &tp_version)",
         "_PyType_CacheInitForSpecialization(",
@@ -4992,6 +5847,7 @@ def call_alloc_init_construction_evidence(
         ),
         remaining_contracts=remaining_contracts,
         generic_operation="class-call-with-init-frame-and-cleanup-effects",
+        **_source_effect_hash_fields(report),
     )
 
 
@@ -5023,6 +5879,150 @@ def call_extended_construction_evidence(
             raise ValueError("CALL_KW construction revision mismatch")
         if rule.deopt.target != "CALL_KW":
             raise ValueError("CALL_KW deopt target changed")
+        if (
+            isinstance(
+                report,
+                (
+                    PythonFrameCallKwConstructionReport,
+                    BoundMethodCallKwConstructionReport,
+                    NonPythonCallKwConstructionReport,
+                ),
+            )
+            and getattr(report, "semantic_kind", "")
+        ):
+            if (
+                report.schema_version
+                != CALL_KW_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION
+            ):
+                raise ValueError("unsupported semantic CALL_KW capability schema")
+            execution = report.execution
+            if (
+                execution.target != rule.name
+                or report.installation.target != rule.name
+                or execution.source_line != rule.source.line
+                or execution.opcode != rule.opcode
+                or execution.family != rule.family
+                or execution.deopt_target != rule.deopt.target
+                or execution.trusted_contract != rule.fast_action.trusted_contract
+                or execution.macro_parts
+                != tuple(getattr(part, "name", "flush") for part in rule.parts)
+                or execution.guards
+                != tuple(
+                    (guard.uop, guard.condition, guard.stack_offset_expressions)
+                    for guard in rule.guards
+                )
+                or execution.runtime_effects != rule.runtime_effects
+                or execution.fast_action_kind != rule.fast_action.kind
+                or execution.fast_action_uop != rule.fast_action.uop
+                or execution.fast_inputs != rule.fast_action.inputs
+                or execution.fast_outputs != rule.fast_action.outputs
+            ):
+                raise ValueError("semantic CALL_KW execution evidence changed")
+            contracts = set(report.action_atomic_contracts)
+            fields = set(report.action_field_kinds)
+            if report.semantic_kind == "keyword-non-python":
+                if not {
+                    "generic-call-boundary", "periodic-event-boundary",
+                } <= contracts or "frame-entry" in contracts:
+                    raise ValueError("non-Python CALL_KW capability is incomplete")
+                wanted = {
+                    report.action_binding_capability,
+                    report.route_binding_capability,
+                    report.context_binding_capability,
+                }
+            elif report.semantic_kind in {
+                "keyword-direct-python", "keyword-bound-python",
+            }:
+                if not {"frame-entry", "inline-cache-read"} <= contracts or not {
+                    "cache-version", "recursion-counter",
+                } <= fields:
+                    raise ValueError("Python-frame CALL_KW capability is incomplete")
+                if (
+                    report.semantic_kind == "keyword-bound-python"
+                    and "bound-method-state" not in fields
+                ):
+                    raise ValueError("bound CALL_KW expansion evidence is missing")
+                wanted = {
+                    report.action_binding_capability,
+                    report.route_binding_capability,
+                    report.cache_binding_capability,
+                    report.frame_binding_capability,
+                    report.invalidation_binding_capability,
+                    report.context_binding_capability,
+                }
+            else:
+                raise ValueError("unknown semantic CALL_KW role")
+            source_bindings = tuple(
+                binding for binding in report.source_effect_bindings
+                if binding.capability in wanted
+            )
+            if (
+                len(source_bindings) != len(wanted)
+                or {binding.capability for binding in source_bindings} != wanted
+            ):
+                raise ValueError(
+                    "CALL_KW SourceEffect binding is incomplete or ambiguous"
+                )
+            refuted = report.verification_result.status == "refuted"
+            if refuted:
+                if (
+                    report.semantic_kind != "keyword-bound-python"
+                    or execution.has_recursion_guard
+                    or report.verification_result.missing_source_guard
+                    != "_CHECK_RECURSION_REMAINING"
+                    or report.verification_result.counterexample_theorem is None
+                ):
+                    raise ValueError("semantic CALL_KW refutation evidence changed")
+            elif report.verification_result.status != "proved":
+                raise ValueError("semantic CALL_KW verification is open")
+            return ConstructionEvidence(
+                evidence_kind=(
+                    "non-python-keyword-vectorcall"
+                    if report.semantic_kind == "keyword-non-python"
+                    else "python-frame-entry-missing-recursion-guard"
+                    if refuted
+                    else "python-keyword-frame-entry"
+                ),
+                variant_id=report.construction_variant_id,
+                installation_invariant=report.installation_invariant,
+                producer_consumer_protocol=report.producer_consumer_protocol,
+                stability_protocol=report.stability_protocol,
+                execution_protocol=report.execution_protocol,
+                installation_locations=(
+                    f"{report.installer_source_file}:"
+                    f"{report.installation.source_line} "
+                    f"({report.installation.function})",
+                ),
+                provenance=(
+                    f"{report.installer_source_file}:"
+                    f"{report.installation.source_line}:"
+                    f"semantic-selector:{report.semantic_kind}",
+                    f"{execution.source_file}:{execution.source_line}:"
+                    f"semantic-action:{report.semantic_kind}",
+                ),
+                remaining_contracts=report.remaining_trusted_contracts,
+                generic_operation=report.generic_operation,
+                failure_witness_theorem=(
+                    "CallKwBoundMethodConstructionExtracted."
+                    "source_call_kw_bound_method_refinement_refuted"
+                    if refuted else None
+                ),
+                failure_state_predicate=(
+                    "exact bound method with a Python function, PEP 523 disabled, "
+                    "well-formed keyword-call stack, and py_recursion_remaining = 0"
+                    if refuted else None
+                ),
+                failure_generic_observation=(
+                    "RecursionError at generic inline-frame entry"
+                    if refuted else None
+                ),
+                failure_specialized_observation=(
+                    "frame entry through unchecked _PUSH_FRAME"
+                    if refuted else None
+                ),
+                bug_classification=False if refuted else None,
+                **_source_effect_binding_hash_fields(source_bindings),
+            )
         if isinstance(report, CallKwConstructionReport):
             if report.schema_version != 2:
                 raise ValueError("unsupported CALL_KW construction schema")
@@ -5080,6 +6080,23 @@ def call_extended_construction_evidence(
             cache_layout = getattr(report, "cache_layout", ())
         else:
             raise ValueError("unsupported CALL_KW construction report type")
+        if isinstance(
+            report,
+            (
+                PythonFrameCallKwConstructionReport,
+                BoundMethodCallKwConstructionReport,
+            ),
+        ):
+            capabilities = {
+                binding.capability for binding in report.source_effect_bindings
+            }
+            required_capabilities = {"frame-entry-safety"}
+            if execution.has_recursion_guard:
+                required_capabilities.add("recursion-counter-transition")
+            if not required_capabilities.issubset(capabilities):
+                raise ValueError(
+                    "CALL_KW recursion/frame SourceEffect components are missing"
+                )
         if (
             execution.source_line != rule.source.line
             or execution.family != rule.family
@@ -5497,4 +6514,149 @@ def call_extended_construction_evidence(
         failure_generic_observation=None if failure is None else failure[2],
         failure_specialized_observation=None if failure is None else failure[3],
         bug_classification=None if failure is None else False,
+        **_source_effect_hash_fields(report),
+    )
+
+
+# Historical typed override retained temporarily for artifact review.  The
+# public binding is the capability-complete implementation above, which also
+# selects the generic/action/protocol/route hashes per rule.
+def _legacy_contains_op_construction_evidence_override(
+    rule: SpecializationRule,
+    report: ContainsOpConstructionReport,
+) -> ConstructionEvidence:
+    """Bind membership by semantic action/protocol components and four hashes."""
+
+    from ..predicate_semantics import rule_predicate_semantic_bindings
+    from ..contains_op_component_construction import predicate_path_hash
+
+    if report.schema_version != CONTAINS_OP_CONSTRUCTION_SCHEMA_VERSION:
+        raise ValueError("CONTAINS_OP construction schema changed")
+    if (report.cpython_version, report.commit) != (
+        rule.source.cpython_version,
+        rule.source.commit,
+    ):
+        raise ValueError("CONTAINS_OP construction revision mismatch")
+    if rule.family != "CONTAINS_OP" or rule.deopt.target != "CONTAINS_OP":
+        raise ValueError("CONTAINS_OP evidence bound to another family")
+    matches = tuple(
+        path for path in report.installation_paths if path.target == rule.name
+    )
+    if len(matches) != 1:
+        raise ValueError(
+            f"expected one typed CONTAINS_OP route for {rule.name}, "
+            f"got {len(matches)}"
+        )
+    path = matches[0]
+    action = path.action
+    protocol = path.protocol
+    if (
+        path.source_line <= 0
+        or not path.branch_facts
+        or not all(fact.predicate_semantics for fact in path.branch_facts)
+        or path.branch_path_hash != predicate_path_hash(path.branch_facts)
+        or action.source_line != rule.fast_action.source_line
+        or protocol.provider_contract_id != action.provider_contract_id
+        or not all((
+            action.source_effect_semantic_hash,
+            action.atomic_contract_hash,
+            action.source_content_hash,
+            action.interprocedural_dataflow_hash,
+            protocol.source_effect_semantic_hash,
+            protocol.atomic_contract_hash,
+            protocol.source_content_hash,
+            protocol.interprocedural_dataflow_hash,
+        ))
+    ):
+        raise ValueError("CONTAINS_OP typed route binding changed")
+
+    guard_bindings = tuple(
+        binding
+        for binding in rule_predicate_semantic_bindings(rule)
+        if binding.source_context == "guard"
+    )
+    guard_kinds = {
+        PREDICATE_SEMANTIC_CATALOG.entry(
+            binding.entry_id
+        ).semantic_kind
+        for binding in guard_bindings
+    }
+    expected_guard_kinds = (
+        {"exact-dict", "exact-dict-family"}
+        if action.rocq_kind == "ContainsDict"
+        else {"exact-set-family"}
+    )
+    if len(guard_kinds) != 1 or not guard_kinds <= expected_guard_kinds:
+        raise ValueError("CONTAINS_OP guard semantic binding changed")
+    if action.guard_semantic_kind not in expected_guard_kinds:
+        raise ValueError("CONTAINS_OP action guard component changed")
+
+    generic = report.generic_step
+    if (
+        generic.semantic_kind != "generic-protocol-membership"
+        or not {
+            "generic-membership-dispatch",
+            "exception-boundary",
+            "membership-result-normalization",
+        } <= set(generic.atomic_contract_ids)
+        or not generic.error_no_pop
+        or not generic.boolean_xor_oparg
+    ):
+        raise ValueError("generic CONTAINS_OP step evidence changed")
+    if not (
+        action.error_no_pop
+        and action.boolean_xor_oparg
+        and action.provider_contract_id
+        in {"dict-membership", "set-membership"}
+    ):
+        raise ValueError("specialized CONTAINS_OP typed component changed")
+    binding_matches = tuple(
+        binding
+        for binding in report.source_effect_bindings
+        if binding.capability == path.binding_capability
+    )
+    if len(binding_matches) != 1:
+        raise ValueError("CONTAINS_OP route capability binding changed")
+    if len(report.remaining_trusted_contracts) != 3:
+        raise ValueError("CONTAINS_OP contract boundary changed")
+    compatibility = report.protocol_dispatch
+    if not all((
+        compatibility.reads_sequence_slot,
+        compatibility.calls_sq_contains,
+        compatibility.iterator_fallback,
+        compatibility.dict_direct_and_slot_share_helper,
+        compatibility.dict_and_frozendict_share_sequence_table,
+        compatibility.set_slot_delegates_to_direct_helper,
+        compatibility.set_and_frozenset_share_sequence_table,
+    )):
+        raise ValueError("CONTAINS_OP protocol-dispatch evidence changed")
+
+    return ConstructionEvidence(
+        evidence_kind="contains-op-construction",
+        variant_id=action.variant_id,
+        installation_invariant=action.installation_invariant,
+        producer_consumer_protocol=action.producer_consumer_protocol,
+        stability_protocol=action.stability_protocol,
+        execution_protocol=action.execution_protocol,
+        installation_locations=(
+            f"{path.source_file}:{path.source_line} ({path.function})",
+        ),
+        provenance=(
+            f"{path.source_file}:{path.source_line}:"
+            "source-effect-installer-predicate",
+            f"{action.source_file}:{action.source_line}:"
+            f"typed-{action.semantic_kind}",
+            f"{generic.source_file}:{generic.source_line}:"
+            "typed-generic-membership",
+            f"{protocol.table_source_file}:{protocol.table_source_line}:"
+            "typed-protocol-slot-binding",
+            f"{protocol.provider_source_file}:{protocol.provider_source_line}:"
+            "reviewed-provider-contract",
+        ),
+        remaining_contracts=tuple(
+            report.remaining_trusted_contracts[index]
+            for index in action.remaining_contract_indexes
+        ),
+        generic_operation="membership-with-protocol-effects",
+        **_source_effect_hash_fields(report),
     )

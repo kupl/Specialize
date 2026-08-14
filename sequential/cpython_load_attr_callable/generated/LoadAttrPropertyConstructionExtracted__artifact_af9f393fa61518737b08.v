@@ -1,0 +1,98 @@
+(** Generated from one source-isolated callable LOAD_ATTR route.
+    3.16.0a0 (cd98657f0a8767e44c1db40dadedb5e278f7bdac).  Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
+From CRIS.cpython_load_attr_callable.generated Require Import
+  LoadAttrVersionInvalidationExtracted__artifact_af9f393fa61518737b08.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module LoadAttrPropertyConstructionExtracted__artifact_af9f393fa61518737b08.
+  Import CPythonLoadAttrCallable LoadAttrVersionInvalidationExtracted__artifact_af9f393fa61518737b08.
+
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "cd98657f0a8767e44c1db40dadedb5e278f7bdac".
+  Definition construction_source : string :=
+    "Python/specialize.c".
+  Definition layout_source : string := "Include/internal/pycore_code.h".
+  Definition cache_type : string := "_PyLoadMethodCache".
+  Definition cache_size : nat := 9.
+
+  Definition property_descriptor_case : string :=
+    "PROPERTY".
+  Definition property_construction_line : nat :=
+    821.
+  Definition property_install_line : nat :=
+    861.
+  Definition property_failure_checks : list string :=
+    ["fget == NULL"; "! Py_IS_TYPE ( fget , & PyFunction_Type )"; "! function_check_args ( fget , 1 , LOAD_ATTR )"; "oparg & 1"; "! _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) )"; "! _PyObject_HasDeferredRefcount ( fget )"; "func_version == 0"].
+  Definition property_cache_offsets : list nat :=
+    [1; 3; 5].
+  Definition property_cache_sizes : list nat :=
+    [2; 2; 4].
+  Definition property_layout_fields : list string :=
+    ["type_version"; "keys_version"; "descr"].
+  Definition property_written_values : list string :=
+    ["tp_version"; "func_version"; "fget"].
+  Definition property_execution_names : list string :=
+    ["type_version"; "func_version"; "fget"].
+  Definition property_source_protocol : string := "property-function-version-macro".
+
+  Definition source_descriptor_analysis kind
+      (construction : CallableConstruction kind)
+      : DescriptorAnalysis kind construction :=
+    canonical_descriptor_analysis kind construction.
+
+  Definition source_invalidation_contract kind
+      (construction : CallableConstruction kind) : Prop :=
+    remaining_invalidation_contract kind construction.
+
+  Record InstalledInput (kind : call_kind) : Type := {
+    installed_construction : CallableConstruction kind;
+    installed_state : State;
+    installed_invalidation_contract :
+      source_invalidation_contract kind installed_construction;
+  }.
+
+  Arguments installed_construction {kind} _.
+  Arguments installed_state {kind} _.
+  Arguments installed_invalidation_contract {kind} _.
+
+  Definition installed_cache {kind} (input : InstalledInput kind) : Cache :=
+    install_callable_cache (installed_construction input).
+
+  Theorem source_descriptor_case_sound :
+    forall kind (construction : CallableConstruction kind),
+      analyzed_behavior kind construction
+        (source_descriptor_analysis kind construction) =
+      behavior_for kind (captured_function kind construction).
+  Proof. reflexivity. Qed.
+
+  Theorem source_installed_cache_sound :
+    forall kind (construction : CallableConstruction kind),
+      source_invalidation_contract kind construction ->
+      forall s,
+        callable_cache_sound kind (install_callable_cache construction) s.
+  Proof.
+    intros kind construction Hinvalidation.
+    apply (installed_callable_cache_sound kind construction
+      (source_descriptor_analysis kind construction)).
+    apply remaining_boundary_is_explicit.
+    exact Hinvalidation.
+  Qed.
+
+  Theorem input_installed_cache_sound :
+    forall kind (input : InstalledInput kind),
+      callable_cache_sound kind (installed_cache input)
+        (installed_state input).
+  Proof.
+    intros kind input.
+    apply source_installed_cache_sound.
+    exact (installed_invalidation_contract input).
+  Qed.
+End LoadAttrPropertyConstructionExtracted__artifact_af9f393fa61518737b08.
+
+Print Assumptions LoadAttrPropertyConstructionExtracted__artifact_af9f393fa61518737b08.source_descriptor_case_sound.
+Print Assumptions LoadAttrPropertyConstructionExtracted__artifact_af9f393fa61518737b08.source_installed_cache_sound.
+Print Assumptions LoadAttrPropertyConstructionExtracted__artifact_af9f393fa61518737b08.input_installed_cache_sound.

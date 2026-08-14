@@ -22,7 +22,7 @@ from tools.cpython_specialize.templates.tcb import (
 class TCBInventoryTests(unittest.TestCase):
     def _manifest(self) -> RunManifest:
         manifest = RunManifest(
-            schema_version=1,
+            schema_version=2,
             run_id="",
             selection_mode="all-discovered",
             kernel_check_requested=True,
@@ -36,6 +36,7 @@ class TCBInventoryTests(unittest.TestCase):
             proof_implementation_sha256="d" * 64,
             template_registry_sha256="e" * 64,
             contract_registry_sha256="f" * 64,
+            semantic_backend_sha256="0" * 64,
             selected_contracts_sha256=sha256_text(canonical_json([])),
             proof_profile_id=PROOF_PROFILE_ID,
             proof_profile_sha256="1" * 64,

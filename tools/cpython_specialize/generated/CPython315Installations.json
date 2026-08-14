@@ -834,12 +834,13 @@
     }
   ],
   "not_statically_installed": [],
-  "schema_version": 2,
+  "schema_version": 3,
   "sites": [
     {
       "function": "specialize_module_load_attr_lock_held",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 444,
@@ -862,6 +863,7 @@
       "function": "_Py_Specialize_LoadSuperAttr",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "dataflow",
       "source_file": "Python/specialize.c",
       "source_line": 484,
@@ -876,7 +878,8 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "load_method"
+              "condition": "load_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_SUPER_ATTR_ATTR",
@@ -888,7 +891,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "load_method"
+              "condition": "load_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_SUPER_ATTR_METHOD",
@@ -902,6 +906,7 @@
       "function": "specialize_dict_access_inline",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "dataflow",
       "source_file": "Python/specialize.c",
       "source_line": 658,
@@ -934,6 +939,7 @@
       "function": "specialize_dict_access_hint",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "dataflow",
       "source_file": "Python/specialize.c",
       "source_line": 690,
@@ -966,6 +972,7 @@
       "function": "do_specialize_instance_load_attr",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 861,
@@ -992,6 +999,7 @@
       "function": "do_specialize_instance_load_attr",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 889,
@@ -1018,6 +1026,7 @@
       "function": "do_specialize_instance_load_attr",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 898,
@@ -1044,6 +1053,7 @@
       "function": "do_specialize_instance_load_attr",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 940,
@@ -1070,6 +1080,7 @@
       "function": "_Py_Specialize_StoreAttr",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1087,
@@ -1098,6 +1109,7 @@
       "lexical_conditions": [
         "metaclass_check"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1235,
@@ -1114,7 +1126,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "metaclass_check"
+              "condition": "metaclass_check",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
@@ -1131,6 +1144,7 @@
       "function": "specialize_class_load_attr",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1239,
@@ -1147,7 +1161,8 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "metaclass_check"
+              "condition": "metaclass_check",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_ATTR_CLASS",
@@ -1166,6 +1181,7 @@
       "lexical_conditions": [
         "tp_flags & Py_TPFLAGS_INLINE_VALUES"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1290,
@@ -1180,11 +1196,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "is_method"
+              "condition": "is_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_ATTR_METHOD_WITH_VALUES",
@@ -1196,11 +1214,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "is_method"
+              "condition": "is_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
@@ -1216,6 +1236,7 @@
       "lexical_conditions": [
         "dictoffset == 0"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1305,
@@ -1230,15 +1251,18 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "dictoffset == 0"
+              "condition": "dictoffset == 0",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "is_method"
+              "condition": "is_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_ATTR_METHOD_NO_DICT",
@@ -1250,15 +1274,18 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "dictoffset == 0"
+              "condition": "dictoffset == 0",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "is_method"
+              "condition": "is_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
@@ -1274,6 +1301,7 @@
       "lexical_conditions": [
         "is_method"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1320,
@@ -1287,15 +1315,18 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES"
+              "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "dictoffset == 0"
+              "condition": "dictoffset == 0",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "is_method"
+              "condition": "is_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_ATTR_METHOD_LAZY_DICT",
@@ -1311,6 +1342,7 @@
       "lexical_conditions": [
         "index != DKIX_EMPTY"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1397,
@@ -1324,7 +1356,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "index != DKIX_EMPTY"
+              "condition": "index != DKIX_EMPTY",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "LOAD_GLOBAL_MODULE",
@@ -1338,6 +1371,7 @@
       "function": "specialize_load_global_lock_held",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1447,
@@ -1364,6 +1398,22 @@
         "PyLong_CheckExact ( sub )",
         "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) && ( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] < ( size_t ) PyList_GET_SIZE ( container )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "PyLong_CheckExact",
+          "entry_id": "cpython.predicate.exact-int.v1",
+          "logical_bindings": [
+            "sub"
+          ],
+          "operands": [
+            "sub"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1586,
@@ -1377,15 +1427,33 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "container_type == & PyList_Type"
+              "condition": "container_type == & PyList_Type",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "PyLong_CheckExact ( sub )"
+              "condition": "PyLong_CheckExact ( sub )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyLong_CheckExact",
+                  "entry_id": "cpython.predicate.exact-int.v1",
+                  "logical_bindings": [
+                    "sub"
+                  ],
+                  "operands": [
+                    "sub"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+                  "source_context": "installation"
+                }
+              ]
             },
             {
               "branch_taken": true,
-              "condition": "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) && ( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] < ( size_t ) PyList_GET_SIZE ( container )"
+              "condition": "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) && ( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] < ( size_t ) PyList_GET_SIZE ( container )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "STORE_SUBSCR_LIST_INT",
@@ -1401,6 +1469,7 @@
       "lexical_conditions": [
         "container_type -> tp_as_mapping != NULL && container_type -> tp_as_mapping -> mp_ass_subscript == _PyDict_StoreSubscript"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1609,
@@ -1414,7 +1483,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "container_type -> tp_as_mapping != NULL && container_type -> tp_as_mapping -> mp_ass_subscript == _PyDict_StoreSubscript"
+              "condition": "container_type -> tp_as_mapping != NULL && container_type -> tp_as_mapping -> mp_ass_subscript == _PyDict_StoreSubscript",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "STORE_SUBSCR_DICT",
@@ -1432,6 +1502,7 @@
         "nargs == 1 && oparg == 1",
         "tp == & PyUnicode_Type"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1655,
@@ -1445,15 +1516,18 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "nargs == 1 && oparg == 1"
+              "condition": "nargs == 1 && oparg == 1",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp == & PyUnicode_Type"
+              "condition": "tp == & PyUnicode_Type",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_STR_1",
@@ -1471,6 +1545,7 @@
         "nargs == 1 && oparg == 1",
         "tp == & PyType_Type"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1659,
@@ -1484,19 +1559,23 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "nargs == 1 && oparg == 1"
+              "condition": "nargs == 1 && oparg == 1",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "tp == & PyUnicode_Type"
+              "condition": "tp == & PyUnicode_Type",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp == & PyType_Type"
+              "condition": "tp == & PyType_Type",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_TYPE_1",
@@ -1514,6 +1593,7 @@
         "nargs == 1 && oparg == 1",
         "tp == & PyTuple_Type"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1663,
@@ -1527,23 +1607,28 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "nargs == 1 && oparg == 1"
+              "condition": "nargs == 1 && oparg == 1",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "tp == & PyUnicode_Type"
+              "condition": "tp == & PyUnicode_Type",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "tp == & PyType_Type"
+              "condition": "tp == & PyType_Type",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp == & PyTuple_Type"
+              "condition": "tp == & PyTuple_Type",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_TUPLE_1",
@@ -1560,6 +1645,7 @@
         "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
         "tp -> tp_vectorcall != NULL"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1668,
@@ -1573,11 +1659,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE"
+              "condition": "tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp -> tp_vectorcall != NULL"
+              "condition": "tp -> tp_vectorcall != NULL",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_BUILTIN_CLASS",
@@ -1594,6 +1682,7 @@
         "tp -> tp_new == PyBaseObject_Type . tp_new",
         "init != NULL && _PyType_CacheInitForSpecialization ( ( PyHeapTypeObject * ) tp , init , tp_version )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1688,
@@ -1607,11 +1696,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp -> tp_new == PyBaseObject_Type . tp_new"
+              "condition": "tp -> tp_new == PyBaseObject_Type . tp_new",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "init != NULL && _PyType_CacheInitForSpecialization ( ( PyHeapTypeObject * ) tp , init , tp_version )"
+              "condition": "init != NULL && _PyType_CacheInitForSpecialization ( ( PyHeapTypeObject * ) tp , init , tp_version )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_ALLOC_AND_ENTER_INIT",
@@ -1625,6 +1716,7 @@
       "function": "specialize_class_call",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1695,
@@ -1647,6 +1739,7 @@
       "function": "specialize_method_descriptor",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1711,
@@ -1676,6 +1769,7 @@
         "( PyObject * ) descr == list_append && oparg == 1",
         "PyList_CheckExact ( self_or_null )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1725,
@@ -1691,11 +1785,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "( PyObject * ) descr == list_append && oparg == 1"
+              "condition": "( PyObject * ) descr == list_append && oparg == 1",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "PyList_CheckExact ( self_or_null )"
+              "condition": "PyList_CheckExact ( self_or_null )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_LIST_APPEND",
@@ -1711,6 +1807,7 @@
       "function": "specialize_method_descriptor",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1729,
@@ -1737,6 +1834,7 @@
       "function": "specialize_method_descriptor",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1733,
@@ -1763,6 +1861,7 @@
       "function": "specialize_method_descriptor",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1737,
@@ -1789,6 +1888,7 @@
       "function": "specialize_method_descriptor",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1741,
@@ -1811,6 +1911,7 @@
       "function": "specialize_py_call",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "dataflow",
       "source_file": "Python/specialize.c",
       "source_line": 1783,
@@ -1827,11 +1928,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "argcount == nargs + bound_method"
+              "condition": "argcount == nargs + bound_method",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "bound_method"
+              "condition": "bound_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_BOUND_METHOD_EXACT_ARGS",
@@ -1843,11 +1946,13 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "argcount == nargs + bound_method"
+              "condition": "argcount == nargs + bound_method",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "bound_method"
+              "condition": "bound_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_BOUND_METHOD_GENERAL",
@@ -1859,11 +1964,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "argcount == nargs + bound_method"
+              "condition": "argcount == nargs + bound_method",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "bound_method"
+              "condition": "bound_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_PY_EXACT_ARGS",
@@ -1875,11 +1982,13 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "argcount == nargs + bound_method"
+              "condition": "argcount == nargs + bound_method",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "bound_method"
+              "condition": "bound_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_PY_GENERAL",
@@ -1893,6 +2002,7 @@
       "function": "specialize_py_call_kw",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1814,
@@ -1907,7 +2017,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "bound_method"
+              "condition": "bound_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_KW_BOUND_METHOD",
@@ -1919,7 +2030,8 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "bound_method"
+              "condition": "bound_method",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_KW_PY",
@@ -1935,6 +2047,7 @@
       "lexical_conditions": [
         "callable == interp -> callable_cache . len && instr -> op . arg == 1"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1836,
@@ -1950,7 +2063,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "callable == interp -> callable_cache . len && instr -> op . arg == 1"
+              "condition": "callable == interp -> callable_cache . len && instr -> op . arg == 1",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_LEN",
@@ -1966,6 +2080,7 @@
       "function": "specialize_c_call",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1839,
@@ -1995,6 +2110,7 @@
         "nargs == 2",
         "callable == interp -> callable_cache . isinstance && instr -> op . arg == 2"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1847,
@@ -2010,11 +2126,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "nargs == 2"
+              "condition": "nargs == 2",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "callable == interp -> callable_cache . isinstance && instr -> op . arg == 2"
+              "condition": "callable == interp -> callable_cache . isinstance && instr -> op . arg == 2",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_ISINSTANCE",
@@ -2030,6 +2148,7 @@
       "function": "specialize_c_call",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1851,
@@ -2056,6 +2175,7 @@
       "function": "specialize_c_call",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1855,
@@ -2082,6 +2202,7 @@
       "function": "specialize_c_call",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1859,
@@ -2108,6 +2229,7 @@
       "function": "_Py_Specialize_Call",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1898,
@@ -2121,23 +2243,28 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "PyCFunction_CheckExact ( callable )"
+              "condition": "PyCFunction_CheckExact ( callable )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "PyFunction_Check ( callable )"
+              "condition": "PyFunction_Check ( callable )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "PyType_Check ( callable )"
+              "condition": "PyType_Check ( callable )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "Py_IS_TYPE ( callable , & PyMethodDescr_Type )"
+              "condition": "Py_IS_TYPE ( callable , & PyMethodDescr_Type )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "PyMethod_Check ( callable )"
+              "condition": "PyMethod_Check ( callable )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_NON_PY_GENERAL",
@@ -2151,6 +2278,7 @@
       "function": "_Py_Specialize_CallKw",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 1929,
@@ -2164,11 +2292,13 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "PyFunction_Check ( callable )"
+              "condition": "PyFunction_Check ( callable )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "PyMethod_Check ( callable )"
+              "condition": "PyMethod_Check ( callable )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_KW_NON_PY",
@@ -2185,6 +2315,7 @@
         "PyUnicode_CheckExact ( lhs )",
         "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2387,
@@ -2201,11 +2332,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyUnicode_CheckExact ( lhs )"
+              "condition": "PyUnicode_CheckExact ( lhs )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs"
+              "condition": "to_store && PyStackRef_AsPyObjectBorrow ( locals [ next . op . arg ] ) == lhs",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_INPLACE_ADD_UNICODE",
@@ -2224,6 +2357,7 @@
       "lexical_conditions": [
         "PyUnicode_CheckExact ( lhs )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2390,
@@ -2240,7 +2374,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyUnicode_CheckExact ( lhs )"
+              "condition": "PyUnicode_CheckExact ( lhs )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_ADD_UNICODE",
@@ -2259,6 +2394,36 @@
       "lexical_conditions": [
         "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "_PyLong_CheckExactAndCompact",
+          "entry_id": "cpython.predicate.exact-compact-int.v1",
+          "logical_bindings": [
+            "lhs"
+          ],
+          "operands": [
+            "lhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+          "source_context": "installation"
+        },
+        {
+          "arity": 1,
+          "c_predicate": "_PyLong_CheckExactAndCompact",
+          "entry_id": "cpython.predicate.exact-compact-int.v1",
+          "logical_bindings": [
+            "rhs"
+          ],
+          "operands": [
+            "rhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2394,
@@ -2275,7 +2440,37 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "_PyLong_CheckExactAndCompact",
+                  "entry_id": "cpython.predicate.exact-compact-int.v1",
+                  "logical_bindings": [
+                    "lhs"
+                  ],
+                  "operands": [
+                    "lhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+                  "source_context": "installation"
+                },
+                {
+                  "arity": 1,
+                  "c_predicate": "_PyLong_CheckExactAndCompact",
+                  "entry_id": "cpython.predicate.exact-compact-int.v1",
+                  "logical_bindings": [
+                    "rhs"
+                  ],
+                  "operands": [
+                    "rhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+                  "source_context": "installation"
+                }
+              ]
             }
           ],
           "origin_expression": "BINARY_OP_ADD_INT",
@@ -2294,6 +2489,22 @@
       "lexical_conditions": [
         "PyFloat_CheckExact ( lhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "PyFloat_CheckExact",
+          "entry_id": "cpython.predicate.exact-float.v1",
+          "logical_bindings": [
+            "lhs"
+          ],
+          "operands": [
+            "lhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "959e47580684abef6f06b68fb7598392341405d1935eec5a7e42d262f5e17c91",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2398,
@@ -2310,7 +2521,23 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyFloat_CheckExact ( lhs )"
+              "condition": "PyFloat_CheckExact ( lhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyFloat_CheckExact",
+                  "entry_id": "cpython.predicate.exact-float.v1",
+                  "logical_bindings": [
+                    "lhs"
+                  ],
+                  "operands": [
+                    "lhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "959e47580684abef6f06b68fb7598392341405d1935eec5a7e42d262f5e17c91",
+                  "source_context": "installation"
+                }
+              ]
             }
           ],
           "origin_expression": "BINARY_OP_ADD_FLOAT",
@@ -2329,6 +2556,36 @@
       "lexical_conditions": [
         "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "_PyLong_CheckExactAndCompact",
+          "entry_id": "cpython.predicate.exact-compact-int.v1",
+          "logical_bindings": [
+            "lhs"
+          ],
+          "operands": [
+            "lhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+          "source_context": "installation"
+        },
+        {
+          "arity": 1,
+          "c_predicate": "_PyLong_CheckExactAndCompact",
+          "entry_id": "cpython.predicate.exact-compact-int.v1",
+          "logical_bindings": [
+            "rhs"
+          ],
+          "operands": [
+            "rhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2408,
@@ -2345,7 +2602,37 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "_PyLong_CheckExactAndCompact",
+                  "entry_id": "cpython.predicate.exact-compact-int.v1",
+                  "logical_bindings": [
+                    "lhs"
+                  ],
+                  "operands": [
+                    "lhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+                  "source_context": "installation"
+                },
+                {
+                  "arity": 1,
+                  "c_predicate": "_PyLong_CheckExactAndCompact",
+                  "entry_id": "cpython.predicate.exact-compact-int.v1",
+                  "logical_bindings": [
+                    "rhs"
+                  ],
+                  "operands": [
+                    "rhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+                  "source_context": "installation"
+                }
+              ]
             }
           ],
           "origin_expression": "BINARY_OP_MULTIPLY_INT",
@@ -2364,6 +2651,22 @@
       "lexical_conditions": [
         "PyFloat_CheckExact ( lhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "PyFloat_CheckExact",
+          "entry_id": "cpython.predicate.exact-float.v1",
+          "logical_bindings": [
+            "lhs"
+          ],
+          "operands": [
+            "lhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "959e47580684abef6f06b68fb7598392341405d1935eec5a7e42d262f5e17c91",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2412,
@@ -2380,7 +2683,23 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyFloat_CheckExact ( lhs )"
+              "condition": "PyFloat_CheckExact ( lhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyFloat_CheckExact",
+                  "entry_id": "cpython.predicate.exact-float.v1",
+                  "logical_bindings": [
+                    "lhs"
+                  ],
+                  "operands": [
+                    "lhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "959e47580684abef6f06b68fb7598392341405d1935eec5a7e42d262f5e17c91",
+                  "source_context": "installation"
+                }
+              ]
             }
           ],
           "origin_expression": "BINARY_OP_MULTIPLY_FLOAT",
@@ -2399,6 +2718,36 @@
       "lexical_conditions": [
         "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "_PyLong_CheckExactAndCompact",
+          "entry_id": "cpython.predicate.exact-compact-int.v1",
+          "logical_bindings": [
+            "lhs"
+          ],
+          "operands": [
+            "lhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+          "source_context": "installation"
+        },
+        {
+          "arity": 1,
+          "c_predicate": "_PyLong_CheckExactAndCompact",
+          "entry_id": "cpython.predicate.exact-compact-int.v1",
+          "logical_bindings": [
+            "rhs"
+          ],
+          "operands": [
+            "rhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2422,
@@ -2415,7 +2764,37 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )"
+              "condition": "_PyLong_CheckExactAndCompact ( lhs ) && _PyLong_CheckExactAndCompact ( rhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "_PyLong_CheckExactAndCompact",
+                  "entry_id": "cpython.predicate.exact-compact-int.v1",
+                  "logical_bindings": [
+                    "lhs"
+                  ],
+                  "operands": [
+                    "lhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+                  "source_context": "installation"
+                },
+                {
+                  "arity": 1,
+                  "c_predicate": "_PyLong_CheckExactAndCompact",
+                  "entry_id": "cpython.predicate.exact-compact-int.v1",
+                  "logical_bindings": [
+                    "rhs"
+                  ],
+                  "operands": [
+                    "rhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
+                  "source_context": "installation"
+                }
+              ]
             }
           ],
           "origin_expression": "BINARY_OP_SUBTRACT_INT",
@@ -2434,6 +2813,22 @@
       "lexical_conditions": [
         "PyFloat_CheckExact ( lhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "PyFloat_CheckExact",
+          "entry_id": "cpython.predicate.exact-float.v1",
+          "logical_bindings": [
+            "lhs"
+          ],
+          "operands": [
+            "lhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "959e47580684abef6f06b68fb7598392341405d1935eec5a7e42d262f5e17c91",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2426,
@@ -2450,7 +2845,23 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyFloat_CheckExact ( lhs )"
+              "condition": "PyFloat_CheckExact ( lhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyFloat_CheckExact",
+                  "entry_id": "cpython.predicate.exact-float.v1",
+                  "logical_bindings": [
+                    "lhs"
+                  ],
+                  "operands": [
+                    "lhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "959e47580684abef6f06b68fb7598392341405d1935eec5a7e42d262f5e17c91",
+                  "source_context": "installation"
+                }
+              ]
             }
           ],
           "origin_expression": "BINARY_OP_SUBTRACT_FLOAT",
@@ -2470,6 +2881,22 @@
         "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
         "PyList_CheckExact ( lhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "PyLong_CheckExact",
+          "entry_id": "cpython.predicate.exact-int.v1",
+          "logical_bindings": [
+            "rhs"
+          ],
+          "operands": [
+            "rhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2433,
@@ -2485,11 +2912,28 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyLong_CheckExact",
+                  "entry_id": "cpython.predicate.exact-int.v1",
+                  "logical_bindings": [
+                    "rhs"
+                  ],
+                  "operands": [
+                    "rhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+                  "source_context": "installation"
+                }
+              ]
             },
             {
               "branch_taken": true,
-              "condition": "PyList_CheckExact ( lhs )"
+              "condition": "PyList_CheckExact ( lhs )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_SUBSCR_LIST_INT",
@@ -2508,6 +2952,22 @@
         "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
         "PyTuple_CheckExact ( lhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "PyLong_CheckExact",
+          "entry_id": "cpython.predicate.exact-int.v1",
+          "logical_bindings": [
+            "rhs"
+          ],
+          "operands": [
+            "rhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2437,
@@ -2523,11 +2983,28 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyLong_CheckExact",
+                  "entry_id": "cpython.predicate.exact-int.v1",
+                  "logical_bindings": [
+                    "rhs"
+                  ],
+                  "operands": [
+                    "rhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+                  "source_context": "installation"
+                }
+              ]
             },
             {
               "branch_taken": true,
-              "condition": "PyTuple_CheckExact ( lhs )"
+              "condition": "PyTuple_CheckExact ( lhs )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_SUBSCR_TUPLE_INT",
@@ -2547,6 +3024,22 @@
         "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
         "PyUnicode_IS_COMPACT_ASCII ( lhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "PyLong_CheckExact",
+          "entry_id": "cpython.predicate.exact-int.v1",
+          "logical_bindings": [
+            "rhs"
+          ],
+          "operands": [
+            "rhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2442,
@@ -2562,15 +3055,33 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyLong_CheckExact",
+                  "entry_id": "cpython.predicate.exact-int.v1",
+                  "logical_bindings": [
+                    "rhs"
+                  ],
+                  "operands": [
+                    "rhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+                  "source_context": "installation"
+                }
+              ]
             },
             {
               "branch_taken": true,
-              "condition": "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+              "condition": "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "PyUnicode_IS_COMPACT_ASCII ( lhs )"
+              "condition": "PyUnicode_IS_COMPACT_ASCII ( lhs )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_SUBSCR_STR_INT",
@@ -2589,6 +3100,22 @@
         "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
         "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
       ],
+      "lexical_predicate_semantics": [
+        {
+          "arity": 1,
+          "c_predicate": "PyLong_CheckExact",
+          "entry_id": "cpython.predicate.exact-int.v1",
+          "logical_bindings": [
+            "rhs"
+          ],
+          "operands": [
+            "rhs"
+          ],
+          "physical_bindings": [],
+          "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+          "source_context": "installation"
+        }
+      ],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2445,
@@ -2604,15 +3131,33 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+              "condition": "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyLong_CheckExact",
+                  "entry_id": "cpython.predicate.exact-int.v1",
+                  "logical_bindings": [
+                    "rhs"
+                  ],
+                  "operands": [
+                    "rhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+                  "source_context": "installation"
+                }
+              ]
             },
             {
               "branch_taken": true,
-              "condition": "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )"
+              "condition": "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "PyUnicode_IS_COMPACT_ASCII ( lhs )"
+              "condition": "PyUnicode_IS_COMPACT_ASCII ( lhs )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_SUBSCR_USTR_INT",
@@ -2630,6 +3175,7 @@
       "lexical_conditions": [
         "Py_TYPE ( lhs ) -> tp_as_mapping != NULL && Py_TYPE ( lhs ) -> tp_as_mapping -> mp_subscript == _PyDict_Subscript"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2453,
@@ -2645,7 +3191,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "Py_TYPE ( lhs ) -> tp_as_mapping != NULL && Py_TYPE ( lhs ) -> tp_as_mapping -> mp_subscript == _PyDict_Subscript"
+              "condition": "Py_TYPE ( lhs ) -> tp_as_mapping != NULL && Py_TYPE ( lhs ) -> tp_as_mapping -> mp_subscript == _PyDict_Subscript",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_SUBSCR_DICT",
@@ -2663,6 +3210,7 @@
       "lexical_conditions": [
         "PyList_CheckExact ( lhs ) && PySlice_Check ( rhs )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2457,
@@ -2678,7 +3226,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyList_CheckExact ( lhs ) && PySlice_Check ( rhs )"
+              "condition": "PyList_CheckExact ( lhs ) && PySlice_Check ( rhs )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_SUBSCR_LIST_SLICE",
@@ -2697,6 +3246,7 @@
         "descriptor && Py_TYPE ( descriptor ) == & PyFunction_Type && container_type -> tp_flags & Py_TPFLAGS_HEAPTYPE",
         "kind == SIMPLE_FUNCTION && fcode -> co_argcount == 2 && _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ) && _PyType_CacheGetItemForSpecialization ( ht , descriptor , ( uint32_t ) tp_version )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2475,
@@ -2712,11 +3262,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "descriptor && Py_TYPE ( descriptor ) == & PyFunction_Type && container_type -> tp_flags & Py_TPFLAGS_HEAPTYPE"
+              "condition": "descriptor && Py_TYPE ( descriptor ) == & PyFunction_Type && container_type -> tp_flags & Py_TPFLAGS_HEAPTYPE",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "kind == SIMPLE_FUNCTION && fcode -> co_argcount == 2 && _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ) && _PyType_CacheGetItemForSpecialization ( ht , descriptor , ( uint32_t ) tp_version )"
+              "condition": "kind == SIMPLE_FUNCTION && fcode -> co_argcount == 2 && _PyInterpreterState_IsSpecializationEnabled ( _PyInterpreterState_GET ( ) ) && _PyType_CacheGetItemForSpecialization ( ht , descriptor , ( uint32_t ) tp_version )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_SUBSCR_GETITEM",
@@ -2734,6 +3286,7 @@
       "lexical_conditions": [
         "binary_op_extended_specialization ( lhs , rhs , oparg , & descr )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2486,
@@ -2747,7 +3300,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "binary_op_extended_specialization ( lhs , rhs , oparg , & descr )"
+              "condition": "binary_op_extended_specialization ( lhs , rhs , oparg , & descr )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "BINARY_OP_EXTEND",
@@ -2761,6 +3315,7 @@
       "function": "_Py_Specialize_CompareOp",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "dataflow",
       "source_file": "Python/specialize.c",
       "source_line": 2578,
@@ -2776,7 +3331,23 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyFloat_CheckExact ( lhs )"
+              "condition": "PyFloat_CheckExact ( lhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyFloat_CheckExact",
+                  "entry_id": "cpython.predicate.exact-float.v1",
+                  "logical_bindings": [
+                    "lhs"
+                  ],
+                  "operands": [
+                    "lhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "959e47580684abef6f06b68fb7598392341405d1935eec5a7e42d262f5e17c91",
+                  "source_context": "installation"
+                }
+              ]
             }
           ],
           "origin_expression": "COMPARE_OP_FLOAT",
@@ -2788,11 +3359,28 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyLong_CheckExact ( lhs )"
+              "condition": "PyLong_CheckExact ( lhs )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyLong_CheckExact",
+                  "entry_id": "cpython.predicate.exact-int.v1",
+                  "logical_bindings": [
+                    "lhs"
+                  ],
+                  "operands": [
+                    "lhs"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+                  "source_context": "installation"
+                }
+              ]
             },
             {
               "branch_taken": true,
-              "condition": "_PyLong_IsCompact ( ( PyLongObject * ) lhs ) && _PyLong_IsCompact ( ( PyLongObject * ) rhs )"
+              "condition": "_PyLong_IsCompact ( ( PyLongObject * ) lhs ) && _PyLong_IsCompact ( ( PyLongObject * ) rhs )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "COMPARE_OP_INT",
@@ -2804,11 +3392,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyUnicode_CheckExact ( lhs )"
+              "condition": "PyUnicode_CheckExact ( lhs )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "cmp != Py_EQ && cmp != Py_NE"
+              "condition": "cmp != Py_EQ && cmp != Py_NE",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "COMPARE_OP_STR",
@@ -2825,6 +3415,7 @@
         "PyTuple_CheckExact ( seq )",
         "PyTuple_GET_SIZE ( seq ) == 2"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2610,
@@ -2838,11 +3429,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyTuple_CheckExact ( seq )"
+              "condition": "PyTuple_CheckExact ( seq )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "PyTuple_GET_SIZE ( seq ) == 2"
+              "condition": "PyTuple_GET_SIZE ( seq ) == 2",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "UNPACK_SEQUENCE_TWO_TUPLE",
@@ -2858,6 +3451,7 @@
       "lexical_conditions": [
         "PyTuple_CheckExact ( seq )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2613,
@@ -2871,7 +3465,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyTuple_CheckExact ( seq )"
+              "condition": "PyTuple_CheckExact ( seq )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "UNPACK_SEQUENCE_TUPLE",
@@ -2887,6 +3482,7 @@
       "lexical_conditions": [
         "PyList_CheckExact ( seq )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2622,
@@ -2900,7 +3496,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyList_CheckExact ( seq )"
+              "condition": "PyList_CheckExact ( seq )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "UNPACK_SEQUENCE_LIST",
@@ -2917,6 +3514,7 @@
         "PyStackRef_IsNull ( null_or_index )",
         "tp == & PyRangeIter_Type"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2722,
@@ -2930,11 +3528,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyStackRef_IsNull ( null_or_index )"
+              "condition": "PyStackRef_IsNull ( null_or_index )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp == & PyRangeIter_Type"
+              "condition": "tp == & PyRangeIter_Type",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "FOR_ITER_RANGE",
@@ -2951,6 +3551,7 @@
         "PyStackRef_IsNull ( null_or_index )",
         "tp == & PyGen_Type && oparg <= SHRT_MAX"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2733,
@@ -2964,15 +3565,18 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyStackRef_IsNull ( null_or_index )"
+              "condition": "PyStackRef_IsNull ( null_or_index )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "tp == & PyRangeIter_Type"
+              "condition": "tp == & PyRangeIter_Type",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp == & PyGen_Type && oparg <= SHRT_MAX"
+              "condition": "tp == & PyGen_Type && oparg <= SHRT_MAX",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "FOR_ITER_GEN",
@@ -2989,6 +3593,7 @@
         "tp -> _tp_iteritem != NULL",
         "tp == & PyList_Type"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2746,
@@ -3002,15 +3607,18 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "PyStackRef_IsNull ( null_or_index )"
+              "condition": "PyStackRef_IsNull ( null_or_index )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp -> _tp_iteritem != NULL"
+              "condition": "tp -> _tp_iteritem != NULL",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp == & PyList_Type"
+              "condition": "tp == & PyList_Type",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "FOR_ITER_LIST",
@@ -3027,6 +3635,7 @@
         "tp -> _tp_iteritem != NULL",
         "tp == & PyTuple_Type"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2750,
@@ -3040,19 +3649,23 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "PyStackRef_IsNull ( null_or_index )"
+              "condition": "PyStackRef_IsNull ( null_or_index )",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp -> _tp_iteritem != NULL"
+              "condition": "tp -> _tp_iteritem != NULL",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "tp == & PyList_Type"
+              "condition": "tp == & PyList_Type",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tp == & PyTuple_Type"
+              "condition": "tp == & PyTuple_Type",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "FOR_ITER_TUPLE",
@@ -3066,6 +3679,7 @@
       "function": "_Py_Specialize_ForIter",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2754,
@@ -3079,7 +3693,8 @@
           "branch_facts": [
             {
               "branch_taken": false,
-              "condition": "PyStackRef_IsNull ( null_or_index )"
+              "condition": "PyStackRef_IsNull ( null_or_index )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "FOR_ITER_VIRTUAL",
@@ -3095,6 +3710,7 @@
       "lexical_conditions": [
         "tp == & PyGen_Type || tp == & PyCoro_Type"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2777,
@@ -3108,7 +3724,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp == & PyGen_Type || tp == & PyCoro_Type"
+              "condition": "tp == & PyGen_Type || tp == & PyCoro_Type",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "SEND_GEN",
@@ -3124,6 +3741,7 @@
       "lexical_conditions": [
         "tp -> _tp_iteritem != NULL"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2781,
@@ -3137,7 +3755,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp -> _tp_iteritem != NULL"
+              "condition": "tp -> _tp_iteritem != NULL",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "SEND_VIRTUAL",
@@ -3153,6 +3772,7 @@
       "lexical_conditions": [
         "tp == & _PyAsyncGenASend_Type"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2785,
@@ -3166,7 +3786,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp == & _PyAsyncGenASend_Type"
+              "condition": "tp == & _PyAsyncGenASend_Type",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "SEND_ASYNC_GEN",
@@ -3182,6 +3803,7 @@
       "lexical_conditions": [
         "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2807,
@@ -3195,7 +3817,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall"
+              "condition": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CALL_EX_PY",
@@ -3209,6 +3832,7 @@
       "function": "_Py_Specialize_CallFunctionEx",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2810,
@@ -3231,6 +3855,7 @@
       "function": "_Py_Specialize_ToBool",
       "installation_kind": "specialize_call",
       "lexical_conditions": [],
+      "lexical_predicate_semantics": [],
       "resolution": "dataflow",
       "source_file": "Python/specialize.c",
       "source_line": 2915,
@@ -3249,7 +3874,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyType_HasFeature ( Py_TYPE ( value ) , Py_TPFLAGS_HEAPTYPE )"
+              "condition": "PyType_HasFeature ( Py_TYPE ( value ) , Py_TPFLAGS_HEAPTYPE )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "TO_BOOL_ALWAYS_TRUE",
@@ -3261,7 +3887,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyBool_Check ( value )"
+              "condition": "PyBool_Check ( value )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "TO_BOOL_BOOL",
@@ -3273,7 +3900,23 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyLong_CheckExact ( value )"
+              "condition": "PyLong_CheckExact ( value )",
+              "predicate_semantics": [
+                {
+                  "arity": 1,
+                  "c_predicate": "PyLong_CheckExact",
+                  "entry_id": "cpython.predicate.exact-int.v1",
+                  "logical_bindings": [
+                    "value"
+                  ],
+                  "operands": [
+                    "value"
+                  ],
+                  "physical_bindings": [],
+                  "semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
+                  "source_context": "installation"
+                }
+              ]
             }
           ],
           "origin_expression": "TO_BOOL_INT",
@@ -3285,7 +3928,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyList_CheckExact ( value )"
+              "condition": "PyList_CheckExact ( value )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "TO_BOOL_LIST",
@@ -3297,7 +3941,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "Py_IsNone ( value )"
+              "condition": "Py_IsNone ( value )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "TO_BOOL_NONE",
@@ -3309,7 +3954,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyUnicode_CheckExact ( value )"
+              "condition": "PyUnicode_CheckExact ( value )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "TO_BOOL_STR",
@@ -3325,6 +3971,7 @@
       "lexical_conditions": [
         "PyAnyDict_CheckExact ( value )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2945,
@@ -3338,7 +3985,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PyAnyDict_CheckExact ( value )"
+              "condition": "PyAnyDict_CheckExact ( value )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CONTAINS_OP_DICT",
@@ -3354,6 +4002,7 @@
       "lexical_conditions": [
         "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2949,
@@ -3367,7 +4016,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )"
+              "condition": "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "CONTAINS_OP_SET",
@@ -3383,6 +4033,7 @@
       "lexical_conditions": [
         "tp -> _tp_iteritem != NULL"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2964,
@@ -3396,7 +4047,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp -> _tp_iteritem != NULL"
+              "condition": "tp -> _tp_iteritem != NULL",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "GET_ITER_VIRTUAL",
@@ -3412,6 +4064,7 @@
       "lexical_conditions": [
         "tp -> tp_iter == PyObject_SelfIter"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2968,
@@ -3425,7 +4078,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tp -> tp_iter == PyObject_SelfIter"
+              "condition": "tp -> tp_iter == PyObject_SelfIter",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "GET_ITER_SELF",
@@ -3443,6 +4097,7 @@
         "tstate -> interp -> jit",
         "co != NULL && PyCode_Check ( co ) && ( co -> co_flags & ( CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR ) ) == 0"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2985,
@@ -3456,15 +4111,18 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tstate -> tracing == 0 && instr -> op . code == RESUME"
+              "condition": "tstate -> tracing == 0 && instr -> op . code == RESUME",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tstate -> interp -> jit"
+              "condition": "tstate -> interp -> jit",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "co != NULL && PyCode_Check ( co ) && ( co -> co_flags & ( CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR ) ) == 0"
+              "condition": "co != NULL && PyCode_Check ( co ) && ( co -> co_flags & ( CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR ) ) == 0",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "RESUME_CHECK_JIT",
@@ -3480,6 +4138,7 @@
       "lexical_conditions": [
         "tstate -> tracing == 0 && instr -> op . code == RESUME"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "direct",
       "source_file": "Python/specialize.c",
       "source_line": 2990,
@@ -3493,7 +4152,8 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "tstate -> tracing == 0 && instr -> op . code == RESUME"
+              "condition": "tstate -> tracing == 0 && instr -> op . code == RESUME",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "RESUME_CHECK",
@@ -3509,6 +4169,7 @@
       "lexical_conditions": [
         "this_instr -> op . code == JUMP_BACKWARD"
       ],
+      "lexical_predicate_semantics": [],
       "resolution": "dataflow",
       "source_file": "Python/bytecodes.c",
       "source_line": 3540,
@@ -3523,11 +4184,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "this_instr -> op . code == JUMP_BACKWARD"
+              "condition": "this_instr -> op . code == JUMP_BACKWARD",
+              "predicate_semantics": []
             },
             {
               "branch_taken": true,
-              "condition": "tstate -> interp -> jit"
+              "condition": "tstate -> interp -> jit",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "JUMP_BACKWARD_JIT",
@@ -3539,11 +4202,13 @@
           "branch_facts": [
             {
               "branch_taken": true,
-              "condition": "this_instr -> op . code == JUMP_BACKWARD"
+              "condition": "this_instr -> op . code == JUMP_BACKWARD",
+              "predicate_semantics": []
             },
             {
               "branch_taken": false,
-              "condition": "tstate -> interp -> jit"
+              "condition": "tstate -> interp -> jit",
+              "predicate_semantics": []
             }
           ],
           "origin_expression": "JUMP_BACKWARD_NO_JIT",

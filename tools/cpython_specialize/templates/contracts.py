@@ -8,7 +8,7 @@ from ..compact_long_c_verification import (
 )
 from ..ir import SpecializationRule
 from .evidence import ConstructionEvidence
-from .families.truthiness import resolve_truthiness_variant
+from .families.truthiness import resolve_truthiness_composition
 from .normalize import normalize_rule
 from .schema import ContractPredicate, ContractRequirement, TemplateSpec
 
@@ -160,18 +160,20 @@ def approved_contract(
     elif template.family == "TO_BOOL":
         if len(rule.guards) != 1:
             raise ValueError("exact-value truthiness requires one guard")
-        variant = resolve_truthiness_variant(template, normalize_rule(rule))
-        if variant is None:
-            raise ValueError("truthiness guard does not select one contract variant")
-        contract_value_domain = variant.value_domain
-        if rule.fast_action.helper != variant.helper:
+        composition = resolve_truthiness_composition(
+            normalize_rule(rule), require_installation=False
+        )
+        if composition is None:
+            raise ValueError("truthiness components do not form a valid contract")
+        contract_value_domain = composition.guard_domain
+        if rule.fast_action.helper != composition.action.source_helper:
             raise ValueError(
                 f"truthiness helper {rule.fast_action.helper!r} differs from "
-                f"{variant.helper!r}"
+                f"{composition.action.source_helper!r}"
             )
         expected_source_contract = (
-            f"trusted:{variant.helper}"
-            if variant.helper is not None
+            f"trusted:{composition.action.source_helper}"
+            if composition.action.source_helper is not None
             else f"trusted:uop:{rule.fast_action.uop}"
         )
         if rule.fast_action.trusted_contract != expected_source_contract:
@@ -182,7 +184,8 @@ def approved_contract(
             "returns a built-in bool equal to the generic truth-test result"
         )
         precondition = (
-            f"one {variant.value_domain} operand satisfying the extracted guard"
+            f"one {composition.guard_domain} operand satisfying the extracted "
+            f"guard and {composition.stack.protocol} stack protocol"
         )
     elif template.family == "UNPACK_SEQUENCE":
         if rule.fast_action.helper is not None:
@@ -327,6 +330,38 @@ def _pure_binary_predicates(
     return preconditions, postconditions
 
 
+def _truthiness_predicates(
+    template: TemplateSpec,
+    rule: SpecializationRule,
+) -> tuple[tuple[ContractPredicate, ...], tuple[ContractPredicate, ...]]:
+    if template.family != "TO_BOOL":
+        return (), ()
+    composition = resolve_truthiness_composition(
+        normalize_rule(rule), require_installation=False
+    )
+    if composition is None:
+        raise ValueError("truthiness components do not form a typed contract")
+    return (
+        (
+            ContractPredicate(
+                "input", "python-value-domain", composition.guard_domain
+            ),
+            ContractPredicate(
+                "fast-action", "semantic-operation", composition.action.semantic_id
+            ),
+            ContractPredicate(
+                "stack", "net-transition", "replace-one-with-one"
+            ),
+        ),
+        (
+            ContractPredicate("result", "python-value-domain", "exact-bool"),
+            ContractPredicate(
+                "result", "denotes-generic-operation", "truth-test"
+            ),
+        ),
+    )
+
+
 def requirement_for(
     template: TemplateSpec,
     rule: SpecializationRule,
@@ -389,6 +424,8 @@ def requirement_for(
             ),
         )
     preconditions, postconditions = _pure_binary_predicates(contract)
+    if template.family == "TO_BOOL":
+        preconditions, postconditions = _truthiness_predicates(template, rule)
     return ContractRequirement(
         contract_id=contract.contract_id,
         source_contract=rule.fast_action.trusted_contract,

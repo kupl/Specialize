@@ -1,0 +1,203 @@
+{
+  "call_vectorcall_review": {
+    "decision": "do-not-collapse-to-one-vectorcall-template",
+    "non_identity_differences": [
+      "positional vectorcall versus keyword kwnames binding",
+      "extended tuple/dict normalization and PyObject_Call protocol",
+      "non-Python result/periodic-check versus Python direct-frame entry",
+      "different stack consumption, exception, recursion and frame-space effects"
+    ],
+    "shared_meta_schema": "meta.frame-entry-specialization.v1",
+    "templates": [
+      "call.non-python-general-vectorcall.v1",
+      "call.keyword-non-python-vectorcall.v1",
+      "call.extended-non-python-direct.v1",
+      "call.keyword-python-frame-entry.v1",
+      "call.extended-python-frame-entry.v1"
+    ]
+  },
+  "contract_identity_split": {
+    "exact_provenance_identity_count": 260,
+    "module": "tools/cpython_specialize/templates/contract_identity.py",
+    "semantic_schema_identity_count": 81,
+    "status": "implemented"
+  },
+  "contract_shape_collisions": [
+    {
+      "contract_schema_ids": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:52ee22be78307fc6544fa1ace077c5dcece26f178c47b9da6df0b274e9999813",
+        "contract-schema:eac5c104ba832643494ce212dc03889fe6762f03bbcda2077cea523e9549fd51",
+        "contract-schema:ee52a4055cf55b8105f811e37351aac658213955771563b901b19de65ce7b0ce"
+      ],
+      "merge_decision": "retain-distinct-structural-template",
+      "reason": "contract shape alone is too coarse; identity-erased TemplateSpec control/stack/action shapes differ",
+      "templates": [
+        {
+          "member_count": 1,
+          "template_id": "control-flow.backward-transfer.v1"
+        },
+        {
+          "member_count": 1,
+          "template_id": "control-flow.resume-maintenance.v1"
+        }
+      ]
+    },
+    {
+      "contract_schema_ids": [
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:cacbcf4198b4b5cfb86de33ecf54e438b8d1bb6cd2d4bddfd6655fe7581e9649"
+      ],
+      "merge_decision": "retain-distinct-structural-template",
+      "reason": "contract shape alone is too coarse; identity-erased TemplateSpec control/stack/action shapes differ",
+      "templates": [
+        {
+          "member_count": 1,
+          "template_id": "iterator.for-iter-tagged-dispatch.v1"
+        },
+        {
+          "member_count": 2,
+          "template_id": "iterator.get-iter-ordered-marker.v1"
+        }
+      ]
+    },
+    {
+      "contract_schema_ids": [
+        "contract-schema:b2e1ca68843afbc90eaf18fcfd47e6f700d0f2c5e73f07d2ce92c2403b50a15d"
+      ],
+      "merge_decision": "retain-distinct-structural-template",
+      "reason": "contract shape alone is too coarse; identity-erased TemplateSpec control/stack/action shapes differ",
+      "templates": [
+        {
+          "member_count": 3,
+          "template_id": "comparison.exact-value.v1"
+        },
+        {
+          "member_count": 1,
+          "template_id": "sequence.unpack-exact-list.v1"
+        },
+        {
+          "member_count": 1,
+          "template_id": "sequence.unpack-exact-tuple.v1"
+        },
+        {
+          "member_count": 1,
+          "template_id": "sequence.unpack-exact-two-tuple.v1"
+        },
+        {
+          "member_count": 6,
+          "template_id": "subscript.direct.v1"
+        }
+      ]
+    }
+  ],
+  "exact_sequence_review": {
+    "common_schema": "meta.pure-guarded-operation.v1",
+    "decision": "share-meta-proof-retain-structural-instances",
+    "non_identity_differences": [
+      "exact list versus exact tuple value domain",
+      "list lock/unlock versus tuple immutable item access",
+      "dynamic reverse-oparg loop versus fixed two-item reads",
+      "DEOPT_IF versus EXIT_IF failure boundary in the pinned source"
+    ],
+    "templates": [
+      "sequence.unpack-exact-list.v1",
+      "sequence.unpack-exact-tuple.v1",
+      "sequence.unpack-exact-two-tuple.v1"
+    ]
+  },
+  "held_out_merge_comparison": {
+    "claim": "not-evaluated",
+    "false_acceptance": null,
+    "status": "skipped-by-user-rq3-post-development-experiment"
+  },
+  "identity_only_merge_candidates": [],
+  "input_binding": {
+    "generality_report_id": "88428642a16ac062e2560a3d5d113d299147dfe98221abcff408e390c8695455",
+    "generality_sha256": "ec9ee7ff60b72256e89213632465076660a5a18a21f335591820c2b9fdd00199",
+    "inventory_report_id": null,
+    "inventory_sha256": "d6580adefbecbd5f557c25fb5d841f4db98c7fb081155b864ae644dcacb5d807",
+    "meta_template_report_id": "880ff6dfea17e182968ebcf3ee82d65b0ba0e3358d1226ad44180abc65b8beff",
+    "meta_template_sha256": "4b0d7871ad5172219ee05a9e8afd25c9d45fa23ae629abfa0e479f1c6f9e2ceb",
+    "registry_source_sha256": "e35b350295e432eae8eb517496121eddaaebbe2157e960a5bcecb759b3e4f12d"
+  },
+  "metrics": {
+    "contract_shape_collision_group_count": 3,
+    "identity_only_merge_candidate_count": 0,
+    "meta_assigned_template_count": 37,
+    "meta_template_count": 4,
+    "singleton_reason_count": 11,
+    "singleton_template_count": 11
+  },
+  "report_id": "6af27edb0b45b13cdbaba53b7bfa4ba794baffaf4d2f83ae79db62eb775208b1",
+  "schema_version": 1,
+  "singleton_review": [
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "ordered reflected/in-place descriptor-table dispatch has selector ordering and NotImplemented fallback absent from pure binary schemas",
+      "shared_meta_template": "meta.ordered-tagged-protocol-dispatch.v1",
+      "template_id": "binary.descriptor-table-dispatch.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "allocation plus cached __init__ frame entry has a two-stage object/init observation and allocation-failure boundary",
+      "shared_meta_template": "meta.frame-entry-specialization.v1",
+      "template_id": "call.cached-init-frame-entry.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "CALL_FUNCTION_EX normalizes tuple/dict operands and uses direct PyObject call with periodic-check effects rather than vectorcall",
+      "shared_meta_template": null,
+      "template_id": "call.extended-non-python-direct.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "keyword vectorcall carries kwnames and has consuming/non-consuming stack and exception variants",
+      "shared_meta_template": null,
+      "template_id": "call.keyword-non-python-vectorcall.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "direct Python keyword binding and guarded frame entry are not a non-Python vectorcall action",
+      "shared_meta_template": "meta.frame-entry-specialization.v1",
+      "template_id": "call.keyword-python-frame-entry.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "general non-Python vectorcall has no keyword tuple or extended-call tuple/dict normalization",
+      "shared_meta_template": null,
+      "template_id": "call.non-python-general-vectorcall.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "list element access requires object lock/unlock and a DEOPT_IF arity boundary",
+      "shared_meta_template": "meta.pure-guarded-operation.v1",
+      "template_id": "sequence.unpack-exact-list.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "dynamic tuple unpack uses reverse-oparg iteration and an EXIT_IF boundary in this pinned source",
+      "shared_meta_template": "meta.pure-guarded-operation.v1",
+      "template_id": "sequence.unpack-exact-tuple.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "fixed arity two-tuple unpack asserts oparg=2 and uses two direct item reads, not a dynamic loop",
+      "shared_meta_template": "meta.pure-guarded-operation.v1",
+      "template_id": "sequence.unpack-exact-two-tuple.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "Python __getitem__ specialization crosses descriptor lookup, argument binding, and direct frame-entry observations",
+      "shared_meta_template": "meta.frame-entry-specialization.v1",
+      "template_id": "subscript.python-getitem-frame.v1"
+    },
+    {
+      "decision": "retain-independent-family-template",
+      "independent_semantic_reason": "truthiness depends on a cached type version and absence of boolean/length slots, unlike exact-value truthiness",
+      "shared_meta_template": "meta.versioned-cache-specialization.v1",
+      "template_id": "truthiness.type-version-always-true.v1"
+    }
+  ]
+}

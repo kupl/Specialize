@@ -13,14 +13,24 @@ from .manifest import (
     _implementation_hash,
     _template_registry_hash,
     canonical_json,
+    semantic_backend_hash,
     sha256_file,
     sha256_text,
+)
+from .contract_identity import semantic_contract_schema_id
+from .frozen_mode import (
+    FROZEN_CLASSIFIER_ID,
+    FROZEN_POLICY_SCHEMA_VERSION,
+    classify_report,
+    frozen_classification_errors,
+    source_rule_identity,
+    target_identity_errors,
 )
 from .registry import registered_templates
 
 
-REGISTRY_FREEZE_SCHEMA_VERSION = 1
-HELD_OUT_EVALUATION_SCHEMA_VERSION = 1
+REGISTRY_FREEZE_SCHEMA_VERSION = 3
+HELD_OUT_EVALUATION_SCHEMA_VERSION = 3
 RUN_FAILURE_EVALUATION_SCHEMA_VERSION = 1
 PARENT_OUTCOME_COMPARISON_SCHEMA_VERSION = 1
 
@@ -90,6 +100,29 @@ def _contract_ids(report: Mapping[str, object]) -> tuple[str, ...]:
     return tuple(sorted(identifiers))
 
 
+def _contract_schema_ids(report: Mapping[str, object]) -> tuple[str, ...]:
+    identifiers: set[str] = set()
+    for plan in _plans(report):
+        for contract in _sequence(plan.get("contracts"), "plan contracts"):
+            identifiers.add(semantic_contract_schema_id(_object(contract, "contract")))
+    return tuple(sorted(identifiers))
+
+
+def _source_rule_ids(report: Mapping[str, object]) -> tuple[str, ...]:
+    identifiers: set[str] = set()
+    for plan in _plans(report):
+        identity = source_rule_identity(plan)
+        if identity is not None:
+            identifiers.add(identity)
+    return tuple(sorted(identifiers))
+
+
+def _proof_backend_ids() -> tuple[str, ...]:
+    return tuple(
+        sorted({template.proof_backend for template in registered_templates()})
+    )
+
+
 def _expected_identity(record: Mapping[str, object], id_key: str) -> str:
     payload = dict(record)
     payload.pop(id_key, None)
@@ -113,6 +146,9 @@ def build_registry_freeze(
     )
     freeze: dict[str, object] = {
         "schema_version": REGISTRY_FREEZE_SCHEMA_VERSION,
+        "frozen_policy_schema_version": FROZEN_POLICY_SCHEMA_VERSION,
+        "result_classifier_id": FROZEN_CLASSIFIER_ID,
+        "opcode_specific_fallback_policy": "forbidden",
         "freeze_id": "",
         "development_report": development_report_path.name,
         "development_report_sha256": sha256_file(development_report_path),
@@ -124,13 +160,20 @@ def build_registry_freeze(
         ),
         "template_registry_sha256": manifest.get("template_registry_sha256"),
         "contract_registry_sha256": manifest.get("contract_registry_sha256"),
+        "semantic_backend_sha256": manifest.get("semantic_backend_sha256"),
         "proof_profile_id": manifest.get("proof_profile_id"),
         "proof_profile_sha256": manifest.get("proof_profile_sha256"),
         "observation_boundary_id": manifest.get("observation_boundary_id"),
         "template_count": len(template_ids),
         "template_ids": list(template_ids),
+        "proof_backend_count": len(_proof_backend_ids()),
+        "proof_backend_ids": list(_proof_backend_ids()),
         "selected_contract_count": len(_contract_ids(development_report)),
         "selected_contract_ids": list(_contract_ids(development_report)),
+        "semantic_contract_schema_count": len(_contract_schema_ids(development_report)),
+        "semantic_contract_schema_ids": list(_contract_schema_ids(development_report)),
+        "development_source_rule_count": len(_source_rule_ids(development_report)),
+        "development_source_rule_ids": list(_source_rule_ids(development_report)),
     }
     freeze["freeze_id"] = _expected_identity(freeze, "freeze_id")
     errors = registry_freeze_errors(
@@ -190,7 +233,7 @@ def build_adapted_registry_freeze(
             )
     freeze.update(
         {
-            "schema_version": 2,
+            "schema_version": REGISTRY_FREEZE_SCHEMA_VERSION,
             "adaptation_kind": adaptation_kind,
             "adaptation_summary": adaptation_summary,
             "changed_files": sorted(set(changed_files)),
@@ -249,9 +292,14 @@ def registry_freeze_errors(
     errors: list[str] = []
     manifest = _manifest(development_report)
     expected = {
+        "schema_version": REGISTRY_FREEZE_SCHEMA_VERSION,
+        "frozen_policy_schema_version": FROZEN_POLICY_SCHEMA_VERSION,
+        "result_classifier_id": FROZEN_CLASSIFIER_ID,
+        "opcode_specific_fallback_policy": "forbidden",
         "proof_implementation_sha256": _implementation_hash(project_root),
         "template_registry_sha256": _template_registry_hash(),
         "contract_registry_sha256": _contract_registry_hash(project_root),
+        "semantic_backend_sha256": semantic_backend_hash(project_root),
         "proof_profile_id": PROOF_PROFILE_ID,
         "observation_boundary_id": OBSERVATION_BOUNDARY_ID,
         "development_report_sha256": sha256_file(development_report_path),
@@ -269,11 +317,26 @@ def registry_freeze_errors(
         errors.append("registry freeze template ids differ from current registry")
     if freeze.get("template_count") != len(template_ids):
         errors.append("registry freeze template count is inconsistent")
+    backend_ids = _proof_backend_ids()
+    if freeze.get("proof_backend_ids") != list(backend_ids):
+        errors.append("registry freeze backend ids differ from current registry")
+    if freeze.get("proof_backend_count") != len(backend_ids):
+        errors.append("registry freeze backend count is inconsistent")
     contract_ids = _contract_ids(development_report)
     if freeze.get("selected_contract_ids") != list(contract_ids):
         errors.append("registry freeze contract ids differ from development report")
     if freeze.get("selected_contract_count") != len(contract_ids):
         errors.append("registry freeze contract count is inconsistent")
+    schema_ids = _contract_schema_ids(development_report)
+    if freeze.get("semantic_contract_schema_ids") != list(schema_ids):
+        errors.append("registry freeze semantic contract schemas differ from development")
+    if freeze.get("semantic_contract_schema_count") != len(schema_ids):
+        errors.append("registry freeze semantic contract schema count is inconsistent")
+    source_ids = _source_rule_ids(development_report)
+    if freeze.get("development_source_rule_ids") != list(source_ids):
+        errors.append("registry freeze source rule identities differ from development")
+    if freeze.get("development_source_rule_count") != len(source_ids):
+        errors.append("registry freeze source rule identity count is inconsistent")
     return tuple(errors)
 
 
@@ -417,6 +480,15 @@ def build_held_out_evaluation(
 ) -> dict[str, object]:
     baseline_plans = _plans_by_opcode(development_report, "development report")
     heldout_plans = _plans(held_out_report)
+    heldout_manifest = _manifest(held_out_report)
+    identity_errors = target_identity_errors(
+        freeze,
+        source_version=str(heldout_manifest.get("source_version", "")),
+        source_commit=str(heldout_manifest.get("source_commit", "")),
+    )
+    if identity_errors:
+        raise EvaluationError("held-out target rejected: " + "; ".join(identity_errors))
+    frozen_classification = classify_report(held_out_report, freeze)
     heldout_by_name = _plans_by_opcode(held_out_report, "held-out report")
     new_rules: list[str] = []
     changed_rules: list[str] = []
@@ -495,6 +567,7 @@ def build_held_out_evaluation(
         "match_status": _status_counts(heldout_plans, "match_status"),
         "proof_status": _status_counts(heldout_plans, "proof_status"),
         "trust_status": _status_counts(heldout_plans, "trust_status"),
+        "frozen_result": frozen_classification["counts"],
         "proof_status_by_trust_status": _proof_trust_cross_tab(heldout_plans),
     }
     evaluation: dict[str, object] = {
@@ -514,6 +587,7 @@ def build_held_out_evaluation(
         "held_out_source_commit": _manifest(held_out_report).get("source_commit"),
         "held_out_report": held_out_report_path.name,
         "held_out_report_sha256": sha256_file(held_out_report_path),
+        "frozen_classification": frozen_classification,
         "cohorts": {
             "new": new_rules,
             "changed": changed_rules,
@@ -543,7 +617,7 @@ def build_held_out_evaluation(
         )
         evaluation.update(
             {
-                "schema_version": 2,
+                "schema_version": HELD_OUT_EVALUATION_SCHEMA_VERSION,
                 "parent_held_out_report": parent_held_out_report_path.name,
                 "parent_held_out_report_sha256": parent_sha256,
                 "parent_outcome_comparison": comparison,
@@ -587,6 +661,34 @@ def held_out_evaluation_errors(
         errors.append("held-out evaluation references a different registry freeze")
     if evaluation.get("registry_modified_since_freeze") is not False:
         errors.append("evaluation reports drift from its selected freeze")
+    if evaluation.get("schema_version") != HELD_OUT_EVALUATION_SCHEMA_VERSION:
+        errors.append("unsupported held-out evaluation schema")
+    recorded_classification = evaluation.get("frozen_classification")
+    if held_out_report is None:
+        errors.append("held-out report was not supplied for classification recomputation")
+    elif not isinstance(recorded_classification, Mapping):
+        errors.append("held-out evaluation lacks frozen four-way classification")
+    else:
+        errors.extend(
+            frozen_classification_errors(
+                recorded_classification,
+                report=held_out_report,
+                policy=freeze,
+            )
+        )
+        heldout_manifest = _manifest(held_out_report)
+        errors.extend(
+            target_identity_errors(
+                freeze,
+                source_version=str(heldout_manifest.get("source_version", "")),
+                source_commit=str(heldout_manifest.get("source_commit", "")),
+            )
+        )
+        metrics = evaluation.get("metrics")
+        if not isinstance(metrics, Mapping):
+            errors.append("held-out evaluation lacks metrics")
+        elif metrics.get("frozen_result") != recorded_classification.get("counts"):
+            errors.append("held-out frozen result counts differ from classification")
     if evaluation.get("adaptation_kind") == "zero-touch":
         if evaluation.get("first_run") is not True:
             errors.append("zero-touch baseline must be marked as the first run")

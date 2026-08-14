@@ -1,0 +1,98 @@
+(** Generated from name-independent typed SourceEffectIR evidence.
+    Concrete provider names below are diagnostic provenance only.
+    CPython 3.16.0a0 (cd98657f0a8767e44c1db40dadedb5e278f7bdac). Do not edit. *)
+From Stdlib Require Import List String Bool.
+From CRIS.cpython_for_iter Require Import ForIter.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module ForIterConstructionExtracted__artifact_cc7f7cfd1c58ba6ac0fa.
+  Import CPythonForIter.
+
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "cd98657f0a8767e44c1db40dadedb5e278f7bdac".
+  Definition installation_source_file : string :=
+    "Python/specialize.c".
+  Definition installation_function : string :=
+    "_Py_Specialize_ForIter".
+  Definition generic_source_file : string :=
+    "Python/ceval.c".
+  Definition generic_function : string := "_PyForIter_VirtualIteratorNext".
+  Definition marker_origin_function : string :=
+    "_PyEval_GetIter".
+
+  Definition generator_frame_step_install_line : nat := 2711.
+  Definition generator_frame_step_source_target : string := "FOR_ITER_GEN".
+  Definition generator_frame_step_branch_conditions : list string :=
+    ["PyStackRef_IsNull ( null_or_index )"; "tp == & PyRangeIter_Type"; "tp == & PyGen_Type && oparg <= SHRT_MAX"].
+  Definition generator_frame_step_branch_directions : list bool :=
+    [true; false; true].
+  Definition list_iterator_step_install_line : nat := 2724.
+  Definition list_iterator_step_source_target : string := "FOR_ITER_LIST".
+  Definition list_iterator_step_branch_conditions : list string :=
+    ["PyStackRef_IsNull ( null_or_index )"; "tp -> _tp_iteritem != NULL"; "tp == & PyList_Type"].
+  Definition list_iterator_step_branch_directions : list bool :=
+    [false; true; true].
+  Definition range_iterator_step_install_line : nat := 2700.
+  Definition range_iterator_step_source_target : string := "FOR_ITER_RANGE".
+  Definition range_iterator_step_branch_conditions : list string :=
+    ["PyStackRef_IsNull ( null_or_index )"; "tp == & PyRangeIter_Type"].
+  Definition range_iterator_step_branch_directions : list bool :=
+    [true; true].
+  Definition tuple_iterator_step_install_line : nat := 2728.
+  Definition tuple_iterator_step_source_target : string := "FOR_ITER_TUPLE".
+  Definition tuple_iterator_step_branch_conditions : list string :=
+    ["PyStackRef_IsNull ( null_or_index )"; "tp -> _tp_iteritem != NULL"; "tp == & PyList_Type"; "tp == & PyTuple_Type"].
+  Definition tuple_iterator_step_branch_directions : list bool :=
+    [false; true; false; true].
+  Definition virtual_iteritem_step_install_line : nat := 2732.
+  Definition virtual_iteritem_step_source_target : string := "FOR_ITER_VIRTUAL".
+  Definition virtual_iteritem_step_branch_conditions : list string :=
+    ["PyStackRef_IsNull ( null_or_index )"].
+  Definition virtual_iteritem_step_branch_directions : list bool :=
+    [false].
+
+  Definition generic_next_line : nat := 3759.
+  Definition selector_line : nat := 3763.
+  Definition marker_origin_line : nat := 1117.
+
+  Inductive SuccessfulSourcePath : ForIterKind -> Prop :=
+  | source_generator_frame_step_path : SuccessfulSourcePath IterGen
+  | source_list_iterator_step_path : SuccessfulSourcePath IterList
+  | source_range_iterator_step_path : SuccessfulSourcePath IterRange
+  | source_tuple_iterator_step_path : SuccessfulSourcePath IterTuple
+  | source_virtual_iteritem_step_path : SuccessfulSourcePath IterVirtual.
+
+  Record InstalledInput (kind : ForIterKind) : Type := {
+    installed_state : State;
+    installed_source_path : SuccessfulSourcePath kind;
+    installed_protocol_relation :
+      installation_precondition kind installed_state;
+  }.
+
+  Theorem source_installation_sound :
+    forall kind (input : InstalledInput kind),
+      installation_precondition kind (installed_state kind input).
+  Proof.
+    intros kind input. exact (installed_protocol_relation kind input).
+  Qed.
+
+  (** Emitted only after checking the typed producer/consumer protocol,
+      observable outcome boundaries, action effects, and dataflow binding. *)
+  Theorem source_generic_step_sound :
+    forall kind (input : InstalledInput kind),
+      guard_for_iter kind (installed_state kind input) = true ->
+      contextual_refinement
+        (specialized_for_iter kind (installed_state kind input))
+        (generic_for_iter (installed_state kind input)).
+  Proof.
+    intros kind input Hguard.
+    apply for_iter_refinement.
+    - apply source_installation_sound.
+    - exact Hguard.
+  Qed.
+End ForIterConstructionExtracted__artifact_cc7f7cfd1c58ba6ac0fa.
+
+Print Assumptions ForIterConstructionExtracted__artifact_cc7f7cfd1c58ba6ac0fa.source_installation_sound.
+Print Assumptions ForIterConstructionExtracted__artifact_cc7f7cfd1c58ba6ac0fa.source_generic_step_sound.

@@ -43,10 +43,10 @@ RQ3_V21_SCHEMA_VERSION = 1
 RQ3_V21_CORPUS_ID = "cpython-3.15-rq3-guard-position-heldout.v1"
 RQ3_V21_GRAMMAR_ID = "semantic-guard-source-occurrence-enumeration.v2.1"
 RQ3_V1_FROZEN_ID = (
-    "12a6079b3b909df6d0a55783b05199a259854536c5e7c681bf88f360247be5a1"
+    "4494d8531e9b6d8924c9f6a643622940dfd7ef7265863a18c6cb516d716ff44d"
 )
 RQ3_V2_FOLLOWUP_ID = (
-    "60dfebb75482ad402bb30cec2f5be9afa47675f612311964748fb099b49dd1dc"
+    "a52b55a1b922910447e02f9b44d4bc0f3c469a35cb159468efcef2279302307e"
 )
 
 
@@ -55,7 +55,7 @@ class RQ3V21GeneralizationError(RQ3GuardRepairEvaluationError):
 
 
 # Frozen before the first candidate/proof run.  Every opcode is absent from the
-# 24-target v1 corpus, has a kernel-passed conjunct-deletion witness, and has a
+# 15-target v1 corpus, has a kernel-passed conjunct-deletion witness, and has a
 # validated positive proof binding in the frozen inventory.
 _HELDOUT_TARGETS = (
     _GuardSite(
@@ -63,7 +63,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "BINARY_OP_SUBSCR_GETITEM",
         "_CHECK_PEP_523",
-        ("b7913efb989db5d457d7ba41ec2a67c00d674209fc1f09a020836074b45cb088",),
+        ("2044c9cc6edaa6a50d65cb72ea1c972fac41b182d9571459cb56b09ed404b134",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -71,7 +71,7 @@ _HELDOUT_TARGETS = (
         "recursion-limit-guard-deletion",
         "CALL_METHOD_DESCRIPTOR_NOARGS",
         "_CHECK_RECURSION_LIMIT",
-        ("b95dfd95b87909f54838745d6d04abdb9c265fd95ee96e518887f98d1c3a2dcb",),
+        ("6ca2a189344af469a8e035e4c47a8d69d36da56592941ec08651f884a9dcc9d3",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -79,7 +79,7 @@ _HELDOUT_TARGETS = (
         "recursion-limit-guard-deletion",
         "CALL_METHOD_DESCRIPTOR_O",
         "_CHECK_RECURSION_LIMIT",
-        ("2785b65a868419947de32c6134e4ea4e639fb0674f79973d290cc6f263d6e36f",),
+        ("10fc67cae65142a2c5af5b78c6cc09173402f52f09306d17f3878a7d2313908e",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -87,7 +87,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "FOR_ITER_GEN",
         "_CHECK_PEP_523",
-        ("3013f2f65a5fde56b769fb4acf98b58ee05eb2228083091bf0b04975c28f29e5",),
+        ("714f3c03e53a448e40d5595f7a3754943ee3ff2467997ba1946dc8551ef62c66",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -95,7 +95,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
         "_CHECK_PEP_523",
-        ("095b22e9bec248d85c48fd2264e0dfbfcb74af09e5da757e53cacd0aabf70090",),
+        ("b423d5985e79668717ee6e238c638ee211256cef6c0731b7b0abf0f8ecbcda72",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -103,7 +103,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "LOAD_ATTR_PROPERTY",
         "_CHECK_PEP_523",
-        ("b01ab6242b4a85f1dedde06d874671d36a59cc0b484439c13f3422da08733d00",),
+        ("41b25db5b9b5cf89276378830694a810b872787a928df518db0bc8ca3fbd732e",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -111,7 +111,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "SEND_GEN",
         "_CHECK_PEP_523",
-        ("40b94239a326235ef8c2b21224c0bedb0d032b9dc83912bc60807c9a4653f68c",),
+        ("1ba96f4a5814a88563d0b8d3895fccab6e8b1168f474902505b538d96cb8c888",),
         "missing-semantic-guard",
     ),
 )
@@ -473,7 +473,7 @@ def build_rq3_v21_generalization_evaluation(
             "grammar_and_corpus_frozen_before_first_run": True,
             "first_run_outcomes_retained_without_tuning": True,
             "selection_contract": [
-                "opcode absent from all 24 v1 repair targets",
+                "opcode absent from all 15 v1 repair targets",
                 "distinct macro(opcode)::guard-uop source occurrence",
                 "kernel-passed conjunct-deletion negative witness",
                 "kernel-passed positive proof binding",

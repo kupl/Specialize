@@ -1,6 +1,6 @@
-(** Generated from CPython's JUMP_BACKWARD/RESUME installers,
-    generic macros, specialized macros, and shared [_JIT] uop in
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+(** Generated from name-independent typed SourceEffectIR evidence.
+    Concrete provider names below are diagnostic provenance only.
+    CPython 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_control_flow Require Import ControlFlow.
 
@@ -11,23 +11,23 @@ Module ControlFlowConstructionExtracted.
   Import CPythonControlFlow.
 
   Definition source_version : string :=
-    "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+    "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition bytecode_source_file : string :=
     "Python/bytecodes.c".
   Definition specialization_source_file : string :=
-    "Python/specialize.c".
+    "<multiple>".
   Definition target_names : list string :=
-    ["JUMP_BACKWARD_NO_JIT"; "JUMP_BACKWARD_JIT"; "RESUME_CHECK"; "RESUME_CHECK_JIT"].
-  Definition installation_lines : list nat := [3540; 3540; 2990; 2985].
-  Definition execution_lines : list nat := [3583; 3588; 226; 245].
+    ["JUMP_BACKWARD_JIT"; "JUMP_BACKWARD_NO_JIT"; "RESUME_CHECK"; "RESUME_CHECK_JIT"].
+  Definition installation_lines : list nat := [3548; 3548; 2990; 2985].
+  Definition execution_lines : list nat := [3596; 3591; 226; 245].
   Definition generic_instruction_lines : list nat :=
-    [3577; 220].
-  Definition jit_uop_line : nat := 3548.
+    [3585; 220].
+  Definition jit_component_line : nat := 3556.
 
   Inductive SuccessfulSourcePath : ControlKind -> Prop :=
-  | source_jump_no_jit : SuccessfulSourcePath JumpBackwardNoJit
   | source_jump_jit : SuccessfulSourcePath JumpBackwardJit
+  | source_jump_no_jit : SuccessfulSourcePath JumpBackwardNoJit
   | source_resume_check : SuccessfulSourcePath ResumeCheck
   | source_resume_check_jit : SuccessfulSourcePath ResumeCheckJit.
 
@@ -43,10 +43,8 @@ Module ControlFlowConstructionExtracted.
       installation_precondition kind (installed_state kind input).
   Proof. intros kind input. exact (installed_precondition kind input). Qed.
 
-  (** The source extractor emits this theorem only after checking the generic
-      and specialized macro order, the periodic exception, every RESUME
-      deoptimization guard, both selector paths, and the shared [_JIT] call.
-      Tier-2 equivalence remains explicit in [installed_jit_contract]. *)
+  (** Emitted only after checking the typed generic/action components,
+      installer dataflow, observable boundaries, and complete tier-2 bundle. *)
   Theorem source_control_refinement :
     forall kind (input : InstalledInput kind),
       guard_control kind (installed_state kind input) = true ->

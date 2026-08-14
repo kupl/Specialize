@@ -180,19 +180,6 @@ def _classification(
             "generic_observation": generic,
             "specialized_observation": specialized,
         }
-    elif "version" in witness_tokens and (
-        "cache" in witness_tokens or "cached" in witness_tokens
-    ):
-        kind = "stale-cache-version"
-        evidence = {
-            "version_tokens": sorted(
-                token
-                for token in witness_tokens
-                if "version" in token or token in {"cache", "cached"}
-            ),
-            "generic_observation": generic,
-            "specialized_observation": specialized,
-        }
     elif rule.guards:
         kind = "insufficient-existing-guard"
         evidence = {
@@ -263,10 +250,6 @@ def _existing_guard_proposals(
             if not matched_counters:
                 continue
             score += 20 * len(matched_counters)
-        elif classification["kind"] == "stale-cache-version":
-            if "version" not in entry_tokens:
-                continue
-            score += 8
         elif score < 2:
             continue
         scored.append((score, entry))
@@ -274,15 +257,11 @@ def _existing_guard_proposals(
     proposals: list[dict[str, Any]] = []
     for relevance, entry in scored[:3]:
         placement = (
-            "before-python-frame-transfer"
+            "after-recording-prefix-before-first-runtime-uop"
             if classification["kind"] == "missing-state-guard"
             else "before-fast-action"
         )
-        mutation_kind = (
-            "insert-cache-version-guard"
-            if classification["kind"] == "stale-cache-version"
-            else "insert-existing-guard"
-        )
+        mutation_kind = "insert-existing-guard"
         source_contract = {
             "uop": entry.uop,
             "exit_condition": entry.condition,

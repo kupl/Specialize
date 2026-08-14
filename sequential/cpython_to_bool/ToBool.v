@@ -162,6 +162,63 @@ Module CPythonToBool.
     | None => false
     end.
 
+  (** Physical source protocols are normalized separately from truth-value
+      semantics.  A consuming action writes its result directly.  A retaining
+      action first leaves the original input above the result and a following
+      cleanup pop removes that retained input. *)
+  Inductive truth_stack_protocol : Type :=
+  | TruthConsumingReplace
+  | TruthRetainedInputThenPop.
+
+  Definition truth_action_stack
+      (protocol : truth_stack_protocol)
+      (item : value) (result : bool) (rest : list value) : list value :=
+    match protocol with
+    | TruthConsumingReplace => VBool result :: rest
+    | TruthRetainedInputThenPop => item :: VBool result :: rest
+    end.
+
+  Definition truth_cleanup_stack
+      (protocol : truth_stack_protocol) (action_stack : list value)
+      : list value :=
+    match protocol with
+    | TruthConsumingReplace => action_stack
+    | TruthRetainedInputThenPop =>
+        match action_stack with
+        | _ :: retained_rest => retained_rest
+        | [] => []
+        end
+    end.
+
+  Definition run_truth_stack_protocol
+      (protocol : truth_stack_protocol)
+      (item : value) (result : bool) (rest : list value) : list value :=
+    truth_cleanup_stack protocol
+      (truth_action_stack protocol item result rest).
+
+  Theorem truth_stack_protocol_replaces_one :
+    forall protocol item result rest,
+      run_truth_stack_protocol protocol item result rest =
+      VBool result :: rest.
+  Proof. intros []; reflexivity. Qed.
+
+  Definition finish_with_stack_protocol
+      (protocol : truth_stack_protocol)
+      (s : State) (item : value) (rest : list value) (result : bool)
+      : Outcome :=
+    Normal {| stack := run_truth_stack_protocol protocol item result rest;
+              ip := S (ip s);
+              exc := None |}.
+
+  Theorem finish_with_stack_protocol_agrees :
+    forall protocol s item rest result,
+      finish_with_stack_protocol protocol s item rest result =
+      finish s rest result.
+  Proof.
+    intros. unfold finish_with_stack_protocol, finish.
+    rewrite truth_stack_protocol_replaces_one. reflexivity.
+  Qed.
+
   Lemma fast_value_has_generic_result :
     forall kind item,
       is_fast_value kind item = true ->
@@ -183,6 +240,30 @@ Module CPythonToBool.
       | [] => raise_without_pop s EInternalInvariant
       end
     else Deoptimized (deopt s).
+
+  Definition specialized_to_bool_with_stack
+      (protocol : truth_stack_protocol)
+      (kind : truth_kind) (s : State) : Outcome :=
+    if guard_to_bool kind s then
+      match stack s with
+      | item :: rest =>
+          finish_with_stack_protocol protocol s item rest
+            (trusted_truth_fast item)
+      | [] => raise_without_pop s EInternalInvariant
+      end
+    else Deoptimized (deopt s).
+
+  Theorem specialized_to_bool_with_stack_agrees :
+    forall protocol kind s,
+      specialized_to_bool_with_stack protocol kind s =
+      specialized_to_bool kind s.
+  Proof.
+    intros protocol kind s.
+    unfold specialized_to_bool_with_stack, specialized_to_bool.
+    destruct (guard_to_bool kind s); [|reflexivity].
+    destruct (stack s) as [|item rest]; [reflexivity|].
+    apply finish_with_stack_protocol_agrees.
+  Qed.
 
   Definition contextual_refinement
       (implementation specification : Outcome) : Prop :=
@@ -231,6 +312,14 @@ Module CPythonToBool.
     | out => out
     end.
 
+  Definition dispatch_with_stack
+      (protocol : truth_stack_protocol)
+      (kind : truth_kind) (s : State) : Outcome :=
+    match specialized_to_bool_with_stack protocol kind s with
+    | Deoptimized s' => generic_to_bool s'
+    | out => out
+    end.
+
   Theorem dispatch_matches_generic :
     forall kind s,
       dispatch kind s = generic_to_bool s.
@@ -245,6 +334,16 @@ Module CPythonToBool.
       + reflexivity.
       + destruct (generic_truth_result item); reflexivity.
     - unfold dispatch, specialized_to_bool. rewrite Hguard. reflexivity.
+  Qed.
+
+  Theorem dispatch_with_stack_matches_generic :
+    forall protocol kind s,
+      dispatch_with_stack protocol kind s = generic_to_bool s.
+  Proof.
+    intros protocol kind s.
+    unfold dispatch_with_stack, dispatch.
+    rewrite specialized_to_bool_with_stack_agrees.
+    apply dispatch_matches_generic.
   Qed.
 
   (** Hybrid semantics for [TO_BOOL_ALWAYS_TRUE].  Unlike the exact-value

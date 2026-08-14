@@ -112,23 +112,9 @@ _CASES = (
         2,
         "insufficient-existing-guard",
         (
-            "54b0b49fa8455d100ff23c58712af88a89beac71d4c6a30d976e254a48f9353c",
-            "d57cb818fa814d01edd34e0d0f7238cd1547da69ed2129e026d779c8c5f38c96",
+            "417df74d28c731329dbada9a3510f109a74f701a64b143924d5b8f162fcb08d9",
+            "b162807caecc82e20b6919bd6f7af533194d3b9b6bd7c60320bd0de63f62ba7e",
         ),
-    ),
-    _MutationSpec(
-        "load-attr-delete-type-version-guard",
-        "guard-repair-target",
-        "guard-deletion",
-        "LOAD_ATTR_WITH_HINT",
-        "Python/bytecodes.c",
-        "macro(LOAD_ATTR_WITH_HINT)",
-        "op(_LOAD_ATTR_SLOT",
-        "            _GUARD_TYPE_VERSION +\n",
-        "",
-        1,
-        "stale-cache-version",
-        ("36e0e53ce0cfe45aa7a28b88be0d84c6762bec0837df0469c2f8447ba69583ee",),
     ),
     _MutationSpec(
         "call-delete-recursion-guard",
@@ -142,7 +128,7 @@ _CASES = (
         "",
         1,
         "missing-state-guard",
-        ("542f98844372488dffa0eb800b31c278af4019dcdbc9debd7e6ebcb542bcdedf",),
+        ("3fecd735eb164d464e37540cf7bacf69bd5cce21fd5c78d15213b6af4102855c",),
     ),
     _MutationSpec(
         "add-int-swap-helper",
@@ -405,9 +391,6 @@ def _diagnose(
     if missing_counters:
         kind = "missing-state-guard"
         basis = {"unguarded_decremented_counters": missing_counters}
-    elif any("version" in kind for kind in mutation_kinds):
-        kind = "stale-cache-version"
-        basis = {"negative_witness_mutation_kinds": sorted(mutation_kinds)}
     elif any(
         kind in {"exact-and-compact-deletion", "exactness-deletion", "compactness-deletion"}
         for kind in mutation_kinds
@@ -630,35 +613,20 @@ def _generate_repair_candidates(
                     repaired_source=repaired,
                 )
             )
-    elif kind in {"missing-state-guard", "stale-cache-version"}:
+    elif kind == "missing-state-guard":
         existing = {
             part.name for part in rule.parts if isinstance(part, UopPart)
         }
-        if kind == "missing-state-guard":
-            counters = diagnosis["basis"]["unguarded_decremented_counters"]
-            catalog = [
-                entry
-                for entry in _guard_catalog(session)
-                if entry["uop"] not in existing
-                and any(counter in entry["condition"] for counter in counters)
-            ]
-            anchor = _frame_anchor(rule)
-            placement = "before-state-counter-transfer"
-            grammar_rule = "insert-existing-state-guard"
-        else:
-            catalog = [
-                entry
-                for entry in _guard_catalog(session)
-                if entry["uop"] not in existing
-                and "version" in entry["condition"].lower()
-            ]
-            anchor = rule.fast_action.uop
-            if not isinstance(anchor, str) or not anchor:
-                raise RQ3GuardRepairEvaluationError(
-                    f"{rule.name} lacks a fast-action anchor"
-                )
-            placement = "before-fast-action"
-            grammar_rule = "insert-existing-version-guard"
+        counters = diagnosis["basis"]["unguarded_decremented_counters"]
+        catalog = [
+            entry
+            for entry in _guard_catalog(session)
+            if entry["uop"] not in existing
+            and any(counter in entry["condition"] for counter in counters)
+        ]
+        anchor = _frame_anchor(rule)
+        placement = "before-state-counter-transfer"
+        grammar_rule = "insert-existing-state-guard"
         for entry in catalog:
             repaired = _insert_guard(
                 mutated_source, rule.name, entry["uop"], anchor

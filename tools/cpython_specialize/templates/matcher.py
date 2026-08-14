@@ -106,7 +106,7 @@ from .families.iterator import match_iterator, resolve_iterator_variant
 from .families.pure_binary import match_pure_binary
 from .families.truthiness import (
     match_exact_truthiness,
-    resolve_truthiness_variant,
+    resolve_truthiness_composition,
 )
 from .normalize import NormalizedRule, normalize_rule
 from .registry import registered_templates
@@ -120,8 +120,8 @@ from .schema import (
 
 
 def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, str], ...]:
-    truth_variant = (
-        resolve_truthiness_variant(template, rule)
+    truth_composition = (
+        resolve_truthiness_composition(rule)
         if template.proof_backend == "truthiness-exact-value"
         else None
     )
@@ -276,8 +276,8 @@ def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, 
         else None
     )
     value_domain = template.value_domain
-    if truth_variant is not None:
-        value_domain = truth_variant.value_domain
+    if truth_composition is not None:
+        value_domain = truth_composition.guard_domain
     elif comparison_variant is not None:
         value_domain = comparison_variant.value_domain
     elif subscript_variant is not None:
@@ -302,12 +302,17 @@ def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, 
                 ),
             )
         )
-    if truth_variant is not None:
+    if truth_composition is not None:
         values.extend(
             (
-                ("installed_domain", truth_variant.installed_domain),
-                ("truth_kind", truth_variant.rocq_kind),
-                ("selector_predicate", truth_variant.selector_predicate),
+                ("installed_domain", truth_composition.installed_domain or ""),
+                ("truth_kind", truth_composition.rocq_kind),
+                ("truth_action_semantic", truth_composition.action.semantic_id),
+                ("truth_stack_protocol", truth_composition.stack.protocol),
+                (
+                    "truth_component_sha256",
+                    truth_composition.semantic_sha256,
+                ),
             )
         )
     if comparison_variant is not None:
@@ -889,6 +894,32 @@ def _matches(template: TemplateSpec, rule: NormalizedRule) -> tuple[bool, str]:
     }:
         return match_iterator(template, rule)
     return False, f"matcher unavailable for backend {template.proof_backend}"
+
+
+def validate_template_profile(
+    template: TemplateSpec,
+    rule: NormalizedRule,
+) -> tuple[bool, str]:
+    """Validate one already-selected human semantic profile.
+
+    Automatic adapter synthesis selects the profile from construction/effect
+    semantics.  This function retains the mature family-specific structural
+    checks as a fail-closed validator; it does not search or rank templates.
+    """
+
+    return _matches(template, rule)
+
+
+def template_profile_bindings(
+    template: TemplateSpec,
+    rule: NormalizedRule,
+) -> tuple[tuple[str, str], ...]:
+    """Materialize source audit bindings for an already-selected profile."""
+
+    matched, reason = validate_template_profile(template, rule)
+    if not matched:
+        raise ValueError(f"selected semantic profile drifted: {reason}")
+    return _bindings(template, rule)
 
 
 def match_normalized_rule(

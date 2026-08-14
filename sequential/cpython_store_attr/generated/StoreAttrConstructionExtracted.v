@@ -1,5 +1,5 @@
-(** Generated from STORE_ATTR construction, cache layout, and execution
-    sources in CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+(** Generated from semantic STORE_ATTR construction components
+    in CPython 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
 From Stdlib Require Import List String Arith.
 From CRIS.cpython_store_attr Require Import StoreAttr.
 
@@ -9,83 +9,24 @@ Open Scope string_scope.
 Module StoreAttrConstructionExtracted.
   Import CPythonStoreAttr.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
-  Definition construction_source_file : string :=
-    "Python/specialize.c".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition construction_source_files : list string :=
+    ["Python/specialize.c"].
   Definition execution_source_file : string :=
     "Python/bytecodes.c".
   Definition layout_source_file : string :=
     "Include/internal/pycore_code.h".
-  Definition construction_function : string :=
-    "_Py_Specialize_StoreAttr".
-  Definition construction_case : string := "OBJECT_SLOT".
-  Definition construction_source_line : nat := 1062.
-  Definition install_source_line : nat := 1087.
-  Definition descriptor_analysis_function : string :=
-    "analyze_descriptor_store".
+  Definition semantic_variants : list string :=
+    ["managed-inline-mutation"; "materialized-dict-hint-mutation"; "object-slot-mutation"].
+  Definition installation_lines : list nat :=
+    [658; 690; 1087].
   Definition cache_field_names : list string :=
     ["counter"; "version"; "index"].
-  Definition cache_offsets : list nat := [0; 1; 3].
-  Definition cache_sizes : list nat := [1; 2; 1].
-  Definition cache_written_values : list string :=
-    ["tp_version"; "( uint16_t ) offset"].
-  Definition execution_cache_names : list string :=
-    ["type_version"; "index"].
-  Definition construction_checks : list string :=
-    ["! _PyType_IsReady ( type )"; "PyModule_CheckExact ( owner )"; "tp_version == 0"; "! PyObject_TypeCheck ( owner , member -> d_common . d_type )"; "dmem -> flags & _Py_AFTER_ITEMS"; "dmem -> flags & Py_READONLY"; "offset != ( uint16_t ) offset"].
-  Definition construction_assertions : list string :=
-    ["dmem -> type == Py_T_OBJECT_EX || dmem -> type == _Py_T_OBJECT"; "offset > 0"].
-  Definition execution_guards : list string :=
-    ["FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"; "! LOCK_OBJECT ( owner_o )"].
-  Definition instance_value_construction_function : string :=
-    "specialize_dict_access_inline".
-  Definition instance_value_construction_source_line : nat :=
-    633.
-  Definition instance_value_install_source_line : nat :=
-    658.
-  Definition instance_value_target_origin_line : nat :=
-    1114.
-  Definition instance_value_target_origin_cases : list string :=
-    ["ABSENT"].
-  Definition instance_value_routing_conditions : list string :=
-    ["( type -> tp_flags & Py_TPFLAGS_MANAGED_DICT ) == 0"; "type -> tp_flags & Py_TPFLAGS_INLINE_VALUES && FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner ) -> valid ) && ! ( base_op == STORE_ATTR && _PyObject_GetManagedDict ( owner ) != NULL )"; "dict == NULL"].
-  Definition instance_value_routing_branches : list bool :=
-    [false; true; true].
-  Definition instance_value_construction_checks : list string :=
-    ["index == DKIX_EMPTY"; "offset != ( uint16_t ) offset"].
-  Definition instance_value_cache_written_values : list string :=
-    ["tp_version"; "( uint16_t ) offset"].
-  Definition instance_value_execution_cache_names : list string :=
-    ["type_version"; "offset"].
-  Definition instance_value_execution_guards : list string :=
-    ["! LOCK_OBJECT ( PyStackRef_AsPyObjectBorrow ( value ) )"; "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"; "_PyObject_GetManagedDict ( owner_o ) || ! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )"].
-  Definition instance_value_guard_stack_offsets : list (list nat) :=
-    [[0]; [0]; [0]].
-  Definition with_hint_construction_function : string :=
-    "specialize_dict_access_hint".
-  Definition with_hint_construction_source_line : nat :=
-    663.
-  Definition with_hint_install_source_line : nat :=
-    690.
-  Definition with_hint_target_origin_line : nat :=
-    1114.
-  Definition with_hint_target_origin_cases : list string :=
-    ["ABSENT"].
-  Definition with_hint_routing_conditions : list string :=
-    ["( type -> tp_flags & Py_TPFLAGS_MANAGED_DICT ) == 0"; "type -> tp_flags & Py_TPFLAGS_INLINE_VALUES && FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner ) -> valid ) && ! ( base_op == STORE_ATTR && _PyObject_GetManagedDict ( owner ) != NULL )"; "dict == NULL || ! PyDict_CheckExact ( dict )"].
-  Definition with_hint_routing_branches : list bool :=
-    [false; false; false].
-  Definition with_hint_construction_checks : list string :=
-    ["_PyDict_HasSplitTable ( dict )"; "index != ( uint16_t ) index"].
-  Definition with_hint_cache_written_values : list string :=
-    ["tp_version"; "( uint16_t ) index"].
-  Definition with_hint_execution_cache_names : list string :=
-    ["type_version"; "hint"].
-  Definition with_hint_execution_guards : list string :=
-    ["FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"; "dict == NULL"; "! LOCK_OBJECT ( dict )"; "hint >= ( size_t ) dict -> ma_keys -> dk_nentries || dict -> ma_keys -> dk_kind != DICT_KEYS_UNICODE"; "ep -> me_key != name"; "old_value == NULL"].
-  Definition with_hint_guard_stack_offsets : list (list nat) :=
-    [[0]; [1; 0]; [1; 0]; [1; 0]; [1; 0]; [1; 0]].
+  Definition cache_offsets : list nat :=
+    [0; 1; 3].
+  Definition cache_sizes : list nat :=
+    [1; 2; 1].
   Definition remaining_trusted_contracts : list string :=
     ["descriptor-store-classification+type-version-invalidation"; "object-slot-offset+raw-pointer-write"; "managed-inline-layout+insertion-order"; "managed-dict-routing+hint-name-index-stability"; "reference-counting+free-threaded-lock-effects"].
 

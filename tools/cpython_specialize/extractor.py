@@ -27,6 +27,10 @@ from .ir import (
     StackSlot,
     UopPart,
 )
+from .predicate_semantics import (
+    PREDICATE_SEMANTIC_CATALOG,
+    PredicateSemanticError,
+)
 
 
 # Source-level helper boundaries whose arithmetic operation can be recovered
@@ -46,22 +50,17 @@ _PURE_BINARY_RESULT_HELPERS = frozenset(
     (*_PURE_BINARY_HELPER_OPERATIONS, "_PyFloat_FromDouble_ConsumeInputs")
 )
 
-# Local conversions that preserve the identity of a stack value.  This list
-# is intentionally semantic rather than name-heuristic: following an
-# arbitrary call on the right-hand side of an assignment as though it were an
-# alias could bind an assertion to the wrong stack slot.
-_ACTION_ALIAS_HELPERS = frozenset(
+# Reviewed local projections whose result has one authoritative stack-value
+# provenance.  Identity is not implied: a managed dictionary is derived from
+# its owner, while a StackRef conversion preserves the object.  Unknown calls
+# are never followed as provenance edges.
+_ACTION_STACK_PROVENANCE_HELPERS = frozenset(
     {
         "PyStackRef_AsPyObjectBorrow",
         "PyStackRef_AsPyObjectSteal",
+        "_PyObject_GetManagedDict",
     }
 )
-
-_ACTION_ASSERTION_SEMANTICS = {
-    ("PyLong_CheckExact", 1): "exact-int",
-    ("_PyLong_BothAreCompact", 2): "compact-int-pair",
-}
-
 
 class ExtractionError(RuntimeError):
     pass
@@ -161,19 +160,54 @@ def analyze_cpython_source_file(
     )
 
 
-def _slot(item: Any) -> StackSlot:
-    return StackSlot(item.name, item.size, item.peek, item.used)
+def _slot(item: Any, used_names: set[str]) -> StackSlot:
+    used = getattr(item, "used", item.name in used_names)
+    return StackSlot(item.name, item.size, item.peek, used)
 
 
 def _stack_effect(uop: Any) -> StackEffect:
+    used_names = set(_token_texts(uop))
     return StackEffect(
-        tuple(_slot(item) for item in uop.stack.inputs),
-        tuple(_slot(item) for item in uop.stack.outputs),
+        tuple(_slot(item, used_names) for item in uop.stack.inputs),
+        tuple(_slot(item, used_names) for item in uop.stack.outputs),
+    )
+
+
+def _body_token_objects(uop: Any) -> list[Any]:
+    """Return analyzer body tokens across CPython parser representations.
+
+    CPython 3.13 exposes a uop body directly as a token list, while newer
+    cases-generator revisions wrap the same stream in a ``Block`` with a
+    ``tokens()`` iterator.  This adapter erases that parser API difference;
+    downstream extraction still validates the token sequence itself.
+    """
+
+    body = uop.body
+    tokens = getattr(body, "tokens", None)
+    if callable(tokens):
+        return list(tokens())
+    if isinstance(body, (list, tuple)) and all(
+        hasattr(token, "text") for token in body
+    ):
+        return list(body)
+    raise ExtractionError(
+        f"{uop.name}: unsupported analyzer body representation {type(body)!r}"
     )
 
 
 def _token_texts(uop: Any) -> list[str]:
-    return [token.text for token in uop.body.tokens()]
+    return [token.text for token in _body_token_objects(uop)]
+
+
+def _body_open_line(uop: Any) -> int:
+    body = uop.body
+    opening = getattr(body, "open", None)
+    if opening is not None and hasattr(opening, "line"):
+        return int(opening.line)
+    tokens = _body_token_objects(uop)
+    if tokens and hasattr(tokens[0], "line"):
+        return int(tokens[0].line)
+    raise ExtractionError(f"{uop.name}: body source line is unavailable")
 
 
 def _matching_open_token(
@@ -269,7 +303,7 @@ def _state_counter_accesses(uop: Any) -> tuple[StateCounterAccess, ...]:
                     if condition_tokens is not None
                     else ""
                 ),
-                source_line=uop.body.open.line,
+                source_line=_body_open_line(uop),
                 statement_sha256=hashlib.sha256(
                     statement.encode("utf-8")
                 ).hexdigest(),
@@ -395,16 +429,36 @@ def _extract_runtime_effects(uops: Iterable[Any]) -> tuple[RuntimeEffect, ...]:
                     classification=_classify_runtime_effect(
                         primitive, condition_tokens, tokens
                     ),
-                    source_line=uop.body.open.line,
+                    source_line=_body_open_line(uop),
                 )
             )
     return tuple(effects)
 
 
 def _direct_negated_predicate(condition: list[str]) -> str | None:
+    predicate, _ = _direct_negated_predicate_call(condition)
+    if predicate is not None:
+        return predicate
+    # Preserve the syntactic head of compound guards such as
+    # ``! Py_TYPE(o)->tp_as_mapping``.  This is classification evidence only:
+    # the catalog binding below remains restricted to a complete predicate
+    # call, so a field projection cannot inherit semantics from its name.
     if len(condition) >= 3 and condition[0] == "!" and condition[2] == "(":
         return condition[1]
     return None
+
+
+def _direct_negated_predicate_call(
+    condition: list[str],
+) -> tuple[str | None, tuple[tuple[str, ...], ...]]:
+    if len(condition) < 4 or condition[0] != "!" or condition[2] != "(":
+        return None, ()
+    arguments, close_index = _balanced_call_contents(
+        condition, 2, "guard predicate"
+    )
+    if close_index != len(condition) - 1:
+        return None, ()
+    return condition[1], _split_arguments(arguments)
 
 
 def _physical_stack_offset(items: list[Any]) -> str:
@@ -501,7 +555,7 @@ def _action_aliases(uop: Any) -> dict[str, str]:
         local = tokens[index - 1]
         helper = tokens[index + 1]
         if (
-            helper not in _ACTION_ALIAS_HELPERS
+            helper not in _ACTION_STACK_PROVENANCE_HELPERS
             or index + 2 >= len(tokens)
             or tokens[index + 2] != "("
         ):
@@ -519,7 +573,7 @@ def _action_aliases(uop: Any) -> dict[str, str]:
 
 
 def _extract_action_preconditions(uop: Any) -> tuple[ActionPrecondition, ...]:
-    token_objects = list(uop.body.tokens())
+    token_objects = _body_token_objects(uop)
     tokens = [token.text for token in token_objects]
     aliases = _action_aliases(uop)
     stack_inputs = list(uop.stack.inputs)
@@ -560,12 +614,6 @@ def _extract_action_preconditions(uop: Any) -> tuple[ActionPrecondition, ...]:
             source_operands.append(source_operand)
             stack_operands.append(stack_operand)
 
-        semantic_kind = _ACTION_ASSERTION_SEMANTICS.get(
-            (predicate, len(argument_tokens)), "unresolved"
-        )
-        if not all_operands_resolved or len(stack_operands) != len(argument_tokens):
-            semantic_kind = "unresolved"
-
         offsets = tuple(
             len(stack_inputs) - input_indices[name] - 1
             for name in stack_operands
@@ -574,6 +622,31 @@ def _extract_action_preconditions(uop: Any) -> tuple[ActionPrecondition, ...]:
             _physical_stack_offset(stack_inputs[input_indices[name] + 1 :])
             for name in stack_operands
         )
+        semantic_kind = "unresolved"
+        semantic_binding = None
+        try:
+            entry = PREDICATE_SEMANTIC_CATALOG.resolve(
+                predicate, len(argument_tokens), "fast-action-assert"
+            )
+            if entry is not None:
+                if (
+                    not all_operands_resolved
+                    or len(stack_operands) != len(argument_tokens)
+                ):
+                    raise PredicateSemanticError(
+                        f"unresolved stack operand for {predicate}/{len(argument_tokens)}"
+                    )
+                semantic_binding = PREDICATE_SEMANTIC_CATALOG.bind(
+                    predicate=predicate,
+                    arity=len(argument_tokens),
+                    source_context="fast-action-assert",
+                    operands=tuple(source_operands),
+                    logical_bindings=tuple(stack_operands),
+                    physical_bindings=physical_offsets,
+                )
+                semantic_kind = entry.semantic_kind
+        except PredicateSemanticError as error:
+            raise ExtractionError(f"{uop.name}: {error}") from error
         preconditions.append(
             ActionPrecondition(
                 predicate=predicate,
@@ -584,7 +657,15 @@ def _extract_action_preconditions(uop: Any) -> tuple[ActionPrecondition, ...]:
                 stack_offsets=offsets,
                 stack_offset_expressions=physical_offsets,
                 source_line=getattr(
-                    token_objects[index], "line", uop.body.open.line
+                    token_objects[index], "line", _body_open_line(uop)
+                ),
+                predicate_semantic_id=(
+                    semantic_binding.entry_id if semantic_binding else None
+                ),
+                predicate_semantic_sha256=(
+                    semantic_binding.semantic_sha256
+                    if semantic_binding
+                    else None
                 ),
             )
         )
@@ -594,11 +675,30 @@ def _extract_action_preconditions(uop: Any) -> tuple[ActionPrecondition, ...]:
 
 def _guard_operands_and_offsets(
     uop: Any,
+    condition: list[str] | None = None,
 ) -> tuple[tuple[str, ...], tuple[int, ...], tuple[str, ...]]:
+    used_names = set(_token_texts(uop))
+    # In 3.13 a single guard uop commonly contains several independent unary
+    # exits (for example one exact-type test per operand).  Newer analyzers
+    # split those guards and their established offset protocol intentionally
+    # binds every live input, so condition-local narrowing is a legacy parser
+    # adaptation only.
+    condition_names = set(condition or ())
+    condition_inputs = (
+        {
+            item.name
+            for item in uop.stack.inputs
+            if item.name in condition_names
+        }
+        if isinstance(uop.body, (list, tuple))
+        else set()
+    )
     used = [
         (index, item)
         for index, item in enumerate(uop.stack.inputs)
-        if item.used and item.name != "unused"
+        if getattr(item, "used", item.name in used_names)
+        and item.name != "unused"
+        and (not condition_inputs or item.name in condition_inputs)
     ]
     return (
         tuple(item.name for _, item in used),
@@ -608,6 +708,40 @@ def _guard_operands_and_offsets(
             for index, _ in used
         ),
     )
+
+
+def _predicate_guard_operands_and_offsets(
+    uop: Any,
+    condition: list[str],
+) -> tuple[
+    str | None,
+    tuple[str, ...],
+    tuple[str, ...],
+    tuple[str, ...],
+]:
+    predicate, arguments = _direct_negated_predicate_call(condition)
+    if predicate is None:
+        return _direct_negated_predicate(condition), (), (), ()
+
+    stack_inputs = list(uop.stack.inputs)
+    stack_names = {item.name for item in stack_inputs}
+    input_indices = {item.name: index for index, item in enumerate(stack_inputs)}
+    aliases = _action_aliases(uop)
+    resolved = tuple(
+        _action_operand(argument, aliases, stack_names)
+        for argument in arguments
+    )
+    if resolved and all(item is not None for item in resolved):
+        logical = tuple(item[1] for item in resolved if item is not None)
+        physical = tuple(
+            _physical_stack_offset(stack_inputs[input_indices[name] + 1 :])
+            for name in logical
+        )
+        source = tuple(" ".join(argument).strip() for argument in arguments)
+        return predicate, source, logical, physical
+
+    contextual = tuple(" ".join(argument).strip() for argument in arguments)
+    return predicate, contextual, contextual, ()
 
 
 def _assigned_helper(uop: Any) -> str | None:
@@ -662,7 +796,7 @@ def _uop_part(uop: Any) -> UopPart:
         kind="uop",
         name=uop.name,
         caches=tuple(CacheEntry(cache.name, cache.size) for cache in uop.caches),
-        source_line=uop.body.open.line,
+        source_line=_body_open_line(uop),
         annotations=tuple(uop.annotations),
         stack=_stack_effect(uop),
         body_sha256=hashlib.sha256(
@@ -699,6 +833,14 @@ def _extract_exits_and_guards(
             continue
         operands, offsets, offset_expressions = _guard_operands_and_offsets(uop)
         for exit_kind, condition in exits:
+            (
+                predicate,
+                predicate_operands,
+                predicate_logical_bindings,
+                predicate_physical_bindings,
+            ) = _predicate_guard_operands_and_offsets(
+                uop, condition
+            )
             classification = _classify_exit(condition)
             all_exits.append(
                 ExitCondition(
@@ -706,21 +848,48 @@ def _extract_exits_and_guards(
                     exit_kind=exit_kind,
                     condition=" ".join(condition),
                     classification=classification,
-                    source_line=uop.body.open.line,
+                    source_line=_body_open_line(uop),
                 )
             )
             if classification != "specialization_guard":
                 continue
+            semantic_binding = None
+            try:
+                entry = PREDICATE_SEMANTIC_CATALOG.resolve(
+                    predicate, len(predicate_operands), "guard"
+                )
+                if entry is not None:
+                    semantic_binding = PREDICATE_SEMANTIC_CATALOG.bind(
+                        predicate=predicate,
+                        arity=len(predicate_operands),
+                        source_context="guard",
+                        operands=predicate_operands,
+                        logical_bindings=predicate_logical_bindings,
+                        physical_bindings=predicate_physical_bindings,
+                    )
+            except PredicateSemanticError as error:
+                raise ExtractionError(f"{uop.name}: {error}") from error
             guards.append(
                 GuardAtom(
                     uop=uop.name,
                     exit_kind=exit_kind,
                     condition=" ".join(condition),
-                    predicate=_direct_negated_predicate(condition),
+                    predicate=predicate,
                     operands=operands,
                     stack_offsets=offsets,
                     stack_offset_expressions=offset_expressions,
-                    source_line=uop.body.open.line,
+                    source_line=_body_open_line(uop),
+                    predicate_semantic_id=(
+                        semantic_binding.entry_id if semantic_binding else None
+                    ),
+                    predicate_semantic_sha256=(
+                        semantic_binding.semantic_sha256
+                        if semantic_binding
+                        else None
+                    ),
+                    predicate_operands=predicate_operands,
+                    predicate_logical_bindings=predicate_logical_bindings,
+                    predicate_physical_bindings=predicate_physical_bindings,
                 )
             )
     return tuple(all_exits), tuple(guards)
@@ -764,12 +933,24 @@ def _extract_fast_action(
         semantic_operation=_semantic_operation(uop, helper),
         inputs=tuple(item.name for item in uop.stack.inputs),
         outputs=tuple(item.name for item in uop.stack.outputs),
-        source_line=uop.body.open.line,
+        source_line=_body_open_line(uop),
         body=" ".join(_token_texts(uop)),
         trusted_contract=(
             f"trusted:{helper}" if helper is not None else f"trusted:uop:{uop.name}"
         ),
         preconditions=_extract_action_preconditions(uop),
+    )
+
+
+def _instruction_source_line(instruction: Any, uops: Iterable[Any]) -> int:
+    where = getattr(instruction, "where", None)
+    if where is not None and hasattr(where, "line"):
+        return int(where.line)
+    lines = tuple(_body_open_line(uop) for uop in uops)
+    if lines:
+        return min(lines)
+    raise ExtractionError(
+        f"{instruction.name}: instruction source line is unavailable"
     )
 
 
@@ -801,6 +982,7 @@ def extract_from_session(
                 f"{opcode_name}: unsupported macro part {type(part).__name__}"
             )
 
+    instruction_line = _instruction_source_line(instruction, uops)
     return SpecializationRule(
         schema_version=SCHEMA_VERSION,
         name=opcode_name,
@@ -810,13 +992,13 @@ def extract_from_session(
             cpython_version=session.cpython_version,
             commit=session.commit,
             file="Python/bytecodes.c",
-            line=instruction.where.line,
+            line=instruction_line,
         ),
         parts=tuple(parts),
         exits=exits,
         runtime_effects=runtime_effects,
         guards=guards,
-        fast_action=_extract_fast_action(uops, opcode_name, instruction.where.line),
+        fast_action=_extract_fast_action(uops, opcode_name, instruction_line),
         deopt=DeoptEdge(
             target=instruction.family.name,
             reason="specialization family guard exit",

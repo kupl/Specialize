@@ -45,11 +45,11 @@
       "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
     }
   },
-  "evaluation_id": "d595f261611e58c0e7ea35cf164c1e894b501da636fbde81656946cc4dbd234c",
+  "evaluation_id": "6e49b85eb5e2c75bbd69c0bab247cd59a84060494fcdc8d209fac7a1c3b40378",
   "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "cceaabf4981ecfa031a24b73f2e84d5eb935db773da8a2027df1bea51d4a61b3",
-  "mutation_id": "22876d34b90e6296b55ecffd430e3df86b6e24ac8787d55d66ca36aa75010b2c",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "5ca60d062a7e04cc44aded293352068794757ce5adf2ea318c98862a6525fa11",
+  "mutation_id": "ad037bf82692e59ab19acc783244d977561b7cee01f082087d7c4a4c0966da0e",
   "observation_equivalence": {
     "observations": {
       "boundary_call": {
@@ -79,40 +79,40 @@
   },
   "performance": {
     "baseline_median_ns": {
-      "regular_call": 21487100
+      "regular_call": 19711741
     },
     "baseline_samples_ns": {
       "regular_call": [
-        21745205,
-        21929741,
-        21729935,
-        21516900,
-        21438441,
-        21420142,
-        21147438,
-        21411972,
-        21487100
+        19932603,
+        19813807,
+        19888075,
+        19865425,
+        19684771,
+        19711741,
+        19591244,
+        19693801,
+        19631433
       ]
     },
     "interpretation": "measurement-only-no-upstream-claim",
     "iterations_per_sample": 200000,
     "patched_median_ns": {
-      "regular_call": 21004820
+      "regular_call": 19751739
     },
     "patched_over_baseline": {
-      "regular_call": 0.9775549050360449
+      "regular_call": 1.0020291459795458
     },
     "patched_samples_ns": {
       "regular_call": [
-        21044119,
-        20909172,
-        21137908,
-        21004820,
-        20984730,
-        21026780,
-        21028549,
-        21004200,
-        20969941
+        19596674,
+        19669222,
+        19783488,
+        19696091,
+        19751739,
+        19618094,
+        19883184,
+        19782118,
+        19887035
       ]
     },
     "sample_count": 9

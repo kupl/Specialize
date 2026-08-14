@@ -10,6 +10,7 @@ from ..schema import (
 
 GETITEM_RETAINED_EXIT_VARIANT = GetitemVariantSpec(
     variant_id="python-getitem-frame",
+    construction_kind="cache-version-frame-entry",
     installation_invariant="exact-python-function+simple+arity-two",
     cache_protocol="heap-type-getitem-pointer+function-version",
     invalidation_protocol="type-and-function-version-invalidation",
@@ -51,6 +52,7 @@ GETITEM_RETAINED_EXIT_VARIANT = GetitemVariantSpec(
 
 GETITEM_DEOPT_VARIANT = GetitemVariantSpec(
     variant_id="python-getitem-frame-all-deopt",
+    construction_kind="cache-version-frame-entry",
     installation_invariant="exact-python-function+simple+arity-two",
     cache_protocol="heap-type-getitem-pointer+function-version",
     invalidation_protocol="type-and-function-version-invalidation",
@@ -187,7 +189,7 @@ def match_hybrid_getitem(
     if variant is None:
         return False, "getitem construction/invalidation evidence is missing"
     if (
-        rule.construction_kind != "cache-version-frame-entry"
+        rule.construction_kind != variant.construction_kind
         or rule.construction_installation_invariant
         != variant.installation_invariant
         or rule.construction_producer_consumer_protocol

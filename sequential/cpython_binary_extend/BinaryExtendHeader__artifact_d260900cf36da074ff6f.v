@@ -1,0 +1,7 @@
+From CRIS.common Require Import CRIS.
+From CRIS.cpython_binary_extend Require Import BinaryOpExtend.
+From CRIS.cpython_binary_extend.generated Require Import BinaryOpExtendConstructionExtracted__artifact_d260900cf36da074ff6f.
+Module BinaryExtendHdr.
+  Import BinaryOpExtendConstructionExtracted__artifact_d260900cf36da074ff6f.
+  Definition run := fnsig "CPython.BINARY_OP_EXTEND.dispatch" (fntyp InstalledInput CPythonBinaryOpExtend.Outcome).
+End BinaryExtendHdr.

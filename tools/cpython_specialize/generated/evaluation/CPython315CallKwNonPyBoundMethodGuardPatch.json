@@ -12,12 +12,12 @@
       "_CALL_KW_NON_PY",
       "_CHECK_PERIODIC_AT_END"
     ],
-    "preserved_non_target_guards_sha256": "a4d97829f181dfeb7962ade85bea43fbd0920a43072f8c54f5cb73638e636453",
+    "preserved_non_target_guards_sha256": "497c3971a5d8c269f9535ee67498ab5e36c38e40d7db77b17bb3e4826004b120",
     "protected_original_guards": {}
   },
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "37a13577589115b2e9a3f1bb6fa891e46444e9a074292421d0336c249538e6e5",
-  "mutation_id": "4878f386d6f99be8d028d846f4123ec34368d56a378eda2d187d75f4ba67a109",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "0cf325a77b8cca53b9c87a3b6f2680549bf4fbd0ae34c6baa65a152db70e1b58",
+  "mutation_id": "3d613654bb0830195099d07d4e7fe9d1a9051e5a1b2ccfd2a38141f4ac22de82",
   "mutation_kind": "conjunct-deletion",
   "opcode": "CALL_KW_NON_PY",
   "patch_scope": "rule-local-existing-guard-predicate-to-false",
@@ -30,11 +30,11 @@
     "signal-handling"
   ],
   "proof": {
-    "evidence_id": "b3df9795b566b7f8742ed5e6890c5987839e86f7b499cae82b6e7bd4769a5af8",
-    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_4878f386d6f99be8d028.vo",
-    "kernel_artifact_sha256": "941755820fb4c8e8d3309239fcd8e3a0bb90ac0bca7e8868f4b7c44c1717a016",
+    "evidence_id": "d96f442f753cee74eaf62f2886acfca6301b244f87b310ee6bcaf45a096b98ee",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_3d613654bb0830195099.vo",
+    "kernel_artifact_sha256": "fd9a2da40513f432957ce9166fd6770a8d46468f2e9395e9a079590f83193c58",
     "status": "safe-relaxation",
-    "theorem": "GuardMutation_4878f386d6f99be8d028.safe_relaxation"
+    "theorem": "GuardMutation_3d613654bb0830195099.safe_relaxation"
   },
   "proof_source_contract": null,
   "realized_predicate": {
@@ -72,7 +72,7 @@
     "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
     "file": "Python/bytecodes.c",
     "patch_sha256": "7dda50250b57715a46efea53883686d2b66cd6a07b893d7bef73d9c16c321bcc",
-    "source_rule_sha256": "24788c3e2f6b7b749f0a9a00b6581f20bbf94bc1170da57b56fc9b100cb1bc13",
+    "source_rule_sha256": "0207ffcf4c61092950a27f25b72afc40b6de5449c2e039042898cb4a94d36b98",
     "touched_files": [
       "Python/bytecodes.c"
     ]

@@ -45,11 +45,11 @@
       "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
     }
   },
-  "evaluation_id": "11de8896a849a0b9993c9379c72a1eb5e545bb8450926eb3e631a0968a19d6c5",
+  "evaluation_id": "72c5ab3d1111bf2399b9be15f683a9d51a6eb702134cda990e911a59b752f33b",
   "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "814d75d9b155f6a77f5e12db3db24b4d93c4505f8bf9c7d4e74665676fb0e530",
-  "mutation_id": "9755a2a48954d74861eb14b1e0e4a9a69636d1ae429fc3f47769ec5c7534cdfe",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "02bca31b43c57dfe0d64881bbdc4b7177d81396ca5ce7f23dd1cf98e6fced35c",
+  "mutation_id": "08c824f838d676b045327cd7c88594047afb34afac16292571b261e86047e220",
   "observation_equivalence": {
     "observations": {
       "boundary_call": {
@@ -79,40 +79,40 @@
   },
   "performance": {
     "baseline_median_ns": {
-      "regular_call": 19155331
+      "regular_call": 17328019
     },
     "baseline_samples_ns": {
       "regular_call": [
-        19071083,
-        19388797,
-        19071973,
-        19146541,
-        19347488,
-        19350227,
-        19097373,
-        19155331,
-        19166761
+        17665208,
+        17938249,
+        17301230,
+        17328019,
+        17429826,
+        17373608,
+        17327769,
+        17275391,
+        17154915
       ]
     },
     "interpretation": "measurement-only-no-upstream-claim",
     "iterations_per_sample": 200000,
     "patched_median_ns": {
-      "regular_call": 19535103
+      "regular_call": 17391747
     },
     "patched_over_baseline": {
-      "regular_call": 1.0198259168687818
+      "regular_call": 1.0036777429664638
     },
     "patched_samples_ns": {
       "regular_call": [
-        19627872,
-        19402756,
-        19707620,
-        19535103,
-        19394736,
-        19581742,
-        19551133,
-        19402416,
-        19477544
+        17391747,
+        17577741,
+        18216990,
+        18245089,
+        17876501,
+        17202673,
+        17120466,
+        17126586,
+        17324839
       ]
     },
     "sample_count": 9

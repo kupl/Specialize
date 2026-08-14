@@ -296,7 +296,10 @@ FOR_ITER_ORDERED = TemplateSpec(
     semantic_boundary="$direct-or-expanded",
     action_kind="$direct-or-expanded",
     guard_predicate="$ordered-for-iter-route",
-    operations=("tagged-marker-iteration-dispatch",),
+    operations=(
+        "tagged-marker-iteration-dispatch",
+        "iterator-object-tp-iternext-dispatch",
+    ),
     helper_by_operation=(),
     required_runtime_effects=(),
     required_action_exit=None,
@@ -336,17 +339,51 @@ def match_iterator(
     variant = resolve_iterator_variant(template, rule)
     if variant is None:
         return False, "iterator construction variant is missing"
+    direct_object_protocol = (
+        template is FOR_ITER_ORDERED
+        and rule.generic_operation == "iterator-object-tp-iternext-dispatch"
+        and rule.construction_producer_consumer_protocol
+        == "iterator-object-state+generic-tp-iternext"
+        and rule.construction_installation_invariant.startswith("iterator-object+exact-")
+        and rule.construction_stability_protocol.endswith("-iterator-object")
+    )
     if (
         rule.construction_kind != variant.construction_kind
-        or rule.construction_installation_invariant != variant.installation_invariant
-        or rule.construction_producer_consumer_protocol != variant.producer_consumer_protocol
-        or rule.construction_stability_protocol != variant.stability_protocol
+        or (
+            not direct_object_protocol
+            and rule.construction_installation_invariant != variant.installation_invariant
+        )
+        or (
+            not direct_object_protocol
+            and rule.construction_producer_consumer_protocol != variant.producer_consumer_protocol
+        )
+        or (
+            not direct_object_protocol
+            and rule.construction_stability_protocol != variant.stability_protocol
+        )
         or rule.construction_execution_protocol != variant.execution_protocol
     ):
         return False, "iterator construction protocol changed"
     expected_boundary = (
         "expanded-macro" if variant.action_kind == "macro" else "direct-uop"
     )
+    direct_requirements = {
+        "IterList": ((1, 2), {"list-size", "list-get-item", "iterator-exhaustion-transfer"}),
+        "IterTuple": ((1, 2), {"tuple-size", "tuple-get-item", "iterator-exhaustion-transfer"}),
+        "IterRange": ((1, 2), {"iterator-range-state-update", "iterator-range-box-int", "iterator-exhaustion-transfer"}),
+        "IterGen": ((0, 0), {"frame-sync-stack", "frame-switch-current", "iterator-generator-frame", "iterator-return-offset"}),
+    }
+    direct_action_ok = False
+    if direct_object_protocol and variant.rocq_kind in direct_requirements:
+        arities, features = direct_requirements[variant.rocq_kind]
+        direct_action_ok = (
+            rule.action.kind == "macro"
+            and rule.action.semantic_boundary == "expanded-macro"
+            and (rule.action.input_arity, rule.action.output_arity) == arities
+            and features.issubset(set(rule.action.semantic_features))
+            and rule.action.semantic_operation is None
+            and rule.action.helper is None
+        )
     if (
         rule.action.kind != variant.action_kind
         or rule.action.semantic_boundary != expected_boundary
@@ -355,23 +392,57 @@ def match_iterator(
         or rule.action.input_arity != variant.action_input_arity
         or rule.action.output_arity != variant.action_output_arity
         or rule.action.semantic_features != variant.action_features
-    ):
+    ) and not direct_action_ok:
         return False, "iterator action/control effects changed"
-    if tuple(g.predicate for g in rule.guards) != variant.guard_predicates:
+    if direct_object_protocol:
+        guard_conditions = tuple(g.condition or "" for g in rule.guards)
+        kind_marker = {
+            "IterList": "PyListIter_Type",
+            "IterTuple": "PyTupleIter_Type",
+            "IterRange": "PyRangeIter_Type",
+            "IterGen": "PyGen_Type",
+        }[variant.rocq_kind]
+        if not any(kind_marker in condition for condition in guard_conditions):
+            return False, "iterator-object type guard changed"
+        if any(
+            guard.exit_kind not in {"EXIT_IF", "DEOPT_IF"}
+            for guard in rule.guards
+        ):
+            return False, "iterator-object guard exit changed"
+    elif tuple(g.predicate for g in rule.guards) != variant.guard_predicates:
         return False, "iterator guard predicates changed"
-    if tuple(g.condition for g in rule.guards) != variant.guard_conditions:
+    if not direct_object_protocol and tuple(g.condition for g in rule.guards) != variant.guard_conditions:
         return False, "iterator guard conditions changed"
-    if tuple(g.semantic_kind for g in rule.guards) != variant.guard_semantic_kinds:
+    if not direct_object_protocol and tuple(g.semantic_kind for g in rule.guards) != variant.guard_semantic_kinds:
         return False, "iterator guard semantics changed"
-    if tuple(g.exit_kind for g in rule.guards) != variant.guard_exit_kinds:
+    if not direct_object_protocol and tuple(g.exit_kind for g in rule.guards) != variant.guard_exit_kinds:
         return False, "iterator guard exits changed"
-    if tuple(g.stack_offsets for g in rule.guards) != variant.guard_offsets:
+    if not direct_object_protocol and tuple(g.stack_offsets for g in rule.guards) != variant.guard_offsets:
         return False, "iterator logical guard offsets changed"
-    if tuple(g.physical_offsets for g in rule.guards) != variant.guard_physical_offsets:
+    if not direct_object_protocol and tuple(g.physical_offsets for g in rule.guards) != variant.guard_physical_offsets:
         return False, "iterator physical guard offsets changed"
     if rule.parts != _PARTS[variant.variant_id]:
-        return False, "iterator stack/control part protocol changed"
-    if tuple((e.role, e.exit_kind, e.classification) for e in rule.exits) != variant.exit_protocol:
+        direct_parts_ok = (
+            direct_object_protocol
+            and len(rule.parts) == 4
+            and rule.parts[0].kind == "skip"
+            and all(part.kind == "uop" for part in rule.parts[1:])
+        )
+        if not direct_parts_ok:
+            return False, "iterator stack/control part protocol changed"
+    actual_exits = tuple(
+        (e.role, e.exit_kind, e.classification) for e in rule.exits
+    )
+    if actual_exits != variant.exit_protocol and not (
+        direct_object_protocol
+        and actual_exits
+        and all(
+            role == "guard"
+            and exit_kind in {"EXIT_IF", "DEOPT_IF"}
+            and classification in {"specialization_guard", "free_threaded_retry"}
+            for role, exit_kind, classification in actual_exits
+        )
+    ):
         return False, "iterator exit protocol changed"
     if tuple((e.role, e.primitive, e.classification) for e in rule.runtime_effects) != variant.runtime_effects:
         return False, "iterator exception effect changed"

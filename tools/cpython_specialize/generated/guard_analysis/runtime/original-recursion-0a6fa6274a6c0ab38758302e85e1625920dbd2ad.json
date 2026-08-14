@@ -1,8 +1,9 @@
 {
   "evidence_scope": "actual-specialized-opcode-versus-generic-control",
   "exit_code": 0,
-  "interpreter": "/home/wonseokoh/cpython-3.15.0b4/python",
+  "interpreter": "/home/wonseokoh/cpython-callkw-315b4/python",
   "payload": {
+    "all_expectations_met": true,
     "all_reproduced": true,
     "comparisons": [
       {
@@ -12,6 +13,8 @@
           "message": "maximum recursion depth exceeded"
         },
         "control_status": "observed",
+        "expectation": "failure-region",
+        "expectation_met": true,
         "reproduced": true,
         "specialized_observation": {
           "kind": "returned",
@@ -26,6 +29,8 @@
           "message": "maximum recursion depth exceeded"
         },
         "control_status": "observed",
+        "expectation": "failure-region",
+        "expectation_met": true,
         "reproduced": true,
         "specialized_observation": {
           "kind": "returned",
@@ -34,6 +39,7 @@
         "specialized_status": "observed"
       }
     ],
+    "expected_behavior": "failure-region",
     "purpose": "CPython specialization recursion-boundary reproduction",
     "results": [
       {
@@ -42,14 +48,14 @@
         "expected_opcode_count_before_boundary": 1,
         "expected_specialized_opcode": "CALL_EX_PY",
         "interpreter": {
-          "executable": "/home/wonseokoh/cpython-3.15.0b4/python",
+          "executable": "/home/wonseokoh/cpython-callkw-315b4/python",
           "git": [
             "CPython",
             "tags/v3.15.0b4",
-            "0a6fa62"
+            "0a6fa6274a6"
           ],
           "implementation": "cpython",
-          "version": "3.15.0b4 (tags/v3.15.0b4:0a6fa62, Aug  4 2026, 07:54:25) [GCC 13.3.0]",
+          "version": "3.15.0b4 (tags/v3.15.0b4:0a6fa6274a6, Aug 10 2026, 06:21:21) [GCC 13.3.0]",
           "version_info": [
             3,
             15,
@@ -187,14 +193,14 @@
         "expected_opcode_count_before_boundary": 1,
         "expected_specialized_opcode": "CALL_EX_PY",
         "interpreter": {
-          "executable": "/home/wonseokoh/cpython-3.15.0b4/python",
+          "executable": "/home/wonseokoh/cpython-callkw-315b4/python",
           "git": [
             "CPython",
             "tags/v3.15.0b4",
-            "0a6fa62"
+            "0a6fa6274a6"
           ],
           "implementation": "cpython",
-          "version": "3.15.0b4 (tags/v3.15.0b4:0a6fa62, Aug  4 2026, 07:54:25) [GCC 13.3.0]",
+          "version": "3.15.0b4 (tags/v3.15.0b4:0a6fa6274a6, Aug 10 2026, 06:21:21) [GCC 13.3.0]",
           "version_info": [
             3,
             15,
@@ -332,14 +338,14 @@
         "expected_opcode_count_before_boundary": 1,
         "expected_specialized_opcode": "CALL_KW_BOUND_METHOD",
         "interpreter": {
-          "executable": "/home/wonseokoh/cpython-3.15.0b4/python",
+          "executable": "/home/wonseokoh/cpython-callkw-315b4/python",
           "git": [
             "CPython",
             "tags/v3.15.0b4",
-            "0a6fa62"
+            "0a6fa6274a6"
           ],
           "implementation": "cpython",
-          "version": "3.15.0b4 (tags/v3.15.0b4:0a6fa62, Aug  4 2026, 07:54:25) [GCC 13.3.0]",
+          "version": "3.15.0b4 (tags/v3.15.0b4:0a6fa6274a6, Aug 10 2026, 06:21:21) [GCC 13.3.0]",
           "version_info": [
             3,
             15,
@@ -480,14 +486,14 @@
         "expected_opcode_count_before_boundary": 1,
         "expected_specialized_opcode": "CALL_KW_BOUND_METHOD",
         "interpreter": {
-          "executable": "/home/wonseokoh/cpython-3.15.0b4/python",
+          "executable": "/home/wonseokoh/cpython-callkw-315b4/python",
           "git": [
             "CPython",
             "tags/v3.15.0b4",
-            "0a6fa62"
+            "0a6fa6274a6"
           ],
           "implementation": "cpython",
-          "version": "3.15.0b4 (tags/v3.15.0b4:0a6fa62, Aug  4 2026, 07:54:25) [GCC 13.3.0]",
+          "version": "3.15.0b4 (tags/v3.15.0b4:0a6fa6274a6, Aug 10 2026, 06:21:21) [GCC 13.3.0]",
           "version_info": [
             3,
             15,
@@ -626,7 +632,7 @@
     "schema_version": 1
   },
   "reproducer": "tools/cpython_specialize/repro_recursion_failures.py",
-  "reproducer_sha256": "5c87430a313b5715a5c713298741bbc76f188071273a6eb571b849d3573c19bb",
+  "reproducer_sha256": "77773806b4d2f62f51912ecd0578ff3946b75b6437887e2332273b1abdef520b",
   "schema_version": 1,
   "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
 }

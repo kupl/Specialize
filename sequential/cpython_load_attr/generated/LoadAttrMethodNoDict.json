@@ -24,6 +24,56 @@
       "attr",
       "self"
     ],
+    "preconditions": [
+      {
+        "condition": "oparg & 1",
+        "operands": [],
+        "predicate": null,
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 4295,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      },
+      {
+        "condition": "Py_TYPE ( PyStackRef_AsPyObjectBorrow ( owner ) ) -> tp_dictoffset == 0",
+        "operands": [],
+        "predicate": null,
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 4296,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      },
+      {
+        "condition": "descr != NULL",
+        "operands": [],
+        "predicate": null,
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 4298,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      },
+      {
+        "condition": "_PyType_HasFeature ( Py_TYPE ( descr ) , Py_TPFLAGS_METHOD_DESCRIPTOR )",
+        "operands": [],
+        "predicate": "_PyType_HasFeature",
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 4299,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      }
+    ],
     "semantic_operation": null,
     "source_line": 4294,
     "trusted_contract": "trusted:uop:_LOAD_ATTR_METHOD_NO_DICT",
@@ -37,6 +87,8 @@
         "owner"
       ],
       "predicate": null,
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 2895,
       "stack_offset_expressions": [
         "0"
@@ -59,6 +111,7 @@
       "annotations": [
         "tier2"
       ],
+      "body_sha256": "a353b37ca333bae5d4197a21410558d7a0b4d97b80bfc0358f5f5fbb7cb8c53c",
       "caches": [],
       "kind": "uop",
       "name": "_RECORD_TOS_TYPE",
@@ -80,10 +133,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "3c495fca414d6b2b6f313e5a91569e225ee01c94892dc9fa6c9c158c26216f3c",
       "caches": [
         {
           "name": "type_version",
@@ -110,7 +165,8 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "kind": "skip",
@@ -119,6 +175,7 @@
     },
     {
       "annotations": [],
+      "body_sha256": "4e08e1750df8aaa5e05fb9a06ed87ed297c046423229b8ef428ea3b7dae4083f",
       "caches": [
         {
           "name": "descr",
@@ -151,11 +208,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     }
   ],
   "runtime_effects": [],
-  "schema_version": 7,
+  "schema_version": 10,
   "source": {
     "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
     "cpython_version": "3.15.0b4",

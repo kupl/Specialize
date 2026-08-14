@@ -34,7 +34,7 @@ def _check_or_write(path: Path, content: str, *, check: bool) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "evaluate frozen guard repair across 15 development and 9 "
+            "evaluate frozen guard repair across 10 development and 5 "
             "held-out CPython source sites plus ten controls"
         )
     )

@@ -212,8 +212,8 @@ Qed.
     ) -> None:
         expected = {
             "truthiness.exact-value.v1": (
-                "CPythonToBool.dispatch_matches_generic",
-                "CPythonToBool.truth_kind",
+                "CPythonToBool.dispatch_with_stack_matches_generic",
+                "CPythonToBool.truth_kind+truth_stack_protocol",
             ),
             "subscript.direct.v1": (
                 "CPythonSubscript.dispatch_matches_generic",

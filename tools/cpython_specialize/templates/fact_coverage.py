@@ -5,6 +5,11 @@ import hashlib
 import json
 
 from ..ir import SpecializationRule
+from ..predicate_semantics import (
+    PREDICATE_SEMANTIC_CATALOG,
+    PredicateSemanticBinding,
+    PredicateSemanticError,
+)
 from .normalize import NormalizedRule
 from .schema import (
     ContractRequirement,
@@ -31,6 +36,7 @@ _CORE_SOURCE_FACT_PATHS = frozenset(
         "rule.runtime_effects",
         "nsir.payload",
         "nsir.semantic",
+        "predicate_semantics",
     }
 )
 
@@ -65,6 +71,7 @@ def _expected_fact_values(
     nsir: NormalizedRule,
     contracts: tuple[ContractRequirement, ...],
     source_evidence: tuple[str, ...],
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = (),
 ) -> dict[str, object]:
     values: dict[str, object] = {
         "rule.payload": asdict(rule),
@@ -78,6 +85,9 @@ def _expected_fact_values(
         "rule.runtime_effects": [asdict(effect) for effect in rule.runtime_effects],
         "nsir.payload": asdict(nsir),
         "nsir.semantic": nsir.semantic_dict(),
+        "predicate_semantics": [
+            asdict(binding) for binding in predicate_semantics
+        ],
     }
     values.update(
         {
@@ -194,6 +204,7 @@ def _validate_common_binding(
     rule: SpecializationRule,
     nsir: NormalizedRule,
     facts: tuple[FactProvenance, ...],
+    predicate_semantics: tuple[PredicateSemanticBinding, ...],
 ) -> None:
     expected = (
         ("NSIR fingerprint", binding.nsir_fingerprint, nsir.fingerprint()),
@@ -208,6 +219,11 @@ def _validate_common_binding(
         ("macro parts", binding.macro_parts, _macro_parts(rule)),
         ("fact ledger", binding.fact_provenance, facts),
         ("fact ledger hash", binding.fact_provenance_sha256, _ledger_sha256(facts)),
+        (
+            "predicate semantics",
+            binding.predicate_semantics,
+            predicate_semantics,
+        ),
     )
     for label, bundled, live in expected:
         if bundled != live:
@@ -222,8 +238,15 @@ def _validate_positive_binding(
     contracts: tuple[ContractRequirement, ...],
     source_evidence: tuple[str, ...],
     facts: tuple[FactProvenance, ...],
+    predicate_semantics: tuple[PredicateSemanticBinding, ...],
 ) -> None:
-    _validate_common_binding(binding, rule=rule, nsir=nsir, facts=facts)
+    _validate_common_binding(
+        binding,
+        rule=rule,
+        nsir=nsir,
+        facts=facts,
+        predicate_semantics=predicate_semantics,
+    )
     expected = (
         ("source rule hash", binding.source_rule_sha256, _sha256_value(asdict(rule))),
         ("NSIR payload hash", binding.nsir_payload_sha256, _sha256_value(asdict(nsir))),
@@ -270,8 +293,15 @@ def _validate_failure_binding(
     nsir: NormalizedRule,
     source_evidence: tuple[str, ...],
     facts: tuple[FactProvenance, ...],
+    predicate_semantics: tuple[PredicateSemanticBinding, ...],
 ) -> None:
-    _validate_common_binding(binding, rule=rule, nsir=nsir, facts=facts)
+    _validate_common_binding(
+        binding,
+        rule=rule,
+        nsir=nsir,
+        facts=facts,
+        predicate_semantics=predicate_semantics,
+    )
     expected = (
         (
             "construction variant",
@@ -325,6 +355,7 @@ def validate_live_fact_coverage(
     facts: tuple[FactProvenance, ...],
     positive_binding: PositiveProofBinding | None = None,
     failure_binding: FailureWitnessBinding | None = None,
+    predicate_semantics: tuple[PredicateSemanticBinding, ...] = (),
 ) -> None:
     """Reconstruct every proof-consumed fact independently and compare it."""
 
@@ -336,7 +367,7 @@ def validate_live_fact_coverage(
         source_evidence=source_evidence,
     )
     for path, value in _expected_fact_values(
-        rule, nsir, contracts, source_evidence
+        rule, nsir, contracts, source_evidence, predicate_semantics
     ).items():
         if by_path[path].value_sha256 != _sha256_value(value):
             raise FactCoverageError(f"proof fact value is not covered: {path}")
@@ -349,6 +380,7 @@ def validate_live_fact_coverage(
             contracts=contracts,
             source_evidence=source_evidence,
             facts=facts,
+            predicate_semantics=predicate_semantics,
         )
     else:
         assert failure_binding is not None
@@ -358,6 +390,7 @@ def validate_live_fact_coverage(
             nsir=nsir,
             source_evidence=source_evidence,
             facts=facts,
+            predicate_semantics=predicate_semantics,
         )
 
 
@@ -367,6 +400,11 @@ def validate_plan_fact_coverage(plan: ProofPlan) -> None:
     binding = plan.positive_proof_binding or plan.failure_witness_binding
     if binding is None:
         raise FactCoverageError("proved plan has no proof binding to cover")
+    try:
+        for semantic_binding in plan.predicate_semantics:
+            PREDICATE_SEMANTIC_CATALOG.validate_binding(semantic_binding)
+    except PredicateSemanticError as error:
+        raise FactCoverageError(str(error)) from error
     by_path = _validate_exact_paths(
         plan.fact_provenance,
         contracts=plan.contracts,
@@ -378,6 +416,10 @@ def validate_plan_fact_coverage(plan: ProofPlan) -> None:
         raise FactCoverageError("proof binding ledger digest differs from ProofPlan")
     if plan.fact_provenance_sha256 != binding.fact_provenance_sha256:
         raise FactCoverageError("ProofPlan ledger digest differs from proof binding")
+    if binding.predicate_semantics != plan.predicate_semantics:
+        raise FactCoverageError(
+            "proof binding predicate semantics differ from ProofPlan"
+        )
 
     if plan.positive_proof_binding is not None:
         positive = plan.positive_proof_binding
@@ -391,3 +433,9 @@ def validate_plan_fact_coverage(plan: ProofPlan) -> None:
                 raise FactCoverageError(
                     f"persisted positive proof hash is not covered by {path}"
                 )
+    if by_path["predicate_semantics"].value_sha256 != _sha256_value(
+        [asdict(binding) for binding in plan.predicate_semantics]
+    ):
+        raise FactCoverageError(
+            "persisted predicate semantics are not covered by provenance"
+        )

@@ -47,6 +47,8 @@
           "left_o"
         ],
         "predicate": "PyLong_CheckExact",
+        "predicate_semantic_id": "cpython.predicate.exact-int.v1",
+        "predicate_semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
         "semantic_kind": "exact-int",
         "source_line": 675,
         "stack_offset_expressions": [
@@ -65,6 +67,8 @@
           "right_o"
         ],
         "predicate": "PyLong_CheckExact",
+        "predicate_semantic_id": "cpython.predicate.exact-int.v1",
+        "predicate_semantic_sha256": "e56b799ac325e5adbb8da65286e6bcda7187966980a72bfb0d63681adf339b81",
         "semantic_kind": "exact-int",
         "source_line": 676,
         "stack_offset_expressions": [
@@ -84,6 +88,8 @@
           "right_o"
         ],
         "predicate": "_PyLong_BothAreCompact",
+        "predicate_semantic_id": "cpython.predicate.compact-int-pair.v1",
+        "predicate_semantic_sha256": "9b5ec249923dff998de0ef8b0104bc9657e45debdf861d7d425bf731da20ab68",
         "semantic_kind": "compact-int-pair",
         "source_line": 677,
         "stack_offset_expressions": [
@@ -113,6 +119,8 @@
         "value"
       ],
       "predicate": "_PyLong_CheckExactAndCompact",
+      "predicate_semantic_id": "cpython.predicate.exact-compact-int.v1",
+      "predicate_semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
       "source_line": 640,
       "stack_offset_expressions": [
         "0"
@@ -129,6 +137,8 @@
         "left"
       ],
       "predicate": "_PyLong_CheckExactAndCompact",
+      "predicate_semantic_id": "cpython.predicate.exact-compact-int.v1",
+      "predicate_semantic_sha256": "860f3e1e647dc49f192dd37fb3e2ac68b57e46a7c89deebd0b2aad0c758bfb3e",
       "source_line": 635,
       "stack_offset_expressions": [
         "1"
@@ -302,7 +312,7 @@
     }
   ],
   "runtime_effects": [],
-  "schema_version": 9,
+  "schema_version": 10,
   "source": {
     "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
     "cpython_version": "3.15.0b4",

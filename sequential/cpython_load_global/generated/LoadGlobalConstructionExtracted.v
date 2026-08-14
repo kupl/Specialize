@@ -1,6 +1,6 @@
 (** Generated from CPython's LOAD_GLOBAL installer, cache layout,
     generic bytecode, and specialized execution IR in CPython
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_load_global Require Import LoadGlobal.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module LoadGlobalConstructionExtracted.
   Import CPythonLoadGlobal.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition construction_source_file : string :=
     "Python/specialize.c".
   Definition layout_source_file : string :=
@@ -29,35 +29,35 @@ Module LoadGlobalConstructionExtracted.
   Definition cache_sizes : list nat :=
     [1; 1; 1; 1].
   Definition cache_write_targets : list string :=
-    ["LOAD_GLOBAL_MODULE"; "LOAD_GLOBAL_MODULE"; "LOAD_GLOBAL_BUILTIN"; "LOAD_GLOBAL_BUILTIN"; "LOAD_GLOBAL_BUILTIN"].
+    ["LOAD_GLOBAL_BUILTIN"; "LOAD_GLOBAL_BUILTIN"; "LOAD_GLOBAL_BUILTIN"; "LOAD_GLOBAL_MODULE"; "LOAD_GLOBAL_MODULE"].
   Definition cache_write_fields : list string :=
-    ["index"; "module_keys_version"; "index"; "module_keys_version"; "builtin_keys_version"].
+    ["index"; "module_keys_version"; "builtin_keys_version"; "index"; "module_keys_version"].
   Definition cache_written_values : list string :=
-    ["( uint16_t ) index"; "( uint16_t ) keys_version"; "( uint16_t ) index"; "( uint16_t ) globals_version"; "( uint16_t ) builtins_version"].
+    ["= ( uint16_t ) index"; "= ( uint16_t ) globals_version"; "= ( uint16_t ) builtins_version"; "= ( uint16_t ) index"; "= ( uint16_t ) keys_version"].
   Definition cache_writer_lines : list nat :=
-    [1395; 1396; 1444; 1445; 1446].
+    [1444; 1445; 1446; 1395; 1396].
   Definition cache_reader_uops : list string :=
-    ["_LOAD_GLOBAL_MODULE"; "_LOAD_GLOBAL_MODULE"; "_GUARD_GLOBALS_VERSION"; "_LOAD_GLOBAL_BUILTINS"; "_LOAD_GLOBAL_BUILTINS"].
+    ["_GUARD_GLOBALS_VERSION"; "_LOAD_GLOBAL_BUILTINS"; "_LOAD_GLOBAL_BUILTINS"; "_LOAD_GLOBAL_MODULE"; "_LOAD_GLOBAL_MODULE"].
   Definition cache_reader_names : list string :=
-    ["version"; "index"; "version"; "version"; "index"].
+    ["version"; "version"; "index"; "version"; "index"].
   Definition cache_reader_offsets : list nat :=
-    [1; 3; 1; 2; 3].
+    [1; 2; 3; 1; 3].
   Definition generic_op : string := "_LOAD_GLOBAL".
-  Definition generic_op_line : nat := 2314.
-  Definition generic_helper_line : nat := 2316.
-  Definition generic_error_line : nat := 2318.
+  Definition generic_op_line : nat := 2322.
+  Definition generic_helper_line : nat := 2324.
+  Definition generic_error_line : nat := 2326.
   Definition module_install_line : nat := 1397.
   Definition module_branch_conditions : list string :=
-    ["index != DKIX_EMPTY"].
+    ["! PyDict_CheckExact ( globals )"; "globals_keys -> dk_kind != DICT_KEYS_UNICODE"; "index == DKIX_ERROR"; "value != NULL && PyLazyImport_CheckExact ( value )"; "index != DKIX_EMPTY"; "index != ( uint16_t ) index"; "keys_version == 0"; "keys_version != ( uint16_t ) keys_version"].
   Definition module_branch_directions : list bool :=
-    [true].
+    [false; false; false; false; true; false; false; false].
   Definition builtin_install_line : nat := 1447.
   Definition builtin_branch_conditions : list string :=
-    ["index != DKIX_EMPTY"].
+    ["! PyDict_CheckExact ( globals )"; "globals_keys -> dk_kind != DICT_KEYS_UNICODE"; "index == DKIX_ERROR"; "value != NULL && PyLazyImport_CheckExact ( value )"; "index != DKIX_EMPTY"; "! PyDict_CheckExact ( builtins )"; "builtin_keys -> dk_kind != DICT_KEYS_UNICODE"; "index == DKIX_ERROR"; "value != NULL && PyLazyImport_CheckExact ( value )"; "index != ( uint16_t ) index"; "globals_version == 0"; "globals_version != ( uint16_t ) globals_version"; "builtins_version == 0"; "builtins_version > UINT16_MAX"].
   Definition builtin_branch_directions : list bool :=
-    [false].
+    [false; false; false; false; false; false; false; false; false; false; false; false; false; false].
   Definition remaining_trusted_contracts : list string :=
-    ["a nonzero watched dictionary keys version changes whenever name-to-index routing or globals absence changes"; "the cached index selected at installation continues to denote the bytecode name while the corresponding keys version matches"; "_PyEval_LoadGlobalStackRef implements ordered globals-then-builtins lookup with the modeled NameError outcome"; "lazy-import resolution, reference ownership, allocation failure, free-threaded retry, tracing, profiling, Tier 2/JIT, and signals are outside the current profile"].
+    ["a nonzero watched dictionary keys version changes whenever name-to-index routing or globals absence changes"; "the cached index selected at installation continues to denote the bytecode name while the corresponding keys version matches"; "the generic global-lookup boundary implements ordered globals-then-builtins lookup with the modeled NameError outcome"; "lazy-import resolution, reference ownership, allocation failure, free-threaded retry, tracing, profiling, Tier 2/JIT, and signals are outside the current profile"].
 
   Inductive SuccessfulSourcePath : LoadGlobalKind -> Prop :=
   | source_module_path : SuccessfulSourcePath LoadModule

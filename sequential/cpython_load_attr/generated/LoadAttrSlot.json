@@ -38,6 +38,7 @@
       "attr",
       "o"
     ],
+    "preconditions": [],
     "semantic_operation": null,
     "source_line": 3032,
     "trusted_contract": "trusted:uop:_LOAD_ATTR_SLOT",
@@ -51,6 +52,8 @@
         "owner"
       ],
       "predicate": null,
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 2895,
       "stack_offset_expressions": [
         "0"
@@ -67,6 +70,8 @@
         "owner"
       ],
       "predicate": null,
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 3032,
       "stack_offset_expressions": [
         "0"
@@ -89,6 +94,7 @@
       "annotations": [
         "tier2"
       ],
+      "body_sha256": "a353b37ca333bae5d4197a21410558d7a0b4d97b80bfc0358f5f5fbb7cb8c53c",
       "caches": [],
       "kind": "uop",
       "name": "_RECORD_TOS_TYPE",
@@ -110,10 +116,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "3c495fca414d6b2b6f313e5a91569e225ee01c94892dc9fa6c9c158c26216f3c",
       "caches": [
         {
           "name": "type_version",
@@ -140,10 +148,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "b69e10875d18d49fd157b0162aefc81e7bded9160c72b6202eea58dc77a05c07",
       "caches": [
         {
           "name": "index",
@@ -176,12 +186,14 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [
         "pure"
       ],
+      "body_sha256": "ab037ff96d1a526883a1ef141e2d173f5e8c2e45de1283b1d8f7ff8932a7d59d",
       "caches": [],
       "kind": "uop",
       "name": "_POP_TOP",
@@ -196,7 +208,8 @@
           }
         ],
         "outputs": []
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "kind": "skip",
@@ -205,6 +218,7 @@
     },
     {
       "annotations": [],
+      "body_sha256": "8f5891692a1e108d7ed8f4d83740ecc286c85c60574f7a488fd08ccfe8ad4217",
       "caches": [],
       "kind": "uop",
       "name": "_PUSH_NULL_CONDITIONAL",
@@ -219,11 +233,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     }
   ],
   "runtime_effects": [],
-  "schema_version": 7,
+  "schema_version": 10,
   "source": {
     "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
     "cpython_version": "3.15.0b4",

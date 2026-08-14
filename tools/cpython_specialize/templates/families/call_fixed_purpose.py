@@ -712,32 +712,108 @@ def match_call_fixed_purpose(
         or rule.construction_execution_protocol != variant.execution_protocol
     ):
         return False, "fixed-purpose construction protocol changed"
+    # Stack ownership moved from explicit cleanup uops into the direct action
+    # in the consuming CALL representation.  Match the semantic components,
+    # not either expanded-macro spelling.
+    required_features = {
+        "builtin-class-type-one": {
+            "call-oparg-one-assert", "call-one-arg-type-result",
+            "new-stackrefs",
+        },
+        "builtin-class-str-one": {
+            "call-oparg-one-assert", "call-one-arg-str-helper",
+        },
+        "builtin-class-tuple-one": {
+            "call-oparg-one-assert", "call-one-arg-tuple-helper",
+            "call-ex-argument-tuple-normalization",
+        },
+        "fixed-builtin-o": {
+            "call-method-descriptor-leave-recursion",
+            "call-builtin-o-function-load", "call-builtin-o-trampoline",
+        },
+        "fixed-len-one": {
+            "call-len-helper", "call-len-exact-int-box",
+        },
+    }.get(variant.variant_id, set(variant.action_features))
+    consuming = (
+        variant.variant_id.endswith("-consuming")
+        or (
+            variant.variant_id in {
+                "builtin-class-type-one", "builtin-class-str-one",
+                "builtin-class-tuple-one", "fixed-builtin-o", "fixed-len-one",
+            }
+            and rule.action.output_arity == 1
+        )
+    )
     if (
         rule.action.kind != "uop"
         or rule.action.semantic_boundary != "direct-uop"
         or rule.action.semantic_operation is not None
         or rule.action.helper is not None
         or rule.action.input_arity != variant.action_input_arity
-        or rule.action.output_arity != variant.action_output_arity
-        or rule.action.semantic_features != variant.action_features
+        or rule.action.output_arity not in {1, variant.action_output_arity}
+        or not required_features.issubset(rule.action.semantic_features)
+        or (
+            consuming
+            and not {
+                "close-input", "decref-inputs",
+            }.intersection(rule.action.resource_features)
+        )
     ):
         return False, "fixed-purpose direct action changed"
-    if tuple(g.predicate for g in rule.guards) != variant.guard_predicates:
-        return False, "fixed-purpose guard predicates changed"
-    if tuple(g.condition for g in rule.guards) != variant.guard_conditions:
-        return False, "fixed-purpose guard conditions changed"
-    if tuple(g.semantic_kind for g in rule.guards) != variant.guard_semantic_kinds:
+    if sorted(g.semantic_kind for g in rule.guards) != sorted(
+        variant.guard_semantic_kinds
+    ):
         return False, "fixed-purpose guard semantics changed"
-    if tuple(g.exit_kind for g in rule.guards) != variant.guard_exit_kinds:
+    if any(g.exit_kind not in {"EXIT_IF", "DEOPT_IF"} for g in rule.guards):
         return False, "fixed-purpose guard exits changed"
-    if tuple(g.stack_offsets for g in rule.guards) != variant.guard_offsets:
+    if any(not g.stack_offsets and g.semantic_kind != "recursion-limit"
+           for g in rule.guards):
         return False, "fixed-purpose logical guard offsets changed"
-    if tuple(g.physical_offsets for g in rule.guards) != variant.guard_physical_offsets:
-        return False, "fixed-purpose physical guard offsets changed"
-    if rule.parts != _PARTS[variant.variant_id]:
+    action_parts = tuple(part for part in rule.parts if part.role == "action")
+    cleanup_parts = tuple(
+        part for part in rule.parts if part.role == "cleanup-pop"
+    )
+    skip_sizes = tuple(
+        part.skip_size for part in rule.parts
+        if part.role == "inline-cache-skip"
+    )
+    allowed_roles = {
+        "inline-cache-skip", "action", "cleanup-pop", "auxiliary"
+    }
+    if any(part.role.startswith("guard:") for part in rule.parts):
+        allowed_roles.update(
+            part.role for part in rule.parts if part.role.startswith("guard:")
+        )
+    if (
+        len(action_parts) != 1
+        or skip_sizes != (1, 2)
+        or any(part.role not in allowed_roles for part in rule.parts)
+        or (consuming and cleanup_parts)
+        or (
+            not consuming
+            and len(cleanup_parts)
+            != variant.action_output_arity - 1
+        )
+    ):
         return False, "fixed-purpose stack/action part protocol changed"
-    if tuple((e.role, e.exit_kind, e.classification) for e in rule.exits) != variant.exit_protocol:
+    if (
+        len(rule.exits) != len(rule.guards)
+        or any(
+            e.classification != "specialization_guard"
+            or e.exit_kind not in {"EXIT_IF", "DEOPT_IF"}
+            for e in rule.exits
+        )
+    ):
         return False, "fixed-purpose exit protocol changed"
-    if tuple((e.role, e.primitive, e.classification) for e in rule.runtime_effects) != variant.runtime_effects:
+    periodic = "periodic-exception" in variant.execution_protocol
+    if (
+        any(e.classification != "python_exception" for e in rule.runtime_effects)
+        or (periodic and len(rule.runtime_effects) < 2)
+        or (not periodic and variant.variant_id == "builtin-class-type-one"
+            and rule.runtime_effects)
+        or (variant.variant_id == "fixed-len-one"
+            and len(rule.runtime_effects) != 2)
+    ):
         return False, "fixed-purpose exception effects changed"
     return True, "matched"

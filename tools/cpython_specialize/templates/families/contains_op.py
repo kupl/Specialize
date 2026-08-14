@@ -36,12 +36,12 @@ CONTAINS_DICT = ContainsOpVariantSpec(
     variant_id="exact-dict-family-direct-membership",
     rocq_kind="ContainsDict",
     construction_kind="contains-op-construction",
-    installation_invariant="exact-dict-or-frozendict-selector",
+    installation_invariant="source-certified-native-dict-selector",
     producer_consumer_protocol=(
         "generic-sq-contains+dict-direct-helper-shared-implementation"
     ),
-    stability_protocol="runtime-exact-dict-family",
-    execution_protocol="boolean-xor-oparg+python-exception+inputs-dead",
+    stability_protocol="runtime-source-certified-native-dict-selector",
+    execution_protocol="boolean-xor-oparg+python-exception+certified-cleanup",
     guard_predicates=("PyAnyDict_CheckExact",),
     guard_conditions=(None,),
     guard_semantic_kinds=("exact-dict-family",),
@@ -67,12 +67,12 @@ CONTAINS_SET = ContainsOpVariantSpec(
     variant_id="exact-set-family-direct-membership",
     rocq_kind="ContainsSet",
     construction_kind="contains-op-construction",
-    installation_invariant="dict-selector-false+exact-set-or-frozenset-selector",
+    installation_invariant="source-certified-native-set-selector",
     producer_consumer_protocol=(
         "generic-sq-contains+set-direct-helper-shared-implementation"
     ),
-    stability_protocol="runtime-exact-set-family",
-    execution_protocol="boolean-xor-oparg+python-exception+inputs-dead",
+    stability_protocol="runtime-source-certified-native-set-selector",
+    execution_protocol="boolean-xor-oparg+python-exception+certified-cleanup",
     guard_predicates=("PyAnySet_CheckExact",),
     guard_conditions=(None,),
     guard_semantic_kinds=("exact-set-family",),
@@ -147,38 +147,66 @@ def match_contains_op(
         or rule.construction_execution_protocol != variant.execution_protocol
     ):
         return False, "CONTAINS_OP construction protocol changed"
+    required_action_feature = (
+        "contains-dict-direct-membership"
+        if variant.rocq_kind == "ContainsDict"
+        else "contains-set-direct-membership"
+    )
+    consuming = rule.action.output_arity == 1
     if (
         rule.action.kind != "uop"
         or rule.action.semantic_boundary != "direct-uop"
         or rule.action.semantic_operation is not None
         or rule.action.helper is not None
         or rule.action.input_arity != variant.action_input_arity
-        or rule.action.output_arity != variant.action_output_arity
-        or rule.action.semantic_features != variant.action_features
+        or rule.action.output_arity not in {1, variant.action_output_arity}
+        or required_action_feature not in rule.action.semantic_features
+        or "contains-result-xor-oparg" not in rule.action.semantic_features
+        or "bool-false-constant" not in rule.action.semantic_features
+        or "bool-true-constant" not in rule.action.semantic_features
+        or (
+            consuming
+            and "decref-inputs" not in rule.action.resource_features
+        )
     ):
         return False, "CONTAINS_OP direct membership action changed"
-    if tuple(g.predicate for g in rule.guards) != variant.guard_predicates:
+    if len(rule.guards) != 1:
         return False, "CONTAINS_OP guard predicate changed"
-    if tuple(g.condition for g in rule.guards) != variant.guard_conditions:
-        return False, "CONTAINS_OP guard condition changed"
-    if tuple(g.semantic_kind for g in rule.guards) != variant.guard_semantic_kinds:
+    allowed_guard_semantics = (
+        {"exact-dict", "exact-dict-family"}
+        if variant.rocq_kind == "ContainsDict"
+        else {"exact-set", "exact-set-family"}
+    )
+    if rule.guards[0].semantic_kind not in allowed_guard_semantics:
         return False, "CONTAINS_OP guard semantics changed"
-    if tuple(g.exit_kind for g in rule.guards) != variant.guard_exit_kinds:
+    if rule.guards[0].exit_kind not in {"EXIT_IF", "DEOPT_IF"}:
         return False, "CONTAINS_OP guard exit changed"
-    if tuple(g.stack_offsets for g in rule.guards) != variant.guard_offsets:
+    if rule.guards[0].stack_offsets != (0,):
         return False, "CONTAINS_OP logical offset changed"
-    if tuple(g.physical_offsets for g in rule.guards) != variant.guard_physical_offsets:
+    if rule.guards[0].physical_offsets != ("0",):
         return False, "CONTAINS_OP physical offset changed"
-    if rule.parts != _PARTS:
+    cleanup_count = sum(part.role == "cleanup-pop" for part in rule.parts)
+    if (
+        tuple(part.role for part in rule.parts[:3])
+        != ("guard:0", "inline-cache-skip", "action")
+        or len(rule.parts) != 3 + cleanup_count
+        or cleanup_count != (0 if consuming else 2)
+    ):
         return False, "CONTAINS_OP stack/cleanup protocol changed"
     if tuple(
         (effect.role, effect.primitive, effect.classification)
         for effect in rule.runtime_effects
-    ) != variant.runtime_effects:
+    ) not in {
+        (("action", "ERROR_IF", "python_exception"),),
+        (("action", "ERROR_NO_POP", "python_exception"),),
+    }:
         return False, "CONTAINS_OP exception effect changed"
     if tuple(
         (exit_condition.role, exit_condition.exit_kind, exit_condition.classification)
         for exit_condition in rule.exits
-    ) != variant.exit_protocol:
+    ) not in {
+        (("guard", "EXIT_IF", "specialization_guard"),),
+        (("guard", "DEOPT_IF", "specialization_guard"),),
+    }:
         return False, "CONTAINS_OP exit protocol changed"
     return True, "matched"

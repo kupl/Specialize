@@ -48,6 +48,7 @@ from .matcher import match_rule
 from .normalize import NormalizedRule, normalize_rule
 from .pipeline import build_proof_plan, mark_kernel_failure_region, mark_kernel_proved
 from .schema import (
+    AutomaticAdapterSpec,
     ExtractionStatus,
     FailureWitnessBinding,
     PositiveProofBinding,
@@ -57,7 +58,17 @@ from .schema import (
     ProofClaimKind,
     ProofStatus,
     TemplateSpec,
+    StructuralAutomaticAdapterSpec,
     TrustStatus,
+)
+from ..helper_semantics import (
+    DEFAULT_HELPER_SEMANTIC_CONTRACTS,
+    HelperSemanticContract,
+    RocqPureBinaryBinding,
+)
+from .structural_adapter_semantics import (
+    DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS,
+    StructuralAdapterContract,
 )
 from .witness_validation import (
     FailureWitnessValidationError,
@@ -73,6 +84,9 @@ from .proof_validation import (
 )
 
 __all__ = [
+    "AutomaticAdapterSpec",
+    "DEFAULT_HELPER_SEMANTIC_CONTRACTS",
+    "DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS",
     "ExtractionStatus",
     "FailureWitnessBinding",
     "FailureWitnessValidationError",
@@ -81,6 +95,7 @@ __all__ = [
     "ComparisonEvidence",
     "SubscriptEvidence",
     "GenericOperationEvidence",
+    "HelperSemanticContract",
     "ConstructionEvidence",
     "MatchResult",
     "MatchStatus",
@@ -88,6 +103,9 @@ __all__ = [
     "ProofPlan",
     "ProofClaimKind",
     "ProofStatus",
+    "RocqPureBinaryBinding",
+    "StructuralAdapterContract",
+    "StructuralAutomaticAdapterSpec",
     "TemplateSpec",
     "TrustStatus",
     "TruthinessEvidence",

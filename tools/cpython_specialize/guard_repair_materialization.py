@@ -86,6 +86,7 @@ def _validate_candidate_identity(candidate: dict[str, Any]) -> None:
         "adapter_kind",
         "added_source_guard",
         "repair_relation",
+        "deopt_prefix_safety",
     )
     identity = {key: candidate.get(key) for key in identity_keys}
     repair_id = candidate.get("repair_id")
@@ -226,6 +227,28 @@ def _frame_transfer_anchor(rule: SpecializationRule) -> tuple[str, str]:
 def _placement_anchor(
     rule: SpecializationRule, placement: str
 ) -> tuple[str, str, str | None]:
+    if placement == "macro-entry-before-first-uop":
+        first = next(
+            (part for part in rule.parts if isinstance(part, UopPart)), None
+        )
+        if first is None:
+            raise GuardRepairMaterializationError(
+                f"{rule.name} has no extracted uop for macro-entry placement"
+            )
+        return first.name, "extracted-empty-prefix", None
+    if placement == "after-recording-prefix-before-first-runtime-uop":
+        parts = list(rule.parts)
+        if (
+            len(parts) < 3
+            or not isinstance(parts[0], UopPart)
+            or not parts[0].name.startswith("_RECORD_")
+            or getattr(parts[1], "kind", None) != "skip"
+            or not isinstance(parts[2], UopPart)
+        ):
+            raise GuardRepairMaterializationError(
+                f"{rule.name} lacks the proved recording-only prefix"
+            )
+        return parts[2].name, "extracted-runtime-inert-recording-prefix", None
     if placement == "before-python-frame-transfer":
         anchor, transfer = _frame_transfer_anchor(rule)
         return anchor, "extracted-recursion-transfer-dataflow", transfer
@@ -585,6 +608,15 @@ def materialize_guard_repair(
             "evidence_id": evidence.get("evidence_id"),
             "kernel_artifact": evidence.get("kernel_artifact"),
             "kernel_artifact_sha256": evidence.get("kernel_artifact_sha256"),
+            "deopt_prefix_preservation_theorem": evidence.get(
+                "deopt_prefix_preservation_theorem"
+            ),
+            "conditional_dispatch_reconstruction_theorem": evidence.get(
+                "conditional_dispatch_reconstruction_theorem"
+            ),
+            "deopt_prefix_analysis_sha256": evidence.get(
+                "deopt_prefix_analysis_sha256"
+            ),
         },
         "source": {
             "file": adapter.source_file,
@@ -596,6 +628,7 @@ def materialize_guard_repair(
             "touched_files": [adapter.source_file],
         },
         "added_source_guard": candidate.get("added_source_guard"),
+        "deopt_prefix_safety": candidate.get("deopt_prefix_safety"),
         "source_synthesis": {
             "strategy": adapter.synthesis_strategy,
             "proof_placement": adapter.placement,
@@ -640,6 +673,7 @@ def validate_guard_repair_manifest(
     for owner, key in (
         (proof, "evidence_id"),
         (proof, "kernel_artifact_sha256"),
+        (proof, "deopt_prefix_analysis_sha256"),
         (source, "before_sha256"),
         (source, "after_sha256"),
         (source, "source_rule_sha256"),
@@ -649,6 +683,24 @@ def validate_guard_repair_manifest(
         value = owner.get(key)
         if not _is_sha256(value):
             raise GuardRepairMaterializationError(f"invalid repair digest: {key}")
+    for key in (
+        "deopt_prefix_preservation_theorem",
+        "conditional_dispatch_reconstruction_theorem",
+    ):
+        if not isinstance(proof.get(key), str) or not proof.get(key):
+            raise GuardRepairMaterializationError(
+                f"repair manifest lacks deopt-safety theorem: {key}"
+            )
+    prefix_safety = manifest.get("deopt_prefix_safety")
+    if (
+        not isinstance(prefix_safety, dict)
+        or prefix_safety.get("generic_restart_state_preserved") is not True
+        or prefix_safety.get("analysis_sha256")
+        != proof.get("deopt_prefix_analysis_sha256")
+    ):
+        raise GuardRepairMaterializationError(
+            "repair manifest lacks source-bound deopt-prefix safety"
+        )
     if patch is not None and source.get("patch_sha256") != _digest(patch.encode()):
         raise GuardRepairMaterializationError("repair patch hash mismatch")
     if manifest.get("runtime_evaluation_required") is not True:

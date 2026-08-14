@@ -33,11 +33,11 @@
       "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad"
     }
   },
-  "evaluation_id": "195275c854a1fbf1492b312f8ce20a8e9a5d16de28e6ad523ccf4a0601874e98",
+  "evaluation_id": "2d68769555040047f45dd12aca3c47143e34c92e276d1f2ece8387924f73c092",
   "evaluation_implementation_sha256": "366e1670cf07cf10cc52a53321ad07a06cb1ba46e766850bf1f95d8d99c67d90",
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "436b85116539fa45d3ecca639a8d4a21427cdc4669df493105d33de3c66528ba",
-  "mutation_id": "8318469d9a3c8b342f9161a5b1225f6fe54507a69626557b283799f47cba881f",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "88b5f8c2f6c524abb89d308411e02b2c6b1a8a820906ea58cd85d8a512fae149",
+  "mutation_id": "c84c773eff61c34e3140938927dd585440d6fec8da465cb76049858750763234",
   "observation_equivalence": {
     "observations": {
       "raise": {
@@ -67,65 +67,65 @@
   },
   "performance": {
     "baseline_median_ns": {
-      "domain_callable": 20992149,
-      "non_python_callable": 46022371
+      "domain_callable": 18169490,
+      "non_python_callable": 38459269
     },
     "baseline_samples_ns": {
       "domain_callable": [
-        22006577,
-        21583047,
-        21327313,
-        21031429,
-        20992149,
-        20894672,
-        20631248,
-        20580779,
-        20856083
+        18328005,
+        18110732,
+        18152770,
+        18199989,
+        18168630,
+        18159270,
+        18169490,
+        18347274,
+        18252187
       ],
       "non_python_callable": [
-        46447022,
-        45791236,
-        46072830,
-        45910683,
-        46255076,
-        46251997,
-        45998231,
-        45948753,
-        46022371
+        38447190,
+        38524168,
+        38666413,
+        38459269,
+        38206429,
+        38213618,
+        38181079,
+        42456408,
+        38502078
       ]
     },
     "interpretation": "measurement-only-no-upstream-claim",
     "iterations_per_sample": 200000,
     "patched_median_ns": {
-      "domain_callable": 31055809,
-      "non_python_callable": 43383509
+      "domain_callable": 26854003,
+      "non_python_callable": 40238571
     },
     "patched_over_baseline": {
-      "domain_callable": 1.4794011322995086,
-      "non_python_callable": 0.9426613200784462
+      "domain_callable": 1.477972304120809,
+      "non_python_callable": 1.0462645818879188
     },
     "patched_samples_ns": {
       "domain_callable": [
-        31606867,
-        31079238,
-        30981020,
-        30871373,
-        30891382,
-        31055809,
-        31023179,
-        31240705,
-        31134287
+        28216018,
+        28578046,
+        28598996,
+        28226237,
+        26854003,
+        26699339,
+        26784375,
+        26724507,
+        26709708
       ],
       "non_python_callable": [
-        43483986,
-        43339880,
-        43225073,
-        43049236,
-        43360719,
-        43383509,
-        43385679,
-        44458444,
-        44091213
+        39713349,
+        41624055,
+        40622318,
+        40391456,
+        40327118,
+        39741008,
+        40084776,
+        40094716,
+        40238571
       ]
     },
     "sample_count": 9

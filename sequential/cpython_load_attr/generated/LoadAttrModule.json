@@ -45,6 +45,44 @@
       "attr",
       "o"
     ],
+    "preconditions": [
+      {
+        "condition": "dict != NULL",
+        "operands": [],
+        "predicate": null,
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 2955,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      },
+      {
+        "condition": "keys -> dk_kind == DICT_KEYS_UNICODE",
+        "operands": [],
+        "predicate": null,
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 2958,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      },
+      {
+        "condition": "index < FT_ATOMIC_LOAD_SSIZE_RELAXED ( keys -> dk_nentries )",
+        "operands": [],
+        "predicate": null,
+        "predicate_semantic_id": null,
+        "predicate_semantic_sha256": null,
+        "semantic_kind": "unresolved",
+        "source_line": 2959,
+        "stack_offset_expressions": [],
+        "stack_offsets": [],
+        "stack_operands": []
+      }
+    ],
     "semantic_operation": null,
     "source_line": 2951,
     "trusted_contract": "trusted:uop:_LOAD_ATTR_MODULE",
@@ -58,6 +96,8 @@
         "owner"
       ],
       "predicate": null,
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 2951,
       "stack_offset_expressions": [
         "0"
@@ -74,6 +114,8 @@
         "owner"
       ],
       "predicate": null,
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 2951,
       "stack_offset_expressions": [
         "0"
@@ -90,6 +132,8 @@
         "owner"
       ],
       "predicate": null,
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
       "source_line": 2951,
       "stack_offset_expressions": [
         "0"
@@ -110,6 +154,7 @@
     },
     {
       "annotations": [],
+      "body_sha256": "17d1945f234e655d674524362c5748fd39fe1a03fa8ffc8db5db4c161878c53a",
       "caches": [
         {
           "name": "dict_version",
@@ -146,12 +191,14 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [
         "pure"
       ],
+      "body_sha256": "ab037ff96d1a526883a1ef141e2d173f5e8c2e45de1283b1d8f7ff8932a7d59d",
       "caches": [],
       "kind": "uop",
       "name": "_POP_TOP",
@@ -166,7 +213,8 @@
           }
         ],
         "outputs": []
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "kind": "skip",
@@ -175,6 +223,7 @@
     },
     {
       "annotations": [],
+      "body_sha256": "8f5891692a1e108d7ed8f4d83740ecc286c85c60574f7a488fd08ccfe8ad4217",
       "caches": [],
       "kind": "uop",
       "name": "_PUSH_NULL_CONDITIONAL",
@@ -189,11 +238,12 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     }
   ],
   "runtime_effects": [],
-  "schema_version": 7,
+  "schema_version": 10,
   "source": {
     "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
     "cpython_version": "3.15.0b4",

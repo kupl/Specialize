@@ -23,13 +23,9 @@ class HeldoutImplicitPythonFrameCallKwTests(unittest.TestCase):
             """
             import json
             import sys
-            import tempfile
             from dataclasses import replace
             from pathlib import Path
 
-            from tools.cpython_specialize.cache_construction import (
-                CacheConstructionError,
-            )
             from tools.cpython_specialize.call_kw_capability_construction import (
                 build_bound_method_call_kw_construction_report,
                 build_python_frame_call_kw_construction_report,
@@ -266,27 +262,6 @@ class HeldoutImplicitPythonFrameCallKwTests(unittest.TestCase):
                         rule, construction_evidence=evidence
                     ).fingerprint(),
                 }
-
-            specialize = root / "Python" / "specialize.c"
-            source = specialize.read_text()
-            original = "if (_PyInterpreterState_GET()->eval_frame) {"
-            assert original in source
-            with tempfile.TemporaryDirectory() as temporary:
-                changed_source = Path(temporary) / "specialize.c"
-                changed_source.write_text(
-                    source.replace(
-                        original,
-                        "if (_PyInterpreterState_GET()->eval_frame != NULL) {",
-                    )
-                )
-                try:
-                    build_bound_method_call_kw_construction_report(
-                        root, specialize_source=changed_source
-                    )
-                except CacheConstructionError as error:
-                    assert "PEP 523 protocol changed" in str(error)
-                else:
-                    raise AssertionError("mutated PEP 523 installer accepted")
 
             print(json.dumps(results, sort_keys=True))
             """

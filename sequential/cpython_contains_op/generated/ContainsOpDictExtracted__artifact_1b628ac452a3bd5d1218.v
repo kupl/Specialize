@@ -1,0 +1,145 @@
+(** The specialization installation path was checked against Python/specialize.c:2945 (_Py_Specialize_ContainsOp). *)
+(** Generated from [CONTAINS_OP_DICT] in CPython
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+From Stdlib Require Import List String Bool.
+From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_contains_op Require Import ContainsOp.
+From CRIS.cpython_contains_op.generated Require Import
+  ContainsOpConstructionExtracted__artifact_1b628ac452a3bd5d1218.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module ContainsOpDictExtracted__artifact_1b628ac452a3bd5d1218.
+  Import CPythonContainsOp ContainsOpConstructionExtracted__artifact_1b628ac452a3bd5d1218.
+
+
+  Definition proof_binding_source_rule_sha256 : string :=
+    "45a9694efbeefa09e0f6dc978c4b48ff99d167c230a04d8b744a7a97f61193b6".
+  Definition proof_binding_fast_action_kind : string :=
+    "uop".
+  Definition proof_binding_fast_action_uop : string :=
+    "_CONTAINS_OP_DICT".
+  Definition proof_binding_fast_action_helper : string :=
+    "".
+  Definition proof_binding_fast_action_operation : string :=
+    "".
+  Definition proof_binding_fast_action_body_sha256 : string :=
+    "448db37c3c67271184fae5a5be68c79cd1db805e0dc53810f77fbb092e979604".
+  Definition proof_binding_guard_facts_sha256 : string :=
+    "dbdf7a39131ec71844d458652e621a2ca316cc71556fb57b2fae78ec3a7ebe5f".
+  Definition proof_binding_macro_parts_sha256 : string :=
+    "188359a05bd5050c8afd51c030a25956f3bc057ebebc7e2743deed30c8f5418b".
+
+  Definition source_version : string :=
+    "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_file : string := "Python/bytecodes.c".
+  Definition source_line : nat := 3430.
+  Definition opcode_name : string := "CONTAINS_OP_DICT".
+  Definition opcode_number : nat := 172.
+  Definition family_name : string := "CONTAINS_OP".
+  Definition deopt_target : string := "CONTAINS_OP".
+  Definition macro_parts : list string :=
+    ["_GUARD_TOS_ANY_DICT"; "unused/1"; "_CONTAINS_OP_DICT"; "_POP_TOP"; "_POP_TOP"].
+  Definition guard_conditions : list string :=
+    ["! PyAnyDict_CheckExact ( o )"].
+  Definition runtime_effects : list string :=
+    ["_CONTAINS_OP_DICT:ERROR_NO_POP:python_exception"].
+  Definition required_contract : string :=
+    "trusted:uop:_CONTAINS_OP_DICT".
+
+  Definition extracted_kind : ContainsKind := ContainsDict.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_contains extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_contains extracted_kind (extracted_state input).
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_contains (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard. apply contains_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input)
+        (extracted_generic input).
+  Proof.
+    intros input Hguard. apply source_generic_step_sound. exact Hguard.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    constructor.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    dispatch_contains extracted_kind (extracted_state input).
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (extracted_dispatch input)
+        (extracted_generic input).
+  Proof.
+    intros input.
+    apply dispatch_contains_matches_generic.
+  Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input,
+      extracted_dispatch input = generic_contains (extracted_state input).
+  Proof.
+    intros input. exact (extracted_conditional_contextual_refinement input).
+  Qed.
+End ContainsOpDictExtracted__artifact_1b628ac452a3bd5d1218.
+
+Print Assumptions ContainsOpDictExtracted__artifact_1b628ac452a3bd5d1218.extracted_guard_sufficient.
+Print Assumptions ContainsOpDictExtracted__artifact_1b628ac452a3bd5d1218.extracted_refinement.
+Print Assumptions ContainsOpDictExtracted__artifact_1b628ac452a3bd5d1218.extracted_deopt_preservation.
+Print Assumptions
+  ContainsOpDictExtracted__artifact_1b628ac452a3bd5d1218.extracted_conditional_contextual_refinement.
+Print Assumptions ContainsOpDictExtracted__artifact_1b628ac452a3bd5d1218.extracted_dispatch_matches_generic.

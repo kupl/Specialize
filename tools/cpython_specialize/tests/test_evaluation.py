@@ -160,7 +160,12 @@ class HeldOutEvaluationTests(unittest.TestCase):
         self.assertEqual(metrics["zero_touch_proved_count"], 1)
         self.assertEqual(metrics["zero_touch_proof_rate"], 0.5)
         self.assertEqual(metrics["triage_oracle_status"], "unreviewed")
-        self.assertEqual(held_out_evaluation_errors(evaluation, freeze), ())
+        self.assertEqual(
+            held_out_evaluation_errors(
+                evaluation, freeze, held_out_report=held_out
+            ),
+            (),
+        )
 
     def test_evaluation_identity_mutation_fails_closed(self) -> None:
         development = _report("dev", "3.dev", [_plan("A", "a", "proved")])

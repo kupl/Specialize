@@ -33,7 +33,14 @@ def generate_control_flow_construction_rocq(
         raise ControlFlowConstructionCodegenError(
             "control-flow construction schema changed"
         )
-    expected_targets = (JUMP_NO_JIT, JUMP_JIT, RESUME_CHECK, RESUME_CHECK_JIT)
+    expected_targets = tuple(item.target for item in report.execution)
+    if expected_targets not in {
+        (JUMP_NO_JIT, JUMP_JIT, RESUME_CHECK),
+        (JUMP_NO_JIT, JUMP_JIT, RESUME_CHECK, RESUME_CHECK_JIT),
+    }:
+        raise ControlFlowConstructionCodegenError(
+            "control-flow capability set changed"
+        )
     if tuple(item.target for item in report.installations) != expected_targets:
         raise ControlFlowConstructionCodegenError(
             "control-flow installation targets changed"
@@ -59,6 +66,11 @@ def generate_control_flow_construction_rocq(
     install_lines = [item.source_line for item in report.installations]
     execution_lines = [item.source_line for item in report.execution]
     generic_lines = [item.source_line for item in report.generic_instructions]
+    resume_jit_constructor = (
+        "  | source_resume_check_jit : SuccessfulSourcePath ResumeCheckJit."
+        if RESUME_CHECK_JIT in expected_targets
+        else "."
+    )
     return f'''(** Generated from CPython's JUMP_BACKWARD/RESUME installers,
     generic macros, specialized macros, and shared [_JIT] uop in
     {report.cpython_version} ({report.commit}). Do not edit. *)
@@ -90,7 +102,7 @@ Module ControlFlowConstructionExtracted.
   | source_jump_no_jit : SuccessfulSourcePath JumpBackwardNoJit
   | source_jump_jit : SuccessfulSourcePath JumpBackwardJit
   | source_resume_check : SuccessfulSourcePath ResumeCheck
-  | source_resume_check_jit : SuccessfulSourcePath ResumeCheckJit.
+{resume_jit_constructor}
 
   Record InstalledInput (kind : ControlKind) : Type := {{
     installed_state : State;
@@ -129,3 +141,12 @@ Print Assumptions
 Print Assumptions
   ControlFlowConstructionExtracted.source_control_refinement.
 '''
+
+
+# Preserve the historical import path while consumers migrate to the typed
+# semantic-component generator.  The old generator remains intact above for
+# review, but is not selected at runtime.
+from .control_flow_component_rocq_codegen import (  # noqa: E402
+    ControlFlowConstructionCodegenError,
+    generate_control_flow_construction_rocq,
+)

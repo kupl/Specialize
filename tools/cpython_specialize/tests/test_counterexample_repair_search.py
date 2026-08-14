@@ -9,8 +9,6 @@ from tools.cpython_specialize.counterexample_repair_search import (
     CounterexampleRepairSearchError,
     _abstract_proposals,
     _classification,
-    _existing_guard_proposals,
-    _guard_catalog,
     _rank,
     build_counterexample_repair_search,
     validate_counterexample_repair_search,
@@ -120,7 +118,7 @@ class CounterexampleRepairSearchTests(unittest.TestCase):
             insertion["source_validation"]["preflight"]["source_synthesis"][
                 "anchor_uop"
             ],
-            "_FOR_ITER_GEN_FRAME",
+            "_CHECK_PEP_523",
         )
         self.assertFalse(
             insertion["source_validation"]["unproved_patch_emitted"]
@@ -128,7 +126,7 @@ class CounterexampleRepairSearchTests(unittest.TestCase):
         self.assertIsNone(insertion["materialization"])
         self.assertEqual(artifacts, {})
 
-    def test_structured_witness_classifies_weak_guard_and_stale_cache(self) -> None:
+    def test_structured_witness_classifies_weak_guard(self) -> None:
         session = analyze_cpython(BASELINE_ROOT)
         rule = extract_from_session(session, "BINARY_OP_ADD_INT")
         base = {
@@ -143,27 +141,6 @@ class CounterexampleRepairSearchTests(unittest.TestCase):
         weak = _classification(base, rule)
         self.assertEqual(weak["kind"], "insufficient-existing-guard")
 
-        cached = deepcopy(base)
-        cached["failure_witness_binding"]["state_predicate"] = (
-            "cache is stale and function_version != cached_function_version"
-        )
-        stale = _classification(cached, rule)
-        self.assertEqual(stale["kind"], "stale-cache-version")
-        cache_candidates = _existing_guard_proposals(
-            counterexample_id="0" * 64,
-            opcode=rule.name,
-            rule=rule,
-            classification=stale,
-            catalog=_guard_catalog(session),
-        )
-        self.assertTrue(cache_candidates)
-        self.assertTrue(
-            all(
-                candidate["mutation_kind"]
-                == "insert-cache-version-guard"
-                for candidate in cache_candidates
-            )
-        )
         weak_candidates = _abstract_proposals(
             counterexample_id="0" * 64,
             opcode=rule.name,

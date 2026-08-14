@@ -26,7 +26,7 @@
     }
   ],
   "cache_size": 4,
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
   "construction_source_file": "Python/specialize.c",
   "constructions": [
     {
@@ -88,14 +88,14 @@
           "name": "dict_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2951,
+          "source_line": 2959,
           "uop": "_LOAD_ATTR_MODULE"
         },
         {
           "name": "index",
           "offset": 3,
           "size": 1,
-          "source_line": 2951,
+          "source_line": 2959,
           "uop": "_LOAD_ATTR_MODULE"
         }
       ],
@@ -104,7 +104,7 @@
         "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != dict_version",
         "attr_o == NULL"
       ],
-      "execution_source_line": 2976,
+      "execution_source_line": 2984,
       "failure_checks": [
         {
           "condition": "dict -> ma_keys -> dk_kind != DICT_KEYS_UNICODE",
@@ -163,7 +163,7 @@
       "target_origin_line": 412
     }
   ],
-  "cpython_version": "3.15.0b4",
+  "cpython_version": "3.15.0rc1+dev",
   "layout_source_file": "Include/internal/pycore_code.h",
   "remaining_trusted_contracts": [
     "descriptor-classification+type-version-invalidation",

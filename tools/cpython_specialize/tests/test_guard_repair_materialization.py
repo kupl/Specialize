@@ -51,11 +51,11 @@ class GuardRepairMaterializationTests(unittest.TestCase):
             self.assertEqual(manifest["source"]["touched_files"], ["Python/bytecodes.c"])
             self.assertFalse(manifest["upstream_ready"])
         self.assertIn(
-            "+            _CHECK_RECURSION_REMAINING +\n             _PY_FRAME_EX +",
+            "+            _CHECK_RECURSION_REMAINING +\n             _CHECK_PEP_523 +",
             observed["CALL_EX_PY"],
         )
         self.assertIn(
-            "+            _CHECK_RECURSION_REMAINING +\n             _PY_FRAME_KW +",
+            "+            _CHECK_RECURSION_REMAINING +\n             _CHECK_PEP_523 +",
             observed["CALL_KW_BOUND_METHOD"],
         )
 

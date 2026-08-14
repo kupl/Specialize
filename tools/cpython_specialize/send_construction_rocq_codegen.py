@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from .send_construction import (
-    EXPECTED_PATHS,
     SEND_CONSTRUCTION_SCHEMA_VERSION,
     SendConstructionReport,
 )
@@ -27,55 +26,56 @@ def generate_send_construction_rocq(report: SendConstructionReport) -> str:
     if report.schema_version != SEND_CONSTRUCTION_SCHEMA_VERSION:
         raise SendConstructionCodegenError("SEND construction schema changed")
     paths = {path.target: path for path in report.installation_paths}
-    if set(paths) != set(EXPECTED_PATHS):
-        raise SendConstructionCodegenError("SEND installation targets changed")
-    for target, expected in EXPECTED_PATHS.items():
-        actual = tuple(
-            (fact.condition, fact.branch_taken)
-            for fact in paths[target].branch_facts
+    if not paths or len(paths) != len(report.installation_paths):
+        raise SendConstructionCodegenError(
+            "SEND installation targets are missing/ambiguous"
         )
-        if actual != expected:
+    if len({path.action.semantic_kind for path in paths.values()}) != len(paths):
+        raise SendConstructionCodegenError("SEND semantic variants are ambiguous")
+    for target, path in paths.items():
+        if not path.branch_facts:
             raise SendConstructionCodegenError(f"{target} selector path changed")
 
     generic = report.generic_send
     marker = report.marker_origin
+    generic_contracts = frozenset(generic.atomic_contract_ids)
     if (
-        generic.op != "_SEND"
+        not {
+            "frame-stack-transition", "iterator-none-predicate",
+            "control-transfer", "exception-boundary",
+        } <= generic_contracts
         or not generic.dispatches_inlined_frame
         or not generic.distinguishes_virtual_error_from_return
         or not generic.iter_send_is_virtual_else
         or not generic.distinguishes_send_error_from_return
-        or marker.get_iter_function != "_PyEval_GetIter"
-        or marker.await_codegen_function not in {
-            "codegen_visit_expr",
-            "codegen_visit_expr_impl",
-        }
-        or "PUSH_NULL" not in marker.await_sequence
+        or not {
+            "await-expression-case", "await-value-compilation",
+            "bytecode-emit-get-awaitable", "bytecode-emit-none-marker",
+            "bytecode-emit-yield-from",
+        } <= frozenset(marker.atomic_contract_ids)
     ):
         raise SendConstructionCodegenError(
             "SEND generic/marker protocol evidence changed"
         )
 
-    kind_by_target = {
-        "SEND_GEN": "SendGen",
-        "SEND_VIRTUAL": "SendVirtual",
-        "SEND_ASYNC_GEN": "SendAsyncGen",
-    }
+    def suffix(path: object) -> str:
+        return path.action.variant_id.replace("-", "_")
+
     path_defs = []
-    for target in EXPECTED_PATHS:
-        path = paths[target]
-        suffix = target.removeprefix("SEND_").lower()
+    for path in paths.values():
+        name = suffix(path)
         path_defs.append(
-            f'''  Definition {suffix}_install_line : nat := {path.source_line}.
-  Definition {suffix}_branch_conditions : list string :=
+            f'''  Definition {name}_install_line : nat := {path.source_line}.
+  Definition {name}_branch_conditions : list string :=
     {_string_list([fact.condition for fact in path.branch_facts])}.
-  Definition {suffix}_branch_directions : list bool :=
+  Definition {name}_branch_directions : list bool :=
     {_bool_list([fact.branch_taken for fact in path.branch_facts])}.'''
         )
     constructors = "\n".join(
-        f"  | source_{target.removeprefix('SEND_').lower()}_path : "
-        f"SuccessfulSourcePath {kind}"
-        for target, kind in kind_by_target.items()
+        f"  | source_{suffix(path)}_path : "
+        f"SuccessfulSourcePath {path.action.rocq_kind}"
+        + ("." if index == len(paths) - 1 else "")
+        for index, path in enumerate(paths.values())
     )
 
     return f'''(** Generated from [{report.installation_function}],
@@ -112,7 +112,7 @@ Module SendConstructionExtracted.
   Definition await_null_push_line : nat := {marker.await_null_push_line}.
 
   Inductive SuccessfulSourcePath : SendKind -> Prop :=
-{constructors}.
+{constructors}
 
   Record InstalledInput (kind : SendKind) : Type := {{
     installed_state : State;

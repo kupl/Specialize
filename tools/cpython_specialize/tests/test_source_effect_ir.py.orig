@@ -1,0 +1,565 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.cpython_specialize.extractor import analyze_cpython_source_file
+from tools.cpython_specialize.source_effect_ir import (
+    AtomicContract,
+    CapabilityQuery,
+    ProofCapabilityQuery,
+    SourceEffectError,
+    SourceEffectIndex,
+)
+
+
+class SourceEffectIRTests(unittest.TestCase):
+    def _index(
+        self,
+        source: str,
+        *,
+        reviewed_helper_contracts: dict[str, AtomicContract] | None = None,
+    ) -> SourceEffectIndex:
+        # Use the checkout selected by the normal CPYTHON_ROOT test contract
+        # for its cases-generator lexer, while indexing a temporary C file.
+        import os
+
+        cpython_root = Path(os.environ["CPYTHON_ROOT"]).resolve()
+        session = analyze_cpython_source_file(
+            cpython_root, cpython_root / "Python" / "bytecodes.c"
+        )
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        path = Path(temporary.name) / "probe.c"
+        path.write_text(source)
+        # The index requires paths relative to its root.
+        return SourceEffectIndex.build(
+            Path(temporary.name),
+            session.analyzer.lexer,
+            ("probe.c",),
+            reviewed_helper_contracts=reviewed_helper_contracts,
+        )
+
+    def test_discovers_installation_without_root_function_name(self) -> None:
+        index = self._index(
+            """
+            static void renamed(PyObject *value, _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(value)) {
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                    return;
+                }
+            }
+            """
+        )
+        region = index.installing("TARGET_EXACT_INT")
+        self.assertEqual(region.provenance_name, "renamed")
+        self.assertEqual(len(region.effects_of("branch")), 1)
+        self.assertTrue(region.semantic_hash)
+        self.assertTrue(region.source_hash)
+
+    def test_equivalent_installation_candidates_are_coalesced(self) -> None:
+        index = self._index(
+            """
+            static void first(_Py_CODEUNIT *instr) {
+                choose_opcode(instr, TARGET_EXACT_INT);
+            }
+            static void second(_Py_CODEUNIT *instr) {
+                choose_opcode(instr, TARGET_EXACT_INT);
+            }
+            """
+        )
+        self.assertEqual(
+            index.installing("TARGET_EXACT_INT").semantic_hash,
+            index.matching(
+                CapabilityQuery(installed_targets=("TARGET_EXACT_INT",))
+            )[1].semantic_hash,
+        )
+
+    def test_non_equivalent_installation_candidates_fail_closed(self) -> None:
+        index = self._index(
+            """
+            static void first(_Py_CODEUNIT *instr) {
+                choose_opcode(instr, TARGET_EXACT_INT);
+            }
+            static void second(PyObject *obj, _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(obj)) {
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                }
+            }
+            """
+        )
+        with self.assertRaises(SourceEffectError):
+            index.installing("TARGET_EXACT_INT")
+
+    def test_capability_query_uses_effects_not_region_name(self) -> None:
+        index = self._index(
+            """
+            static int arbitrary_name(PyObject *obj) {
+                if (obj->slot != NULL) {
+                    obj->counter--;
+                    return invoke(obj);
+                }
+                return -1;
+            }
+            """
+        )
+        region = index.unique(
+            CapabilityQuery(
+                region_kinds=("function",),
+                required_effect_kinds=("branch", "call", "read", "write", "return"),
+                required_reads=("slot",),
+                required_writes=("counter",),
+                minimum_returns=2,
+            ),
+            purpose="slot-dispatch with counter transition",
+        )
+        self.assertEqual(region.provenance_name, "arbitrary_name")
+
+    def test_interprocedural_query_starts_after_structural_selection(self) -> None:
+        index = self._index(
+            """
+            static int leaf(PyObject *obj) { return obj->value; }
+            static int root(PyObject *obj, _Py_CODEUNIT *instr) {
+                choose_opcode(instr, TARGET_VALUE);
+                return leaf(obj);
+            }
+            """
+        )
+        root = index.installing("TARGET_VALUE")
+        self.assertEqual(
+            tuple(region.provenance_name for region in index.callees(root)),
+            ("leaf",),
+        )
+
+    def test_alpha_renaming_preserves_semantic_ir_and_binding_hashes(self) -> None:
+        first = self._index(
+            """
+            static void producer(PyObject *object, Cache *cache,
+                                 _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(object)) {
+                    cache->version = object->tp_version_tag;
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                }
+            }
+            """
+        )
+        second = self._index(
+            """
+            static void alpha_renamed(PyObject *renamed_object,
+                                      Cache *renamed_cache,
+                                      _Py_CODEUNIT *renamed_instr) {
+                if (PyLong_CheckExact(renamed_object)) {
+                    renamed_cache->version = renamed_object->tp_version_tag;
+                    choose_opcode(renamed_instr, TARGET_EXACT_INT);
+                }
+            }
+            """
+        )
+        left = first.installing("TARGET_EXACT_INT")
+        right = second.installing("TARGET_EXACT_INT")
+        self.assertEqual(left.semantic_hash, right.semantic_hash)
+        self.assertEqual(left.dataflow_hash, right.dataflow_hash)
+        self.assertEqual(left.atomic_contract_hash, right.atomic_contract_hash)
+        self.assertNotEqual(left.source_hash, right.source_hash)
+        query = ProofCapabilityQuery(
+            "installer-establishes-cache-invariant",
+            installed_target="TARGET_EXACT_INT",
+        )
+        left_binding = first.query_capability(query)
+        right_binding = second.query_capability(query)
+        self.assertEqual(
+            left_binding.source_effect_semantic_hash,
+            right_binding.source_effect_semantic_hash,
+        )
+        self.assertEqual(
+            left_binding.interprocedural_binding_hash,
+            right_binding.interprocedural_binding_hash,
+        )
+        self.assertNotEqual(
+            left_binding.source_content_hash,
+            right_binding.source_content_hash,
+        )
+
+    def test_branch_direction_and_def_use_are_explicit(self) -> None:
+        index = self._index(
+            """
+            static int choose(PyObject *object) {
+                int result = object->value;
+                if (result) {
+                    return result;
+                }
+                else {
+                    return 0;
+                }
+            }
+            """
+        )
+        region = index.matching(CapabilityQuery(minimum_returns=2))[0]
+        returns = region.effects_of("return")
+        self.assertIn("true", returns[0].branch_directions)
+        self.assertIn("false", returns[1].branch_directions)
+        self.assertTrue(
+            any(edge.definition_order >= 0 for edge in region.dataflow_edges)
+        )
+        self.assertEqual(
+            len(region.order_edges), max(0, len(region.effects) - 1)
+        )
+
+    def test_wrapper_move_is_followed_interprocedurally(self) -> None:
+        index = self._index(
+            """
+            static void wrapper(PyObject *object, Cache *cache) {
+                if (PyLong_CheckExact(object)) {
+                    cache->version = object->tp_version_tag;
+                }
+            }
+            static void root(PyObject *object, Cache *cache,
+                             _Py_CODEUNIT *instr) {
+                wrapper(object, cache);
+                choose_opcode(instr, TARGET_EXACT_INT);
+            }
+            """
+        )
+        binding = index.query_capability(
+            ProofCapabilityQuery(
+                "installer-establishes-cache-invariant",
+                installed_target="TARGET_EXACT_INT",
+                max_call_depth=1,
+            )
+        )
+        self.assertEqual(len(binding.region_semantic_hashes), 2)
+        self.assertTrue(binding.interprocedural_binding_hash)
+
+    def test_irrelevant_reviewed_helper_and_dead_statement_do_not_change_slice(self) -> None:
+        base = self._index(
+            """
+            static void producer(PyObject *object, Cache *cache,
+                                 _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(object)) {
+                    cache->version = object->tp_version_tag;
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                }
+            }
+            """
+        )
+        changed = self._index(
+            """
+            static void producer(PyObject *object, Cache *cache,
+                                 _Py_CODEUNIT *instr) {
+                int dead = 41;
+                reviewed_pure_helper(dead);
+                if (PyLong_CheckExact(object)) {
+                    cache->version = object->tp_version_tag;
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                }
+            }
+            """,
+            reviewed_helper_contracts={
+                "reviewed_pure_helper": AtomicContract(
+                    "reviewed-pure-helper",
+                    "pure",
+                    False,
+                    "test-reviewed no-observation helper",
+                )
+            },
+        )
+        query = ProofCapabilityQuery(
+            "installer-establishes-cache-invariant",
+            installed_target="TARGET_EXACT_INT",
+        )
+        left = base.query_capability(query)
+        right = changed.query_capability(query)
+        self.assertEqual(
+            left.source_effect_semantic_hash,
+            right.source_effect_semantic_hash,
+        )
+        self.assertEqual(
+            left.interprocedural_binding_hash,
+            right.interprocedural_binding_hash,
+        )
+        self.assertNotEqual(left.source_content_hash, right.source_content_hash)
+
+    def test_cache_write_deletion_target_and_order_mutations_are_rejected(self) -> None:
+        query = ProofCapabilityQuery(
+            "installer-establishes-cache-invariant",
+            installed_target="TARGET_EXACT_INT",
+        )
+        mutations = (
+            """
+            static void producer(PyObject *object, Cache *cache,
+                                 _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(object))
+                    choose_opcode(instr, TARGET_EXACT_INT);
+            }
+            """,
+            """
+            static void producer(PyObject *object, Cache *cache,
+                                 _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(object)) {
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                    cache->version = object->tp_version_tag;
+                }
+            }
+            """,
+        )
+        for source in mutations:
+            with self.subTest(source=source), self.assertRaises(SourceEffectError):
+                self._index(source).query_capability(query)
+
+    def test_cache_producer_consumer_dataflow_mutations_are_rejected(self) -> None:
+        query = ProofCapabilityQuery(
+            "cache-producer-consumer-agreement",
+            installed_target="TARGET_VALUE",
+            field_kind="cache-version",
+        )
+        valid = """
+            static void producer(Cache *cache, Type *type,
+                                 _Py_CODEUNIT *instr) {
+                cache->version = type->tp_version_tag;
+                choose_opcode(instr, TARGET_VALUE);
+            }
+            static int consumer(Cache *cache, Type *type) {
+                if (cache->version != type->tp_version_tag) return -1;
+                return 0;
+            }
+        """
+        self.assertTrue(self._index(valid).query_capability(query).interprocedural_binding_hash)
+        mutations = (
+            valid.replace("cache->version = type->tp_version_tag;", ""),
+            valid.replace("cache->version =", "cache->index ="),
+            valid.replace(
+                "cache->version = type->tp_version_tag;",
+                "cache->version = type->tp_flags;",
+            ),
+            valid.replace(
+                "cache->version != type->tp_version_tag",
+                "cache->version != type->tp_flags",
+            ),
+        )
+        for source in mutations:
+            with self.subTest(source=source), self.assertRaises(SourceEffectError):
+                self._index(source).query_capability(query)
+
+    def test_invalidation_deletion_is_rejected(self) -> None:
+        query = ProofCapabilityQuery("cache-stability-or-invalidation")
+        valid = """
+            static void invalidate(Type *type) {
+                if (type->tp_version_tag != 0)
+                    type->tp_version_tag = 0;
+            }
+        """
+        self.assertTrue(self._index(valid).query_capability(query).source_effect_semantic_hash)
+        with self.assertRaises(SourceEffectError):
+            self._index(valid.replace("type->tp_version_tag = 0;", "")).query_capability(query)
+
+    def test_added_observable_exception_path_is_rejected(self) -> None:
+        source = """
+            static void producer(PyObject *object, Cache *cache,
+                                 _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(object)) {
+                    PyErr_SetString(PyExc_TypeError, "changed");
+                    cache->version = object->tp_version_tag;
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                }
+            }
+        """
+        with self.assertRaises(SourceEffectError):
+            self._index(source).query_capability(
+                ProofCapabilityQuery(
+                    "installer-establishes-cache-invariant",
+                    installed_target="TARGET_EXACT_INT",
+                )
+            )
+
+    def test_non_equivalent_capability_candidates_are_ambiguous(self) -> None:
+        source = """
+            static void first(PyObject *object, Cache *cache,
+                              _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(object)) {
+                    cache->version = object->tp_version_tag;
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                }
+            }
+            static void second(PyObject *object, Cache *cache,
+                               _Py_CODEUNIT *instr) {
+                if (PyLong_CheckExact(object)) {
+                    cache->counter = 1;
+                    choose_opcode(instr, TARGET_EXACT_INT);
+                }
+            }
+        """
+        with self.assertRaisesRegex(SourceEffectError, "ambiguous"):
+            self._index(source).query_capability(
+                ProofCapabilityQuery(
+                    "installer-establishes-cache-invariant",
+                    installed_target="TARGET_EXACT_INT",
+                )
+            )
+
+
+
+    def test_indirect_iterator_call_is_classified_by_def_use(self) -> None:
+        source = """
+            static int renamed(PyObject *object) {
+                unaryfunc step = Py_TYPE(object)->tp_iternext;
+                if (step == NULL) return -1;
+                PyObject *result = step(object);
+                if (result == NULL) {
+                    _PyErr_Clear(tstate);
+                    JUMPBY(1);
+                    DISPATCH();
+                }
+                return 0;
+            }
+        """
+        index = self._index(source)
+        region = index.unique(
+            CapabilityQuery(
+                region_kinds=("function",),
+                required_atomic_contracts=(
+                    "control-transfer", "exception-boundary",
+                    "iterator-boundary",
+                ),
+                required_field_kinds=("iterator-state",),
+                reject_unknown_calls=True,
+            ),
+            purpose="indirect iterator dispatch",
+        )
+        indirect = tuple(
+            effect
+            for effect in region.effects_of("call")
+            if effect.atomic_contract_id == "iterator-boundary"
+        )
+        self.assertEqual(len(indirect), 1)
+        self.assertNotIn(indirect[0], region.unknown_calls)
+
+        binding = index.query_capability(
+            ProofCapabilityQuery("iterator-dispatch-safety")
+        )
+        self.assertTrue(binding.atomic_contract_hash)
+        self.assertTrue(binding.interprocedural_binding_hash)
+
+    def test_unbound_indirect_iterator_call_fails_closed(self) -> None:
+        source = """
+            static int renamed(PyObject *object) {
+                unaryfunc step = object->unreviewed_slot;
+                if (step == NULL) return -1;
+                return step(object) == NULL;
+            }
+        """
+        index = self._index(source)
+        self.assertFalse(
+            index.matching(
+                CapabilityQuery(
+                    region_kinds=("function",),
+                    required_atomic_contracts=("iterator-boundary",),
+                    reject_unknown_calls=True,
+                )
+            )
+        )
+
+    def test_tokenizer_fallback_masks_multiline_c_literal_contents(self) -> None:
+        index = self._index(
+            '''
+            static const char *doc = "prefix\\
+@classmethod";
+            static void renamed(_Py_CODEUNIT *instr) {
+                choose_opcode(instr, TARGET_LITERAL_SAFE);
+            }
+            '''
+        )
+        self.assertEqual(
+            index.installing("TARGET_LITERAL_SAFE").provenance_name,
+            "renamed",
+        )
+
+    def test_macro_cache_layout_is_not_an_unknown_composed_call(self) -> None:
+        index = self._index(
+            '''
+            op(_PART_A, (--)) {}
+            op(_PART_B, (--)) {}
+            macro(TARGET_MACRO) = _PART_A + unused/3 + _PART_B;
+            '''
+        )
+        macro = index.unique(
+            CapabilityQuery(
+                region_kinds=("macro",),
+                required_effect_kinds=("compose", "cache-skip"),
+                required_atomic_contracts=("inline-cache-layout",),
+            ),
+            purpose="macro with inline-cache layout",
+        )
+        self.assertEqual(
+            tuple(effect.kind for effect in macro.effects),
+            ("compose", "cache-skip", "compose"),
+        )
+        self.assertEqual(macro.effects_of("cache-skip")[0].value, "3")
+        self.assertEqual(macro.unknown_calls, ())
+
+    def test_ternary_opcode_install_records_both_branch_directions(self) -> None:
+        index = self._index(
+            '''
+            static void renamed(int bound, _Py_CODEUNIT *instr) {
+                specialize(instr, bound ? TARGET_TRUE : TARGET_FALSE);
+            }
+            '''
+        )
+        true_install = next(
+            effect for effect in index.installing("TARGET_TRUE").effects_of("install")
+            if effect.value == "TARGET_TRUE"
+        )
+        false_install = next(
+            effect for effect in index.installing("TARGET_FALSE").effects_of("install")
+            if effect.value == "TARGET_FALSE"
+        )
+        self.assertEqual(true_install.branch_directions, ("true",))
+        self.assertEqual(false_install.branch_directions, ("false",))
+        self.assertEqual(
+            true_install.branch_conditions,
+            false_install.branch_conditions,
+        )
+
+    def test_conditional_reaching_opcode_definitions_are_all_preserved(self) -> None:
+        index = self._index(
+            '''
+            static void renamed(int bound, _Py_CODEUNIT *instr) {
+                int opcode;
+                if (bound) {
+                    opcode = TARGET_TRUE;
+                }
+                else {
+                    opcode = TARGET_FALSE;
+                }
+                specialize(instr, opcode);
+            }
+            '''
+        )
+        self.assertTrue(index.installing("TARGET_TRUE"))
+        self.assertTrue(index.installing("TARGET_FALSE"))
+        directions = {
+            target: next(
+                effect for effect in index.installing(target).effects_of("install")
+                if effect.value == target
+            ).branch_directions
+            for target in ("TARGET_TRUE", "TARGET_FALSE")
+        }
+        self.assertEqual(directions["TARGET_TRUE"], ("true",))
+        self.assertEqual(directions["TARGET_FALSE"], ("false",))
+
+    def test_local_variable_named_opcode_is_not_an_installation(self) -> None:
+        index = self._index(
+            '''
+            static int observe(int opcode) {
+                int result = opcode + 1;
+                return result;
+            }
+            '''
+        )
+        self.assertFalse(
+            any(region.effects_of("install") for region in index.regions)
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

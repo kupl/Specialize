@@ -39,7 +39,7 @@ RQ3_V2_SCHEMA_VERSION = 1
 RQ3_V2_CORPUS_ID = "cpython-3.15-rq3-state-placement-followup.v1"
 RQ3_V2_GRAMMAR_ID = "state-guard-source-position-enumeration.v2"
 RQ3_V1_FROZEN_EVALUATION_ID = (
-    "12a6079b3b909df6d0a55783b05199a259854536c5e7c681bf88f360247be5a1"
+    "4494d8531e9b6d8924c9f6a643622940dfd7ef7265863a18c6cb516d716ff44d"
 )
 RQ3_V2_TARGET_ID = "recursion-call-alloc-enter-init"
 

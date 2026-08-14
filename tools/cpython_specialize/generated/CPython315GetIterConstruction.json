@@ -1,6 +1,6 @@
 {
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "cpython_version": "3.15.0rc1+dev",
   "generic_helper": {
     "function": "_PyEval_GetIter",
     "function_source_line": 1118,
@@ -29,11 +29,13 @@
     "branch_facts": [
       {
         "branch_taken": false,
-        "condition": "tp -> _tp_iteritem != NULL"
+        "condition": "tp -> _tp_iteritem != NULL",
+        "predicate_semantics": []
       },
       {
         "branch_taken": true,
-        "condition": "tp -> tp_iter == PyObject_SelfIter"
+        "condition": "tp -> tp_iter == PyObject_SelfIter",
+        "predicate_semantics": []
       }
     ],
     "source_line": 2968,
@@ -43,7 +45,8 @@
     "branch_facts": [
       {
         "branch_taken": true,
-        "condition": "tp -> _tp_iteritem != NULL"
+        "condition": "tp -> _tp_iteritem != NULL",
+        "predicate_semantics": []
       }
     ],
     "source_line": 2964,

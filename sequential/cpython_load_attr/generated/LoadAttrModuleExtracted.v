@@ -4,7 +4,7 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_load_attr Require Import LoadAttrModule.
 From CRIS.cpython_load_attr.generated Require Import
-  LoadAttrVersionedPropertyConstructionExtracted.
+  LoadAttrModuleConstructionExtracted.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
@@ -12,11 +12,13 @@ Open Scope string_scope.
 
 Module LoadAttrModuleExtracted.
   Import CPythonLoadAttrModule
-    LoadAttrVersionedPropertyConstructionExtracted.
+    LoadAttrModuleConstructionExtracted.
+
+  Definition Input : Type := ModuleInstalledInput.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "cfb13cc45ab5784196387f734065797250adf914e9f94cca85217c85a35526cc".
+    "5f315aa92db4c3d62ca9e4d3085b7e2ad92219198be842dce72f0b27dca6f24f".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -27,10 +29,22 @@ Module LoadAttrModuleExtracted.
     "".
   Definition proof_binding_fast_action_body_sha256 : string :=
     "17d1945f234e655d674524362c5748fd39fe1a03fa8ffc8db5db4c161878c53a".
+  Definition proof_binding_action_precondition_facts_sha256 : string :=
+    "4c242a85c0c585d64781107d7e8298d0bfa16684805d21fadeaa556b45ad76db".
   Definition proof_binding_guard_facts_sha256 : string :=
     "f372741484f4006ef52622f574599558a317a764a134848aa20b62587903ae5b".
   Definition proof_binding_macro_parts_sha256 : string :=
     "464bd0ff46f8aefd5390c80a849e2078d1270333f5a4f14f659e2c2c033cb54b".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
+  Definition proof_binding_predicate_semantic_ids : list string :=
+    [].
+  Definition proof_binding_predicate_semantic_sha256s : list string :=
+    [].
+  Definition proof_binding_predicate_semantic_contexts : list string :=
+    [].
+  Definition proof_binding_predicate_semantics_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

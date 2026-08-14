@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 
 @dataclass(frozen=True)
@@ -88,6 +88,14 @@ class GuardAtom:
     # parameterized CALL-family layouts.
     stack_offset_expressions: tuple[str, ...]
     source_line: int
+    predicate_semantic_id: str | None = None
+    predicate_semantic_sha256: str | None = None
+    # A guard uop can keep more stack values live than the predicate itself
+    # consumes.  Keep the legacy uop-wide footprint above, but bind catalog
+    # semantics to these predicate-local definition/use edges.
+    predicate_operands: tuple[str, ...] = ()
+    predicate_logical_bindings: tuple[str, ...] = ()
+    predicate_physical_bindings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -131,6 +139,8 @@ class ActionPrecondition:
     stack_offsets: tuple[int, ...]
     stack_offset_expressions: tuple[str, ...]
     source_line: int
+    predicate_semantic_id: str | None = None
+    predicate_semantic_sha256: str | None = None
 
 
 @dataclass(frozen=True)

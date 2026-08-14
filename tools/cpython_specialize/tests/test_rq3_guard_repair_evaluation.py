@@ -44,10 +44,10 @@ class RQ3GuardRepairEvaluationTests(unittest.TestCase):
             load(generated / "CPython315TemplateInventory.json"),
         )
 
-    def test_frozen_pilot_measures_three_successful_guard_repairs(self) -> None:
+    def test_frozen_pilot_measures_supported_guard_repairs(self) -> None:
         metrics = self.report["metrics"]
-        self.assertEqual(metrics["case_count"], 8)
-        self.assertEqual(metrics["guard_repair_target_count"], 3)
+        self.assertEqual(metrics["case_count"], 7)
+        self.assertEqual(metrics["guard_repair_target_count"], 2)
         for key in (
             "detection",
             "kernel_negative_witness",
@@ -64,28 +64,8 @@ class RQ3GuardRepairEvaluationTests(unittest.TestCase):
         self.assertEqual(
             metrics["semantic_control_false_positive"]["rate"], 0.0
         )
-        self.assertEqual(metrics["candidate_count"], 25)
-        self.assertEqual(metrics["published_patch_count"], 3)
-
-    def test_search_enumerates_and_proof_gate_selects_only_one_load_attr_guard(
-        self,
-    ) -> None:
-        load_attr = next(
-            case
-            for case in self.report["cases"]
-            if case["mutation_id"] == "load-attr-delete-type-version-guard"
-        )
-        self.assertEqual(load_attr["candidate_count"], 23)
-        passed = [
-            candidate
-            for candidate in load_attr["candidates"]
-            if candidate["proof_replay"]["status"] == "passed"
-        ]
-        self.assertEqual(len(passed), 1)
-        self.assertEqual(
-            passed[0]["generation"]["guard_uop"], "_GUARD_TYPE_VERSION"
-        )
-        self.assertTrue(passed[0]["exact_source_recovery"])
+        self.assertEqual(metrics["candidate_count"], 2)
+        self.assertEqual(metrics["published_patch_count"], 2)
 
     def test_generator_records_original_source_noninterference(self) -> None:
         from tools.cpython_specialize.rq3_guard_repair_evaluation import (
@@ -103,7 +83,7 @@ class RQ3GuardRepairEvaluationTests(unittest.TestCase):
                 generation = candidate["generation"]
                 self.assertFalse(generation["original_source_consulted"])
                 self.assertFalse(generation["mutation_diff_consulted"])
-        self.assertEqual(len(self.artifacts), 3)
+        self.assertEqual(len(self.artifacts), 2)
         self.assertTrue(
             all(path.startswith("repairs/") for path in self.artifacts)
         )

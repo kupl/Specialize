@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 from .load_global_construction import (
-    BUILTIN_TARGET,
-    EXPECTED_PATHS,
-    MODULE_TARGET,
+    LOAD_GLOBAL_CONSTRUCTION_SCHEMA_VERSION,
+    LOAD_GLOBAL_SEMANTIC_PROFILES,
     LoadGlobalConstructionReport,
 )
 
@@ -31,7 +30,7 @@ def _nat_list(values: list[int]) -> str:
 def generate_load_global_construction_rocq(
     report: LoadGlobalConstructionReport,
 ) -> str:
-    if report.schema_version != 1:
+    if report.schema_version != LOAD_GLOBAL_CONSTRUCTION_SCHEMA_VERSION:
         raise LoadGlobalConstructionCodegenError(
             "LOAD_GLOBAL construction schema changed"
         )
@@ -39,142 +38,83 @@ def generate_load_global_construction_rocq(
         raise LoadGlobalConstructionCodegenError(
             "LOAD_GLOBAL wrapper synchronization changed"
         )
-    layout = tuple(
-        (field.name, field.offset, field.size) for field in report.cache_layout
-    )
-    if report.cache_size != 4 or layout != (
-        ("counter", 0, 1),
-        ("module_keys_version", 1, 1),
-        ("builtin_keys_version", 2, 1),
-        ("index", 3, 1),
+    layout = {
+        (field.name, field.offset, field.size)
+        for field in report.cache_layout
+    }
+    if report.cache_size <= 0 or any(
+        (binding.field, binding.offset, binding.size) not in layout
+        for binding in report.cache_bindings
     ):
         raise LoadGlobalConstructionCodegenError(
             f"_PyLoadGlobalCache layout changed: {layout}"
         )
 
     paths = {path.target: path for path in report.installation_paths}
-    if set(paths) != set(EXPECTED_PATHS):
+    profiles = {
+        profile.semantic_kind: profile
+        for profile in LOAD_GLOBAL_SEMANTIC_PROFILES
+    }
+    if (
+        not paths
+        or len(paths) != len(report.installation_paths)
+        or {path.action.semantic_kind for path in paths.values()}
+        != set(profiles)
+    ):
         raise LoadGlobalConstructionCodegenError(
             "LOAD_GLOBAL installation targets changed"
         )
-    for target, expected in EXPECTED_PATHS.items():
-        actual = tuple(
-            (fact.condition, fact.branch_taken)
-            for fact in paths[target].branch_facts
-        )
-        if actual != expected:
+    for path in paths.values():
+        profile = profiles[path.action.semantic_kind]
+        if (
+            not path.branch_facts
+            or path.action.variant_id != profile.variant_id
+            or path.action.installation_invariant
+            != profile.installation_invariant
+            or path.action.producer_consumer_protocol
+            != profile.producer_consumer_protocol
+            or any(not value for value in (
+                path.action.source_effect_semantic_hash,
+                path.action.atomic_contract_hash,
+                path.action.source_content_hash,
+                path.action.interprocedural_dataflow_hash,
+            ))
+        ):
             raise LoadGlobalConstructionCodegenError(
-                f"{target} selector path changed"
+                f"{path.target} selector path changed"
             )
 
-    writes = tuple(
-        (write.target, write.field, write.value)
-        for write in report.cache_writes
-    )
-    expected_writes = (
-        (MODULE_TARGET, "index", "( uint16_t ) index"),
-        (
-            MODULE_TARGET,
-            "module_keys_version",
-            "( uint16_t ) keys_version",
-        ),
-        (BUILTIN_TARGET, "index", "( uint16_t ) index"),
-        (
-            BUILTIN_TARGET,
-            "module_keys_version",
-            "( uint16_t ) globals_version",
-        ),
-        (
-            BUILTIN_TARGET,
-            "builtin_keys_version",
-            "( uint16_t ) builtins_version",
-        ),
-    )
-    if writes != expected_writes:
+    writes = {
+        (write.target, write.field) for write in report.cache_writes
+    }
+    consumed = {
+        (binding.target, binding.field) for binding in report.cache_bindings
+    }
+    if writes != consumed:
         raise LoadGlobalConstructionCodegenError(
             f"LOAD_GLOBAL target-specific cache writes changed: {writes}"
         )
 
-    bindings = tuple(
-        (
-            binding.target,
-            binding.field,
-            binding.written_value,
-            binding.reader_uop,
-            binding.reader_name,
-            binding.offset,
-            binding.size,
-        )
-        for binding in report.cache_bindings
-    )
-    expected_bindings = (
-        (
-            MODULE_TARGET,
-            "module_keys_version",
-            "( uint16_t ) keys_version",
-            "_LOAD_GLOBAL_MODULE",
-            "version",
-            1,
-            1,
-        ),
-        (
-            MODULE_TARGET,
-            "index",
-            "( uint16_t ) index",
-            "_LOAD_GLOBAL_MODULE",
-            "index",
-            3,
-            1,
-        ),
-        (
-            BUILTIN_TARGET,
-            "module_keys_version",
-            "( uint16_t ) globals_version",
-            "_GUARD_GLOBALS_VERSION",
-            "version",
-            1,
-            1,
-        ),
-        (
-            BUILTIN_TARGET,
-            "builtin_keys_version",
-            "( uint16_t ) builtins_version",
-            "_LOAD_GLOBAL_BUILTINS",
-            "version",
-            2,
-            1,
-        ),
-        (
-            BUILTIN_TARGET,
-            "index",
-            "( uint16_t ) index",
-            "_LOAD_GLOBAL_BUILTINS",
-            "index",
-            3,
-            1,
-        ),
-    )
-    if bindings != expected_bindings:
-        raise LoadGlobalConstructionCodegenError(
-            f"LOAD_GLOBAL cache write/read join changed: {bindings}"
-        )
-
     generic = report.generic_load
     if (
-        generic.source_file != "Python/bytecodes.c"
-        or generic.op != "_LOAD_GLOBAL"
-        or "_PyEval_LoadGlobalStackRef" not in generic.helper_call
-        or "PyStackRef_IsNull" not in generic.error_check
-        or not (
-            generic.source_line < generic.helper_line < generic.error_line
-        )
+        not {
+            "exception-boundary", "generic-global-lookup",
+            "namespace-projection",
+        } <= frozenset(generic.atomic_contract_ids)
+        or not generic.binding_capability
     ):
         raise LoadGlobalConstructionCodegenError(
             "LOAD_GLOBAL generic-step evidence changed"
         )
 
-    module = paths[MODULE_TARGET]
-    builtin = paths[BUILTIN_TARGET]
+    module = next(
+        path for path in paths.values()
+        if path.action.semantic_kind == "globals-hit"
+    )
+    builtin = next(
+        path for path in paths.values()
+        if path.action.semantic_kind == "builtins-fallback"
+    )
     return f'''(** Generated from CPython's LOAD_GLOBAL installer, cache layout,
     generic bytecode, and specialized execution IR in CPython
     {report.cpython_version} ({report.commit}). Do not edit. *)

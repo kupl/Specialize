@@ -15,9 +15,9 @@
     "preserved_non_target_guards_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "protected_original_guards": {}
   },
-  "guard_report_id": "dc5d8dd33a3831eb1afbbd9c2a89810be7e5f9fc06c5c0797100ad8a1b573d3d",
-  "materialization_id": "0483704168df40b24a8659ee2ba327eca3704dc72078ecdbeac31df11b64dd72",
-  "mutation_id": "627e36071a214c2d8696472c47634cbee95583c7a8f5ab84074538f87c31ec2d",
+  "guard_report_id": "e238a1083fb28e5aaa75962b2df314e06a26d716114a4d5d073d854f1e9451e5",
+  "materialization_id": "1fed9046ef44358c784346d6fde054d725ada3d590f62051c2da1731ebb095d3",
+  "mutation_id": "5624132e7b3303d01b88b1b14922cb24b588414657420c40143339c95c10a18e",
   "mutation_kind": "compactness-deletion",
   "opcode": "TO_BOOL_INT",
   "patch_scope": "rule-local-new-guard-variant",
@@ -30,11 +30,11 @@
     "signal-handling"
   ],
   "proof": {
-    "evidence_id": "31941ed0e5713ad249f385eb42a920a14d426f3f8231bd257e4e8bee4e5d7f5e",
-    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_627e36071a214c2d8696.vo",
-    "kernel_artifact_sha256": "3e50a947ce4a24b6e039c5b0da32b9c473a92716361242138cbdc730c40b0bbb",
+    "evidence_id": "7f823ca971eb0201338ed056215fee78742058e5751271c3b8602dd8cf8a9cd8",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_5624132e7b3303d01b88.vo",
+    "kernel_artifact_sha256": "16c95f513b81d32dbb97b8779f94eefabfbd3fb5f9b3880fcb7b1f17b6b22641",
     "status": "safe-relaxation",
-    "theorem": "GuardMutation_627e36071a214c2d8696.relaxed_guard_refinement"
+    "theorem": "GuardMutation_5624132e7b3303d01b88.relaxed_guard_refinement"
   },
   "proof_source_contract": null,
   "realized_predicate": {
@@ -49,7 +49,7 @@
     "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
     "file": "Python/bytecodes.c",
     "patch_sha256": "e84149be31115ef9bee35064715916e7ced673d597034791c91c73629599984a",
-    "source_rule_sha256": "f676b7bea33ca31efe21cfd02b05d1f773df5a2a41b562ed5726801e0c9ecd05",
+    "source_rule_sha256": "8719bfa0e5855f9c52d26f9baf1aeb43e7305e97cb99b82827f90caecf4af464",
     "touched_files": [
       "Python/bytecodes.c"
     ]

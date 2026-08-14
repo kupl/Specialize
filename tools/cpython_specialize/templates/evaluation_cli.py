@@ -207,6 +207,8 @@ def _evaluate(args: argparse.Namespace) -> int:
             str(temporary / "tcb.json"),
             "--rocq-root",
             str(args.project_root.resolve()),
+            "--frozen-policy",
+            str(args.freeze.resolve()),
             "--kernel-check",
             "--run-failure-out",
             str(failure_event_path),

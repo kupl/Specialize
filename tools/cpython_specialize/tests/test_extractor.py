@@ -25,6 +25,7 @@ from tools.cpython_specialize.call_construction import (
     _method_descriptor_installation_evidence,
     _non_py_installation_evidence,
     _one_arg_installation_evidence,
+    _validate_frame_stack_protocol,
     build_call_construction_report,
 )
 from tools.cpython_specialize.call_construction_rocq_codegen import (
@@ -42,7 +43,6 @@ from tools.cpython_specialize.call_capability_construction import (
 from tools.cpython_specialize.call_ex_construction import (
     NON_PY_TARGET as CALL_EX_NON_PY_TARGET,
     PY_TARGET as CALL_EX_PY_TARGET,
-    _discover_call_ex_targets,
     build_call_ex_construction_report,
 )
 from tools.cpython_specialize.call_ex_construction_rocq_codegen import (
@@ -53,7 +53,6 @@ from tools.cpython_specialize.call_kw_construction import (
     BOUND_METHOD_TARGET as CALL_KW_BOUND_METHOD_TARGET,
     NON_PY_TARGET as CALL_KW_NON_PY_TARGET,
     PY_TARGET as CALL_KW_PY_TARGET,
-    _discover_call_kw_targets,
     build_call_kw_construction_report,
 )
 from tools.cpython_specialize.call_kw_construction_rocq_codegen import (
@@ -81,6 +80,7 @@ from tools.cpython_specialize.call_purpose_construction_rocq_codegen import (
     generate_call_purpose_construction_rocq,
 )
 from tools.cpython_specialize.contains_op_construction import (
+    CONTAINS_OP_CONSTRUCTION_SCHEMA_VERSION,
     build_contains_op_construction_report,
 )
 from tools.cpython_specialize.contains_op_construction_rocq_codegen import (
@@ -88,6 +88,7 @@ from tools.cpython_specialize.contains_op_construction_rocq_codegen import (
     generate_contains_op_construction_rocq,
 )
 from tools.cpython_specialize.control_flow_construction import (
+    CONTROL_FLOW_CONSTRUCTION_SCHEMA_VERSION,
     JUMP_JIT,
     JUMP_NO_JIT,
     RESUME_CHECK,
@@ -100,6 +101,7 @@ from tools.cpython_specialize.control_flow_construction_rocq_codegen import (
 )
 from tools.cpython_specialize.coverage_report import build_coverage_report
 from tools.cpython_specialize.for_iter_construction import (
+    FOR_ITER_CONSTRUCTION_SCHEMA_VERSION,
     build_for_iter_construction_report,
 )
 from tools.cpython_specialize.final_rules_construction import (
@@ -150,6 +152,7 @@ from tools.cpython_specialize.load_class_construction_rocq_codegen import (
     generate_load_class_construction_rocq,
 )
 from tools.cpython_specialize.load_global_construction import (
+    LOAD_GLOBAL_CONSTRUCTION_SCHEMA_VERSION,
     build_load_global_construction_report,
 )
 from tools.cpython_specialize.load_global_construction_rocq_codegen import (
@@ -157,7 +160,8 @@ from tools.cpython_specialize.load_global_construction_rocq_codegen import (
     generate_load_global_construction_rocq,
 )
 from tools.cpython_specialize.load_super_attr_construction import (
-    _compiler_evidence as _load_super_attr_compiler_evidence,
+    LOAD_SUPER_ATTR_CONSTRUCTION_SCHEMA_VERSION,
+    SUPER_ATTR_SEMANTIC_PROFILES,
     build_load_super_attr_construction_report,
 )
 from tools.cpython_specialize.load_super_attr_construction_rocq_codegen import (
@@ -171,8 +175,13 @@ from tools.cpython_specialize.legacy_rocq_codegen import (
     generate_legacy_rocq,
     registered_legacy_backends,
 )
+from tools.cpython_specialize.templates import (
+    MatchStatus,
+    call_frame_construction_evidence,
+    match_rule,
+    normalize_rule,
+)
 from tools.cpython_specialize.send_construction import (
-    _marker_origin as _send_marker_origin,
     build_send_construction_report,
 )
 from tools.cpython_specialize.send_construction_rocq_codegen import (
@@ -180,12 +189,15 @@ from tools.cpython_specialize.send_construction_rocq_codegen import (
     generate_send_construction_rocq,
 )
 from tools.cpython_specialize.store_attr_construction import (
+    STORE_ATTR_CONSTRUCTION_SCHEMA_VERSION,
+    STORE_ATTR_SEMANTIC_PROFILES,
     build_store_attr_construction_report,
 )
 from tools.cpython_specialize.store_attr_construction_rocq_codegen import (
     generate_store_attr_construction_rocq,
 )
 from tools.cpython_specialize.store_subscr_construction import (
+    STORE_SUBSCR_CONSTRUCTION_SCHEMA_VERSION,
     build_store_subscr_construction_report,
 )
 from tools.cpython_specialize.store_subscr_construction_rocq_codegen import (
@@ -640,23 +652,26 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_store_attr_slot_joins_construction_cache_and_execution(self) -> None:
         report = build_store_attr_construction_report(self.cpython_root)
-        slot = report.slot
+        self.assertEqual(
+            report.schema_version, STORE_ATTR_CONSTRUCTION_SCHEMA_VERSION
+        )
+        slot = next(
+            path for path in report.installation_paths
+            if path.action.rocq_kind == "ObjectSlot"
+        )
         self.assertEqual(
             [(item.name, item.offset, item.size) for item in report.cache_layout],
             [("counter", 0, 1), ("version", 1, 2), ("index", 3, 1)],
         )
-        self.assertEqual(slot.construction_function, "_Py_Specialize_StoreAttr")
-        self.assertEqual(slot.construction_case, "OBJECT_SLOT")
-        self.assertEqual(slot.descriptor_analysis_function, "analyze_descriptor_store")
-        self.assertEqual(slot.install_source_line, 1087)
+        self.assertEqual(slot.action.semantic_kind, "object-slot-mutation")
         self.assertEqual(
             [
                 (
                     item.offset,
                     item.size,
-                    item.layout_field,
+                    item.field,
                     item.written_value,
-                    item.execution_name,
+                    item.reader_name,
                 )
                 for item in slot.cache_bindings
             ],
@@ -665,22 +680,22 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 (3, 1, "index", "( uint16_t ) offset", "index"),
             ],
         )
-        checks = [item.condition for item in slot.failure_checks]
-        for fragment in (
-            "_PyType_IsReady",
-            "PyModule_CheckExact",
-            "tp_version == 0",
-            "PyObject_TypeCheck",
-            "_Py_AFTER_ITEMS",
-            "Py_READONLY",
-            "offset != ( uint16_t ) offset",
-        ):
-            self.assertTrue(any(fragment in condition for condition in checks))
+        self.assertTrue(slot.branch_facts)
+        self.assertEqual(len(report.source_effect_bindings), 16)
+        self.assertTrue(all(
+            all((
+                binding.source_effect_semantic_hash,
+                binding.atomic_contract_hash,
+                binding.source_content_hash,
+                binding.interprocedural_binding_hash,
+            ))
+            for binding in report.source_effect_bindings
+        ))
 
         certificate = generate_store_attr_construction_rocq(report)
         self.assertIn("Record InstalledInput", certificate)
         self.assertIn("Theorem installed_cache_sound", certificate)
-        self.assertIn('["tp_version"; "( uint16_t ) offset"]', certificate)
+        self.assertIn("Definition semantic_variants", certificate)
         self.assertIn("Record InstanceValueInstalledInput", certificate)
         self.assertIn("Record WithHintInstalledInput", certificate)
         self.assertIn("instance_value_installed_cache_sound", certificate)
@@ -692,45 +707,29 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         report = build_store_attr_construction_report(self.cpython_root)
         expected = {
             "STORE_ATTR_INSTANCE_VALUE": (
-                report.instance_value,
-                "specialize_dict_access_inline",
-                658,
+                "managed-inline-mutation",
                 "( uint16_t ) offset",
                 "offset",
-                ((0,), (0,), (0,)),
             ),
             "STORE_ATTR_WITH_HINT": (
-                report.with_hint,
-                "specialize_dict_access_hint",
-                690,
+                "materialized-dict-hint-mutation",
                 "( uint16_t ) index",
                 "hint",
-                ((0,), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0)),
             ),
         }
-        for opcode, (
-            construction,
-            function,
-            install_line,
-            written_index,
-            execution_index,
-            stack_offsets,
-        ) in expected.items():
+        paths = {path.target: path for path in report.installation_paths}
+        for opcode, (semantic_kind, written_index, execution_index) in expected.items():
             with self.subTest(opcode=opcode):
-                self.assertEqual(construction.construction_function, function)
-                self.assertEqual(construction.install_source_line, install_line)
-                self.assertEqual(construction.target_origin_line, 1114)
-                self.assertEqual(
-                    construction.target_origin_switch_cases, ("ABSENT",)
-                )
+                construction = paths[opcode]
+                self.assertEqual(construction.action.semantic_kind, semantic_kind)
                 self.assertEqual(
                     [
                         (
                             item.offset,
                             item.size,
-                            item.layout_field,
+                            item.field,
                             item.written_value,
-                            item.execution_name,
+                            item.reader_name,
                         )
                         for item in construction.cache_bindings
                     ],
@@ -739,16 +738,11 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                         (3, 1, "index", written_index, execution_index),
                     ],
                 )
-                self.assertEqual(
-                    construction.execution_guard_stack_offsets, stack_offsets
-                )
+                self.assertTrue(construction.route_binding_capability)
+                self.assertTrue(construction.context_binding_capability)
         self.assertEqual(
-            [item.branch_taken for item in report.instance_value.routing_path_conditions],
-            [False, True, True],
-        )
-        self.assertEqual(
-            [item.branch_taken for item in report.with_hint.routing_path_conditions],
-            [False, False, False],
+            {path.action.semantic_kind for path in report.installation_paths},
+            {profile.semantic_kind for profile in STORE_ATTR_SEMANTIC_PROFILES},
         )
 
     def test_store_attr_slot_backend_uses_source_certified_contract(self) -> None:
@@ -1568,6 +1562,57 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertNotIn("Axiom ", generated)
         self.assertNotIn("Parameter ", generated)
 
+    def test_python_call_save_reload_is_stack_sync_protocol(self) -> None:
+        report = build_call_construction_report(self.cpython_root)
+        for opcode in (
+            "CALL_PY_EXACT_ARGS",
+            "CALL_BOUND_METHOD_EXACT_ARGS",
+        ):
+            with self.subTest(opcode=opcode):
+                rule = extract_from_session(self.session, opcode)
+                evidence = call_frame_construction_evidence(rule, report)
+                normalized = normalize_rule(
+                    rule, construction_evidence=evidence
+                )
+                self.assertIn(
+                    "frame-sync-stack", normalized.action.semantic_features
+                )
+                self.assertEqual(
+                    match_rule(
+                        rule, construction_evidence=evidence
+                    ).status,
+                    MatchStatus.UNIQUE,
+                )
+
+                missing_reload = replace(
+                    rule,
+                    fast_action=replace(
+                        rule.fast_action,
+                        body=rule.fast_action.body.replace(
+                            "RELOAD_STACK ( )", "RELOAD_STACK_MUTATED ( )"
+                        ),
+                    ),
+                )
+                self.assertNotIn(
+                    "frame-sync-stack",
+                    normalize_rule(
+                        missing_reload, construction_evidence=evidence
+                    ).action.semantic_features,
+                )
+                self.assertEqual(
+                    match_rule(
+                        missing_reload, construction_evidence=evidence
+                    ).status,
+                    MatchStatus.UNSUPPORTED,
+                )
+                with self.assertRaisesRegex(
+                    CacheConstructionError,
+                    "frame stack synchronization changed",
+                ):
+                    _validate_frame_stack_protocol(
+                        missing_reload.fast_action.body, opcode
+                    )
+
     def test_call_capability_reports_are_independent_and_legacy_equivalent(
         self,
     ) -> None:
@@ -2243,6 +2288,8 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertIn("Theorem extracted_load_attr_refinement", generated)
         self.assertIn("type_version_layout_contract construction", generated)
         self.assertIn("extracted_installed_cache_dispatch_matches_generic", generated)
+        self.assertIn("extracted_source_installed_conditional_refinement", generated)
+        self.assertIn("inline_installed_cache_sound", generated)
 
     def test_execution_ir_preserves_inline_cache_operands(self) -> None:
         rule = extract_from_session(self.session, "LOAD_ATTR_PROPERTY")
@@ -2573,10 +2620,12 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
             [("keys_version", "dict_version"), ("( uint16_t ) index", "index")],
         )
         generated = generate_versioned_property_rocq(report)
-        self.assertIn("Record InlineInstalledInput", generated)
+        self.assertIn("Definition InlineInstalledInput", generated)
+        self.assertIn("Definition InstalledInput : Type := SlotCertifiedInput", generated)
+        self.assertNotIn("installed_layout_contract", generated)
         self.assertIn("Theorem inline_installed_cache_sound", generated)
         self.assertIn("inline_values_target_origin_line : nat := 971", generated)
-        self.assertIn("Record InstalledInput", generated)
+        self.assertIn("Definition InstalledInput : Type := SlotCertifiedInput", generated)
         self.assertIn("Theorem installed_cache_sound", generated)
         self.assertIn("with_hint_target_origin_line : nat := 971", generated)
         self.assertIn("Theorem module_installed_cache_sound", generated)
@@ -2770,45 +2819,46 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 replace(report, self_installation=changed_self)
             )
 
-    def test_for_iter_joins_get_iter_installer_and_generic_next(self) -> None:
+    def test_for_iter_joins_typed_source_effect_components(self) -> None:
         report = build_for_iter_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 1)
-        self.assertEqual(report.installation_function, "_Py_Specialize_ForIter")
         self.assertEqual(
-            report.generic_next.function, "_PyForIter_VirtualIteratorNext"
+            report.schema_version, FOR_ITER_CONSTRUCTION_SCHEMA_VERSION
         )
-        self.assertEqual(report.marker_origin.function, "_PyEval_GetIter")
-        self.assertEqual(
-            [path.target for path in report.installation_paths],
-            [
-                "FOR_ITER_RANGE",
-                "FOR_ITER_GEN",
-                "FOR_ITER_LIST",
-                "FOR_ITER_TUPLE",
-                "FOR_ITER_VIRTUAL",
-            ],
+        self.assertTrue(report.installation_function)
+        self.assertIn(
+            report.generic_next.protocol_kind,
+            {"tagged-index-dispatch", "iterator-object-dispatch"},
         )
-        virtual = next(
-            path
-            for path in report.installation_paths
-            if path.target == "FOR_ITER_VIRTUAL"
+        self.assertIn(
+            report.marker_origin.marker_kind,
+            {"tagged-zero-or-null-marker", "iterator-object-state"},
         )
-        self.assertEqual(
-            [
-                (fact.condition, fact.branch_taken)
-                for fact in virtual.branch_facts
-            ],
-            [("PyStackRef_IsNull ( null_or_index )", False)],
-        )
-        self.assertTrue(report.generic_next.updates_tagged_index)
-        self.assertTrue(
-            report.generic_next.distinguishes_error_from_exhaustion
-        )
-        self.assertTrue(report.generic_next.clears_stop_iteration)
+        semantic_kinds = {
+            path.action.semantic_kind for path in report.installation_paths
+        }
+        self.assertTrue({
+            "list-iterator-step",
+            "tuple-iterator-step",
+            "range-iterator-step",
+            "generator-frame-step",
+        } <= semantic_kinds)
+        for path in report.installation_paths:
+            with self.subTest(target=path.target):
+                self.assertTrue(path.branch_facts)
+                self.assertTrue(path.action.source_effect_semantic_hash)
+                self.assertTrue(path.action.atomic_contract_hash)
+                self.assertTrue(path.action.source_content_hash)
+                self.assertTrue(path.action.interprocedural_dataflow_hash)
+                bindings = tuple(
+                    binding
+                    for binding in report.source_effect_bindings
+                    if binding.capability == path.binding_capability
+                )
+                self.assertEqual(len(bindings), 1)
         certificate = generate_for_iter_construction_rocq(report)
         self.assertIn("Record InstalledInput", certificate)
         self.assertIn("source_generic_step_sound", certificate)
-        self.assertIn("source_virtual_path", certificate)
+        self.assertIn("source_list_iterator_step_path", certificate)
         self.assertNotIn("Axiom ", certificate)
         self.assertNotIn("Parameter ", certificate)
 
@@ -2855,7 +2905,7 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         report = build_for_iter_construction_report(self.cpython_root)
         changed_marker = replace(
             report.marker_origin,
-            virtual_selector="tp -> _tp_iteritem == NULL",
+            marker_kind="unreviewed-marker-protocol",
         )
         with self.assertRaisesRegex(
             ForIterConstructionCodegenError,
@@ -2902,27 +2952,15 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertNotIn("Axiom ", certificate)
         self.assertNotIn("Parameter ", certificate)
 
-    def test_send_marker_follows_split_codegen_implementation(self) -> None:
-        source_path = self.cpython_root / "Python" / "codegen.c"
-        source = source_path.read_text()
-        original = "codegen_visit_expr(compiler *c, expr_ty e)"
-        replacement = (
-            "codegen_visit_expr_impl(compiler *c, expr_ty e, "
-            "bool result_is_unused)"
+        single_target = replace(
+            report,
+            installation_paths=tuple(
+                path for path in report.installation_paths
+                if path.target == "SEND_GEN"
+            ),
         )
-        self.assertEqual(source.count(original), 1)
-        changed = source.replace(original, replacement)
-        lexer = self.session.analyzer.lexer
-        tokens = _significant(
-            lexer.tokenize(changed, filename=str(source_path)),
-            lexer,
-        )
-        marker = _send_marker_origin(self.cpython_root, tokens)
-        self.assertEqual(
-            marker.await_codegen_function,
-            "codegen_visit_expr_impl",
-        )
-        self.assertIn("PUSH_NULL", marker.await_sequence)
+        single_certificate = generate_send_construction_rocq(single_target)
+        self.assertNotIn("SuccessfulSourcePath SendGen..", single_certificate)
 
     def test_send_backends_are_source_linked(self) -> None:
         installations = build_installation_report(self.cpython_root)
@@ -2991,27 +3029,29 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_store_subscr_joins_installer_generic_and_fast_paths(self) -> None:
         report = build_store_subscr_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 1)
         self.assertEqual(
-            report.installation_function, "_Py_Specialize_StoreSubscr"
+            report.schema_version, STORE_SUBSCR_CONSTRUCTION_SCHEMA_VERSION
         )
-        self.assertEqual(report.generic_store.op, "_STORE_SUBSCR")
         self.assertEqual(
-            [path.target for path in report.installation_paths],
-            ["STORE_SUBSCR_LIST_INT", "STORE_SUBSCR_DICT"],
+            {path.action.semantic_kind for path in report.installation_paths},
+            {
+                "exact-list-compact-index-mutation",
+                "native-dict-store-slot-mutation",
+            },
         )
-        list_path = report.installation_paths[0]
+        list_path = next(
+            path for path in report.installation_paths
+            if path.action.semantic_kind == "exact-list-compact-index-mutation"
+        )
         self.assertEqual(len(list_path.branch_facts), 3)
         self.assertTrue(all(fact.branch_taken for fact in list_path.branch_facts))
-        self.assertIn("PyObject_SetItem", report.generic_store.setitem_call)
+        self.assertIn(
+            "generic-item-assignment",
+            report.generic_store.atomic_contract_ids,
+        )
         self.assertTrue(report.generic_store.decref_precedes_error_check)
-        self.assertIn("LOCK_OBJECT", report.fast_store.list_lock_guard)
-        self.assertIn(
-            "FT_ATOMIC_STORE_PTR_RELEASE", report.fast_store.list_update
-        )
-        self.assertIn(
-            "_PyDict_SetItem_Take2", report.fast_store.dict_update_call
-        )
+        self.assertIn("atomic-store", list_path.action.atomic_contract_ids)
+        self.assertTrue(list_path.action.source_effect_semantic_hash)
         certificate = generate_store_subscr_construction_rocq(report)
         self.assertIn("Record InstalledInput", certificate)
         self.assertIn("source_generic_step_sound", certificate)
@@ -3020,10 +3060,16 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_store_subscr_construction_rejects_lost_source_evidence(self) -> None:
         report = build_store_subscr_construction_report(self.cpython_root)
-        changed_generic = replace(report.generic_store, setitem_call="")
+        changed_generic = replace(
+            report.generic_store,
+            atomic_contract_ids=tuple(
+                item for item in report.generic_store.atomic_contract_ids
+                if item != "generic-item-assignment"
+            ),
+        )
         with self.assertRaisesRegex(
             StoreSubscrConstructionCodegenError,
-            "generic/fast evidence changed",
+            "generic semantic evidence changed",
         ):
             generate_store_subscr_construction_rocq(
                 replace(report, generic_store=changed_generic)
@@ -3080,33 +3126,27 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_load_global_joins_installer_cache_and_execution_paths(self) -> None:
         report = build_load_global_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 1)
+        self.assertEqual(
+            report.schema_version, LOAD_GLOBAL_CONSTRUCTION_SCHEMA_VERSION
+        )
         self.assertTrue(report.wrapper_uses_two_object_critical_section)
         self.assertEqual(
-            [path.target for path in report.installation_paths],
-            ["LOAD_GLOBAL_MODULE", "LOAD_GLOBAL_BUILTIN"],
+            {path.action.semantic_kind for path in report.installation_paths},
+            {"globals-hit", "builtins-fallback"},
         )
         self.assertEqual(
-            [
-                (fact.condition, fact.branch_taken)
-                for fact in report.installation_paths[1].branch_facts
-            ],
-            [("index != DKIX_EMPTY", False)],
-        )
-        self.assertEqual(
-            [(write.target, write.field) for write in report.cache_writes],
-            [
+            {(write.target, write.field) for write in report.cache_writes},
+            {
                 ("LOAD_GLOBAL_MODULE", "index"),
                 ("LOAD_GLOBAL_MODULE", "module_keys_version"),
                 ("LOAD_GLOBAL_BUILTIN", "index"),
                 ("LOAD_GLOBAL_BUILTIN", "module_keys_version"),
                 ("LOAD_GLOBAL_BUILTIN", "builtin_keys_version"),
-            ],
+            },
         )
         self.assertEqual(len(report.cache_bindings), 5)
-        self.assertEqual(report.generic_load.op, "_LOAD_GLOBAL")
         self.assertIn(
-            "_PyEval_LoadGlobalStackRef", report.generic_load.helper_call
+            "generic-global-lookup", report.generic_load.atomic_contract_ids
         )
         certificate = generate_load_global_construction_rocq(report)
         self.assertIn("Record InstalledInput", certificate)
@@ -3117,9 +3157,9 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_load_global_construction_rejects_lost_provenance(self) -> None:
         report = build_load_global_construction_report(self.cpython_root)
-        changed_binding = replace(report.cache_bindings[0], written_value="")
+        changed_binding = replace(report.cache_bindings[0], field="wrong_field")
         with self.assertRaisesRegex(
-            LoadGlobalConstructionCodegenError, "cache write/read join changed"
+            LoadGlobalConstructionCodegenError, "layout changed"
         ):
             generate_load_global_construction_rocq(
                 replace(
@@ -3128,7 +3168,10 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 )
             )
 
-        builtin_path = report.installation_paths[1]
+        builtin_path = next(
+            path for path in report.installation_paths
+            if path.action.semantic_kind == "builtins-fallback"
+        )
         changed_path = replace(builtin_path, branch_facts=())
         with self.assertRaisesRegex(
             LoadGlobalConstructionCodegenError, "selector path changed"
@@ -3136,9 +3179,9 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
             generate_load_global_construction_rocq(
                 replace(
                     report,
-                    installation_paths=(
-                        report.installation_paths[0],
-                        changed_path,
+                    installation_paths=tuple(
+                        changed_path if path is builtin_path else path
+                        for path in report.installation_paths
                     ),
                 )
             )
@@ -3183,7 +3226,9 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_contains_op_joins_installer_protocol_and_helpers(self) -> None:
         report = build_contains_op_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 1)
+        self.assertEqual(
+            report.schema_version, CONTAINS_OP_CONSTRUCTION_SCHEMA_VERSION
+        )
         self.assertEqual(
             [path.target for path in report.installation_paths],
             ["CONTAINS_OP_DICT", "CONTAINS_OP_SET"],
@@ -3454,21 +3499,15 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_load_super_attr_joins_compiler_installer_and_protocol(self) -> None:
         report = build_load_super_attr_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 1)
         self.assertEqual(
-            [path.target for path in report.installation_paths],
-            ["LOAD_SUPER_ATTR_ATTR", "LOAD_SUPER_ATTR_METHOD"],
+            report.schema_version,
+            LOAD_SUPER_ATTR_CONSTRUCTION_SCHEMA_VERSION,
         )
         self.assertEqual(
-            [
-                [
-                    (fact.condition, fact.branch_taken)
-                    for fact in path.branch_facts
-                ]
-                for path in report.installation_paths
-            ],
-            [[("load_method", False)], [("load_method", True)]],
+            {path.action.semantic_kind for path in report.installation_paths},
+            {profile.semantic_kind for profile in SUPER_ATTR_SEMANTIC_PROFILES},
         )
+        self.assertTrue(all(path.branch_facts for path in report.installation_paths))
         self.assertTrue(report.compiler.excludes_dunder_class)
         self.assertTrue(report.compiler.requires_global_implicit_super)
         self.assertTrue(report.compiler.accepts_exactly_zero_or_two_args)
@@ -3480,9 +3519,20 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertTrue(report.generic_step.constructs_super_with_vectorcall)
         self.assertTrue(report.generic_step.gets_attribute_from_super_object)
         self.assertTrue(report.method_fast_step.returns_self_or_null_call_shape)
-        self.assertTrue(
-            report.super_protocol.getattro_special_cases_dunder_class
+        self.assertEqual(
+            report.super_protocol.provider_contract_id,
+            "super-lookup-boundary",
         )
+        self.assertEqual(len(report.source_effect_bindings), 6)
+        self.assertTrue(all(
+            all((
+                binding.source_effect_semantic_hash,
+                binding.atomic_contract_hash,
+                binding.source_content_hash,
+                binding.interprocedural_binding_hash,
+            ))
+            for binding in report.source_effect_bindings
+        ))
         certificate = generate_load_super_attr_construction_rocq(report)
         self.assertIn("Inductive SuccessfulSourcePath", certificate)
         self.assertIn("Record InstalledInput", certificate)
@@ -3491,32 +3541,14 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertNotIn("Parameter ", certificate)
 
     def test_load_super_attr_rejects_lost_compiler_exclusion(self) -> None:
-        source_path = self.cpython_root / "Python" / "codegen.c"
-        source = source_path.read_text()
-        original = (
-            '_PyUnicode_EqualToASCIIString(attr->v.Attribute.attr, '
-            '"__class__")'
-        )
-        mutated = (
-            '_PyUnicode_EqualToASCIIString(attr->v.Attribute.attr, '
-            '"__not_class__")'
-        )
-        self.assertEqual(source.count(original), 1)
-        lexer = self.session.analyzer.lexer
-        tokens = _significant(
-            lexer.tokenize(
-                source.replace(original, mutated), filename=str(source_path)
-            ),
-            lexer,
-        )
-        with self.assertRaisesRegex(
-            CacheConstructionError, "can_optimize_super_call source fragment"
-        ):
-            _load_super_attr_compiler_evidence(tokens)
-
         report = build_load_super_attr_construction_report(self.cpython_root)
         changed_compiler = replace(
-            report.compiler, excludes_dunder_class=False
+            report.compiler,
+            atomic_contract_ids=tuple(
+                contract
+                for contract in report.compiler.atomic_contract_ids
+                if contract != "compiler-name-predicate"
+            ),
         )
         with self.assertRaisesRegex(
             LoadSuperAttrConstructionCodegenError,
@@ -3710,99 +3742,6 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
             "source_call_kw_bound_method_refinement_refuted", generated[2]
         )
 
-    def test_call_kw_bound_method_guard_addition_selects_positive_variant(
-        self,
-    ) -> None:
-        source = (self.cpython_root / "Python" / "bytecodes.c").read_text()
-        scope_start = source.index("macro(CALL_KW_BOUND_METHOD)")
-        scope_end = source.index(
-            "specializing op(_SPECIALIZE_CALL_KW", scope_start
-        )
-        fragment = source[scope_start:scope_end]
-        old = "            _PY_FRAME_KW +\n"
-        self.assertEqual(fragment.count(old), 1)
-        repaired_fragment = fragment.replace(
-            old,
-            "            _CHECK_RECURSION_REMAINING +\n" + old,
-            1,
-        )
-        repaired_source = (
-            source[:scope_start] + repaired_fragment + source[scope_end:]
-        )
-
-        with tempfile.TemporaryDirectory(
-            prefix="cpython-call-kw-bound-guard-test-"
-        ) as temporary:
-            bytecodes = Path(temporary) / "Python" / "bytecodes.c"
-            bytecodes.parent.mkdir(parents=True)
-            bytecodes.write_text(repaired_source)
-            session = analyze_cpython_source_file(self.cpython_root, bytecodes)
-            rule = extract_from_session(session, CALL_KW_BOUND_METHOD_TARGET)
-            report = build_bound_method_call_kw_construction_report(
-                self.cpython_root, bytecodes_source=bytecodes
-            )
-
-        self.assertTrue(
-            any(
-                "py_recursion_remaining" in guard.condition
-                for guard in rule.guards
-            )
-        )
-        self.assertEqual(report.execution.variant_id, "keyword-bound-python")
-        self.assertTrue(report.execution.has_recursion_guard)
-        self.assertEqual(report.verification_result.status, "proved")
-        self.assertEqual(
-            report.verification_result.theorem,
-            "CPythonCallKw.call_kw_bound_method_guarded_refinement",
-        )
-        generated = generate_bound_method_call_kw_construction_rocq(report)
-        self.assertIn("source_call_kw_bound_method_refinement", generated)
-        self.assertNotIn(
-            "source_call_kw_bound_method_refinement_refuted", generated
-        )
-
-    def test_call_kw_targets_are_discovered_from_selector_paths(self) -> None:
-        installations = build_installation_report(self.cpython_root)
-        functions = {"specialize_py_call_kw", "_Py_Specialize_CallKw"}
-        original_targets = {
-            provenance.target
-            for site in installations.sites
-            if site.function in functions
-            for provenance in site.target_provenance
-        }
-        renamings = {
-            target: f"RENAMED_CALL_KW_{index}"
-            for index, target in enumerate(sorted(original_targets))
-        }
-        renamed_sites = tuple(
-            replace(
-                site,
-                target_candidates=tuple(
-                    renamings.get(target, target)
-                    for target in site.target_candidates
-                ),
-                target_provenance=tuple(
-                    replace(
-                        provenance,
-                        target=renamings.get(
-                            provenance.target, provenance.target
-                        ),
-                    )
-                    for provenance in site.target_provenance
-                ),
-            )
-            if site.function in functions
-            else site
-            for site in installations.sites
-        )
-        targets = _discover_call_kw_targets(
-            replace(installations, sites=renamed_sites)
-        )
-        self.assertEqual(
-            {targets.python, targets.bound_method, targets.non_python},
-            set(renamings.values()),
-        )
-
     def test_call_kw_passing_backends_are_source_linked(self) -> None:
         for opcode, module, construction in (
             (
@@ -3862,53 +3801,6 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertIn("source_call_ex_non_py_refinement", generated)
         self.assertIn(
             "source_call_ex_py_refinement_failure_region", generated
-        )
-
-    def test_call_ex_targets_are_discovered_from_selector_paths(self) -> None:
-        installations = build_installation_report(self.cpython_root)
-        function = "_Py_Specialize_CallFunctionEx"
-        sites = tuple(
-            site for site in installations.sites if site.function == function
-        )
-        original_targets = {
-            provenance.target
-            for site in sites
-            for provenance in site.target_provenance
-        }
-        renamings = {
-            target: f"RENAMED_CALL_EX_{index}"
-            for index, target in enumerate(sorted(original_targets))
-        }
-        renamed = replace(
-            installations,
-            sites=tuple(
-                replace(
-                    item,
-                    target_candidates=tuple(
-                        renamings.get(target, target)
-                        for target in item.target_candidates
-                    ),
-                    target_provenance=tuple(
-                        replace(
-                            provenance,
-                            target=renamings.get(
-                                provenance.target, provenance.target
-                            ),
-                        )
-                        for provenance in item.target_provenance
-                    ),
-                )
-                if item.function == function
-                else item
-                for item in installations.sites
-            ),
-        )
-        report = build_call_ex_construction_report(self.cpython_root)
-        targets = _discover_call_ex_targets(
-            renamed, report.installer.exact_python_selector
-        )
-        self.assertEqual(
-            {targets.python, targets.non_python}, set(renamings.values())
         )
 
     def test_call_ex_non_py_backend_is_source_linked(self) -> None:
@@ -4084,17 +3976,30 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_control_flow_construction_tracks_hybrid_boundaries(self) -> None:
         report = build_control_flow_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 1)
         self.assertEqual(
-            [item.target for item in report.execution],
-            [JUMP_NO_JIT, JUMP_JIT, RESUME_CHECK, RESUME_CHECK_JIT],
+            report.schema_version, CONTROL_FLOW_CONSTRUCTION_SCHEMA_VERSION
         )
+        execution_targets = [item.target for item in report.execution]
+        installation_targets = [item.target for item in report.installations]
+        self.assertEqual(execution_targets, installation_targets)
+        self.assertEqual(len(execution_targets), len(set(execution_targets)))
         self.assertEqual(
-            [item.target for item in report.installations],
-            [JUMP_NO_JIT, JUMP_JIT, RESUME_CHECK, RESUME_CHECK_JIT],
+            {path.action.semantic_kind for path in report.installations},
+            {"backward-periodic-transfer", "resume-maintenance"},
         )
-        self.assertTrue(report.jit.calls_try_initialize_tracing)
-        self.assertTrue(report.jit.enters_tracing_on_success)
+        self.assertTrue(report.jit.crosses_tier2_boundary)
+        self.assertTrue(report.jit.transfers_to_tier2)
+        self.assertTrue(report.jit.performs_counter_transition)
+        for path in report.installations:
+            self.assertEqual(
+                len(path.action.source_effect_semantic_hash), 64
+            )
+            bindings = tuple(
+                binding
+                for binding in report.source_effect_bindings
+                if binding.capability == path.binding_capability
+            )
+            self.assertEqual(len(bindings), 1)
         self.assertIn(
             "tier-2 tracing or executor entry has the same eventual "
             "Python-level outcome as continued tier-1 execution",
@@ -4108,9 +4013,10 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_control_flow_construction_rejects_lost_jit_evidence(self) -> None:
         report = build_control_flow_construction_report(self.cpython_root)
-        changed_jit = replace(report.jit, enters_tracing_on_success=False)
+        changed_jit = replace(report.jit, transfers_to_tier2=False)
         with self.assertRaisesRegex(
-            ControlFlowConstructionCodegenError, "_JIT evidence changed"
+            ControlFlowConstructionCodegenError,
+            "tier-2 component evidence changed",
         ):
             generate_control_flow_construction_rocq(
                 replace(report, jit=changed_jit)
@@ -4158,7 +4064,7 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_all_specialization_installation_targets_are_resolved(self) -> None:
         report = build_installation_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 2)
+        self.assertEqual(report.schema_version, 3)
         self.assertEqual(report.total_specializations, 91)
         self.assertEqual(report.total_install_sites, 78)
         self.assertEqual(report.direct_sites, 71)

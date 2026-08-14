@@ -1,86 +1,1485 @@
 {
   "bytecode_source_file": "Python/bytecodes.c",
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
+  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
+  "cpython_version": "3.15.0rc1+dev",
   "dict_fast_step": {
+    "atomic_contract_hash": "cc8cd550e2e617b36fa02d04004aa291bcf8984dd4cf9926fcbbf549833bb9b4",
+    "atomic_contract_ids": [
+      "assertion",
+      "dict-membership",
+      "exception-boundary",
+      "guard-control-exit",
+      "inline-cache-layout",
+      "lifetime-marker",
+      "membership-result-normalization",
+      "predicate-or-lock",
+      "specialization-statistic",
+      "stackref-borrow-projection",
+      "stackref-ownership"
+    ],
     "boolean_xor_oparg": true,
+    "cleanup_protocol": "consuming-decref-inputs",
     "error_no_pop": true,
-    "helper_call": "int res = PyDict_Contains ( right_o , left_o )",
-    "helper_line": 3438,
+    "execution_protocol": "boolean-xor-oparg+python-exception+certified-cleanup",
+    "guard_semantic_kind": "exact-dict-family",
+    "helper_call": "PyDict_Contains",
+    "helper_line": 3446,
+    "installation_invariant": "source-certified-native-dict-selector",
+    "interprocedural_dataflow_hash": "27b92b8a47b8207b2077ac133c4ec26bf756667cc0d96a88c86dd7ec04f0e4d9",
     "op": "_CONTAINS_OP_DICT",
+    "producer_consumer_protocol": "generic-sq-contains+dict-direct-helper-shared-implementation",
+    "provider_contract_id": "dict-membership",
+    "region_kind": "macro",
+    "remaining_contract_indexes": [
+      0,
+      2
+    ],
+    "rocq_kind": "ContainsDict",
+    "semantic_kind": "dict-direct-membership",
+    "source_content_hash": "76ffb2e420bc86ed2b924fac5f24e386d9306441ba8e4a0c54ed8ab11034c745",
+    "source_effect_semantic_hash": "96708f7792d67539a864dc501288a70cd51bf1219cbb505f2ee52141d4a71e71",
     "source_file": "Python/bytecodes.c",
-    "source_line": 3432
+    "source_line": 3440,
+    "stability_protocol": "runtime-source-certified-native-dict-selector",
+    "variant_id": "exact-dict-family-direct-membership"
   },
   "generic_step": {
+    "atomic_contract_hash": "9fdb1b8eed6411e0486ab2edadf092e7858d07dfdb92cbc8691e4ed13b24556c",
+    "atomic_contract_ids": [
+      "exception-boundary",
+      "generic-membership-dispatch",
+      "lifetime-marker",
+      "membership-result-normalization",
+      "stackref-borrow-projection"
+    ],
     "boolean_xor_oparg": true,
+    "cleanup_protocol": "retained-inputs+cleanup-uops",
     "error_no_pop": true,
-    "helper_call": "int res = PySequence_Contains ( right_o , left_o )",
-    "helper_line": 3372,
+    "helper_call": "PySequence_Contains",
+    "helper_line": 3380,
+    "interprocedural_dataflow_hash": "38af27a18a453ea4e79a2043ba53bb74c3f7a4beecf7dc833775741257134c24",
     "op": "_CONTAINS_OP",
+    "region_kind": "op",
+    "semantic_kind": "generic-protocol-membership",
+    "source_content_hash": "c420269a7df5898527e0e0ca5db3c41ab5c01ee315446ffe1af923bf6ad5cc83",
+    "source_effect_semantic_hash": "d6810d761c12e486b696f07d417a69ebcf0cb0404b8935b12a22ebb5b7c1c059",
     "source_file": "Python/bytecodes.c",
-    "source_line": 3368
+    "source_line": 3376
   },
   "installation_function": "_Py_Specialize_ContainsOp",
   "installation_paths": [
     {
+      "action": {
+        "atomic_contract_hash": "cc8cd550e2e617b36fa02d04004aa291bcf8984dd4cf9926fcbbf549833bb9b4",
+        "atomic_contract_ids": [
+          "assertion",
+          "dict-membership",
+          "exception-boundary",
+          "guard-control-exit",
+          "inline-cache-layout",
+          "lifetime-marker",
+          "membership-result-normalization",
+          "predicate-or-lock",
+          "specialization-statistic",
+          "stackref-borrow-projection",
+          "stackref-ownership"
+        ],
+        "boolean_xor_oparg": true,
+        "cleanup_protocol": "consuming-decref-inputs",
+        "error_no_pop": true,
+        "execution_protocol": "boolean-xor-oparg+python-exception+certified-cleanup",
+        "guard_semantic_kind": "exact-dict-family",
+        "helper_call": "PyDict_Contains",
+        "helper_line": 3446,
+        "installation_invariant": "source-certified-native-dict-selector",
+        "interprocedural_dataflow_hash": "27b92b8a47b8207b2077ac133c4ec26bf756667cc0d96a88c86dd7ec04f0e4d9",
+        "op": "_CONTAINS_OP_DICT",
+        "producer_consumer_protocol": "generic-sq-contains+dict-direct-helper-shared-implementation",
+        "provider_contract_id": "dict-membership",
+        "region_kind": "macro",
+        "remaining_contract_indexes": [
+          0,
+          2
+        ],
+        "rocq_kind": "ContainsDict",
+        "semantic_kind": "dict-direct-membership",
+        "source_content_hash": "76ffb2e420bc86ed2b924fac5f24e386d9306441ba8e4a0c54ed8ab11034c745",
+        "source_effect_semantic_hash": "96708f7792d67539a864dc501288a70cd51bf1219cbb505f2ee52141d4a71e71",
+        "source_file": "Python/bytecodes.c",
+        "source_line": 3440,
+        "stability_protocol": "runtime-source-certified-native-dict-selector",
+        "variant_id": "exact-dict-family-direct-membership"
+      },
+      "binding_capability": "membership-dispatch-safety:dict-direct-membership",
       "branch_facts": [
         {
           "branch_taken": true,
-          "condition": "PyAnyDict_CheckExact ( value )"
+          "condition": "PyAnyDict_CheckExact ( value )",
+          "predicate_semantics": [
+            {
+              "arity": 1,
+              "c_predicate": "PyAnyDict_CheckExact",
+              "entry_id": "cpython.predicate.exact-dict-family.v1",
+              "logical_bindings": [
+                "value"
+              ],
+              "operands": [
+                "value"
+              ],
+              "physical_bindings": [],
+              "semantic_sha256": "05bacaceb89f35337ea7b3bd0d09a3d9f1c9341640a41e4d360e7e9a44a68ac5",
+              "source_context": "installation"
+            }
+          ]
         }
       ],
+      "branch_path_hash": "cc4de6de6d16bf442c3a855c14c5b9fdd84d820d010554d868257374d00454a6",
+      "function": "_Py_Specialize_ContainsOp",
+      "protocol": {
+        "atomic_contract_hash": "37aac6783cca5f8245f09a1363e95e3c73da50ae3f7b70e7442e592f56b207c6",
+        "generic_source_file": "Objects/abstract.c",
+        "generic_source_line": 2240,
+        "interprocedural_dataflow_hash": "b2e96bf7f7aebffc4e33d2f46ae372ae6bdd701e4665e86bcb0457d72fd971c1",
+        "provider_contract_id": "dict-membership",
+        "provider_source_file": "Objects/dictobject.c",
+        "provider_source_line": 5225,
+        "source_content_hash": "189a2a7b118ad91cf27a98ac707245356fc7676f55f4e96774aed937c6732043",
+        "source_effect_semantic_hash": "64f7f9d7727fa3bf8f7841172dd77d25d4fc4fa8e5502ff90c5504aa1fe89b19",
+        "table_source_file": "Objects/dictobject.c",
+        "table_source_line": 5285,
+        "type_consumer_count": 2
+      },
+      "resolution": "source-effect-callgraph-dataflow",
+      "source_file": "Python/specialize.c",
       "source_line": 2945,
       "target": "CONTAINS_OP_DICT"
     },
     {
+      "action": {
+        "atomic_contract_hash": "5b1693bb7d4fed4f31ee91394b6090cdcf15e5081ad510410915ab8e478fde9c",
+        "atomic_contract_ids": [
+          "assertion",
+          "exception-boundary",
+          "guard-control-exit",
+          "inline-cache-layout",
+          "lifetime-marker",
+          "membership-result-normalization",
+          "predicate-or-lock",
+          "set-membership",
+          "specialization-statistic",
+          "stackref-borrow-projection",
+          "stackref-ownership"
+        ],
+        "boolean_xor_oparg": true,
+        "cleanup_protocol": "consuming-decref-inputs",
+        "error_no_pop": true,
+        "execution_protocol": "boolean-xor-oparg+python-exception+certified-cleanup",
+        "guard_semantic_kind": "exact-set-family",
+        "helper_call": "_PySet_Contains",
+        "helper_line": 3428,
+        "installation_invariant": "source-certified-native-set-selector",
+        "interprocedural_dataflow_hash": "4ebf59e1622845e9a27913caecdac3f5075d2526a01693d49ad58f57b702af50",
+        "op": "_CONTAINS_OP_SET",
+        "producer_consumer_protocol": "generic-sq-contains+set-direct-helper-shared-implementation",
+        "provider_contract_id": "set-membership",
+        "region_kind": "macro",
+        "remaining_contract_indexes": [
+          1,
+          2
+        ],
+        "rocq_kind": "ContainsSet",
+        "semantic_kind": "set-direct-membership",
+        "source_content_hash": "86d7b34e623d8661e5445ada9810012839d4f8d738e58dd19c8c654e26343ee8",
+        "source_effect_semantic_hash": "3d921938c0bee5331ed8c6d4fb07435c18a7bdb469bc606a7488a58748605ba5",
+        "source_file": "Python/bytecodes.c",
+        "source_line": 3421,
+        "stability_protocol": "runtime-source-certified-native-set-selector",
+        "variant_id": "exact-set-family-direct-membership"
+      },
+      "binding_capability": "membership-dispatch-safety:set-direct-membership",
       "branch_facts": [
         {
           "branch_taken": false,
-          "condition": "PyAnyDict_CheckExact ( value )"
+          "condition": "PyAnyDict_CheckExact ( value )",
+          "predicate_semantics": [
+            {
+              "arity": 1,
+              "c_predicate": "PyAnyDict_CheckExact",
+              "entry_id": "cpython.predicate.exact-dict-family.v1",
+              "logical_bindings": [
+                "value"
+              ],
+              "operands": [
+                "value"
+              ],
+              "physical_bindings": [],
+              "semantic_sha256": "05bacaceb89f35337ea7b3bd0d09a3d9f1c9341640a41e4d360e7e9a44a68ac5",
+              "source_context": "installation"
+            }
+          ]
         },
         {
           "branch_taken": true,
-          "condition": "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )"
+          "condition": "PySet_CheckExact ( value ) || PyFrozenSet_CheckExact ( value )",
+          "predicate_semantics": [
+            {
+              "arity": 1,
+              "c_predicate": "PyFrozenSet_CheckExact",
+              "entry_id": "cpython.predicate.exact-frozenset.v1",
+              "logical_bindings": [
+                "value"
+              ],
+              "operands": [
+                "value"
+              ],
+              "physical_bindings": [],
+              "semantic_sha256": "55b602e22eef61491f0eef4bd124f85ad5a1977af0e87d9125159cca74f6fc65",
+              "source_context": "installation"
+            },
+            {
+              "arity": 1,
+              "c_predicate": "PySet_CheckExact",
+              "entry_id": "cpython.predicate.exact-set.v1",
+              "logical_bindings": [
+                "value"
+              ],
+              "operands": [
+                "value"
+              ],
+              "physical_bindings": [],
+              "semantic_sha256": "5dba38481b5f62e95dde0669dd19e540edeee4bad7d59b6456d49ea0e596ffb8",
+              "source_context": "installation"
+            }
+          ]
         }
       ],
+      "branch_path_hash": "9585830102fa332072298025d11ac02f9550b3bf86858c6b9280428656cc60fb",
+      "function": "_Py_Specialize_ContainsOp",
+      "protocol": {
+        "atomic_contract_hash": "d75e31daec380837e281e40cca89ec547ed9d9955052423ffbc2b3ba015af1c8",
+        "generic_source_file": "Objects/abstract.c",
+        "generic_source_line": 2240,
+        "interprocedural_dataflow_hash": "cc3e377176ba935d6b9b9f1bcf4da1d4d5594d1ed2ba484813d1f8be61633866",
+        "provider_contract_id": "set-membership",
+        "provider_source_file": "Objects/setobject.c",
+        "provider_source_line": 2567,
+        "source_content_hash": "3cc006671465fc9720f74498d535fbfcc6d2376ef1d2bd601b0850235963a85f",
+        "source_effect_semantic_hash": "47de69c0883a35ff8d23b072fbc3862cb8bbdd5439ee3fccaa74a05e87b1dd16",
+        "table_source_file": "Objects/setobject.c",
+        "table_source_line": 2803,
+        "type_consumer_count": 2
+      },
+      "resolution": "source-effect-callgraph-dataflow",
+      "source_file": "Python/specialize.c",
       "source_line": 2949,
       "target": "CONTAINS_OP_SET"
     }
   ],
   "installation_source_file": "Python/specialize.c",
+  "protocol_components": [
+    {
+      "atomic_contract_hash": "37aac6783cca5f8245f09a1363e95e3c73da50ae3f7b70e7442e592f56b207c6",
+      "generic_source_file": "Objects/abstract.c",
+      "generic_source_line": 2240,
+      "interprocedural_dataflow_hash": "b2e96bf7f7aebffc4e33d2f46ae372ae6bdd701e4665e86bcb0457d72fd971c1",
+      "provider_contract_id": "dict-membership",
+      "provider_source_file": "Objects/dictobject.c",
+      "provider_source_line": 5225,
+      "source_content_hash": "189a2a7b118ad91cf27a98ac707245356fc7676f55f4e96774aed937c6732043",
+      "source_effect_semantic_hash": "64f7f9d7727fa3bf8f7841172dd77d25d4fc4fa8e5502ff90c5504aa1fe89b19",
+      "table_source_file": "Objects/dictobject.c",
+      "table_source_line": 5285,
+      "type_consumer_count": 2
+    },
+    {
+      "atomic_contract_hash": "d75e31daec380837e281e40cca89ec547ed9d9955052423ffbc2b3ba015af1c8",
+      "generic_source_file": "Objects/abstract.c",
+      "generic_source_line": 2240,
+      "interprocedural_dataflow_hash": "cc3e377176ba935d6b9b9f1bcf4da1d4d5594d1ed2ba484813d1f8be61633866",
+      "provider_contract_id": "set-membership",
+      "provider_source_file": "Objects/setobject.c",
+      "provider_source_line": 2567,
+      "source_content_hash": "3cc006671465fc9720f74498d535fbfcc6d2376ef1d2bd601b0850235963a85f",
+      "source_effect_semantic_hash": "47de69c0883a35ff8d23b072fbc3862cb8bbdd5439ee3fccaa74a05e87b1dd16",
+      "table_source_file": "Objects/setobject.c",
+      "table_source_line": 2803,
+      "type_consumer_count": 2
+    }
+  ],
   "protocol_dispatch": {
     "abstract_source_file": "Objects/abstract.c",
     "calls_sq_contains": true,
     "dict_and_frozendict_share_sequence_table": true,
     "dict_direct_and_slot_share_helper": true,
-    "dict_public_helper": "PyDict_Contains",
-    "dict_public_helper_line": 5240,
+    "dict_public_helper": "dict_contains",
+    "dict_public_helper_line": 5225,
     "dict_slot_helper": "dict_contains",
     "dict_source_file": "Objects/dictobject.c",
     "iterator_fallback": true,
     "reads_sequence_slot": true,
     "sequence_function": "PySequence_Contains",
-    "sequence_function_line": 2242,
+    "sequence_function_line": 2240,
     "set_and_frozenset_share_sequence_table": true,
-    "set_direct_helper": "_PySet_Contains",
-    "set_direct_helper_line": 2547,
+    "set_direct_helper": "set_contains",
+    "set_direct_helper_line": 2567,
     "set_slot_delegates_to_direct_helper": true,
     "set_slot_helper": "set_contains",
     "set_source_file": "Objects/setobject.c"
   },
   "remaining_trusted_contracts": [
-    "PyDict_Contains/dict_contains implements the modeled dict/frozendict membership result, including hash and equality callbacks",
-    "_PySet_Contains/set_contains implements the modeled set/frozenset membership result, including the unhashable-set conversion rule",
+    "the reviewed exact-container predicates select the source-extracted type objects that consume the certified sequence table",
+    "the reviewed dict/set membership helper contracts include their hash, equality, and unhashable-set callback behavior",
     "reference ownership, allocation failure, free-threaded interference, tracing, profiling, Tier 2/JIT, and signals are outside the current profile"
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "set_fast_step": {
+    "atomic_contract_hash": "5b1693bb7d4fed4f31ee91394b6090cdcf15e5081ad510410915ab8e478fde9c",
+    "atomic_contract_ids": [
+      "assertion",
+      "exception-boundary",
+      "guard-control-exit",
+      "inline-cache-layout",
+      "lifetime-marker",
+      "membership-result-normalization",
+      "predicate-or-lock",
+      "set-membership",
+      "specialization-statistic",
+      "stackref-borrow-projection",
+      "stackref-ownership"
+    ],
     "boolean_xor_oparg": true,
+    "cleanup_protocol": "consuming-decref-inputs",
     "error_no_pop": true,
-    "helper_call": "int res = _PySet_Contains ( ( PySetObject * ) right_o , left_o )",
-    "helper_line": 3420,
+    "execution_protocol": "boolean-xor-oparg+python-exception+certified-cleanup",
+    "guard_semantic_kind": "exact-set-family",
+    "helper_call": "_PySet_Contains",
+    "helper_line": 3428,
+    "installation_invariant": "source-certified-native-set-selector",
+    "interprocedural_dataflow_hash": "4ebf59e1622845e9a27913caecdac3f5075d2526a01693d49ad58f57b702af50",
     "op": "_CONTAINS_OP_SET",
+    "producer_consumer_protocol": "generic-sq-contains+set-direct-helper-shared-implementation",
+    "provider_contract_id": "set-membership",
+    "region_kind": "macro",
+    "remaining_contract_indexes": [
+      1,
+      2
+    ],
+    "rocq_kind": "ContainsSet",
+    "semantic_kind": "set-direct-membership",
+    "source_content_hash": "86d7b34e623d8661e5445ada9810012839d4f8d738e58dd19c8c654e26343ee8",
+    "source_effect_semantic_hash": "3d921938c0bee5331ed8c6d4fb07435c18a7bdb469bc606a7488a58748605ba5",
     "source_file": "Python/bytecodes.c",
-    "source_line": 3413
-  }
+    "source_line": 3421,
+    "stability_protocol": "runtime-source-certified-native-set-selector",
+    "variant_id": "exact-set-family-direct-membership"
+  },
+  "source_effect_bindings": [
+    {
+      "atomic_contract_hash": "9fdb1b8eed6411e0486ab2edadf092e7858d07dfdb92cbc8691e4ed13b24556c",
+      "capability": "generic-membership-action",
+      "interprocedural_binding_hash": "38af27a18a453ea4e79a2043ba53bb74c3f7a4beecf7dc833775741257134c24",
+      "region_semantic_hashes": [
+        "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12"
+      ],
+      "selected_effects": [
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          0,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          1,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          2,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          3,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          4,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          5,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          6,
+          "branch"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          7,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          8,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          9,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          10,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          11,
+          "call"
+        ]
+      ],
+      "source_content_hash": "c420269a7df5898527e0e0ca5db3c41ab5c01ee315446ffe1af923bf6ad5cc83",
+      "source_effect_semantic_hash": "d6810d761c12e486b696f07d417a69ebcf0cb0404b8935b12a22ebb5b7c1c059",
+      "source_spans": [
+        {
+          "end_line": 3388,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3376
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "37aac6783cca5f8245f09a1363e95e3c73da50ae3f7b70e7442e592f56b207c6",
+      "capability": "protocol-slot-provider-agreement",
+      "interprocedural_binding_hash": "b2e96bf7f7aebffc4e33d2f46ae372ae6bdd701e4665e86bcb0457d72fd971c1",
+      "region_semantic_hashes": [
+        "2a9044b8b096956c7964207bd55a0ddc0a6818d827a106bd03a36af82885fa3c",
+        "7a3390d86a118e6c181a8d3976cd4505a18ffaf2c4a91b7195d7714e312a4352",
+        "9e7992d4bf73cc2ffe6f928bc93199733d83cef2c3ecec512375872591f3e9e7",
+        "c553a29b23166a63e8cb080cfb86ac00263fc1457f753ebcd020445fbad302b0",
+        "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6"
+      ],
+      "selected_effects": [
+        [
+          "2a9044b8b096956c7964207bd55a0ddc0a6818d827a106bd03a36af82885fa3c",
+          0,
+          "provides"
+        ],
+        [
+          "7a3390d86a118e6c181a8d3976cd4505a18ffaf2c4a91b7195d7714e312a4352",
+          5,
+          "bind"
+        ],
+        [
+          "9e7992d4bf73cc2ffe6f928bc93199733d83cef2c3ecec512375872591f3e9e7",
+          0,
+          "bind"
+        ],
+        [
+          "c553a29b23166a63e8cb080cfb86ac00263fc1457f753ebcd020445fbad302b0",
+          5,
+          "bind"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          0,
+          "provides"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          1,
+          "write"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          3,
+          "read"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          4,
+          "branch"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          5,
+          "read"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          6,
+          "write"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          7,
+          "call"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          8,
+          "read"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          13,
+          "call"
+        ]
+      ],
+      "source_content_hash": "189a2a7b118ad91cf27a98ac707245356fc7676f55f4e96774aed937c6732043",
+      "source_effect_semantic_hash": "64f7f9d7727fa3bf8f7841172dd77d25d4fc4fa8e5502ff90c5504aa1fe89b19",
+      "source_spans": [
+        {
+          "end_line": 2250,
+          "source_file": "Objects/abstract.c",
+          "start_line": 2240
+        },
+        {
+          "end_line": 5234,
+          "source_file": "Objects/dictobject.c",
+          "start_line": 5225
+        },
+        {
+          "end_line": 5296,
+          "source_file": "Objects/dictobject.c",
+          "start_line": 5285
+        },
+        {
+          "end_line": 5490,
+          "source_file": "Objects/dictobject.c",
+          "start_line": 5446
+        },
+        {
+          "end_line": 8532,
+          "source_file": "Objects/dictobject.c",
+          "start_line": 8507
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "d75e31daec380837e281e40cca89ec547ed9d9955052423ffbc2b3ba015af1c8",
+      "capability": "protocol-slot-provider-agreement",
+      "interprocedural_binding_hash": "cc3e377176ba935d6b9b9f1bcf4da1d4d5594d1ed2ba484813d1f8be61633866",
+      "region_semantic_hashes": [
+        "4a88c66df6dadb84eaff63fbbffb65f9061fdd4ae6affc80c13b1e2436747dda",
+        "51e1e3ba38e079464bf6569051927e9370adaa3bea1999999be6cbe3363e399c",
+        "aa771787e36fafedc3b744eb2437589c263cc52cacd4764e981dd7a296091f04",
+        "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+        "ff780d08a654580475c85ef3a333a70c5a745e432b8f9e79de9aff3c745e03dc"
+      ],
+      "selected_effects": [
+        [
+          "4a88c66df6dadb84eaff63fbbffb65f9061fdd4ae6affc80c13b1e2436747dda",
+          5,
+          "bind"
+        ],
+        [
+          "51e1e3ba38e079464bf6569051927e9370adaa3bea1999999be6cbe3363e399c",
+          1,
+          "bind"
+        ],
+        [
+          "aa771787e36fafedc3b744eb2437589c263cc52cacd4764e981dd7a296091f04",
+          5,
+          "bind"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          0,
+          "provides"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          1,
+          "write"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          3,
+          "read"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          4,
+          "branch"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          5,
+          "read"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          6,
+          "write"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          7,
+          "call"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          8,
+          "read"
+        ],
+        [
+          "da4d0e3e689a29d18d066ba338cfa3818e48d7e37fe737c1dd9b43a2e7a36bd6",
+          13,
+          "call"
+        ],
+        [
+          "ff780d08a654580475c85ef3a333a70c5a745e432b8f9e79de9aff3c745e03dc",
+          0,
+          "provides"
+        ]
+      ],
+      "source_content_hash": "3cc006671465fc9720f74498d535fbfcc6d2376ef1d2bd601b0850235963a85f",
+      "source_effect_semantic_hash": "47de69c0883a35ff8d23b072fbc3862cb8bbdd5439ee3fccaa74a05e87b1dd16",
+      "source_spans": [
+        {
+          "end_line": 2250,
+          "source_file": "Objects/abstract.c",
+          "start_line": 2240
+        },
+        {
+          "end_line": 2571,
+          "source_file": "Objects/setobject.c",
+          "start_line": 2567
+        },
+        {
+          "end_line": 2812,
+          "source_file": "Objects/setobject.c",
+          "start_line": 2803
+        },
+        {
+          "end_line": 2925,
+          "source_file": "Objects/setobject.c",
+          "start_line": 2880
+        },
+        {
+          "end_line": 3017,
+          "source_file": "Objects/setobject.c",
+          "start_line": 2972
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "cc8cd550e2e617b36fa02d04004aa291bcf8984dd4cf9926fcbbf549833bb9b4",
+      "capability": "membership-action:dict-direct-membership",
+      "interprocedural_binding_hash": "27b92b8a47b8207b2077ac133c4ec26bf756667cc0d96a88c86dd7ec04f0e4d9",
+      "region_semantic_hashes": [
+        "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+        "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+        "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+        "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526"
+      ],
+      "selected_effects": [
+        [
+          "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+          0,
+          "write"
+        ],
+        [
+          "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+          1,
+          "call"
+        ],
+        [
+          "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+          2,
+          "call"
+        ],
+        [
+          "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+          3,
+          "call"
+        ],
+        [
+          "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+          0,
+          "call"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          0,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          1,
+          "cache-skip"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          2,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          3,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          4,
+          "compose"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          0,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          1,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          2,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          3,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          4,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          5,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          6,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          7,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          8,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          9,
+          "branch"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          10,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          11,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          12,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          13,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          14,
+          "call"
+        ]
+      ],
+      "source_content_hash": "76ffb2e420bc86ed2b924fac5f24e386d9306441ba8e4a0c54ed8ab11034c745",
+      "source_effect_semantic_hash": "96708f7792d67539a864dc501288a70cd51bf1219cbb505f2ee52141d4a71e71",
+      "source_spans": [
+        {
+          "end_line": 1295,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 1292
+        },
+        {
+          "end_line": 361,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 359
+        },
+        {
+          "end_line": 3438,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3438
+        },
+        {
+          "end_line": 3454,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3440
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "5b1693bb7d4fed4f31ee91394b6090cdcf15e5081ad510410915ab8e478fde9c",
+      "capability": "membership-action:set-direct-membership",
+      "interprocedural_binding_hash": "4ebf59e1622845e9a27913caecdac3f5075d2526a01693d49ad58f57b702af50",
+      "region_semantic_hashes": [
+        "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+        "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+        "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+        "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455"
+      ],
+      "selected_effects": [
+        [
+          "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+          0,
+          "write"
+        ],
+        [
+          "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+          1,
+          "call"
+        ],
+        [
+          "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+          2,
+          "call"
+        ],
+        [
+          "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+          3,
+          "call"
+        ],
+        [
+          "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+          0,
+          "call"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          0,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          1,
+          "cache-skip"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          2,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          3,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          4,
+          "compose"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          0,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          1,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          2,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          3,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          4,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          5,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          6,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          7,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          8,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          9,
+          "branch"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          10,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          11,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          12,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          13,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          14,
+          "call"
+        ]
+      ],
+      "source_content_hash": "86d7b34e623d8661e5445ada9810012839d4f8d738e58dd19c8c654e26343ee8",
+      "source_effect_semantic_hash": "3d921938c0bee5331ed8c6d4fb07435c18a7bdb469bc606a7488a58748605ba5",
+      "source_spans": [
+        {
+          "end_line": 3407,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3404
+        },
+        {
+          "end_line": 361,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 359
+        },
+        {
+          "end_line": 3419,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3419
+        },
+        {
+          "end_line": 3436,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3421
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "789e0c80fdc5970a82dba27c45be06f5fe25a7d85306df8fd3d072fd336afc38",
+      "capability": "membership-dispatch-safety:dict-direct-membership",
+      "interprocedural_binding_hash": "8d71ce68a1c5134814fa36753c7f1b0e392600ac2ab4953d2894467e29b5054f",
+      "region_semantic_hashes": [
+        "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+        "59b71f3ac5c77e61e517d830a09ad70f087da52a09694bbeefc6766a8accf7be",
+        "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+        "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+        "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+        "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526"
+      ],
+      "selected_effects": [
+        [
+          "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+          0,
+          "write"
+        ],
+        [
+          "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+          1,
+          "call"
+        ],
+        [
+          "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+          2,
+          "call"
+        ],
+        [
+          "2ba1e0fb9db62d2c084fbf3968301b04f7af42b35cc78642c13e640f98bf3454",
+          3,
+          "call"
+        ],
+        [
+          "59b71f3ac5c77e61e517d830a09ad70f087da52a09694bbeefc6766a8accf7be",
+          0,
+          "write"
+        ],
+        [
+          "59b71f3ac5c77e61e517d830a09ad70f087da52a09694bbeefc6766a8accf7be",
+          7,
+          "install"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          0,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          1,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          2,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          3,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          4,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          5,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          6,
+          "branch"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          7,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          8,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          9,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          10,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          11,
+          "call"
+        ],
+        [
+          "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+          0,
+          "call"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          0,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          1,
+          "cache-skip"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          2,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          3,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          4,
+          "compose"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          0,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          1,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          2,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          3,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          4,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          5,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          6,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          7,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          8,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          9,
+          "branch"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          10,
+          "call"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          11,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          12,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          13,
+          "write"
+        ],
+        [
+          "e5a71bcc9ec61b178e5700e61080f92bcf3799a3dfa96b64cbac2e6eaa1fc526",
+          14,
+          "call"
+        ]
+      ],
+      "source_content_hash": "a526d1eaada923ea805e76e5526a16f4369b8cc0e1a3a1305544afceb2267736",
+      "source_effect_semantic_hash": "4d4a8dbfdb714820c40a4bc95e443d32104314f43f06e62d3c514e5640d3e614",
+      "source_spans": [
+        {
+          "end_line": 1295,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 1292
+        },
+        {
+          "end_line": 2956,
+          "source_file": "Python/specialize.c",
+          "start_line": 2938
+        },
+        {
+          "end_line": 3388,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3376
+        },
+        {
+          "end_line": 361,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 359
+        },
+        {
+          "end_line": 3438,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3438
+        },
+        {
+          "end_line": 3454,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3440
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "baa81a91220504fd5f3be51a2279386ae54c09740e2c4559044831e3124db715",
+      "capability": "membership-dispatch-safety:set-direct-membership",
+      "interprocedural_binding_hash": "6ed395e34295b8a4715b2d0826da085efa78f609aa3844674162b8e5c87d638c",
+      "region_semantic_hashes": [
+        "59b71f3ac5c77e61e517d830a09ad70f087da52a09694bbeefc6766a8accf7be",
+        "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+        "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+        "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+        "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+        "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455"
+      ],
+      "selected_effects": [
+        [
+          "59b71f3ac5c77e61e517d830a09ad70f087da52a09694bbeefc6766a8accf7be",
+          0,
+          "write"
+        ],
+        [
+          "59b71f3ac5c77e61e517d830a09ad70f087da52a09694bbeefc6766a8accf7be",
+          13,
+          "install"
+        ],
+        [
+          "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+          0,
+          "write"
+        ],
+        [
+          "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+          1,
+          "call"
+        ],
+        [
+          "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+          2,
+          "call"
+        ],
+        [
+          "742c0b4565b87c00607c865ffd532f55e855de7e936e482c4cf939a70ebfced6",
+          3,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          0,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          1,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          2,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          3,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          4,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          5,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          6,
+          "branch"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          7,
+          "call"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          8,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          9,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          10,
+          "write"
+        ],
+        [
+          "7b388415e3a5a12487c044d0f1461a665af6c2e4e8b6ed732f475a2311fbda12",
+          11,
+          "call"
+        ],
+        [
+          "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
+          0,
+          "call"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          0,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          1,
+          "cache-skip"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          2,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          3,
+          "compose"
+        ],
+        [
+          "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
+          4,
+          "compose"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          0,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          1,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          2,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          3,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          4,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          5,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          6,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          7,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          8,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          9,
+          "branch"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          10,
+          "call"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          11,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          12,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          13,
+          "write"
+        ],
+        [
+          "f0cd6d5861b5b736bb68f4a9b32f71ab966d44386928a2a6d2cafda8c4fe8455",
+          14,
+          "call"
+        ]
+      ],
+      "source_content_hash": "5a63be96690a5bccfff7cacf5d8c84159b24700ef30b8b517a5867fab24dd832",
+      "source_effect_semantic_hash": "a9bb59ff901e0f05d94f0bd15cb2ecc057ba94f01a5f2125c8cff85be081dff5",
+      "source_spans": [
+        {
+          "end_line": 2956,
+          "source_file": "Python/specialize.c",
+          "start_line": 2938
+        },
+        {
+          "end_line": 3407,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3404
+        },
+        {
+          "end_line": 3388,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3376
+        },
+        {
+          "end_line": 361,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 359
+        },
+        {
+          "end_line": 3419,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3419
+        },
+        {
+          "end_line": 3436,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3421
+        }
+      ]
+    }
+  ]
 }

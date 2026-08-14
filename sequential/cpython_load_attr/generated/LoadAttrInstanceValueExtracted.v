@@ -4,17 +4,22 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_load_attr Require Import
   LoadAttrInstanceValue LoadAttrCacheInvariant.
+From CRIS.cpython_load_attr.generated Require Import
+  LoadAttrInstanceValueConstructionExtracted.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module LoadAttrInstanceValueExtracted.
-  Import CPythonLoadAttr CPythonLoadAttrCache.
+  Import CPythonLoadAttr CPythonLoadAttrCache
+    LoadAttrInstanceValueConstructionExtracted.
+
+  Definition Input : Type := InlineInstalledInput.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "9e07bda1bff054ce724f4a74c5d8d5147122d3e6b00af905d75bf592ec85a50e".
+    "289c66b4a8a4ec55f3be7196a452d2e4854c843e063d82336b44b1d2dc004a2b".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -25,10 +30,22 @@ Module LoadAttrInstanceValueExtracted.
     "".
   Definition proof_binding_fast_action_body_sha256 : string :=
     "aa568f5340eea6b427c5857da2b0d395b246a67d41d8aeb7f34b5f5ecf5dd862".
+  Definition proof_binding_action_precondition_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
   Definition proof_binding_guard_facts_sha256 : string :=
     "f4827f32b0568c24d656f18c4135373df444ebad2ae7d61acd678155b1214ee5".
   Definition proof_binding_macro_parts_sha256 : string :=
     "266d3cb31a4fc52a4c0799fda811c2797070a8e1ee01548d0e47aee3526a434e".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
+  Definition proof_binding_predicate_semantic_ids : list string :=
+    [].
+  Definition proof_binding_predicate_semantic_sha256s : list string :=
+    [].
+  Definition proof_binding_predicate_semantic_contexts : list string :=
+    [].
+  Definition proof_binding_predicate_semantics_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
@@ -49,7 +66,7 @@ Module LoadAttrInstanceValueExtracted.
   Definition required_contract : string :=
     "trusted:uop:_LOAD_ATTR_INSTANCE_VALUE".
   Definition required_hybrid_invariant : string :=
-    "type_version_layout_contract:descriptor-analysis+inline-layout+type-invalidation".
+    "source-classified-installer+mutation-transition+runtime-guard".
 
   Definition extracted_guard (cache : Cache) (s : State) : bool :=
     match stack s with
@@ -118,6 +135,35 @@ Module LoadAttrInstanceValueExtracted.
        CPythonSpecialization.contextual_refinement :=
          CPythonLoadAttr.contextual_refinement |}.
 
+  Theorem extracted_state_dispatch_refinement :
+    forall cache s,
+      cache_sound cache s ->
+      contextual_refinement
+        (CPythonSpecialization.dispatch (extracted_semantics cache) s)
+        (generic_load_attr s).
+  Proof.
+    intros cache s Hsound.
+    pose proof (CPythonLoadAttr.dispatch_matches_generic cache s Hsound)
+      as Hdispatch.
+    unfold CPythonLoadAttr.contextual_refinement.
+    unfold CPythonSpecialization.dispatch; simpl.
+    rewrite extracted_guard_matches_hand_model.
+    destruct (CPythonLoadAttr.guard_load_attr cache s) eqn:Hguard.
+    - rewrite extracted_specialized_matches_hand_model.
+      unfold CPythonLoadAttr.dispatch in Hdispatch.
+      unfold CPythonLoadAttr.specialized_load_attr in Hdispatch.
+      rewrite Hguard in Hdispatch.
+      unfold CPythonLoadAttr.specialized_load_attr.
+      rewrite Hguard.
+      destruct (CPythonLoadAttr.stack s) as [|v rest];
+        first exact Hdispatch.
+      destruct v as [object|result|]; try exact Hdispatch.
+      destruct (CPythonLoadAttr.trusted_load_instance_value cache object);
+        exact Hdispatch.
+    - unfold CPythonLoadAttr.deopt.
+      reflexivity.
+  Qed.
+
   Definition extracted_proof_obligations
       (cache : Cache) (Hsound : forall s, cache_sound cache s) :
       CPythonSpecialization.ProofObligations (extracted_semantics cache).
@@ -144,7 +190,7 @@ Module LoadAttrInstanceValueExtracted.
       exact Hguard.
   Defined.
 
-  Theorem extracted_installed_cache_conditional_refinement :
+  Lemma extracted_installed_cache_conditional_refinement :
     forall construction,
       type_version_layout_contract construction ->
       forall s,
@@ -158,6 +204,39 @@ Module LoadAttrInstanceValueExtracted.
     apply extracted_proof_obligations.
     apply installed_cache_sound.
     exact Hcontract.
+  Qed.
+
+  Lemma extracted_source_installed_conditional_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch
+          (extracted_semantics (inline_installed_cache input))
+          (inline_installed_state input))
+        (generic_load_attr (inline_installed_state input)).
+  Proof.
+    intros input.
+    apply extracted_state_dispatch_refinement.
+    apply inline_installed_cache_sound.
+  Qed.
+
+  Definition extracted_input_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch
+      (extracted_semantics (inline_installed_cache input))
+      (inline_installed_state input).
+
+  Definition extracted_input_generic (input : Input) : Outcome :=
+    generic_load_attr (inline_installed_state input).
+
+  Theorem extracted_input_dispatch_matches_generic :
+    forall input, extracted_input_dispatch input = extracted_input_generic input.
+  Proof.
+    intros input.
+    change (contextual_refinement
+      (CPythonSpecialization.dispatch
+        (extracted_semantics (inline_installed_cache input))
+        (inline_installed_state input))
+      (generic_load_attr (inline_installed_state input))).
+    exact (extracted_source_installed_conditional_refinement input).
   Qed.
 
   Theorem extracted_installed_cache_dispatch_matches_generic :
@@ -191,6 +270,12 @@ End LoadAttrInstanceValueExtracted.
 Print Assumptions
   LoadAttrInstanceValueExtracted.extracted_load_attr_refinement.
 Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_state_dispatch_refinement.
+Print Assumptions
   LoadAttrInstanceValueExtracted.extracted_installed_cache_conditional_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_source_installed_conditional_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_input_dispatch_matches_generic.
 Print Assumptions
   LoadAttrInstanceValueExtracted.extracted_dispatch_matches_generic.

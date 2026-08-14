@@ -1,6 +1,6 @@
-(** Generated from [_Py_Specialize_StoreSubscr],
-    [_STORE_SUBSCR], [_STORE_SUBSCR_LIST_INT], and [_STORE_SUBSCR_DICT] in CPython
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+(** Generated from semantic SourceEffectIR components in CPython
+    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Concrete source names below are
+    diagnostic provenance only. Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_store_subscr Require Import StoreSubscr.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module StoreSubscrConstructionExtracted.
   Import CPythonStoreSubscr.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition installation_function : string :=
@@ -19,28 +19,27 @@ Module StoreSubscrConstructionExtracted.
   Definition generic_source_file : string :=
     "Python/bytecodes.c".
   Definition generic_op : string := "_STORE_SUBSCR".
-  Definition generic_op_line : nat := 1403.
-  Definition generic_setitem_line : nat := 1405.
-  Definition generic_decref_line : nat := 1406.
-  Definition generic_error_line : nat := 1407.
+  Definition generic_op_line : nat := 1411.
+  Definition generic_setitem_line : nat := 1413.
+  Definition generic_decref_line : nat := 1414.
+  Definition generic_error_line : nat := 1415.
 
-  Definition list_install_line : nat := 1586.
-  Definition list_branch_conditions : list string :=
-    ["container_type == & PyList_Type"; "PyLong_CheckExact ( sub )"; "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) && ( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] < ( size_t ) PyList_GET_SIZE ( container )"].
-  Definition list_branch_directions : list bool :=
-    [true; true; true].
-  Definition list_fast_line : nat := 1415.
-
-  Definition dict_install_line : nat := 1609.
-  Definition dict_branch_conditions : list string :=
+  Definition native_dict_store_slot_mutation_install_line : nat := 1609.
+  Definition native_dict_store_slot_mutation_branch_conditions : list string :=
     ["container_type -> tp_as_mapping != NULL && container_type -> tp_as_mapping -> mp_ass_subscript == _PyDict_StoreSubscript"].
-  Definition dict_branch_directions : list bool :=
+  Definition native_dict_store_slot_mutation_branch_directions : list bool :=
     [true].
-  Definition dict_fast_line : nat := 1450.
+  Definition native_dict_store_slot_mutation_fast_line : nat := 1454.
+  Definition exact_list_compact_index_mutation_install_line : nat := 1586.
+  Definition exact_list_compact_index_mutation_branch_conditions : list string :=
+    ["container_type == & PyList_Type"; "PyLong_CheckExact ( sub )"; "_PyLong_IsNonNegativeCompact ( ( PyLongObject * ) sub ) && ( ( PyLongObject * ) sub ) -> long_value . ob_digit [ 0 ] < ( size_t ) PyList_GET_SIZE ( container )"].
+  Definition exact_list_compact_index_mutation_branch_directions : list bool :=
+    [true; true; true].
+  Definition exact_list_compact_index_mutation_fast_line : nat := 1420.
 
   Inductive SuccessfulSourcePath : StoreSubscrKind -> Prop :=
-  | source_list_int_path : SuccessfulSourcePath StoreListInt
-  | source_dict_path : SuccessfulSourcePath StoreDict.
+  | source_native_dict_store_slot_mutation_path : SuccessfulSourcePath StoreDict
+  | source_exact_list_compact_index_mutation_path : SuccessfulSourcePath StoreListInt.
 
   Record InstalledInput (kind : StoreSubscrKind) : Type := {
     installed_state : State;
@@ -52,9 +51,8 @@ Module StoreSubscrConstructionExtracted.
       installation_precondition kind (installed_state kind input).
   Proof. intros kind input. exact I. Qed.
 
-  (** Emitted only after checking the installer paths, generic
-      [PyObject_SetItem]/cleanup/error order, the list lock/bounds/direct
-      replacement path, and the dict helper's preserved error path. *)
+  (** Emitted after checking the complete installer, generic assignment,
+      ownership/error ordering, and selected list/dict action-effect graphs. *)
   Theorem source_generic_step_sound :
     forall kind (input : InstalledInput kind),
       guard_store_subscr kind (installed_state kind input) = true ->

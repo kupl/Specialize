@@ -1,0 +1,1203 @@
+{
+  "artifact_kind": "rocq-witness-and-refinement-certificates",
+  "certificates": [
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_4c3102142a40b3b0c2c9.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_4c3102142a40b3b0c2c9.vo",
+      "kernel_sha256": "93b5b823354b0e5cbbfac64628e721abe7d30b0af75bb5f609cf9638cb7dcf4b",
+      "label": "CALL_EX_PY",
+      "problem_id": "134cf438bd3a0711d65781bd95dab6169d755ad59fe92b39ef940ba4ea848c56",
+      "query_id": "4c3102142a40b3b0c2c9b80ae50e8bc5cacf16257e56e20e152f79036ceb9c0f",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_4c3102142a40b3b0c2c9.v",
+      "source_sha256": "710645f85f93596e834b1111d1a7b33ae3d1febd3d085192b93a2bf715bad0eb",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_d7f611b020fe8a2d572f.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_d7f611b020fe8a2d572f.vo",
+      "kernel_sha256": "deb8ad1aec635477a2509bf7c00d59eae58b0ef751a11d985b69fb91953088f0",
+      "label": "CALL_EX_PY",
+      "problem_id": "ca1a0d1539f31d0a76fbbbf6de7d75209ba423a885e9534fb490dca25a645a44",
+      "query_id": "d7f611b020fe8a2d572fe8bdd1f1e362b67da812721036f9b1c73fc29919e0bd",
+      "repair_certificate": true,
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_d7f611b020fe8a2d572f.v",
+      "source_sha256": "5b39f210d461d18d14b870098d292e22303b6198da5d896f9a6103779510633e",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_aa77474c30361f991ca4.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_aa77474c30361f991ca4.vo",
+      "kernel_sha256": "9b68978ec864936b4f6b1a2fa156084bd5c2403a84072b0399388b4abfe23a85",
+      "label": "CALL_KW_BOUND_METHOD",
+      "problem_id": "8dcff4502c930446240192fc13da627b272471965201b7706c8b15dd7dcb271b",
+      "query_id": "aa77474c30361f991ca4d46732d1d654928e1b7cd36655b58148f2e1e95f3e83",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_aa77474c30361f991ca4.v",
+      "source_sha256": "16b5494dcf7a71d0e66f04c0c67d5d4294a70b78ca41d4040c395d0cd9ce3b1e",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_f9c3972855e005931714.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_f9c3972855e005931714.vo",
+      "kernel_sha256": "acd984489ef3f444da724a7497e6c4ee28ad50ce86f5fa0be5cbf6fcfe023aa9",
+      "label": "CALL_KW_BOUND_METHOD",
+      "problem_id": "fbaba955aed2aec0a419f532d037009234bcffc74d428b2311c0aa1079055c28",
+      "query_id": "f9c3972855e005931714f21d17330e6c7420c7b4fe60c044d0a890dfdeb05daf",
+      "repair_certificate": true,
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_f9c3972855e005931714.v",
+      "source_sha256": "28117d6aaf493f07cb60368d014f002e315fd643d9e325584206a6dd0aa46384",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_479d6daf241103c2e633.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_479d6daf241103c2e633.vo",
+      "kernel_sha256": "76366f54e405c1f33fec9d4907685ca0267ae7300c15c8999616d12385368922",
+      "label": "CALL_KW_PY",
+      "problem_id": "a38900125f0b96e1116f945b3151bd313fc6676f0a8406fa2652be866bf12380",
+      "query_id": "479d6daf241103c2e6336910f460f5082ec1c05e2bbaa0c8b57acf1d470decea",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_479d6daf241103c2e633.v",
+      "source_sha256": "aec482a55829a4db9d63a8d2640b2b31e71f8dd52aabb0da4def2b65ffcee405",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_cdbcdb7e9cabe840f0ad.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_cdbcdb7e9cabe840f0ad.vo",
+      "kernel_sha256": "64b83a4987dfadd1b05948aa30ad876a79bfe02ac646e14e16bfeff4df93fdf2",
+      "label": "LOAD_ATTR_CLASS",
+      "problem_id": "c002c9d2bd10b88ab0f288697cd1788c0ced5ad0eb27a541605efc9544e4a171",
+      "query_id": "cdbcdb7e9cabe840f0adcb9f03d9253769de4606a0717a12f36f21ff77605c07",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_cdbcdb7e9cabe840f0ad.v",
+      "source_sha256": "61eccf176ea831b0dbce9c407e0b8d216404df37bede341d8fc73ce9331756ea",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_d2367b4a7c5087dc4524.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_d2367b4a7c5087dc4524.vo",
+      "kernel_sha256": "b234a4f5461d231a3dc6e1f289a37fc947e93d7dcc03ba7d05d3268554426917",
+      "label": "LOAD_ATTR_CLASS",
+      "problem_id": "c002c9d2bd10b88ab0f288697cd1788c0ced5ad0eb27a541605efc9544e4a171",
+      "query_id": "d2367b4a7c5087dc4524e52abf80cd40c7a55bbfbe38b5747d918ece8afefdff",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_d2367b4a7c5087dc4524.v",
+      "source_sha256": "3d988713d692e31b12f7bee53d187c4da106b362002265bbbcc2fa03ebd03ef4",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_fd9f6bd3f29844ff6c76.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_fd9f6bd3f29844ff6c76.vo",
+      "kernel_sha256": "7d3a9c3e13ec7c38f1d8508c88fe393ee21a8fbb054d74f0a16aa5a1cad1cad1",
+      "label": "LOAD_ATTR_CLASS",
+      "problem_id": "c002c9d2bd10b88ab0f288697cd1788c0ced5ad0eb27a541605efc9544e4a171",
+      "query_id": "fd9f6bd3f29844ff6c763bdba861cba8a0e3c450e99cbce76c3a8a36eb967c36",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_fd9f6bd3f29844ff6c76.v",
+      "source_sha256": "4a832f9523804a934da1c26a5c1ea4167436fb2756d70620ad12f9b6da0cd2bb",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_9ed06155d57b04245bd7.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_9ed06155d57b04245bd7.vo",
+      "kernel_sha256": "27808b99dcf2b0f9583c734e5c352e6ca5385b04676cefe10438e91e58582e1b",
+      "label": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "problem_id": "e200509d41d2156931354d52a7a2a982ed15bd182a6239dc0c474a96022c984f",
+      "query_id": "9ed06155d57b04245bd7140068fdcf4ba2020f57ff1c45ed2b883c3526aa3450",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_9ed06155d57b04245bd7.v",
+      "source_sha256": "9c72bae779f0408cad6e597aa66ddde5a2f6423a6758a8db16fe551a3f298560",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_14e3c7fd6b4beb8345be.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_14e3c7fd6b4beb8345be.vo",
+      "kernel_sha256": "f2c802bd887a778f2debefbe43f41f8fc98d596d3ebdd55eb0ab8c16c1c34cdb",
+      "label": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "problem_id": "e200509d41d2156931354d52a7a2a982ed15bd182a6239dc0c474a96022c984f",
+      "query_id": "14e3c7fd6b4beb8345bea82ac444d7e35dc9038f668434ccd6620da1232bf736",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_14e3c7fd6b4beb8345be.v",
+      "source_sha256": "8dcd600f36023a30bfab34423ab215acd906021938ab9b19f10c6689901bc909",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_0a7d5e6f2948be6ac91c.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_0a7d5e6f2948be6ac91c.vo",
+      "kernel_sha256": "a6c25e77bd3b0e6fb58bd70c8a466f75c8d32f5f372d035b81e9eee494c361ad",
+      "label": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "problem_id": "e200509d41d2156931354d52a7a2a982ed15bd182a6239dc0c474a96022c984f",
+      "query_id": "0a7d5e6f2948be6ac91c614be7cb7b960c4adb2e3697b9d3a5116ab453b8655b",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_0a7d5e6f2948be6ac91c.v",
+      "source_sha256": "34171276737fd9acd19608a6a67aa3a9c6ce40e6089d93e5639571e955c9ac96",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_a3d426560cca3c54b0d5.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_a3d426560cca3c54b0d5.vo",
+      "kernel_sha256": "e450a1aca6ddbb094a6fae4ff052cf8ad525d02dcefcb33bae8bf7a60de183eb",
+      "label": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "problem_id": "e200509d41d2156931354d52a7a2a982ed15bd182a6239dc0c474a96022c984f",
+      "query_id": "a3d426560cca3c54b0d53b8e5e1c72de6bfdc3c6903eef23cf656ff3d2ad35ae",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_a3d426560cca3c54b0d5.v",
+      "source_sha256": "6c3159fc55fd6281bbe736368c72b71b9e9c173ed660d18e5300e7c1cc0a9e0e",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_56e4895833009f91e499.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_56e4895833009f91e499.vo",
+      "kernel_sha256": "5748c131274e42a7e76b2e5b9544f46fa16566b0ea07472e6d5631311eb260af",
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "problem_id": "60e601bc75dd97e78a63776d86ea5fba336d845caf7ae2b88f7ecb204451504d",
+      "query_id": "56e4895833009f91e4994beae59f1fdcbc10aafd8f01860928e99177092b8b9c",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_56e4895833009f91e499.v",
+      "source_sha256": "59a385f2b306d4a09dac041acdb6cd6ec276b89c96bf73ccff1302f9b0e5504b",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_12dd9c8b3745a41ec328.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_12dd9c8b3745a41ec328.vo",
+      "kernel_sha256": "1d0bf61f3ca7bb8e9cbd01d51dd673f5bcc94da244f7d9221981cad16f3bc741",
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "problem_id": "d4fd14f53e3f025a6614fcd5c9e5a79cc78afae10b28014b00b8bcf4075af0d2",
+      "query_id": "12dd9c8b3745a41ec328f5c5db527f51f20ff089cc3b32d5bc8144412c075ad6",
+      "repair_certificate": true,
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_12dd9c8b3745a41ec328.v",
+      "source_sha256": "20ff71003ba3488c2946b1009852507822ea3bc72798713d9db3c618a0328f9c",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_d27338965f4afe8b8d54.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_d27338965f4afe8b8d54.vo",
+      "kernel_sha256": "97da0f1b724de0359353f67f14c3b2dd5e232a5ef81ef35013bd4e202bc684bc",
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "problem_id": "60e601bc75dd97e78a63776d86ea5fba336d845caf7ae2b88f7ecb204451504d",
+      "query_id": "d27338965f4afe8b8d5450f5e1e8c5a3465b87df2309d5e6a6e761b86ca463ff",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_d27338965f4afe8b8d54.v",
+      "source_sha256": "5dc8925722d4993507dc0a9c92a258df1fc230253675859947504a4a65355a12",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_59809655683587f85ee9.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_59809655683587f85ee9.vo",
+      "kernel_sha256": "7c23ed56c3d048235f04a875f83ff55004f177252a14dfe356593f07ce34d7ff",
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "problem_id": "60e601bc75dd97e78a63776d86ea5fba336d845caf7ae2b88f7ecb204451504d",
+      "query_id": "59809655683587f85ee9a50bb8eb65cc6ff2467b945e9e08aaa11f5ed9b37bef",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_59809655683587f85ee9.v",
+      "source_sha256": "614bbf05647b61c13048f1ab5723da6dc083e7ca9c5be4ce2e96b8f35f427778",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_2e0a0680cfc76cbede2d.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_2e0a0680cfc76cbede2d.vo",
+      "kernel_sha256": "0af794ef82623a64c5abd9f3a4b6ea10432519e61817d0ce3bebb28dcf1e849c",
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "problem_id": "60e601bc75dd97e78a63776d86ea5fba336d845caf7ae2b88f7ecb204451504d",
+      "query_id": "2e0a0680cfc76cbede2d2d7a1684913b156c542d42cd4ba07858687d2222ae0f",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_2e0a0680cfc76cbede2d.v",
+      "source_sha256": "0b986b3d76b6dd6202f83cc21ac91f9deeea32a69b9d7f4e01c25575f4f417b2",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_9ab49cd798a090fe747d.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_9ab49cd798a090fe747d.vo",
+      "kernel_sha256": "60f6ce1f0a1384dc2863b7c8435c8eb0f6124befd8e7ce2c4e1360c6c915b32c",
+      "label": "LOAD_ATTR_INSTANCE_VALUE",
+      "problem_id": "8dc9694321ef8ca43e7b058bb68bba2df6e72c47a02eec1eba51b8e9c6d27984",
+      "query_id": "9ab49cd798a090fe747d4eef1d3721bfd4943d0c7b646ad0bb771564c8fe4a41",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_9ab49cd798a090fe747d.v",
+      "source_sha256": "b15c28367840010a03aa645e897ae3ee1b8439e0d81ba601dcbc4862f225c3db",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_d581a6b2306420f4add2.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_d581a6b2306420f4add2.vo",
+      "kernel_sha256": "b33c54f1049e855f854a260d4f5cadd5e03bb95e535c1609b330b741cf6b67ed",
+      "label": "LOAD_ATTR_INSTANCE_VALUE",
+      "problem_id": "8dc9694321ef8ca43e7b058bb68bba2df6e72c47a02eec1eba51b8e9c6d27984",
+      "query_id": "d581a6b2306420f4add20387e9e6273dc78dbfabec88f6aab21c2089acc59f04",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_d581a6b2306420f4add2.v",
+      "source_sha256": "96881c5b3eeda6430d648007faa2c27b50c0b6506ea48f47a2d0be60996c0422",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_b9d010ca6211e45e1d75.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_b9d010ca6211e45e1d75.vo",
+      "kernel_sha256": "75ae77f45c095bf5f9788b88f321e354dcaa121686f50ee53bb7450294d80316",
+      "label": "LOAD_ATTR_INSTANCE_VALUE",
+      "problem_id": "8dc9694321ef8ca43e7b058bb68bba2df6e72c47a02eec1eba51b8e9c6d27984",
+      "query_id": "b9d010ca6211e45e1d755a98f2efd81d827bc8e71ceebe3d6afed4ec5baff69c",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_b9d010ca6211e45e1d75.v",
+      "source_sha256": "ff5ddd4bd6a5293166b943722ff6ae4f7158cea46b446f86bf095f977c278fbf",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_807a6434559ef5a6564f.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_807a6434559ef5a6564f.vo",
+      "kernel_sha256": "f97fdbaa17f7185e86ddd00a2f61585af2da3146f1bfa9783bd2b1bb5ff2f00b",
+      "label": "LOAD_ATTR_INSTANCE_VALUE",
+      "problem_id": "8dc9694321ef8ca43e7b058bb68bba2df6e72c47a02eec1eba51b8e9c6d27984",
+      "query_id": "807a6434559ef5a6564ffe48a5e4a23897d7fb9e8d76e33911f9179fedfaf836",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_807a6434559ef5a6564f.v",
+      "source_sha256": "af8937fd299c35473aa33a7dbc40340b80e92711bd372a794be3f8a81f5ec2f4",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_5b59255c92f0cf4b5cea.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_5b59255c92f0cf4b5cea.vo",
+      "kernel_sha256": "2033acc10d6e4cdc58ac6c752b461ff5715bd26242ac4364096bbc66e01a5aa4",
+      "label": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "problem_id": "b277775bdeb08e9829208cbd5091783d50e995050fdb3ecb13fce3b2baac457a",
+      "query_id": "5b59255c92f0cf4b5cea972c13a488747980b4da774d19d66ca60a77e2d4b3bd",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_5b59255c92f0cf4b5cea.v",
+      "source_sha256": "66a175d52faac455418001c3ebc1af6769836f18aaad255d8f38daa8cce833c8",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_3a43862d3f0088dcf76d.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_3a43862d3f0088dcf76d.vo",
+      "kernel_sha256": "fc1dabc64fdae72ce7d3794049c2fd16317cf6239f1b7c0ff05fa3c9928caa0d",
+      "label": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "problem_id": "b277775bdeb08e9829208cbd5091783d50e995050fdb3ecb13fce3b2baac457a",
+      "query_id": "3a43862d3f0088dcf76d56e3d5d8108495dd328396caa797262e298fb51a6d6a",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_3a43862d3f0088dcf76d.v",
+      "source_sha256": "0ee68e639cdf3b340417254cb9b390496d68fd0c77f9ed55169456faa29ef96d",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_99f12f8d747113c9c5e0.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_99f12f8d747113c9c5e0.vo",
+      "kernel_sha256": "5a952c38e2ea4bae487af4c534fb98ef615790aa050e7615137741b261e850f4",
+      "label": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "problem_id": "b277775bdeb08e9829208cbd5091783d50e995050fdb3ecb13fce3b2baac457a",
+      "query_id": "99f12f8d747113c9c5e0a4a4bda47f18c4e501e66e68a8d0418685dd9f2fe9ea",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_99f12f8d747113c9c5e0.v",
+      "source_sha256": "7b643b258b67f434cb1c763e9060132c6cab5c14702c43af3b5ab6389d4d1fa0",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_6e7cb0446a71777298be.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_6e7cb0446a71777298be.vo",
+      "kernel_sha256": "018161a95eb848394e08d0736a0abced1c2a4ea7404c99d555acf54f75535237",
+      "label": "LOAD_ATTR_METHOD_NO_DICT",
+      "problem_id": "b5e529c7cfd453d03a1b3844a29e191ea52f064484c4d913c7b68475fbf39073",
+      "query_id": "6e7cb0446a71777298be00a3d28b0f05b98d7c8c46ea3906aeb0c720031285a8",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_6e7cb0446a71777298be.v",
+      "source_sha256": "ee4dc3ede619641a8290f3f15a1787dd47c6f25b80d3079ce32a6708d40cd9ae",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_9f541d66672ac488a0ad.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_9f541d66672ac488a0ad.vo",
+      "kernel_sha256": "a6e4c9de18c970607510c264ae1ec048854b6c9dc2a8cc8db51fce69ca33b3de",
+      "label": "LOAD_ATTR_METHOD_NO_DICT",
+      "problem_id": "b5e529c7cfd453d03a1b3844a29e191ea52f064484c4d913c7b68475fbf39073",
+      "query_id": "9f541d66672ac488a0ad996eb863fbeebe00b9324bc93724b76e2c85b3d4bceb",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_9f541d66672ac488a0ad.v",
+      "source_sha256": "95e34a1cd06caac5f5765a5a0bbfc285cfbdb0bdd24777b474c5a61fcc59095f",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_2c2c0f9e152f84e6f956.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_2c2c0f9e152f84e6f956.vo",
+      "kernel_sha256": "2dc4e4f922ca9a9445779907cb5ce8a49844ae9a53d3fa5ea94756a37effac5b",
+      "label": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "problem_id": "4327609eacb6172196977b2eb6490effeb105a1c13ac258136784b6f1d440efd",
+      "query_id": "2c2c0f9e152f84e6f95675f91a5e687da06838e6a81d04fd343092fc86c7f8be",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_2c2c0f9e152f84e6f956.v",
+      "source_sha256": "ae95969f8482ada4d4d2ae42aa76f678642a2819111493bed589693a42c4a6b0",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_70e5aaf8f7a876153ae6.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_70e5aaf8f7a876153ae6.vo",
+      "kernel_sha256": "927f4c24abe7517f2e8098e91ac93bb3afc9a1bffeec8b9d0e6a4f150e98c278",
+      "label": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "problem_id": "4327609eacb6172196977b2eb6490effeb105a1c13ac258136784b6f1d440efd",
+      "query_id": "70e5aaf8f7a876153ae6d3b235ac72a85e923737bf897935442e79cd7ce1c027",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_70e5aaf8f7a876153ae6.v",
+      "source_sha256": "af0a34e7a3bb4ffa975f334ddf9d847e5407258833edcd4244128b152e803754",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_c9a12742bd002514c726.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_c9a12742bd002514c726.vo",
+      "kernel_sha256": "21b59cb5fd4a24d50bd975ca2f34d20ebc25a93a992e18b86ea0526950b5e92d",
+      "label": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "problem_id": "4327609eacb6172196977b2eb6490effeb105a1c13ac258136784b6f1d440efd",
+      "query_id": "c9a12742bd002514c726eb4c8cd47910e9fdd7c35de1b31b27c1a3b6991de7ed",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_c9a12742bd002514c726.v",
+      "source_sha256": "4b4e8bf5cce1c36d42a8e0af887962b2f8b57583d4f117f83a837d66cdf5667e",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_050a70616c3160e1e4db.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_050a70616c3160e1e4db.vo",
+      "kernel_sha256": "b240bbfadcd3c596acc9c50227400c8754888ae0a4c51eeb92399488a5a773ed",
+      "label": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "problem_id": "4327609eacb6172196977b2eb6490effeb105a1c13ac258136784b6f1d440efd",
+      "query_id": "050a70616c3160e1e4db0c8ba26c071e1347a13ac3d31099ff36327bb583b56c",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_050a70616c3160e1e4db.v",
+      "source_sha256": "e2dd47d00d9b0670c112a3c6daad35465c0adf372e97d7a0bac5481558dfbd5a",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_e002ea1e18c0cff24085.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_e002ea1e18c0cff24085.vo",
+      "kernel_sha256": "0481e2de8cf9821559b0bc318239e1bb08fc52e988dc3d6e9d084e7e6dd9b133",
+      "label": "LOAD_ATTR_MODULE",
+      "problem_id": "7f9a998c845a4de9e3fd699ed680ace8efa60a43b84d42206b44ad772a03b23a",
+      "query_id": "e002ea1e18c0cff24085330e8da6b5e7aa77953f0e314bd2c2a19ef6d5882da6",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_e002ea1e18c0cff24085.v",
+      "source_sha256": "4f8a4a2a1d9424200198c02fb36b52facee21efa5782df0070bf82e0971b4ba7",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_1607dcf8ba2b5f425931.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_1607dcf8ba2b5f425931.vo",
+      "kernel_sha256": "493394422eb735757dea7a4cb72ad8f219fcd3009f2c37f3917d21d3f281c070",
+      "label": "LOAD_ATTR_MODULE",
+      "problem_id": "7f9a998c845a4de9e3fd699ed680ace8efa60a43b84d42206b44ad772a03b23a",
+      "query_id": "1607dcf8ba2b5f42593160552a8bff8e06b603eeddfbc71b52276d6fbba886aa",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_1607dcf8ba2b5f425931.v",
+      "source_sha256": "7426625378b9023f392ab4f94bbed0e0a45c7fe876267650eb12a756f98bdcf0",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_46739075ce274347d234.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_46739075ce274347d234.vo",
+      "kernel_sha256": "029ce55e766a71db3932334b367dada66090303d97930ab9fac307aa3fb938cb",
+      "label": "LOAD_ATTR_MODULE",
+      "problem_id": "7f9a998c845a4de9e3fd699ed680ace8efa60a43b84d42206b44ad772a03b23a",
+      "query_id": "46739075ce274347d2341c0d84266771fa4350633cc1fa5e7a4838a4c244fa80",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_46739075ce274347d234.v",
+      "source_sha256": "846e6cd74d2c83f718ead03f7d161025fd8d0a1a83cb77cbe93e15dfda5a105b",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_8ba512764eaf5e32a4fd.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_8ba512764eaf5e32a4fd.vo",
+      "kernel_sha256": "3e99b21be374ea53f37b7fdfa73b3ba79e04574fa1b521eab073d46e38dc76bd",
+      "label": "LOAD_ATTR_MODULE",
+      "problem_id": "7f9a998c845a4de9e3fd699ed680ace8efa60a43b84d42206b44ad772a03b23a",
+      "query_id": "8ba512764eaf5e32a4fd227498fea0396d193d6e706540b879a68c6a60068525",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_8ba512764eaf5e32a4fd.v",
+      "source_sha256": "46a24878aeb66b70e175d29fb30b15a44f857e2ce38df764b9fc899fe46a4e25",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_b671ad9844f085643ec9.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_b671ad9844f085643ec9.vo",
+      "kernel_sha256": "e8c4dfdb6aad25d4d2a00ae3e08de42ed4dae2e7167063f8e3fd39995d18ad6d",
+      "label": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "problem_id": "2325bf6c9c25f9bc5fdd37ca21729519630ba1343a7cf4bf786b0100ba1d9857",
+      "query_id": "b671ad9844f085643ec948563d78481c186a91ffc29aa4421abf117d4ef7f8ab",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_b671ad9844f085643ec9.v",
+      "source_sha256": "384ec6adddd9ed046bf109bbb5094e66866d577d4166541e144e59dde341a6c6",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_a24bba7119a36dfddc31.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_a24bba7119a36dfddc31.vo",
+      "kernel_sha256": "7488fd8b1ac894a9587aff00ac3e2e21335b23b275ecbd5a20b424b9df26d6e5",
+      "label": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "problem_id": "2325bf6c9c25f9bc5fdd37ca21729519630ba1343a7cf4bf786b0100ba1d9857",
+      "query_id": "a24bba7119a36dfddc312d848dc1a1eea011783b86739a549b5e10575ca9b059",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_a24bba7119a36dfddc31.v",
+      "source_sha256": "acd4fc0fa4b1d1c1af24ce2296ef8c2f0565719dd97b285a445ab071c4badc59",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_9006e1d246d1a2c07ea7.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_9006e1d246d1a2c07ea7.vo",
+      "kernel_sha256": "5d5eb5805fdf81d4f58ed8f9607fff15f02c3f9aeab3aaf32155ae07288661e8",
+      "label": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "problem_id": "29b7e4beee3f0afff849ed2d0a2dd17eeaf08300b450bf6e2ad555a60b15ffa9",
+      "query_id": "9006e1d246d1a2c07ea7cff16157326186bee57bd3a4cee52eaad5aff7da253e",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_9006e1d246d1a2c07ea7.v",
+      "source_sha256": "ea6ca374d65c8f7ae7019095e0e0d005eebcb8e1e31b66acffccbf290de5c1fa",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_2e7566719eb69c75d8d4.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_2e7566719eb69c75d8d4.vo",
+      "kernel_sha256": "ca701d3d6cbca9c28fd5377b1e74f9ed57a88be513c9b6baa67702863597beac",
+      "label": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "problem_id": "29b7e4beee3f0afff849ed2d0a2dd17eeaf08300b450bf6e2ad555a60b15ffa9",
+      "query_id": "2e7566719eb69c75d8d4a5f75cb7c10574f32a1567125e7be93f1585944349ed",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_2e7566719eb69c75d8d4.v",
+      "source_sha256": "491c08abb2e44fb9c610c18d87a7150e2f9b97c2a555f69d70b987d2cae8fdbe",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_45c72d7f2e189311de1a.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_45c72d7f2e189311de1a.vo",
+      "kernel_sha256": "2a47825b5ba6c8adc3bb691a24bd1947c51a7ad6f8d311b21d7b8b67f13b0365",
+      "label": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "problem_id": "29b7e4beee3f0afff849ed2d0a2dd17eeaf08300b450bf6e2ad555a60b15ffa9",
+      "query_id": "45c72d7f2e189311de1aff258436243d43b6649642876b6a7c951060273f3d8f",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_45c72d7f2e189311de1a.v",
+      "source_sha256": "193b5f7c03f82a2156409dcfe4b6e05faf072af57852b60d868a18169fe7c498",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_ffe909347b717f284245.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_ffe909347b717f284245.vo",
+      "kernel_sha256": "7af54bdaf3ed643d7763909fa01b9a5b637b37f4cd973010392a83c93699c41f",
+      "label": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "problem_id": "29b7e4beee3f0afff849ed2d0a2dd17eeaf08300b450bf6e2ad555a60b15ffa9",
+      "query_id": "ffe909347b717f284245b8e2af673319ad884fbfb359f4c01cef9a3314d34e46",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_ffe909347b717f284245.v",
+      "source_sha256": "2afc5a247bb7763aed32f0893f15b54c4fa60f9ef1a9db03dbc8165d72d7e0ce",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_801fa2a9a01a2034955e.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_801fa2a9a01a2034955e.vo",
+      "kernel_sha256": "5656fee6ae0c40fb6350f9f88b1829f1cfc87ee8fcafdabf4b2b235bc17fb26a",
+      "label": "LOAD_ATTR_PROPERTY",
+      "problem_id": "d944a32a8ff0710a3ea29d56b900e7fe7465e5afe5a0bb8e927cc79b4c5c5f5a",
+      "query_id": "801fa2a9a01a2034955ebc7d215ca89bcdb4c2286d917e18853521a1ef401250",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_801fa2a9a01a2034955e.v",
+      "source_sha256": "b12932308475a5075ca1f7de36bae721a4c7eb1d2fdccf07d81a5a5926a10a37",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_cf42238634c33fd7777e.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_cf42238634c33fd7777e.vo",
+      "kernel_sha256": "079a792855d6d2df084f5a8b6fa2c72b3c82442ac3f1571337f695bfee4843a9",
+      "label": "LOAD_ATTR_PROPERTY",
+      "problem_id": "e611b46483c48bcf0f74caf18d7f212260e02fabfd152564bae02bc9fa1af01c",
+      "query_id": "cf42238634c33fd7777e662a87c8bbcb1650fc1ddfd1a92eaac7349efdae759b",
+      "repair_certificate": true,
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_cf42238634c33fd7777e.v",
+      "source_sha256": "532155c960117eb02688a2eab22a37bcab4508d32b408ab2e8032a0ce0893242",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_8cc66ffa5667687f9405.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_8cc66ffa5667687f9405.vo",
+      "kernel_sha256": "1a0127b5e13ccbe85855335514b2a04334ebb5968a3ab059a163d6db60e9acb6",
+      "label": "LOAD_ATTR_PROPERTY",
+      "problem_id": "d944a32a8ff0710a3ea29d56b900e7fe7465e5afe5a0bb8e927cc79b4c5c5f5a",
+      "query_id": "8cc66ffa5667687f940516b458e78b6d2d87ed4ad01b534599122dcca6df14aa",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_8cc66ffa5667687f9405.v",
+      "source_sha256": "5c7cbc1d03b940a08a8c711a31a5f3c58c33f8bc11188f7d46c4289571b02ffc",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_2b9bea97687b9d0d216f.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_2b9bea97687b9d0d216f.vo",
+      "kernel_sha256": "d64a4a792f33e48f53bfb8da35e00cd9a46008114ba45e2849bec4b55553ef63",
+      "label": "LOAD_ATTR_PROPERTY",
+      "problem_id": "d944a32a8ff0710a3ea29d56b900e7fe7465e5afe5a0bb8e927cc79b4c5c5f5a",
+      "query_id": "2b9bea97687b9d0d216f9b7194e40d8cced58cbabfd9ef3e0563883e46d72217",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_2b9bea97687b9d0d216f.v",
+      "source_sha256": "32615961fbe938d0b538a477d4c67a42bc1058afb547efa7f8f075efdd98ad83",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_f0730e59c03c5585678d.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_f0730e59c03c5585678d.vo",
+      "kernel_sha256": "8e4c2b951673c2bea9754dc7301870c612a02e022c7fb27b89a22576007fed22",
+      "label": "LOAD_ATTR_PROPERTY",
+      "problem_id": "d944a32a8ff0710a3ea29d56b900e7fe7465e5afe5a0bb8e927cc79b4c5c5f5a",
+      "query_id": "f0730e59c03c5585678d64b34ec26f04ff23f9feb2af335a3671b3a7d3517308",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_f0730e59c03c5585678d.v",
+      "source_sha256": "16f8fc7dfb046df4a502d28c835e9a82bde9d21d44763655b42b0aaba5334483",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_d233d923a9ad0ee726ff.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_d233d923a9ad0ee726ff.vo",
+      "kernel_sha256": "94bb5a9b9e3453d9ceda86a364940d78e004c9588fbcde743b61547b1f413ed2",
+      "label": "LOAD_ATTR_SLOT",
+      "problem_id": "8e830e0116dd2ed658746b1347de31dc0b57abee0c1c5721d0a97e968bd74762",
+      "query_id": "d233d923a9ad0ee726ffc26f23ead13c1ca3a4374b163583805ef3a5c7324f23",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_d233d923a9ad0ee726ff.v",
+      "source_sha256": "90fd0ca5e0c70aeaa9afee4b4866b9431d1f5f80784771996109c31061f4856c",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_805db949091b79f8def5.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_805db949091b79f8def5.vo",
+      "kernel_sha256": "fed1a911c0d3a3384b06b63dd18eb10e5981ef3b58fb135e925962d731057211",
+      "label": "LOAD_ATTR_SLOT",
+      "problem_id": "8e830e0116dd2ed658746b1347de31dc0b57abee0c1c5721d0a97e968bd74762",
+      "query_id": "805db949091b79f8def5d49fc4d5b9c23ba9c123dad48c18f2c356358de4e2fe",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_805db949091b79f8def5.v",
+      "source_sha256": "cd1b767f7a147f0bb4cb398d2382b1e7b34c6c20605629ec1a22a0dc2abe48c1",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_401e3552856ee8912405.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_401e3552856ee8912405.vo",
+      "kernel_sha256": "c1ed8e72c5e155d77a562314685867aefd0a4b02852a836ecb710bcfd07d2e8a",
+      "label": "LOAD_ATTR_SLOT",
+      "problem_id": "8e830e0116dd2ed658746b1347de31dc0b57abee0c1c5721d0a97e968bd74762",
+      "query_id": "401e3552856ee8912405cf94c2f7dabcba39e08e5960bcdecff881233d6a6051",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_401e3552856ee8912405.v",
+      "source_sha256": "c9c4c02f43d545b02d4be00816db7911118be28f6b8e30990cffd3e060f54310",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_bcc83f9d214395d9c5c5.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_bcc83f9d214395d9c5c5.vo",
+      "kernel_sha256": "a5ce346de4454486c81b4312b2cc557f1fb2b81c9829b8fa38d515501a8f48d3",
+      "label": "LOAD_ATTR_WITH_HINT",
+      "problem_id": "6afa0cf5d45360667bc2a4bb35c46e305357925369453a117606db4b2b41fd95",
+      "query_id": "bcc83f9d214395d9c5c5081f5360c17f8e05ec20adced79f52031b6831da687b",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_bcc83f9d214395d9c5c5.v",
+      "source_sha256": "6e5f49035bf09631ff305959a1d5d31b82a865776d88b0647b038327f905b642",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_58234c520db600a3800a.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_58234c520db600a3800a.vo",
+      "kernel_sha256": "8a0e95a4d60843a71807f576a8c11bab8109e5cfe4fcde83dc1f0f50d9311880",
+      "label": "LOAD_ATTR_WITH_HINT",
+      "problem_id": "6afa0cf5d45360667bc2a4bb35c46e305357925369453a117606db4b2b41fd95",
+      "query_id": "58234c520db600a3800a61766fae50fdb147bc68f6a13fbd756830b329e2ecbc",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_58234c520db600a3800a.v",
+      "source_sha256": "b3b35215414be9a0b651d60613bbaef37569297287fc868a313ddb43cfacb383",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_5079523c103b3db3add1.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_5079523c103b3db3add1.vo",
+      "kernel_sha256": "502df15ad385b7975fa5683a79f79076000603af144070b2ad40f2f5d316b838",
+      "label": "LOAD_ATTR_WITH_HINT",
+      "problem_id": "6afa0cf5d45360667bc2a4bb35c46e305357925369453a117606db4b2b41fd95",
+      "query_id": "5079523c103b3db3add1cadb5f14eab29c2e7d3b4cbf595d54af1557afbc8044",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_5079523c103b3db3add1.v",
+      "source_sha256": "5d2f2a9ae190e8b284ea62cfd4096425c8542b3139bc11e28de3d5e64fc42ac8",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_9b7e4a1a658ade3f4908.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_9b7e4a1a658ade3f4908.vo",
+      "kernel_sha256": "26bc524ae41efa703f2989d0c0f39b8b2427556d9432c487a06161a0525468e4",
+      "label": "LOAD_ATTR_WITH_HINT",
+      "problem_id": "6afa0cf5d45360667bc2a4bb35c46e305357925369453a117606db4b2b41fd95",
+      "query_id": "9b7e4a1a658ade3f4908159539d6648c4f3e0d683835b63f76ff2212df1ffdb3",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_9b7e4a1a658ade3f4908.v",
+      "source_sha256": "4ffa6db45144dbd69934e78d4eb59e6389f13622ff1cdd438b34e16bd3c6aa25",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_6e3b6e8d8e1de3566e4f.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_6e3b6e8d8e1de3566e4f.vo",
+      "kernel_sha256": "c558460d08136ae28f48bb590af577955e38422e4523e6ecefb74faf9215da7b",
+      "label": "LOAD_GLOBAL_MODULE",
+      "problem_id": "4d33be4e2d230da97052e2515c559a954ab6087f9f6e8921e2a3fea7a0d9c640",
+      "query_id": "6e3b6e8d8e1de3566e4f9501a9217bc10853c8329b4589f6911062c5e74f7c85",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_6e3b6e8d8e1de3566e4f.v",
+      "source_sha256": "99bf1811716e1500a2bd8821b2bf7ec8ddcd27c5342e1c604a7231b9c5c8c85b",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_a9bcc80aaa6bdaefa38a.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_a9bcc80aaa6bdaefa38a.vo",
+      "kernel_sha256": "3c46fdd07184c4a902f6b96806a64c1e6e52c0bcc604fc997fbc4e8b91192997",
+      "label": "LOAD_GLOBAL_MODULE",
+      "problem_id": "4d33be4e2d230da97052e2515c559a954ab6087f9f6e8921e2a3fea7a0d9c640",
+      "query_id": "a9bcc80aaa6bdaefa38a5ac7e256db330540f389aafce55e2a6c606ff4ef8c0f",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_a9bcc80aaa6bdaefa38a.v",
+      "source_sha256": "25ded3c80d688ea856ef536f103298134e7420ff85158cc4d69d85485bf6d687",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_0222ab6a30756218302e.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_0222ab6a30756218302e.vo",
+      "kernel_sha256": "ffc9b786d317aa0b09c9d8bfda387cf5be4e49d8ef6e4171bfbb60fae10a7ab0",
+      "label": "LOAD_GLOBAL_MODULE",
+      "problem_id": "4d33be4e2d230da97052e2515c559a954ab6087f9f6e8921e2a3fea7a0d9c640",
+      "query_id": "0222ab6a30756218302e00a72560df5dd6a7330058da0448f870b3290b2d8a49",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_0222ab6a30756218302e.v",
+      "source_sha256": "4b5dfd7b5b2b80cdb7914c471e6f43845fe125f5280fde966fb365cc3cd0d0a6",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_dbfc85f927023373fab0.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_dbfc85f927023373fab0.vo",
+      "kernel_sha256": "185a17ca030936e8c103bfab3a153f9cda33aacd9f478f462507680b3a68b1e1",
+      "label": "LOAD_GLOBAL_BUILTIN",
+      "problem_id": "bab997f0665ae691c15b7481c2581be523cfb433bc4dce8db34f30d29f77321c",
+      "query_id": "dbfc85f927023373fab046753ab4db07c561c0603f9fab38a0d01cb6549ddb27",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_dbfc85f927023373fab0.v",
+      "source_sha256": "78be620055a893af6df2ef486c68c0bb4f8de1194d94dce900dc88f2c2d6b7d7",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_70cb134cd0b4c83ab793.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_70cb134cd0b4c83ab793.vo",
+      "kernel_sha256": "bb596990f92d2d988ead120ac6724d73bede0ffd16429c69b2f071dce7a26119",
+      "label": "LOAD_GLOBAL_BUILTIN",
+      "problem_id": "bab997f0665ae691c15b7481c2581be523cfb433bc4dce8db34f30d29f77321c",
+      "query_id": "70cb134cd0b4c83ab793ac82a25145c6a06693faf1e7d4940dd13af1dcff51d5",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_70cb134cd0b4c83ab793.v",
+      "source_sha256": "525eebca1541e859f8c9c105d445c48bff4d95ced7ac7ff0b296872b3c5ce26b",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_163bc463c3c41e257fe9.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_163bc463c3c41e257fe9.vo",
+      "kernel_sha256": "d3250cfb6cb9ebfb3d52c6ded486c12355896b0a1f500e580d1458296ebc7b69",
+      "label": "LOAD_GLOBAL_BUILTIN",
+      "problem_id": "bab997f0665ae691c15b7481c2581be523cfb433bc4dce8db34f30d29f77321c",
+      "query_id": "163bc463c3c41e257fe9794f91e51b8fb5740d26b2089d438ebf685bf25c567c",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_163bc463c3c41e257fe9.v",
+      "source_sha256": "badd4aa4cb1110f62b5040630e10a8785265893926e3702846a2476be7e898a3",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_31c16fdb04f6f94a1cc1.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_31c16fdb04f6f94a1cc1.vo",
+      "kernel_sha256": "16e9854bc7bce42ee7f064c212b88f6b2275103fe638abea679c2b4f10b86f07",
+      "label": "LOAD_GLOBAL_BUILTIN",
+      "problem_id": "bab997f0665ae691c15b7481c2581be523cfb433bc4dce8db34f30d29f77321c",
+      "query_id": "31c16fdb04f6f94a1cc1e542094d4de75b6de12ad0d60aeb903d5591f8b8692d",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_31c16fdb04f6f94a1cc1.v",
+      "source_sha256": "23f0d554ba53dc317d7e4b688a430439be67e9b47f254060e038ce1769523fa7",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_0ac83c7a9e51f977dc2a.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_0ac83c7a9e51f977dc2a.vo",
+      "kernel_sha256": "058f9e158569abbf78dd7c3ff9e91425befa7fc66608145d0c64aca16c075f85",
+      "label": "LOAD_SUPER_ATTR_ATTR",
+      "problem_id": "1ffdca608cbef8418ff8e5e82ca6461092b6ce54303316d00c33cc252d85e166",
+      "query_id": "0ac83c7a9e51f977dc2aac456f51a5ebbafb32f02e7a860c8e3df8f82cbd028c",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_0ac83c7a9e51f977dc2a.v",
+      "source_sha256": "3b57ecaf6defd20913da5f3e96fee0232d9a48cb85182c7f1b3cb76be8b65e5d",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_e2f5d65cfc3d657b81a8.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_e2f5d65cfc3d657b81a8.vo",
+      "kernel_sha256": "c96ffc17f14cca3d22a8fee9c19623ea58b06388b1bc2b4a432ad028a1fabd68",
+      "label": "LOAD_SUPER_ATTR_ATTR",
+      "problem_id": "1ffdca608cbef8418ff8e5e82ca6461092b6ce54303316d00c33cc252d85e166",
+      "query_id": "e2f5d65cfc3d657b81a8ccdbcd53c0607e8bce61e3ce733917869c20f9e181d6",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_e2f5d65cfc3d657b81a8.v",
+      "source_sha256": "89d084cf3dd0e107772b2d2ba7a42c1126a43ff76b2383a987616c13c1076845",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_f1521a6846f4bb71a435.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_f1521a6846f4bb71a435.vo",
+      "kernel_sha256": "b09a333440f40bf72ca5fe5cc2f3762c86f875940e53dd42c02a6c90b01036e1",
+      "label": "LOAD_SUPER_ATTR_ATTR",
+      "problem_id": "1ffdca608cbef8418ff8e5e82ca6461092b6ce54303316d00c33cc252d85e166",
+      "query_id": "f1521a6846f4bb71a4353b61decb2af248f8a3f1abbe82bcb878564ba6f66360",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_f1521a6846f4bb71a435.v",
+      "source_sha256": "1c2bdbad5aa993862d9ca3a875ec04e0716ec2e26fb49994f63df08103c0289d",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_e5818aa67d3936f893a1.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_e5818aa67d3936f893a1.vo",
+      "kernel_sha256": "bef70d8188fe88985beba1496327a1a0a721702f6d84e037ece3068957c80649",
+      "label": "LOAD_SUPER_ATTR_METHOD",
+      "problem_id": "60074a93d69fe4c6ea07c00edb496628ccabf826f0aaaca58f17a0f8d845ac00",
+      "query_id": "e5818aa67d3936f893a1239e00b141f9ba752c35b4351424d81caf8e2e15e622",
+      "result_status": "unsat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_e5818aa67d3936f893a1.v",
+      "source_sha256": "19ec7a97cf55c47b32dadc552819adaeedca700cb321b97165bfa1973103a1d9",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_cca90baf3b6a32554f5c.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_cca90baf3b6a32554f5c.vo",
+      "kernel_sha256": "d705a551cc48357c5fef0d0cc5f48e0e41b65cb7d284ab1a95d19c9cfb7e2b1b",
+      "label": "LOAD_SUPER_ATTR_METHOD",
+      "problem_id": "60074a93d69fe4c6ea07c00edb496628ccabf826f0aaaca58f17a0f8d845ac00",
+      "query_id": "cca90baf3b6a32554f5c8e851859045be598aef95697b319ccc414fe3baea77b",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_cca90baf3b6a32554f5c.v",
+      "source_sha256": "5273a7312e4debcb98fa2ea0f3a7b2446d677724c0840ecb71ee00a3079b8e24",
+      "validation_status": "passed"
+    },
+    {
+      "backend_id": "typed-effect-rocq-reconstruction.v1",
+      "command": [
+        "/home/wonseokoh/CRIS-examples/_opam/bin/coqc",
+        "/home/wonseokoh/CRIS-examples/sequential/cpython_effect_pilot/generated/EffectCert_8e590c528c362d2c047b.v"
+      ],
+      "kernel_check_status": "passed",
+      "kernel_path": "sequential/cpython_effect_pilot/generated/EffectCert_8e590c528c362d2c047b.vo",
+      "kernel_sha256": "65c1c41c2d7f35e1bc14410d07347f4913e145e55a4e1d51d106282536b33175",
+      "label": "LOAD_SUPER_ATTR_METHOD",
+      "problem_id": "60074a93d69fe4c6ea07c00edb496628ccabf826f0aaaca58f17a0f8d845ac00",
+      "query_id": "8e590c528c362d2c047be4a5e53773d25f2df9f5cdd82127793160562d49087b",
+      "result_status": "sat",
+      "schema_version": 1,
+      "source_path": "sequential/cpython_effect_pilot/generated/EffectCert_8e590c528c362d2c047b.v",
+      "source_sha256": "67d3acda9b9574752046963227067b991f92225b696d810b098e192c26e1baa3",
+      "validation_status": "passed"
+    }
+  ],
+  "engine_audit": {
+    "forbidden_identity_matches": [],
+    "solver_path": "tools/cpython_specialize/effect_solver.py",
+    "solver_sha256": "63ef1d346ed2487098a733736250a38a267721ed95898cd567780b43c227c7d9",
+    "status": "passed"
+  },
+  "helper_catalog": [
+    {
+      "extractor_key": "_Py_EnterRecursivePy+_Py_CheckRecursiveCallPy",
+      "semantic_sha256": "ac049cb0da32a27ff5e445f72e12fb23bbae061cb312b2d26788494581822045",
+      "source": {
+        "end_line": 409,
+        "file": "Python/ceval_macros.h",
+        "start_line": 406,
+        "text_sha256": "e8ce4a4065aaad8549749a3de06db335851a4f6241cbde607e3337c8495d7bcf"
+      }
+    }
+  ],
+  "kernel_pass_count": 65,
+  "pilot_id": "negative-template-free-multifamily.v1",
+  "report_id": "96cddb1fda456283e0154efab3bb69689760895c0ff01921692b001985c40c0e",
+  "schema_version": 1,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_version": "3.15.0b4"
+}

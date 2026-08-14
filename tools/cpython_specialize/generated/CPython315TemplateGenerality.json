@@ -1,0 +1,2263 @@
+{
+  "comparison": {
+    "memorization_risk": "not-assessed",
+    "previous_report": null,
+    "previous_report_sha256": null,
+    "status": "no-previous-run"
+  },
+  "exact_bundles": [
+    {
+      "contracts": [
+        "cpython.binary-extend.cde21001d93a24f1.hybrid-source-boundary-2.v1",
+        "cpython.binary-extend.cde21001d93a24f1.hybrid-source-boundary-1.v1",
+        "cpython.binary-extend.cde21001d93a24f1.specialized-indirect-action-step.v1"
+      ],
+      "member_count": 1,
+      "template_id": "binary.descriptor-table-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.unicode-add.exact-string-concat-value.hybrid-source-boundary-2.v1",
+        "cpython.unicode-add.exact-string-concat-value.specialized-unicode-step.v1",
+        "cpython.unicode-add.exact-string-concat-value.hybrid-source-boundary-1.v1"
+      ],
+      "member_count": 1,
+      "template_id": "binary.unicode-add-exact.v1"
+    },
+    {
+      "contracts": [
+        "cpython.unicode-add.exact-string-inplace-store-observation.hybrid-source-boundary-2.v1",
+        "cpython.unicode-add.exact-string-inplace-store-observation.specialized-unicode-step.v1",
+        "cpython.unicode-add.exact-string-inplace-store-observation.hybrid-source-boundary-1.v1",
+        "cpython.unicode-add.exact-string-inplace-store-observation.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "binary.unicode-add-exact.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.alloc-init.cached-init-and-cleanup-completion.v1",
+        "cpython.call.alloc-init.alloc-init-profile-boundary.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.cached-init-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.fixed-purpose.builtin-class-str-one.exact-builtin-class-direct-helper.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.exact-builtin-class-one-arg.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.fixed-purpose.builtin-class-tuple-one.exact-builtin-class-direct-helper.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.exact-builtin-class-one-arg.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.fixed-purpose.builtin-class-type-one.exact-builtin-class-direct-helper.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.exact-builtin-class-one-arg.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.builtin-fast.shared-periodic-exception-observation.v1",
+        "cpython.call.builtin-fast.exact-cfunction-direct-helper.v1"
+      ],
+      "member_count": 2,
+      "template_id": "call.exact-cfunction-fastcall.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.method-descriptor.exact-method-descriptor-direct-helper.v1",
+        "cpython.call.method-descriptor.shared-periodic-exception-observation.v1"
+      ],
+      "member_count": 4,
+      "template_id": "call.exact-method-descriptor.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.extended.extended-non-python-direct.installation-selector-and-callable-stability.v1",
+        "cpython.call.extended.extended-non-python-direct.argument-binding-and-frame-construction.v1",
+        "cpython.call.extended.extended-non-python-direct.specialized-direct-pyobject-call.v1",
+        "cpython.call.extended.extended-non-python-direct.generic-extended-external-call-observation.v1",
+        "cpython.call.extended.extended-non-python-direct.source-stack-and-profile-preconditions.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.extended-non-python-direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.fixed-purpose.fixed-builtin-o.fixed-builtin-o-direct-helper.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-native-one-arg.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.fixed-purpose.fixed-len-one.fixed-len-one-direct-helper.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-native-one-arg.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.purpose.observable-builtin-class.hybrid-observation-boundary-1.v1",
+        "cpython.call.purpose.observable-builtin-class.direct-helper-completion.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-observable-completion.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.purpose.observable-isinstance.hybrid-observation-boundary-1.v1",
+        "cpython.call.purpose.observable-isinstance.hybrid-observation-boundary-2.v1",
+        "cpython.call.purpose.observable-isinstance.direct-helper-completion.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-observable-completion.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.purpose.observable-list-append.hybrid-observation-boundary-1.v1",
+        "cpython.call.purpose.observable-list-append.hybrid-observation-boundary-2.v1",
+        "cpython.call.purpose.observable-list-append.hybrid-observation-boundary-3.v1",
+        "cpython.call.purpose.observable-list-append.direct-helper-completion.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-observable-completion.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.extended.extended-python-missing-recursion.installation-selector-and-callable-stability.v1",
+        "cpython.call.extended.extended-python-missing-recursion.argument-binding-and-frame-construction.v1",
+        "cpython.call.extended.extended-python-missing-recursion.generic-recursion-observation.v1",
+        "cpython.call.extended.extended-python-missing-recursion.source-stack-and-profile-preconditions.v1",
+        "cpython.call.extended.extended-python-missing-recursion.specialized-unchecked-frame-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.frame-entry-missing-recursion-guard.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.extended.keyword-bound-missing-recursion.installation-selector-and-callable-stability.v1",
+        "cpython.call.extended.keyword-bound-missing-recursion.argument-binding-and-frame-construction.v1",
+        "cpython.call.extended.keyword-bound-missing-recursion.generic-recursion-observation.v1",
+        "cpython.call.extended.keyword-bound-missing-recursion.source-stack-and-profile-preconditions.v1",
+        "cpython.call.extended.keyword-bound-missing-recursion.specialized-unchecked-frame-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.frame-entry-missing-recursion-guard.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.extended.keyword-non-python-vectorcall.specialized-raw-keyword-vectorcall.v1",
+        "cpython.call.extended.keyword-non-python-vectorcall.installation-selector-and-callable-stability.v1",
+        "cpython.call.extended.keyword-non-python-vectorcall.generic-keyword-vectorcall-observation.v1",
+        "cpython.call.extended.keyword-non-python-vectorcall.argument-binding-and-frame-construction.v1",
+        "cpython.call.extended.keyword-non-python-vectorcall.source-stack-and-profile-preconditions.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.keyword-non-python-vectorcall.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.extended.keyword-direct-python.specialized-keyword-frame-entry.v1",
+        "cpython.call.extended.keyword-direct-python.installation-selector-and-callable-stability.v1",
+        "cpython.call.extended.keyword-direct-python.generic-keyword-call-observation.v1",
+        "cpython.call.extended.keyword-direct-python.argument-binding-and-frame-construction.v1",
+        "cpython.call.extended.keyword-direct-python.source-stack-and-profile-preconditions.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.keyword-python-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.non-python.general-vectorcall.shared-periodic-exception-observation.v1",
+        "cpython.call.non-python.general-vectorcall.generic-vectorcall-monitoring-observation.v1",
+        "cpython.call.non-python.general-vectorcall.specialized-raw-vectorcall.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.non-python-general-vectorcall.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.frame.bound-exact.fast-frame-entry.v1",
+        "cpython.call.frame.bound-exact.argument-binding-and-frame-transfer-equivalence.v1",
+        "cpython.call.frame.bound-exact.generic-observation.v1",
+        "cpython.call.frame.bound-exact.generic-vectorcall-monitoring-observation.v1",
+        "cpython.call.frame.bound-exact.function-version-and-default-vectorcall-stability.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.python-function-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.frame.bound-general.fast-frame-entry.v1",
+        "cpython.call.frame.bound-general.argument-binding-and-frame-transfer-equivalence.v1",
+        "cpython.call.frame.bound-general.generic-observation.v1",
+        "cpython.call.frame.bound-general.generic-vectorcall-monitoring-observation.v1",
+        "cpython.call.frame.bound-general.function-version-and-default-vectorcall-stability.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.python-function-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.frame.direct-exact.fast-frame-entry.v1",
+        "cpython.call.frame.direct-exact.argument-binding-and-frame-transfer-equivalence.v1",
+        "cpython.call.frame.direct-exact.generic-observation.v1",
+        "cpython.call.frame.direct-exact.generic-vectorcall-monitoring-observation.v1",
+        "cpython.call.frame.direct-exact.function-version-and-default-vectorcall-stability.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.python-function-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "cpython.call.frame.direct-general.fast-frame-entry.v1",
+        "cpython.call.frame.direct-general.argument-binding-and-frame-transfer-equivalence.v1",
+        "cpython.call.frame.direct-general.generic-observation.v1",
+        "cpython.call.frame.direct-general.generic-vectorcall-monitoring-observation.v1",
+        "cpython.call.frame.direct-general.function-version-and-default-vectorcall-stability.v1"
+      ],
+      "member_count": 1,
+      "template_id": "call.python-function-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "cpython.comparison.exact-compact-int.v1"
+      ],
+      "member_count": 1,
+      "template_id": "comparison.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "cpython.comparison.exact-float.v1"
+      ],
+      "member_count": 1,
+      "template_id": "comparison.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "cpython.comparison.exact-string.v1"
+      ],
+      "member_count": 1,
+      "template_id": "comparison.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "cpython.control-flow.backward-periodic-jit.hybrid-source-boundary-2.v1",
+        "cpython.control-flow.backward-periodic-jit.hybrid-source-boundary-1.v1",
+        "cpython.control-flow.backward-periodic-jit.specialized-control-transfer-action.v1",
+        "cpython.control-flow.backward-periodic-jit.hybrid-source-boundary-4.v1",
+        "cpython.control-flow.backward-periodic-jit.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "control-flow.backward-transfer.v1"
+    },
+    {
+      "contracts": [
+        "cpython.control-flow.backward-periodic-tier1.hybrid-source-boundary-1.v1",
+        "cpython.control-flow.backward-periodic-tier1.specialized-control-transfer-action.v1"
+      ],
+      "member_count": 1,
+      "template_id": "control-flow.backward-transfer.v1"
+    },
+    {
+      "contracts": [
+        "cpython.control-flow.resume-maintenance-jit.hybrid-source-boundary-2.v1",
+        "cpython.control-flow.resume-maintenance-jit.hybrid-source-boundary-1.v1",
+        "cpython.control-flow.resume-maintenance-jit.specialized-control-transfer-action.v1",
+        "cpython.control-flow.resume-maintenance-jit.hybrid-source-boundary-4.v1",
+        "cpython.control-flow.resume-maintenance-jit.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "control-flow.resume-maintenance.v1"
+    },
+    {
+      "contracts": [
+        "cpython.control-flow.resume-maintenance-tier1.hybrid-source-boundary-2.v1",
+        "cpython.control-flow.resume-maintenance-tier1.hybrid-source-boundary-1.v1",
+        "cpython.control-flow.resume-maintenance-tier1.specialized-control-transfer-action.v1"
+      ],
+      "member_count": 1,
+      "template_id": "control-flow.resume-maintenance.v1"
+    },
+    {
+      "contracts": [
+        "cpython.iterator.null-generator-frame-step.hybrid-source-boundary-2.v1",
+        "cpython.iterator.null-generator-frame-step.hybrid-source-boundary-1.v1",
+        "cpython.iterator.null-generator-frame-step.specialized-iterator-action.v1"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.iterator.null-range-direct-step.hybrid-source-boundary-2.v1",
+        "cpython.iterator.null-range-direct-step.hybrid-source-boundary-1.v1",
+        "cpython.iterator.null-range-direct-step.specialized-iterator-action.v1",
+        "cpython.iterator.null-range-direct-step.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.iterator.tagged-list-direct-step.hybrid-source-boundary-2.v1",
+        "cpython.iterator.tagged-list-direct-step.hybrid-source-boundary-1.v1",
+        "cpython.iterator.tagged-list-direct-step.specialized-iterator-action.v1"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.iterator.tagged-tuple-direct-step.hybrid-source-boundary-2.v1",
+        "cpython.iterator.tagged-tuple-direct-step.hybrid-source-boundary-1.v1",
+        "cpython.iterator.tagged-tuple-direct-step.specialized-iterator-action.v1"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.iterator.tagged-virtual-iteritem-step.hybrid-source-boundary-1.v1",
+        "cpython.iterator.tagged-virtual-iteritem-step.specialized-iterator-action.v1"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.iterator.self-iterator-null-marker.hybrid-source-boundary-1.v1",
+        "cpython.iterator.self-iterator-null-marker.specialized-iterator-action.v1"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.get-iter-ordered-marker.v1"
+    },
+    {
+      "contracts": [
+        "cpython.iterator.virtual-iteritem-tagged-zero.hybrid-source-boundary-1.v1",
+        "cpython.iterator.virtual-iteritem-tagged-zero.specialized-iterator-action.v1"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.get-iter-ordered-marker.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.callable.getattribute.frame-entry.v1",
+        "cpython.load-attr.callable.getattribute.function-version.v1",
+        "cpython.load-attr.callable.getattribute.descriptor-routing.v1",
+        "cpython.load-attr.callable.getattribute.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.callable-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.callable.property.frame-entry.v1",
+        "cpython.load-attr.callable.property.function-version.v1",
+        "cpython.load-attr.callable.property.descriptor-routing.v1",
+        "cpython.load-attr.callable.property.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.callable-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.class.immutable-metaclass.class-descriptor-classification-and-version-stability.v1",
+        "cpython.load-attr.class.immutable-metaclass.borrowed-class-descriptor-lifetime.v1",
+        "cpython.load-attr.class.immutable-metaclass.fast-result.v1",
+        "cpython.load-attr.class.immutable-metaclass.metaclass-descriptor-classification-and-version-stability.v1",
+        "cpython.load-attr.class.immutable-metaclass.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.class-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.class.versioned-metaclass.class-descriptor-classification-and-version-stability.v1",
+        "cpython.load-attr.class.versioned-metaclass.borrowed-class-descriptor-lifetime.v1",
+        "cpython.load-attr.class.versioned-metaclass.fast-result.v1",
+        "cpython.load-attr.class.versioned-metaclass.metaclass-descriptor-classification-and-version-stability.v1",
+        "cpython.load-attr.class.versioned-metaclass.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.class-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.method.method-lazy-dict.instance-dict-layout-and-keys-version-stability.v1",
+        "cpython.load-attr.method.method-lazy-dict.descriptor-classification-and-type-version-stability.v1",
+        "cpython.load-attr.method.method-lazy-dict.borrowed-descriptor-lifetime.v1",
+        "cpython.load-attr.method.method-lazy-dict.fast-result.v1",
+        "cpython.load-attr.method.method-lazy-dict.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.method-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.method.method-no-dict.descriptor-classification-and-type-version-stability.v1",
+        "cpython.load-attr.method.method-no-dict.borrowed-descriptor-lifetime.v1",
+        "cpython.load-attr.method.method-no-dict.fast-result.v1",
+        "cpython.load-attr.method.method-no-dict.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.method-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.method.method-with-values.instance-dict-layout-and-keys-version-stability.v1",
+        "cpython.load-attr.method.method-with-values.descriptor-classification-and-type-version-stability.v1",
+        "cpython.load-attr.method.method-with-values.borrowed-descriptor-lifetime.v1",
+        "cpython.load-attr.method.method-with-values.fast-result.v1",
+        "cpython.load-attr.method.method-with-values.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.method-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.method.nondescriptor-no-dict.descriptor-classification-and-type-version-stability.v1",
+        "cpython.load-attr.method.nondescriptor-no-dict.borrowed-descriptor-lifetime.v1",
+        "cpython.load-attr.method.nondescriptor-no-dict.fast-result.v1",
+        "cpython.load-attr.method.nondescriptor-no-dict.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.method-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.method.nondescriptor-with-values.instance-dict-layout-and-keys-version-stability.v1",
+        "cpython.load-attr.method.nondescriptor-with-values.descriptor-classification-and-type-version-stability.v1",
+        "cpython.load-attr.method.nondescriptor-with-values.borrowed-descriptor-lifetime.v1",
+        "cpython.load-attr.method.nondescriptor-with-values.fast-result.v1",
+        "cpython.load-attr.method.nondescriptor-with-values.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.method-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.fast-cache-read.inline-values.v1",
+        "cpython.load-attr.descriptor-type-routing.v1",
+        "cpython.load-attr.generic-observation.v1",
+        "cpython.load-attr.inline-values-layout.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.fast-cache-read.materialized-dict-hint.v1",
+        "cpython.load-attr.descriptor-type-routing.v1",
+        "cpython.load-attr.generic-observation.v1",
+        "cpython.load-attr.materialized-dict-hint.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.module-dict-routing.v1",
+        "cpython.load-attr.fast-cache-read.module-dict.v1",
+        "cpython.load-attr.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-attr.object-slot-layout.v1",
+        "cpython.load-attr.fast-cache-read.object-slot.v1",
+        "cpython.load-attr.descriptor-type-routing.v1",
+        "cpython.load-attr.generic-observation.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-global.fast-cache-read.v1",
+        "cpython.load-global.dict-version-routing.v1",
+        "cpython.load-global.name-index-provenance.v1",
+        "cpython.load-global.generic-ordered-lookup.v1"
+      ],
+      "member_count": 2,
+      "template_id": "load-global.ordered-cache-lookup.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-super-attr.method-following-call-super-lookup.super-protocol-profile-boundary.v1",
+        "cpython.load-super-attr.method-following-call-super-lookup.generic-direct-lookup-equivalence.v1",
+        "cpython.load-super-attr.method-following-call-super-lookup.method-following-call-context.v1",
+        "cpython.load-super-attr.method-following-call-super-lookup.specialized-direct-super-step.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-super-attr.compiler-certified-context.v1"
+    },
+    {
+      "contracts": [
+        "cpython.load-super-attr.plain-non-dunder-super-lookup.super-protocol-profile-boundary.v1",
+        "cpython.load-super-attr.plain-non-dunder-super-lookup.generic-direct-lookup-equivalence.v1",
+        "cpython.load-super-attr.plain-non-dunder-super-lookup.specialized-direct-super-step.v1"
+      ],
+      "member_count": 1,
+      "template_id": "load-super-attr.compiler-certified-context.v1"
+    },
+    {
+      "contracts": [
+        "cpython.contains-op.exact-dict-family-direct-membership.hybrid-source-boundary-2.v1",
+        "cpython.contains-op.exact-dict-family-direct-membership.specialized-membership-step.v1",
+        "cpython.contains-op.exact-dict-family-direct-membership.hybrid-source-boundary-1.v1"
+      ],
+      "member_count": 1,
+      "template_id": "membership.exact-container-direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.contains-op.exact-set-family-direct-membership.hybrid-source-boundary-2.v1",
+        "cpython.contains-op.exact-set-family-direct-membership.specialized-membership-step.v1",
+        "cpython.contains-op.exact-set-family-direct-membership.hybrid-source-boundary-1.v1"
+      ],
+      "member_count": 1,
+      "template_id": "membership.exact-container-direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.store-subscr.exact-list-compact-index-mutation.hybrid-source-boundary-2.v1",
+        "cpython.store-subscr.exact-list-compact-index-mutation.hybrid-source-boundary-1.v1",
+        "cpython.store-subscr.exact-list-compact-index-mutation.specialized-container-mutation.v1",
+        "cpython.store-subscr.exact-list-compact-index-mutation.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "mutation.store-subscr-direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.store-subscr.native-dict-store-slot-mutation.hybrid-source-boundary-2.v1",
+        "cpython.store-subscr.native-dict-store-slot-mutation.hybrid-source-boundary-1.v1",
+        "cpython.store-subscr.native-dict-store-slot-mutation.specialized-container-mutation.v1",
+        "cpython.store-subscr.native-dict-store-slot-mutation.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "mutation.store-subscr-direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.compact-long-representation.add.v1"
+      ],
+      "member_count": 1,
+      "template_id": "pure.exact-compact-int-binary.v1"
+    },
+    {
+      "contracts": [
+        "cpython.compact-long-representation.multiply.v1"
+      ],
+      "member_count": 1,
+      "template_id": "pure.exact-compact-int-binary.v1"
+    },
+    {
+      "contracts": [
+        "cpython.compact-long-representation.subtract.v1"
+      ],
+      "member_count": 1,
+      "template_id": "pure.exact-compact-int-binary.v1"
+    },
+    {
+      "contracts": [
+        "cpython.exact-float-direct.add.v1"
+      ],
+      "member_count": 1,
+      "template_id": "pure.exact-float-binary.v1"
+    },
+    {
+      "contracts": [
+        "cpython.exact-float-direct.multiply.v1"
+      ],
+      "member_count": 1,
+      "template_id": "pure.exact-float-binary.v1"
+    },
+    {
+      "contracts": [
+        "cpython.exact-float-direct.subtract.v1"
+      ],
+      "member_count": 1,
+      "template_id": "pure.exact-float-binary.v1"
+    },
+    {
+      "contracts": [
+        "cpython.send.async-generator-asend.hybrid-source-boundary-2.v1",
+        "cpython.send.async-generator-asend.hybrid-source-boundary-1.v1",
+        "cpython.send.async-generator-asend.specialized-send-action.v1",
+        "cpython.send.async-generator-asend.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "send.ordered-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.send.generator-frame-entry.hybrid-source-boundary-2.v1",
+        "cpython.send.generator-frame-entry.hybrid-source-boundary-1.v1",
+        "cpython.send.generator-frame-entry.specialized-send-action.v1",
+        "cpython.send.generator-frame-entry.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "send.ordered-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.send.virtual-indexed-send.hybrid-source-boundary-2.v1",
+        "cpython.send.virtual-indexed-send.hybrid-source-boundary-1.v1",
+        "cpython.send.virtual-indexed-send.specialized-send-action.v1",
+        "cpython.send.virtual-indexed-send.hybrid-source-boundary-3.v1"
+      ],
+      "member_count": 1,
+      "template_id": "send.ordered-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "cpython.unpack.list.v1"
+      ],
+      "member_count": 1,
+      "template_id": "sequence.unpack-exact-list.v1"
+    },
+    {
+      "contracts": [
+        "cpython.unpack.tuple.v1"
+      ],
+      "member_count": 1,
+      "template_id": "sequence.unpack-exact-tuple.v1"
+    },
+    {
+      "contracts": [
+        "cpython.unpack.two-tuple.v1"
+      ],
+      "member_count": 1,
+      "template_id": "sequence.unpack-exact-two-tuple.v1"
+    },
+    {
+      "contracts": [
+        "cpython.store-attr.managed-inline.fast-mutation.v1",
+        "cpython.store-attr.managed-inline.generic-observation.v1",
+        "cpython.store-attr.managed-inline.variant-specific-mutation-layout-and-observable-effect.v1",
+        "cpython.store-attr.managed-inline.descriptor-store-routing-and-type-version-stability.v1",
+        "cpython.store-attr.managed-inline.reference-counting-and-free-threaded-lock-profile.v1"
+      ],
+      "member_count": 1,
+      "template_id": "store-attr.versioned-mutation.v1"
+    },
+    {
+      "contracts": [
+        "cpython.store-attr.materialized-dict-hint.fast-mutation.v1",
+        "cpython.store-attr.materialized-dict-hint.generic-observation.v1",
+        "cpython.store-attr.materialized-dict-hint.variant-specific-mutation-layout-and-observable-effect.v1",
+        "cpython.store-attr.materialized-dict-hint.descriptor-store-routing-and-type-version-stability.v1",
+        "cpython.store-attr.materialized-dict-hint.reference-counting-and-free-threaded-lock-profile.v1"
+      ],
+      "member_count": 1,
+      "template_id": "store-attr.versioned-mutation.v1"
+    },
+    {
+      "contracts": [
+        "cpython.store-attr.object-slot.fast-mutation.v1",
+        "cpython.store-attr.object-slot.generic-observation.v1",
+        "cpython.store-attr.object-slot.variant-specific-mutation-layout-and-observable-effect.v1",
+        "cpython.store-attr.object-slot.descriptor-store-routing-and-type-version-stability.v1",
+        "cpython.store-attr.object-slot.reference-counting-and-free-threaded-lock-profile.v1"
+      ],
+      "member_count": 1,
+      "template_id": "store-attr.versioned-mutation.v1"
+    },
+    {
+      "contracts": [
+        "cpython.subscript.compact-ascii-int.v1"
+      ],
+      "member_count": 1,
+      "template_id": "subscript.direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.subscript.list-int.v1"
+      ],
+      "member_count": 1,
+      "template_id": "subscript.direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.subscript.list-slice.v1"
+      ],
+      "member_count": 1,
+      "template_id": "subscript.direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.subscript.native-dict.v1"
+      ],
+      "member_count": 1,
+      "template_id": "subscript.direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.subscript.tuple-int.v1"
+      ],
+      "member_count": 1,
+      "template_id": "subscript.direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.subscript.unicode-int.v1"
+      ],
+      "member_count": 1,
+      "template_id": "subscript.direct.v1"
+    },
+    {
+      "contracts": [
+        "cpython.subscript.getitem.cache-invalidation.v1",
+        "cpython.subscript.getitem.frame-entry.v1",
+        "cpython.subscript.getitem.function-version-call.v1"
+      ],
+      "member_count": 1,
+      "template_id": "subscript.python-getitem-frame.v1"
+    },
+    {
+      "contracts": [
+        "cpython.truthiness.exact-bool.v1"
+      ],
+      "member_count": 1,
+      "template_id": "truthiness.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "cpython.truthiness.exact-compact-int.v1"
+      ],
+      "member_count": 1,
+      "template_id": "truthiness.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "cpython.truthiness.exact-list.v1"
+      ],
+      "member_count": 1,
+      "template_id": "truthiness.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "cpython.truthiness.exact-string.v1"
+      ],
+      "member_count": 1,
+      "template_id": "truthiness.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "cpython.truthiness.none-singleton.v1"
+      ],
+      "member_count": 1,
+      "template_id": "truthiness.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "cpython.truthiness.always-true.type-version-truth-slot-stability.v1",
+        "cpython.truthiness.always-true.specialized-true-replacement-step.v1"
+      ],
+      "member_count": 1,
+      "template_id": "truthiness.type-version-always-true.v1"
+    }
+  ],
+  "input_binding": {
+    "contract_registry_sha256": "67e2aa2ff92ea1a4939d550cec928aa9495a8f943d134dcd5629cc4cacb60c28",
+    "inventory": "CPython315TemplateInventory.json",
+    "inventory_schema_version": 12,
+    "inventory_sha256": "eff408769be11a78ae61c5199fb998744f9a039c93e130aef369c558144da304",
+    "proof_implementation_sha256": "5ff506b3f38792e8623b352a610316530ff67fc019109b85fdb624670b13b9bb",
+    "run_id": "5dd542bae0a256c5ee8c098bd2cfc9d759a1b5ca7346860324a2c15a143511ac",
+    "selected_contracts_sha256": "a0a38df3dfccb5074c9db6f6392648ed4a12968a9e990849921fdb28265a4f94",
+    "semantic_backend_sha256": "5e4ed8b398c70cfe8c7b333d8fd92dfb76e94b76948e710ad0fbfcad01e2a814",
+    "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+    "source_version": "3.15.0b4",
+    "template_family_sources_sha256": "35988e904a09ea6868f730b2bfede7cd132251096df88d74ba3c3ba2c0131e3e",
+    "template_registry_sha256": "940768c995ace277d4918adff2434b1b4573b9f4431aa75ecd9387a7dff176aa"
+  },
+  "metrics": {
+    "contract_selection_count": 260,
+    "exact_bundle_count": 86,
+    "instantiated_rule_count": 91,
+    "manual_semantic_loc": 756,
+    "normalized_bundle_count": 51,
+    "one_or_two_member_template_count": 24,
+    "one_or_two_member_template_ratio": 0.631578947368421,
+    "proof_theorem_instance_count": 91,
+    "rules_per_template": 2.3947368421052633,
+    "singleton_exact_bundle_count": 83,
+    "singleton_normalized_bundle_count": 30,
+    "singleton_template_count": 11,
+    "singleton_template_ratio": 0.2894736842105263,
+    "specialization_rule_count": 91,
+    "unique_contract_id_count": 243,
+    "unique_contract_provenance_identity_count": 260,
+    "unique_contract_schema_count": 81,
+    "unique_proof_theorem_count": 91,
+    "unique_template_count": 38
+  },
+  "normalization": {
+    "contract_identity_schema_version": 1,
+    "kept": [
+      "semantic_boundary",
+      "ordered precondition subject/relation slots",
+      "ordered postcondition subject/relation slots",
+      "profile exclusions"
+    ],
+    "normalization_id": "contract-shape-parameter-slots.v1",
+    "parameterized": [
+      "predicate values"
+    ],
+    "removed": [
+      "contract_id",
+      "source_contract",
+      "source provenance"
+    ]
+  },
+  "normalized_bundle_ids": [
+    "059a2207dd963f7f56df83bbff0f94a9fbf625d4d9dbf043a9a045e788508d4c",
+    "10f1430d20f7f097c972e660a28466ef901848e29bcc3d7c1786fccbd162f7c0",
+    "1328cb417d606072d197072560774d358a7d3c4375c34e895f587ae741c0f51a",
+    "17aac10689fc41bdd5618121249153d01da1c8c400bcb9bd18a8bee63c9ec13d",
+    "1f77f97537ff9ab295f13e8e57dd8dffbd28f1b9499e1d5054ae32ef7a337736",
+    "24a51726452b46ed7e349ffd53010bc1429fcc23dfc8111b34ac8f237da81341",
+    "24b44aec0eb8f9d2d44fe4e996390fb5884f9ef5c968ebc427bd4400b4156275",
+    "278d22b1327fe53c1476b20bc8b36a9028b3deeb4f3b9b3b24535fd91021fa1f",
+    "28dc647f5bf4f6b507b1b6f2e7dfcdcbd156f526e8245e99735288dff0dade88",
+    "2f10236605a9b983848b8387b06e758676e52c6f8aba2de75caa47f4478dca57",
+    "3c12f518c81af77e5ae0551f8407600585cbd274001b87a73904b17ef5279334",
+    "40da4758b56850f27f52692d4d87423384d7eda845f1369618eda4cd50e1ca0c",
+    "4117e99e3342b2ae3bd11962917e0fb1371368acc5c320b76778a61dbd132c6a",
+    "42d41dbfcbb8cae4d62eb83fb00fb45a1c7f9bde3a04dccc82182a285dd91018",
+    "475a83d33c9eaf4f2fff52211127fa7f7da6a9d3129b99bdc4a46c10a4976369",
+    "47b0bae6084b84033293ae89966817062a8d9113210c2d31bf28e53ab0d124e5",
+    "4a962681f9bb5a525122cec6742af66b2c6a7cdddadb1dc3be42bff77bc6782e",
+    "531c643441e93155b89c2854de23b97b2e2ae4b95745d958cceee77796900cbe",
+    "552ba03b3a37866ef51de1e27f6b6f360e36ae39c9de1503adbca14ca782d8ad",
+    "5704fc0195702c2c375fef748281baf9d30f4f73b2938fc24e0d4fccdb2f4f3d",
+    "5fdae33414fe55b7ba0e572ee9214cfe17786c6738e1f66203f94b7f8994a241",
+    "62ac979551f3a1f2e80119c52bbbc3b0e24472be2bd4a70c876bcc680193576d",
+    "70dca90af542b22221027d10c387e733984480593469235767808d379cf57ee5",
+    "770863a2b9add6861381b9055c653a46d746e85484ac8d6ba2369e69063f9688",
+    "7b9f7e1f9739414e8f9e06ed77e33dae7dd5fe76d281a64718204426ba7dc587",
+    "80487581805e3e8be269c1134706ea31829f5bebbfadee2320d953d90726603f",
+    "849085914af3d27891e802ffe50b0ca201fc68c52a1657f1a023c800d0a156b6",
+    "89b22361c82e31ae2370e3e4f58198ba099929d63da551cc1b484333d515c588",
+    "89e44329f654630ddac021c5cad3cd97b2816a3ddf5862d9a55a0ea7921d7108",
+    "8bd4968830f0c94263ba4e93e88e63f910cbb206af79af9aa2ac76796d21af24",
+    "93ae5bd869eba691e2f319411d02bb8c418eee64b05cdd60ecd24900821ef3a3",
+    "99f0dedb128c2f87c35eb124c729c792c43dd5cfd25387aa37298ca023c4f7b9",
+    "9f4775dd4dc58c2ad47c722bcf4a5c552f29addb7b20a5e0df43a00126e1f0ab",
+    "a95f4b744af63a3d57603eb873e266d9cedaedc6afd110edca0b25ba23269ae0",
+    "b07209598ffd4f0d360e7b8349ab205e995ac4bd6bf674c0430f9094d50b886c",
+    "b07ade864e9e978422ad269112d77dd1081c651a06955115f7441f5b360fbe95",
+    "bd45d4c834f36fc94986d9ae24d99426037703ab7ff7e7df8964f26d0f80c8d6",
+    "bec8c6b2cc8a921c23fbc9e823ee8ee4a19edbf36a3bb7fc467a51015efcdcdd",
+    "c2272ed527175240533439c4509d1eaff40df3aea95a34b797a1d4e30554f7da",
+    "cb10227d252f30b1b0d211d89d5e00f1e80b04b449ec1ff375104546f72159bc",
+    "cb66ea3d6b5a3a85e56631b1ae85b6ad210585270bb89caeeb2cf85b0791e01c",
+    "ccc084a705a0de12c73b9602d7bb34353481265c45657569838a74d8abaf6851",
+    "cf546c36d498443d09dec074f4541fe07130d2d87e98ff4a1c224f825d424726",
+    "cfa3641817c806d733db7e3d1eea0f554183f0e29d39ba05c254368fc8849ad1",
+    "e30f8c0a3dd0fd473d5da1ac2dae7ecf346077ab96d679e4dd06818b093c206b",
+    "e7859115d193933ce811028ca88217fdb35742350580a548f9b1cf811395ec60",
+    "ec5ec0dc8bf0c8f315f09c65c7fea9a31af6464ddba259ea08cbb85e0fffe663",
+    "ef2c13e5e805cdb0afdbcfe51a511445262368da2b2941260f1d49b3db654cdd",
+    "ef990e6f10f2e763d2577351d3cacfd386f1fb692140b6f97c8b2003f9e798a2",
+    "f7affbaf25b87fa168870c2c881debd7006b91867470fb37043c481ad2c7df43",
+    "fe82312099751c718b203bde025b002d84cc802d3adad013b43bc6c5fd42a430"
+  ],
+  "normalized_bundles": [
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:843f65e892fb4b4715e8992a0294dd3465075e69da9c3accb39d62a3e4835709"
+      ],
+      "member_count": 1,
+      "template_id": "binary.descriptor-table-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:32fa015834b0a6e07b9e52c9db21f207aa8d372c4380655d528e83c42b1b798f",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396"
+      ],
+      "member_count": 1,
+      "template_id": "binary.unicode-add-exact.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:32fa015834b0a6e07b9e52c9db21f207aa8d372c4380655d528e83c42b1b798f",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:ee52a4055cf55b8105f811e37351aac658213955771563b901b19de65ce7b0ce"
+      ],
+      "member_count": 1,
+      "template_id": "binary.unicode-add-exact.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:4015e974a6016011533af25a07c27ad2a2aded441814110a43b9b5d3aa4b9332",
+        "contract-schema:90003f8259c21398dc3629563f6db019ef815c85febbec2c3acd285b0c79842f"
+      ],
+      "member_count": 1,
+      "template_id": "call.cached-init-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:103a86fbfbe7e4cdbb4c3cf1dc7a28387311982375b76e50e92466d404d97abc"
+      ],
+      "member_count": 3,
+      "template_id": "call.exact-builtin-class-one-arg.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:2f53fcf84d54d78438f38486a4a88656d39a2f31926294fc96d56d4b421ea6a4",
+        "contract-schema:ddc3b2af11d33444ca5a9a3306271e171d6d746ff6e7ebbedb05019d067ab4ec"
+      ],
+      "member_count": 2,
+      "template_id": "call.exact-cfunction-fastcall.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:03cd3e362dc1d433e0ff65ba5d6daa13ecea808eafeabf55b908b5d01638a7dc",
+        "contract-schema:2f53fcf84d54d78438f38486a4a88656d39a2f31926294fc96d56d4b421ea6a4"
+      ],
+      "member_count": 4,
+      "template_id": "call.exact-method-descriptor.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:46e8d2cc4a60bd1b5512effd41105411f99da71dab09528f1877d8aa88ffe156",
+        "contract-schema:89ac5d23d7a4f9622bb3c7b8acf8cb0f86ed942cb93c6b5e8ba4a6f6f06bbc35",
+        "contract-schema:89cdab16be86592bd3fb4ba2cc389567ed1d4659dba8449a9a8766bf9a09655d",
+        "contract-schema:b8add67db1428337c43bb8ad27430624bc03d5f733acd77f4a631fefb8cd2e2c",
+        "contract-schema:f59532045932356d0acd0a8d0598b62786e5c4a4b9f068d284052968a4d23191"
+      ],
+      "member_count": 1,
+      "template_id": "call.extended-non-python-direct.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:08641671aa048987ab7ca869c5ebb11805b135277ac928ece6c6dbdaa25e57b1"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-native-one-arg.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:d7060f918c03f3d8f05b55be2e855099f382b6c4fd1a621baf9092ccf90f9c71"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-native-one-arg.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:1752043d1bf396899bbe05e9aa752c75ff7a9425fdc929c9e72c50bb82dabf1d",
+        "contract-schema:8d58334d95ba590658c9f801e2a5ec9752425eeedd7277cd75ab6c1a5b336917",
+        "contract-schema:bc6cb79b3f8f20da86a9163f01edbb7eb0a8052864997dd07bd714e5eb4c428e",
+        "contract-schema:c6679469e75cdfb637f06cf7f3fe6aca799c4706a5523a74372a1698ba7d2cab"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-observable-completion.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:1752043d1bf396899bbe05e9aa752c75ff7a9425fdc929c9e72c50bb82dabf1d",
+        "contract-schema:8d58334d95ba590658c9f801e2a5ec9752425eeedd7277cd75ab6c1a5b336917",
+        "contract-schema:c6679469e75cdfb637f06cf7f3fe6aca799c4706a5523a74372a1698ba7d2cab"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-observable-completion.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:1752043d1bf396899bbe05e9aa752c75ff7a9425fdc929c9e72c50bb82dabf1d",
+        "contract-schema:c6679469e75cdfb637f06cf7f3fe6aca799c4706a5523a74372a1698ba7d2cab"
+      ],
+      "member_count": 1,
+      "template_id": "call.fixed-purpose-observable-completion.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:46e8d2cc4a60bd1b5512effd41105411f99da71dab09528f1877d8aa88ffe156",
+        "contract-schema:89ac5d23d7a4f9622bb3c7b8acf8cb0f86ed942cb93c6b5e8ba4a6f6f06bbc35",
+        "contract-schema:eb7f82d18bdd167a09a1b405d1a8f849773fc3fddd98428112034f928728e470",
+        "contract-schema:f59532045932356d0acd0a8d0598b62786e5c4a4b9f068d284052968a4d23191",
+        "contract-schema:f5f61ee300168decef3e3855076a852afbc2fe36d5cec0c6cc5fc877ad28aa2a"
+      ],
+      "member_count": 2,
+      "template_id": "call.frame-entry-missing-recursion-guard.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:07f7a0fec324f819a913d830af1a47dec048dc4fd40d7178c533973d4c1d4ee4",
+        "contract-schema:46e8d2cc4a60bd1b5512effd41105411f99da71dab09528f1877d8aa88ffe156",
+        "contract-schema:88e891e2bf1e5a41e7b6f758acfa46de3139e1231c6a4c9caf6cdc4d20027248",
+        "contract-schema:89ac5d23d7a4f9622bb3c7b8acf8cb0f86ed942cb93c6b5e8ba4a6f6f06bbc35",
+        "contract-schema:f59532045932356d0acd0a8d0598b62786e5c4a4b9f068d284052968a4d23191"
+      ],
+      "member_count": 1,
+      "template_id": "call.keyword-non-python-vectorcall.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:10ddf5610a8bc4351d3960d65b1356dcb99d2d97d71c6479d8eb6fd8d58f6d6b",
+        "contract-schema:46e8d2cc4a60bd1b5512effd41105411f99da71dab09528f1877d8aa88ffe156",
+        "contract-schema:51bf605cf842b5aaf08ec3269e116c648d373d1907a42c46127a8b57e88db911",
+        "contract-schema:89ac5d23d7a4f9622bb3c7b8acf8cb0f86ed942cb93c6b5e8ba4a6f6f06bbc35",
+        "contract-schema:f59532045932356d0acd0a8d0598b62786e5c4a4b9f068d284052968a4d23191"
+      ],
+      "member_count": 1,
+      "template_id": "call.keyword-python-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:2f53fcf84d54d78438f38486a4a88656d39a2f31926294fc96d56d4b421ea6a4",
+        "contract-schema:4c906b50a22ab9a604961b61f4887d6a665eac3c82139af5e07f07718f14ae6f",
+        "contract-schema:e17019a673aaa829ff4e2b5f11a3d6fd3801bffcb769d695c691ca6e71cc1c40"
+      ],
+      "member_count": 1,
+      "template_id": "call.non-python-general-vectorcall.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:20cd985694a9394bd7fdfaae75b1bb72cc0d3b6cb62c2db06fdb773a0b344498",
+        "contract-schema:2611dcbb4b5b5f7c055f1195f6ad598bb3b894549276d346f148621f9535da96",
+        "contract-schema:45ed3502c7cb45f329cb2706c24766234a752f193c48a1b72db8c9efdef916dd",
+        "contract-schema:4c906b50a22ab9a604961b61f4887d6a665eac3c82139af5e07f07718f14ae6f",
+        "contract-schema:d9e28f64abb3a81d8c229b737a5b165dae5e2b78ad3a92711bc066c0e16fd884"
+      ],
+      "member_count": 4,
+      "template_id": "call.python-function-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:b2e1ca68843afbc90eaf18fcfd47e6f700d0f2c5e73f07d2ce92c2403b50a15d"
+      ],
+      "member_count": 3,
+      "template_id": "comparison.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:52ee22be78307fc6544fa1ace077c5dcece26f178c47b9da6df0b274e9999813",
+        "contract-schema:eac5c104ba832643494ce212dc03889fe6762f03bbcda2077cea523e9549fd51",
+        "contract-schema:ee52a4055cf55b8105f811e37351aac658213955771563b901b19de65ce7b0ce"
+      ],
+      "member_count": 1,
+      "template_id": "control-flow.backward-transfer.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:52ee22be78307fc6544fa1ace077c5dcece26f178c47b9da6df0b274e9999813"
+      ],
+      "member_count": 1,
+      "template_id": "control-flow.backward-transfer.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:52ee22be78307fc6544fa1ace077c5dcece26f178c47b9da6df0b274e9999813"
+      ],
+      "member_count": 1,
+      "template_id": "control-flow.resume-maintenance.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:52ee22be78307fc6544fa1ace077c5dcece26f178c47b9da6df0b274e9999813",
+        "contract-schema:eac5c104ba832643494ce212dc03889fe6762f03bbcda2077cea523e9549fd51",
+        "contract-schema:ee52a4055cf55b8105f811e37351aac658213955771563b901b19de65ce7b0ce"
+      ],
+      "member_count": 1,
+      "template_id": "control-flow.resume-maintenance.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:cacbcf4198b4b5cfb86de33ecf54e438b8d1bb6cd2d4bddfd6655fe7581e9649"
+      ],
+      "member_count": 3,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:cacbcf4198b4b5cfb86de33ecf54e438b8d1bb6cd2d4bddfd6655fe7581e9649",
+        "contract-schema:ee52a4055cf55b8105f811e37351aac658213955771563b901b19de65ce7b0ce"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:cacbcf4198b4b5cfb86de33ecf54e438b8d1bb6cd2d4bddfd6655fe7581e9649"
+      ],
+      "member_count": 1,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:cacbcf4198b4b5cfb86de33ecf54e438b8d1bb6cd2d4bddfd6655fe7581e9649"
+      ],
+      "member_count": 2,
+      "template_id": "iterator.get-iter-ordered-marker.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:20cd985694a9394bd7fdfaae75b1bb72cc0d3b6cb62c2db06fdb773a0b344498",
+        "contract-schema:371cee9550115a93d271ec549f0cc00c48e48474ec22ce32f468634ccac485db",
+        "contract-schema:4489e82b57d6b7d4595c27b1df838bc8a4b11f8c67da6b34544b4715e547b79b",
+        "contract-schema:de7afb4eccb7b8b406578dc2e0785942c596969c59567b58c7465250bebc5159"
+      ],
+      "member_count": 2,
+      "template_id": "load-attr.callable-frame-entry.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:19f85929840bf4523f83b6fb4fe1c6b587aeef4437968c5b0a88562d4c794ac4",
+        "contract-schema:27b404e94c775814a71b415d596c797c35c59b2173e4eb6b3ccee78f79515859",
+        "contract-schema:7f93ecd98cedb89a50280a6f60a024773baad8ec867020c8acafd04c18b5945e",
+        "contract-schema:98f28271f5be160d6d3070d977ca6fe6befb9c9ca0009c379e0bd2001c52beee",
+        "contract-schema:de214b312d50eae6926c6129dc130f26ef819c02468f7f81f0796b27cedae1cb"
+      ],
+      "member_count": 2,
+      "template_id": "load-attr.class-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:499b190b4f294a7abb9c26b1789ed80edf860610bb9c0cf621c398ef9713e40a",
+        "contract-schema:9cd363ea5fb2d635f241767cbff4c091ec86f48860e97d7d401b1511267d3d35",
+        "contract-schema:b7d451d9b005c47c3bf3ff288732ec4b4154e1621feecfb68a88bc52c120b8e4",
+        "contract-schema:b9c350f8baebecf82bfd3df95d2e11f4b4a47afeed63f8b6700993883461607a",
+        "contract-schema:d00ce0ec83c6bc019446cf727462ceb8259a0ab2143068a2be5aa8ff833f107d"
+      ],
+      "member_count": 3,
+      "template_id": "load-attr.method-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:9cd363ea5fb2d635f241767cbff4c091ec86f48860e97d7d401b1511267d3d35",
+        "contract-schema:b7d451d9b005c47c3bf3ff288732ec4b4154e1621feecfb68a88bc52c120b8e4",
+        "contract-schema:b9c350f8baebecf82bfd3df95d2e11f4b4a47afeed63f8b6700993883461607a",
+        "contract-schema:d00ce0ec83c6bc019446cf727462ceb8259a0ab2143068a2be5aa8ff833f107d"
+      ],
+      "member_count": 2,
+      "template_id": "load-attr.method-descriptor-cache.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:246ae9fa140230ffd1ab96c2044db6c6dbb7e3e349eef4d7e3cad2a44263b4a9",
+        "contract-schema:75cb9a55af7522dd4cab76bb80de740cac0b513f4ccb8d68d0cedda5107d8590",
+        "contract-schema:9cd363ea5fb2d635f241767cbff4c091ec86f48860e97d7d401b1511267d3d35",
+        "contract-schema:be7ed4ff7bf3b9095ac90fdc925692521a4c5d47cdfb4fa68a469da640c0062e"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:3c765fcb1f3395d1c21eccb8fde047aa416babd1fb1c9d631745d594ec871a38",
+        "contract-schema:75cb9a55af7522dd4cab76bb80de740cac0b513f4ccb8d68d0cedda5107d8590",
+        "contract-schema:be7ed4ff7bf3b9095ac90fdc925692521a4c5d47cdfb4fa68a469da640c0062e"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:75cb9a55af7522dd4cab76bb80de740cac0b513f4ccb8d68d0cedda5107d8590",
+        "contract-schema:9cd363ea5fb2d635f241767cbff4c091ec86f48860e97d7d401b1511267d3d35",
+        "contract-schema:be7ed4ff7bf3b9095ac90fdc925692521a4c5d47cdfb4fa68a469da640c0062e",
+        "contract-schema:cd3d806000d06498ef06b5668d41433762a1fcab03853cd3f20822dad2175e97"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:75cb9a55af7522dd4cab76bb80de740cac0b513f4ccb8d68d0cedda5107d8590",
+        "contract-schema:9cd363ea5fb2d635f241767cbff4c091ec86f48860e97d7d401b1511267d3d35",
+        "contract-schema:be7ed4ff7bf3b9095ac90fdc925692521a4c5d47cdfb4fa68a469da640c0062e",
+        "contract-schema:f8119572c92cf15766624ea82d7d35133a3f71dab4789d8c01898c469c8d7c37"
+      ],
+      "member_count": 1,
+      "template_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:1522a10e4de160d2a235ddc45005450667d3f415461589211f96a62bde2a7d69",
+        "contract-schema:1fc4ac8da2025d0d9ac2ae6506aa9bc639aad6b9a708493c2176ef0df10591a8",
+        "contract-schema:c6755a755e1e55d7ac14544efa920e5378a0fee2e24708e31d2ebe8b2c15b77d",
+        "contract-schema:f9741adbc6d63c0502d8dbfc62406c84443a3352129374c182255798fac729e1"
+      ],
+      "member_count": 2,
+      "template_id": "load-global.ordered-cache-lookup.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:48a3f06cb5f79c293f6536edc92cd811eabd8282434c3d923ca8dfc3ca1f917e",
+        "contract-schema:4b747e8ab30661768757e9884e2a4940659ddf36d953adc694fe88aecfa0be0d",
+        "contract-schema:66c387478bd09aba57279ccfbda92bd5ba637ecc12557328a5cce6449b0f97e9",
+        "contract-schema:eb2425ceac2700af811412f9df21f61fc3f0cdb2d696763b965eaa405fc12cf1"
+      ],
+      "member_count": 1,
+      "template_id": "load-super-attr.compiler-certified-context.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:48a3f06cb5f79c293f6536edc92cd811eabd8282434c3d923ca8dfc3ca1f917e",
+        "contract-schema:4b747e8ab30661768757e9884e2a4940659ddf36d953adc694fe88aecfa0be0d",
+        "contract-schema:eb2425ceac2700af811412f9df21f61fc3f0cdb2d696763b965eaa405fc12cf1"
+      ],
+      "member_count": 1,
+      "template_id": "load-super-attr.compiler-certified-context.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:30a43d937675c8cd89f0e4ba3323199d383e9a0370b3e8c4cdcc1f8b770a65e5",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396"
+      ],
+      "member_count": 2,
+      "template_id": "membership.exact-container-direct.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:4e9f4e64e8ffd68d0827d80a6dc67cceacc60d8866a01108c08f2c66e515ec3a",
+        "contract-schema:ee52a4055cf55b8105f811e37351aac658213955771563b901b19de65ce7b0ce"
+      ],
+      "member_count": 2,
+      "template_id": "mutation.store-subscr-direct.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:5d4b75f2f30df59df05cf3ad18bf0e299ca960d44bac767f6b515dfd4ef0f0f1"
+      ],
+      "member_count": 3,
+      "template_id": "pure.exact-compact-int-binary.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:892bdc24168f958931c261471eb57784be9b8968e60e32f71387071f2ed9367b"
+      ],
+      "member_count": 3,
+      "template_id": "pure.exact-float-binary.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:200dd73fd3d34fc477b04a831c71af50460054dad669c0478676fb830f4295c4",
+        "contract-schema:3e27f8f8c9dd7f44c07d9e2cc4f54ba94ef879728c34c09e26a841f857d5a396",
+        "contract-schema:3ea34b92753f3f52d11d297a21320e17dba1a907c8e7cfca5173ed058260a00d",
+        "contract-schema:ee52a4055cf55b8105f811e37351aac658213955771563b901b19de65ce7b0ce"
+      ],
+      "member_count": 3,
+      "template_id": "send.ordered-dispatch.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:b2e1ca68843afbc90eaf18fcfd47e6f700d0f2c5e73f07d2ce92c2403b50a15d"
+      ],
+      "member_count": 1,
+      "template_id": "sequence.unpack-exact-list.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:b2e1ca68843afbc90eaf18fcfd47e6f700d0f2c5e73f07d2ce92c2403b50a15d"
+      ],
+      "member_count": 1,
+      "template_id": "sequence.unpack-exact-tuple.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:b2e1ca68843afbc90eaf18fcfd47e6f700d0f2c5e73f07d2ce92c2403b50a15d"
+      ],
+      "member_count": 1,
+      "template_id": "sequence.unpack-exact-two-tuple.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:04d8bb096305eb6dbc5d1c7ec1e1826247f4f573a149e687bff0f94186bff9a4",
+        "contract-schema:08701c2132426f8f818f3a1d764e947a2392d35a8c986da3463d9434a2b6733f",
+        "contract-schema:2623e6e8be627b0324e56f5e8d4e0cb1c0a0155d0cd7f0a84d7d42f9b98885f2",
+        "contract-schema:9720d119e3ba23dc38c944ee9dc0aa9307fe757c0550e29f300c4e6a510c0616",
+        "contract-schema:ee78bdf69509290bcd425373993806474b84d95fba9ce15c4f16cefba9621675"
+      ],
+      "member_count": 3,
+      "template_id": "store-attr.versioned-mutation.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:b2e1ca68843afbc90eaf18fcfd47e6f700d0f2c5e73f07d2ce92c2403b50a15d"
+      ],
+      "member_count": 6,
+      "template_id": "subscript.direct.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:21bcf179d6a1a58ceee25ea545c1a8078b56e554225c0d215e478df480706a3a",
+        "contract-schema:68473f74dc4becceb0eb7faa99024f619207f425a9dc7da0d38879a42d278e01",
+        "contract-schema:dc1fe1ee816e854a44ee64afa5b0cf9477e71d7af136d4220f757c70799dc859"
+      ],
+      "member_count": 1,
+      "template_id": "subscript.python-getitem-frame.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:0f47257e0a59c46d12054f4d917b94291d6ec6b6f7254c9f6bd974f0139385e2"
+      ],
+      "member_count": 5,
+      "template_id": "truthiness.exact-value.v1"
+    },
+    {
+      "contracts": [
+        "contract-schema:42f994a851847c51c695056b8b678ec8794f9e5be44fa4e4120b764c3133d044",
+        "contract-schema:c0dce1995701f0e1a7dd7f2f1cb6ba0874525b675608847050802a372ef81733"
+      ],
+      "member_count": 1,
+      "template_id": "truthiness.type-version-always-true.v1"
+    }
+  ],
+  "report_id": "6e10ea2e940388b655e4e0254a85e14dca07b59ac3ac6f1947dc4228acf55212",
+  "rule_semantic_ids": [
+    "nsir:008111acc4ca858f5b0f02590e2e9605109f0f260559670811ad450b63f86a5a",
+    "nsir:00f1806844e727fe12b1a44c63a7d1d66ab83e72f90e2b1a7dd985493da264b7",
+    "nsir:0476b139614a626062de3798655af064c9695af82147518459aae3ee4b8ab434",
+    "nsir:09f2f0d26de46ee02f4902a4213849c4284602f548d9fe13216280912b10e294",
+    "nsir:0b5e4436b9ef4fdd544915e57db0402fc2e12fcd989ff99dda5580465582210a",
+    "nsir:0dfcaa2ef58ab73ad28f59d3345ca82d28ebabbfbb9234e34511e63fa0c6a484",
+    "nsir:0fb749433e087db2794c8d7d4a8151f0ce552abadaf9771b346928d09f36728d",
+    "nsir:11230e2a236aaa7310964c31632e4bf0f4a74cb4a8be96f49f5423a6b9fa78be",
+    "nsir:14c779e96c5047c3603430d5c88f6e93ed933c879c65429fac2c8e6357db66a6",
+    "nsir:17ee32edef5f6dad96355ac9f23d757692f7dedca3d0d7d3acc58a420cccc436",
+    "nsir:18656d5ffee1caabc7d941c1479699b749a17a826746b9b7c3380197da6a6710",
+    "nsir:1d2ce5eefae702fa0bf7c156436bd924b92c8c87abbce280ff66a832661177a1",
+    "nsir:1de6d171a44013f49d5d0fadbe4f9be9dade127e65bc0ad79ad1e48d73e51746",
+    "nsir:243f9fe69847071da24cb262b83372e4b21c59095fa5f3fe070935a38978c644",
+    "nsir:2498e742c74ea0f534c0d1c740737454b0563d5ea0500cff3d3b8c32e7896cef",
+    "nsir:2ecd8197b65875a306401682cb3c32302fc1afc48fc2c332b329f8d13ead2238",
+    "nsir:3039ca21cea26c13d4f616ff5c0269d398606cc86423195b3f7bec7ea225c671",
+    "nsir:32d9ffff62bc61f51098c8b0bbea32d391de3b7b609d7c76b546675a5a8675f9",
+    "nsir:34af815bb309a7c58f8f30ac21d5f5f06ce71df4d61a1985f100a335ae92e929",
+    "nsir:374f24f4bab78ac673b320fdfce6f73df8c1cd43e0036eacb8618afdfc99c991",
+    "nsir:3953124a9fd5617ec14e112e3fd11b412c6411fa1734726c2245e4b7da864173",
+    "nsir:3bfa40c6e167808d47e2aa9ce88b24f3455ac9c3c87ea3741c494098f55445a2",
+    "nsir:3f69022693a583cd91709d34314cc7ddce499b68d69179e4312a23101793ec8d",
+    "nsir:4057ccac821c661011340967c3ba5304623860acfc34a8f8d7f416c6d495b512",
+    "nsir:4533706f7163c34135686503d6b77f3b11a617a9b2dd88dff307996f906dd439",
+    "nsir:46981713cba1a1e3e7bdab26d57ad49824601145c4c180c12872c0e71a8a2915",
+    "nsir:4bd05057be8d99030d179e7a3056491e3e03c08c3e4ee9442bff0334723a8dc2",
+    "nsir:4d6831e672d1a18d11304fb97ceafafd0a550b87cd4db6feb12b4eea2bd96a79",
+    "nsir:4e79d289a3a73072f00385781339d510211a91d8bcfbead99b6720bf9916a92d",
+    "nsir:50c15c4b99e32af9a656e9662de2f617a474b1bf793b28d42ea3138bf5f39417",
+    "nsir:59798de4077160be181d9fd8ab99b15efcc85073af8def938b87563a2a5fb68a",
+    "nsir:5d253b743c268c0b327995a4546a38d8a1fb1f02bccbd0eca0c7a64ade5bcb37",
+    "nsir:5d46af6bb2c01551b1aafa53b457697a334ab4e9d9b54cb74bbe5e61352dda3a",
+    "nsir:608f9431665fb9fade09f815be38d31325743d8a5f0c23231eaea7322d25d55e",
+    "nsir:650b414e6d5f6ee2219a8ee891d1537ce15a0dd78fc4237d296a8d165f86304e",
+    "nsir:670a61eab416df94061cf5a89f4555877ac2aa7a1602853d66b4b8c49ff3c702",
+    "nsir:69beb015189c21eb180cd3917039e7061c14a53f12d6e1a1ce24ad1c24661899",
+    "nsir:6b6d028032331f5fe901798be5d9253ba221cf1cf9f00b6e14650fe8a61e8fa1",
+    "nsir:6ca2ea41468aa86af4b35cf01fa719c75fba3e9b98840824065b6606c1094e61",
+    "nsir:6d8b76b0dea9f0bd9028891e92017f97e2f5ee681ad1921f58cbe4ad9ce6ea81",
+    "nsir:6ed2a82492f1f89afce0e9acb905ac38457ab1c9c461a9c13316b7c73a901cf1",
+    "nsir:711c2a6b6b50ff9cd666c99241bfdbd496e0ba4badd883dcec37fc8b490f7287",
+    "nsir:71319abc123a3b22000961b4b5ec4cc5667fcc8b53e6535702921bbc1a37d991",
+    "nsir:73c2e18b1856efc45ca4c7a1dd2fa248f039985e5722ffff2406f585c5254046",
+    "nsir:74a053b4db9f3e8686f7f59fd0db4eec6cab6d854220135c58b9f8372032d89c",
+    "nsir:7f48b6aade237d091f9699a89bdf18872c300a8957879f7215c7d15491658c15",
+    "nsir:8264bac0bbb1005fb259565faf7e3f2fbb06900e5b3f93245c46782415064de9",
+    "nsir:867501b7705457b244ee7b93091f9395d835881d81f31c5663b953247f3b75be",
+    "nsir:8e2611b46c2d707f4dbb995e7bbc9c0a86d56d2184dc3f8c70b3a9a232782c77",
+    "nsir:918bccf19695c9fe47dd3c064209b2966acdcbdc8ab42cd68aa1c60fb7d27a5f",
+    "nsir:9a4c359727d3a4de7bdabfd2b363bbd5f4fc34b7985f6a675613aabae95f3780",
+    "nsir:a0dabe36b517ca087d0c4544e144cc9889ca707e2eb37d4af4887dde1a7d057a",
+    "nsir:a6f489486d9560a28398d370b8c98ee15609c8900ca618f29aaa6e79e8f5de3d",
+    "nsir:a7d93de40bcfc8d801499d8511b5cd5033d17d0a34c900100edf02ab744eff56",
+    "nsir:a9ae312745cc2282011e53bdacf7a89d8aac1f296a0c847b1d49c0ff6c028b0e",
+    "nsir:aa99c526d481195c8389995d3d95bfbf1730edd6b16b3a6cbf119fee58f78914",
+    "nsir:aee4c2730502e59542f38a878516ddc1ef7cc809a78da76a9f5eac7236934ea8",
+    "nsir:b42a6a852540f60d553cb5272c72d73c897bcab31ce80ac6eae6b8ccb57e50d0",
+    "nsir:b47aad9274abe5828da8b6eccd70af72ea6e06a95ba01126fc6b468e97f81e08",
+    "nsir:b48387053f94a8d9596a50dd64e112943d7700aaf55e8e08cfa33aa65834d3fb",
+    "nsir:b5387336e1084e4fe629165b7c6f71d7fd4510cd85dc4803dfd53dd82dbf17ee",
+    "nsir:b7d3e7582e213c9f9a62f4a2828107ddca4e996aeadeb7568c404f20965b7c9d",
+    "nsir:ba2b307f7dc0731f939f6a340ea43069ec6c369397ccfadddfe1a3e100d57858",
+    "nsir:c1cb7ed43f4d88463a192f413fb20393b43d82b0e2a243e55e8a32182189abf3",
+    "nsir:c29e5b671efdce9a4a274293adf2da5f6784a147fc3d62e7a5ad08735e60fb19",
+    "nsir:c5e54233ccb25e7268a342a3104d7d44695ae37373a7bcc056a5c87eb05d3b11",
+    "nsir:c9130149d11b6ce4fb81f107388a5d26e17b40ba152f8bda5272cdf67979190f",
+    "nsir:cb5f131b54cf0f7d39ce0fc3c8b532d62542d6cdec3cd57b91d2656cdce7fb54",
+    "nsir:ccceb5110d6c5d60c79e9cf144a3c7e51f47a6af48f29100cc14b03ee7f9a0d9",
+    "nsir:cdc40d172c92304b0b353920bbfda64b6f5b64ca87be0512c21c06297c9be665",
+    "nsir:d38f4bee675d3cb984dccb3ea0380b20ff490477fdb7d0cf46bb74296df90c46",
+    "nsir:d3b7ef661de9dd62e61251975f76ead92048b641323e8eec30e071ecad7cfd9f",
+    "nsir:d670e9c749b69b148ff4597bc578473b9aef2cbf03f0a449cb62e1ed30f4e374",
+    "nsir:d8d8882dab944344c364c5a73ec0de73faf87372221a1706e9ea6c2d9909994f",
+    "nsir:dd2cfa68dca04b039b518d342bfd9d4a619bf6ebf245e241f231bf890318934a",
+    "nsir:dd885e5c45321d8b61801e7986884e46859707262ba911c6667f72fef765b1ae",
+    "nsir:deeed73745127ec81c25389665e37098d9756cbe54d665ebd2a52e664600f064",
+    "nsir:e49086a62a3b8f646d76d39f7db9787d6c2ad75b0a1fd5d1b36d5d86bf37f4a3",
+    "nsir:e8122747552d1245661f65f8021bf22150f158b99bff4437af8d0fce149b5c50",
+    "nsir:eab140a079e087f8597c73aa18367d16092c5842d2d60571c8aadc190900fa95",
+    "nsir:eb6efadf1524804743ba48aabb61899729b1f5811911ec5d5c7a2595f419cb90",
+    "nsir:f225936dfd275f267d9ab92286c39a3b80ee74c4cbca1a2851d26d138b982a17",
+    "nsir:f26f8ff8fa709642550db84ecf66d18540e4bc62ad5b0ae9bccc246bd3ae34e9",
+    "nsir:f2e15025895e03cac0b9954fef6986093920facf63f07fc76dedcfdaa555f084",
+    "nsir:f3a025e0f7a1ddf05614ff80a8d9d61141371f1b232bef7177142109ee20cc3a",
+    "nsir:f45f9bc9ee8fad31e72ed4fefbf5cfbb72dd6c614bb939c8c35b11bd9102c8cd",
+    "nsir:f9398543a328d0be820897e2b6c06674f8aaa4a7dccbbb5d012fbfecace2919e",
+    "nsir:fb652173642e89f82d7b0c9832f46ea252fc4c26f9d276571618242e85d3b16d",
+    "nsir:fb6e276dd60bf84200b4ba9bfca0380e08e188c63cddff0b736d63e90e3cda32",
+    "rule:b9ece316a2050998dc38a25633dc0f5408f61eb773bd438a8365fa305640a422",
+    "rule:d6dfa993e842c2ed1e5273cecb72cd86c9037844300295dc01c5d9cc260cf2de"
+  ],
+  "schema_version": 1,
+  "template_ids": [
+    "binary.descriptor-table-dispatch.v1",
+    "binary.unicode-add-exact.v1",
+    "call.cached-init-frame-entry.v1",
+    "call.exact-builtin-class-one-arg.v1",
+    "call.exact-cfunction-fastcall.v1",
+    "call.exact-method-descriptor.v1",
+    "call.extended-non-python-direct.v1",
+    "call.fixed-purpose-native-one-arg.v1",
+    "call.fixed-purpose-observable-completion.v1",
+    "call.frame-entry-missing-recursion-guard.v1",
+    "call.keyword-non-python-vectorcall.v1",
+    "call.keyword-python-frame-entry.v1",
+    "call.non-python-general-vectorcall.v1",
+    "call.python-function-frame-entry.v1",
+    "comparison.exact-value.v1",
+    "control-flow.backward-transfer.v1",
+    "control-flow.resume-maintenance.v1",
+    "iterator.for-iter-tagged-dispatch.v1",
+    "iterator.get-iter-ordered-marker.v1",
+    "load-attr.callable-frame-entry.v1",
+    "load-attr.class-descriptor-cache.v1",
+    "load-attr.method-descriptor-cache.v1",
+    "load-attr.versioned-direct-cache.v1",
+    "load-global.ordered-cache-lookup.v1",
+    "load-super-attr.compiler-certified-context.v1",
+    "membership.exact-container-direct.v1",
+    "mutation.store-subscr-direct.v1",
+    "pure.exact-compact-int-binary.v1",
+    "pure.exact-float-binary.v1",
+    "send.ordered-dispatch.v1",
+    "sequence.unpack-exact-list.v1",
+    "sequence.unpack-exact-tuple.v1",
+    "sequence.unpack-exact-two-tuple.v1",
+    "store-attr.versioned-mutation.v1",
+    "subscript.direct.v1",
+    "subscript.python-getitem-frame.v1",
+    "truthiness.exact-value.v1",
+    "truthiness.type-version-always-true.v1"
+  ],
+  "template_size_histogram": {
+    "1": 11,
+    "2": 13,
+    "3": 7,
+    "4": 3,
+    "5": 3,
+    "6": 1
+  },
+  "templates": [
+    {
+      "contract_selection_count": 3,
+      "end_line": 126,
+      "manual_semantic_loc": 20,
+      "member_count": 1,
+      "members": [
+        "BINARY_OP_EXTEND"
+      ],
+      "proof_backends": [
+        "binary-extend-descriptor-dispatch"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/binary_extend.py",
+      "start_line": 107,
+      "template_id": "binary.descriptor-table-dispatch.v1",
+      "unique_contract_id_count": 3,
+      "unique_contract_schema_count": 3,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 7,
+      "end_line": 222,
+      "manual_semantic_loc": 25,
+      "member_count": 2,
+      "members": [
+        "BINARY_OP_ADD_UNICODE",
+        "BINARY_OP_INPLACE_ADD_UNICODE"
+      ],
+      "proof_backends": [
+        "unicode-add-exact"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/unicode_add.py",
+      "start_line": 198,
+      "template_id": "binary.unicode-add-exact.v1",
+      "unique_contract_id_count": 7,
+      "unique_contract_schema_count": 4,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 2,
+      "end_line": 219,
+      "manual_semantic_loc": 17,
+      "member_count": 1,
+      "members": [
+        "CALL_ALLOC_AND_ENTER_INIT"
+      ],
+      "proof_backends": [
+        "call-alloc-init-frame-entry"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/call_alloc_init.py",
+      "start_line": 203,
+      "template_id": "call.cached-init-frame-entry.v1",
+      "unique_contract_id_count": 2,
+      "unique_contract_schema_count": 2,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 3,
+      "end_line": 634,
+      "manual_semantic_loc": 17,
+      "member_count": 3,
+      "members": [
+        "CALL_STR_1",
+        "CALL_TUPLE_1",
+        "CALL_TYPE_1"
+      ],
+      "proof_backends": [
+        "call-exact-builtin-class-one-arg"
+      ],
+      "proof_theorem_instance_count": 3,
+      "source_file": "tools/cpython_specialize/templates/families/call_fixed_purpose.py",
+      "start_line": 618,
+      "template_id": "call.exact-builtin-class-one-arg.v1",
+      "unique_contract_id_count": 3,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 3
+    },
+    {
+      "contract_selection_count": 4,
+      "end_line": 231,
+      "manual_semantic_loc": 22,
+      "member_count": 2,
+      "members": [
+        "CALL_BUILTIN_FAST",
+        "CALL_BUILTIN_FAST_WITH_KEYWORDS"
+      ],
+      "proof_backends": [
+        "call-exact-cfunction-fastcall"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/call_builtin.py",
+      "start_line": 210,
+      "template_id": "call.exact-cfunction-fastcall.v1",
+      "unique_contract_id_count": 2,
+      "unique_contract_schema_count": 2,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 8,
+      "end_line": 434,
+      "manual_semantic_loc": 26,
+      "member_count": 4,
+      "members": [
+        "CALL_METHOD_DESCRIPTOR_FAST",
+        "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+        "CALL_METHOD_DESCRIPTOR_NOARGS",
+        "CALL_METHOD_DESCRIPTOR_O"
+      ],
+      "proof_backends": [
+        "call-exact-method-descriptor"
+      ],
+      "proof_theorem_instance_count": 4,
+      "source_file": "tools/cpython_specialize/templates/families/call_method_descriptor.py",
+      "start_line": 409,
+      "template_id": "call.exact-method-descriptor.v1",
+      "unique_contract_id_count": 2,
+      "unique_contract_schema_count": 2,
+      "unique_proof_theorem_count": 4
+    },
+    {
+      "contract_selection_count": 5,
+      "end_line": 713,
+      "manual_semantic_loc": 19,
+      "member_count": 1,
+      "members": [
+        "CALL_EX_NON_PY_GENERAL"
+      ],
+      "proof_backends": [
+        "call-extended-non-python-direct"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/call_extended.py",
+      "start_line": 695,
+      "template_id": "call.extended-non-python-direct.v1",
+      "unique_contract_id_count": 5,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 2,
+      "end_line": 652,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "CALL_BUILTIN_O",
+        "CALL_LEN"
+      ],
+      "proof_backends": [
+        "call-fixed-purpose-native-one-arg"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/call_fixed_purpose.py",
+      "start_line": 636,
+      "template_id": "call.fixed-purpose-native-one-arg.v1",
+      "unique_contract_id_count": 2,
+      "unique_contract_schema_count": 2,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 9,
+      "end_line": 677,
+      "manual_semantic_loc": 24,
+      "member_count": 3,
+      "members": [
+        "CALL_BUILTIN_CLASS",
+        "CALL_ISINSTANCE",
+        "CALL_LIST_APPEND"
+      ],
+      "proof_backends": [
+        "call-fixed-purpose-observable"
+      ],
+      "proof_theorem_instance_count": 3,
+      "source_file": "tools/cpython_specialize/templates/families/call_fixed_purpose.py",
+      "start_line": 654,
+      "template_id": "call.fixed-purpose-observable-completion.v1",
+      "unique_contract_id_count": 9,
+      "unique_contract_schema_count": 4,
+      "unique_proof_theorem_count": 3
+    },
+    {
+      "contract_selection_count": 10,
+      "end_line": 671,
+      "manual_semantic_loc": 22,
+      "member_count": 2,
+      "members": [
+        "CALL_EX_PY",
+        "CALL_KW_BOUND_METHOD"
+      ],
+      "proof_backends": [
+        "call-missing-recursion-witness"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/call_extended.py",
+      "start_line": 650,
+      "template_id": "call.frame-entry-missing-recursion-guard.v1",
+      "unique_contract_id_count": 10,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 5,
+      "end_line": 692,
+      "manual_semantic_loc": 19,
+      "member_count": 1,
+      "members": [
+        "CALL_KW_NON_PY"
+      ],
+      "proof_backends": [
+        "call-keyword-non-python-vectorcall"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/call_extended.py",
+      "start_line": 674,
+      "template_id": "call.keyword-non-python-vectorcall.v1",
+      "unique_contract_id_count": 5,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 5,
+      "end_line": 647,
+      "manual_semantic_loc": 22,
+      "member_count": 1,
+      "members": [
+        "CALL_KW_PY"
+      ],
+      "proof_backends": [
+        "call-keyword-python-frame"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/call_extended.py",
+      "start_line": 626,
+      "template_id": "call.keyword-python-frame-entry.v1",
+      "unique_contract_id_count": 5,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 3,
+      "end_line": 165,
+      "manual_semantic_loc": 17,
+      "member_count": 1,
+      "members": [
+        "CALL_NON_PY_GENERAL"
+      ],
+      "proof_backends": [
+        "call-non-python-general-vectorcall"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/call_non_python.py",
+      "start_line": 149,
+      "template_id": "call.non-python-general-vectorcall.v1",
+      "unique_contract_id_count": 3,
+      "unique_contract_schema_count": 3,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 20,
+      "end_line": 344,
+      "manual_semantic_loc": 26,
+      "member_count": 4,
+      "members": [
+        "CALL_BOUND_METHOD_EXACT_ARGS",
+        "CALL_BOUND_METHOD_GENERAL",
+        "CALL_PY_EXACT_ARGS",
+        "CALL_PY_GENERAL"
+      ],
+      "proof_backends": [
+        "call-python-function-frame"
+      ],
+      "proof_theorem_instance_count": 4,
+      "source_file": "tools/cpython_specialize/templates/families/call_frame.py",
+      "start_line": 319,
+      "template_id": "call.python-function-frame-entry.v1",
+      "unique_contract_id_count": 20,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 4
+    },
+    {
+      "contract_selection_count": 3,
+      "end_line": 140,
+      "manual_semantic_loc": 17,
+      "member_count": 3,
+      "members": [
+        "COMPARE_OP_FLOAT",
+        "COMPARE_OP_INT",
+        "COMPARE_OP_STR"
+      ],
+      "proof_backends": [
+        "comparison-exact-value"
+      ],
+      "proof_theorem_instance_count": 3,
+      "source_file": "tools/cpython_specialize/templates/families/exact_comparison.py",
+      "start_line": 124,
+      "template_id": "comparison.exact-value.v1",
+      "unique_contract_id_count": 3,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 3
+    },
+    {
+      "contract_selection_count": 7,
+      "end_line": 155,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "JUMP_BACKWARD_JIT",
+        "JUMP_BACKWARD_NO_JIT"
+      ],
+      "proof_backends": [
+        "control-backward-transfer"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/control_transfer.py",
+      "start_line": 139,
+      "template_id": "control-flow.backward-transfer.v1",
+      "unique_contract_id_count": 7,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 8,
+      "end_line": 173,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "RESUME_CHECK",
+        "RESUME_CHECK_JIT"
+      ],
+      "proof_backends": [
+        "control-resume-check"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/control_transfer.py",
+      "start_line": 157,
+      "template_id": "control-flow.resume-maintenance.v1",
+      "unique_contract_id_count": 8,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 15,
+      "end_line": 313,
+      "manual_semantic_loc": 23,
+      "member_count": 5,
+      "members": [
+        "FOR_ITER_GEN",
+        "FOR_ITER_LIST",
+        "FOR_ITER_RANGE",
+        "FOR_ITER_TUPLE",
+        "FOR_ITER_VIRTUAL"
+      ],
+      "proof_backends": [
+        "iterator-for-iter-tagged-dispatch"
+      ],
+      "proof_theorem_instance_count": 5,
+      "source_file": "tools/cpython_specialize/templates/families/iterator.py",
+      "start_line": 291,
+      "template_id": "iterator.for-iter-tagged-dispatch.v1",
+      "unique_contract_id_count": 15,
+      "unique_contract_schema_count": 4,
+      "unique_proof_theorem_count": 5
+    },
+    {
+      "contract_selection_count": 4,
+      "end_line": 289,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "GET_ITER_SELF",
+        "GET_ITER_VIRTUAL"
+      ],
+      "proof_backends": [
+        "iterator-get-iter-ordered-marker"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/iterator.py",
+      "start_line": 273,
+      "template_id": "iterator.get-iter-ordered-marker.v1",
+      "unique_contract_id_count": 4,
+      "unique_contract_schema_count": 2,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 8,
+      "end_line": 264,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+        "LOAD_ATTR_PROPERTY"
+      ],
+      "proof_backends": [
+        "load-attr-callable-frame"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/load_attr_callable.py",
+      "start_line": 248,
+      "template_id": "load-attr.callable-frame-entry.v1",
+      "unique_contract_id_count": 8,
+      "unique_contract_schema_count": 4,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 10,
+      "end_line": 197,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "LOAD_ATTR_CLASS",
+        "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK"
+      ],
+      "proof_backends": [
+        "load-attr-class-descriptor-cache"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/load_attr_class.py",
+      "start_line": 181,
+      "template_id": "load-attr.class-descriptor-cache.v1",
+      "unique_contract_id_count": 10,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 23,
+      "end_line": 309,
+      "manual_semantic_loc": 26,
+      "member_count": 5,
+      "members": [
+        "LOAD_ATTR_METHOD_LAZY_DICT",
+        "LOAD_ATTR_METHOD_NO_DICT",
+        "LOAD_ATTR_METHOD_WITH_VALUES",
+        "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+        "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES"
+      ],
+      "proof_backends": [
+        "load-attr-method-descriptor-cache"
+      ],
+      "proof_theorem_instance_count": 5,
+      "source_file": "tools/cpython_specialize/templates/families/load_attr_method.py",
+      "start_line": 284,
+      "template_id": "load-attr.method-descriptor-cache.v1",
+      "unique_contract_id_count": 23,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 5
+    },
+    {
+      "contract_selection_count": 15,
+      "end_line": 440,
+      "manual_semantic_loc": 22,
+      "member_count": 4,
+      "members": [
+        "LOAD_ATTR_INSTANCE_VALUE",
+        "LOAD_ATTR_MODULE",
+        "LOAD_ATTR_SLOT",
+        "LOAD_ATTR_WITH_HINT"
+      ],
+      "proof_backends": [
+        "load-attr-versioned-cache"
+      ],
+      "proof_theorem_instance_count": 4,
+      "source_file": "tools/cpython_specialize/templates/families/load_attr.py",
+      "start_line": 419,
+      "template_id": "load-attr.versioned-direct-cache.v1",
+      "unique_contract_id_count": 10,
+      "unique_contract_schema_count": 7,
+      "unique_proof_theorem_count": 4
+    },
+    {
+      "contract_selection_count": 8,
+      "end_line": 92,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "LOAD_GLOBAL_BUILTIN",
+        "LOAD_GLOBAL_MODULE"
+      ],
+      "proof_backends": [
+        "load-global-ordered-cache"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/load_global.py",
+      "start_line": 76,
+      "template_id": "load-global.ordered-cache-lookup.v1",
+      "unique_contract_id_count": 4,
+      "unique_contract_schema_count": 4,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 7,
+      "end_line": 143,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "LOAD_SUPER_ATTR_ATTR",
+        "LOAD_SUPER_ATTR_METHOD"
+      ],
+      "proof_backends": [
+        "load-super-attr-compiler-context"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/load_super_attr.py",
+      "start_line": 127,
+      "template_id": "load-super-attr.compiler-certified-context.v1",
+      "unique_contract_id_count": 7,
+      "unique_contract_schema_count": 4,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 6,
+      "end_line": 113,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "CONTAINS_OP_DICT",
+        "CONTAINS_OP_SET"
+      ],
+      "proof_backends": [
+        "contains-op-exact-container"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/contains_op.py",
+      "start_line": 97,
+      "template_id": "membership.exact-container-direct.v1",
+      "unique_contract_id_count": 6,
+      "unique_contract_schema_count": 3,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 8,
+      "end_line": 155,
+      "manual_semantic_loc": 17,
+      "member_count": 2,
+      "members": [
+        "STORE_SUBSCR_DICT",
+        "STORE_SUBSCR_LIST_INT"
+      ],
+      "proof_backends": [
+        "store-subscr-direct-mutation"
+      ],
+      "proof_theorem_instance_count": 2,
+      "source_file": "tools/cpython_specialize/templates/families/store_subscr.py",
+      "start_line": 139,
+      "template_id": "mutation.store-subscr-direct.v1",
+      "unique_contract_id_count": 8,
+      "unique_contract_schema_count": 4,
+      "unique_proof_theorem_count": 2
+    },
+    {
+      "contract_selection_count": 3,
+      "end_line": 48,
+      "manual_semantic_loc": 24,
+      "member_count": 3,
+      "members": [
+        "BINARY_OP_ADD_INT",
+        "BINARY_OP_MULTIPLY_INT",
+        "BINARY_OP_SUBTRACT_INT"
+      ],
+      "proof_backends": [
+        "effect-ir-pure-binary-helper"
+      ],
+      "proof_theorem_instance_count": 3,
+      "source_file": "tools/cpython_specialize/templates/families/pure_binary.py",
+      "start_line": 25,
+      "template_id": "pure.exact-compact-int-binary.v1",
+      "unique_contract_id_count": 3,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 3
+    },
+    {
+      "contract_selection_count": 3,
+      "end_line": 68,
+      "manual_semantic_loc": 18,
+      "member_count": 3,
+      "members": [
+        "BINARY_OP_ADD_FLOAT",
+        "BINARY_OP_MULTIPLY_FLOAT",
+        "BINARY_OP_SUBTRACT_FLOAT"
+      ],
+      "proof_backends": [
+        "pure-binary-float"
+      ],
+      "proof_theorem_instance_count": 3,
+      "source_file": "tools/cpython_specialize/templates/families/pure_binary.py",
+      "start_line": 51,
+      "template_id": "pure.exact-float-binary.v1",
+      "unique_contract_id_count": 3,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 3
+    },
+    {
+      "contract_selection_count": 12,
+      "end_line": 165,
+      "manual_semantic_loc": 17,
+      "member_count": 3,
+      "members": [
+        "SEND_ASYNC_GEN",
+        "SEND_GEN",
+        "SEND_VIRTUAL"
+      ],
+      "proof_backends": [
+        "send-ordered-dispatch"
+      ],
+      "proof_theorem_instance_count": 3,
+      "source_file": "tools/cpython_specialize/templates/families/send.py",
+      "start_line": 149,
+      "template_id": "send.ordered-dispatch.v1",
+      "unique_contract_id_count": 12,
+      "unique_contract_schema_count": 4,
+      "unique_proof_theorem_count": 3
+    },
+    {
+      "contract_selection_count": 1,
+      "end_line": 90,
+      "manual_semantic_loc": 26,
+      "member_count": 1,
+      "members": [
+        "UNPACK_SEQUENCE_LIST"
+      ],
+      "proof_backends": [
+        "unpack-exact-list"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/exact_sequence.py",
+      "start_line": 65,
+      "template_id": "sequence.unpack-exact-list.v1",
+      "unique_contract_id_count": 1,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 1,
+      "end_line": 31,
+      "manual_semantic_loc": 25,
+      "member_count": 1,
+      "members": [
+        "UNPACK_SEQUENCE_TUPLE"
+      ],
+      "proof_backends": [
+        "unpack-exact-tuple"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/exact_sequence.py",
+      "start_line": 7,
+      "template_id": "sequence.unpack-exact-tuple.v1",
+      "unique_contract_id_count": 1,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 1,
+      "end_line": 118,
+      "manual_semantic_loc": 26,
+      "member_count": 1,
+      "members": [
+        "UNPACK_SEQUENCE_TWO_TUPLE"
+      ],
+      "proof_backends": [
+        "unpack-exact-two-tuple"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/exact_sequence.py",
+      "start_line": 93,
+      "template_id": "sequence.unpack-exact-two-tuple.v1",
+      "unique_contract_id_count": 1,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 15,
+      "end_line": 165,
+      "manual_semantic_loc": 17,
+      "member_count": 3,
+      "members": [
+        "STORE_ATTR_INSTANCE_VALUE",
+        "STORE_ATTR_SLOT",
+        "STORE_ATTR_WITH_HINT"
+      ],
+      "proof_backends": [
+        "store-attr-versioned-mutation"
+      ],
+      "proof_theorem_instance_count": 3,
+      "source_file": "tools/cpython_specialize/templates/families/store_attr.py",
+      "start_line": 149,
+      "template_id": "store-attr.versioned-mutation.v1",
+      "unique_contract_id_count": 15,
+      "unique_contract_schema_count": 5,
+      "unique_proof_theorem_count": 3
+    },
+    {
+      "contract_selection_count": 6,
+      "end_line": 313,
+      "manual_semantic_loc": 17,
+      "member_count": 6,
+      "members": [
+        "BINARY_OP_SUBSCR_DICT",
+        "BINARY_OP_SUBSCR_LIST_INT",
+        "BINARY_OP_SUBSCR_LIST_SLICE",
+        "BINARY_OP_SUBSCR_STR_INT",
+        "BINARY_OP_SUBSCR_TUPLE_INT",
+        "BINARY_OP_SUBSCR_USTR_INT"
+      ],
+      "proof_backends": [
+        "subscript-direct"
+      ],
+      "proof_theorem_instance_count": 6,
+      "source_file": "tools/cpython_specialize/templates/families/direct_subscript.py",
+      "start_line": 297,
+      "template_id": "subscript.direct.v1",
+      "unique_contract_id_count": 6,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 6
+    },
+    {
+      "contract_selection_count": 3,
+      "end_line": 97,
+      "manual_semantic_loc": 17,
+      "member_count": 1,
+      "members": [
+        "BINARY_OP_SUBSCR_GETITEM"
+      ],
+      "proof_backends": [
+        "subscript-hybrid-getitem"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/hybrid_getitem.py",
+      "start_line": 81,
+      "template_id": "subscript.python-getitem-frame.v1",
+      "unique_contract_id_count": 3,
+      "unique_contract_schema_count": 3,
+      "unique_proof_theorem_count": 1
+    },
+    {
+      "contract_selection_count": 5,
+      "end_line": 170,
+      "manual_semantic_loc": 17,
+      "member_count": 5,
+      "members": [
+        "TO_BOOL_BOOL",
+        "TO_BOOL_INT",
+        "TO_BOOL_LIST",
+        "TO_BOOL_NONE",
+        "TO_BOOL_STR"
+      ],
+      "proof_backends": [
+        "truthiness-exact-value"
+      ],
+      "proof_theorem_instance_count": 5,
+      "source_file": "tools/cpython_specialize/templates/families/truthiness.py",
+      "start_line": 154,
+      "template_id": "truthiness.exact-value.v1",
+      "unique_contract_id_count": 5,
+      "unique_contract_schema_count": 1,
+      "unique_proof_theorem_count": 5
+    },
+    {
+      "contract_selection_count": 2,
+      "end_line": 106,
+      "manual_semantic_loc": 18,
+      "member_count": 1,
+      "members": [
+        "TO_BOOL_ALWAYS_TRUE"
+      ],
+      "proof_backends": [
+        "truthiness-type-version-always-true"
+      ],
+      "proof_theorem_instance_count": 1,
+      "source_file": "tools/cpython_specialize/templates/families/to_bool_always_true.py",
+      "start_line": 89,
+      "template_id": "truthiness.type-version-always-true.v1",
+      "unique_contract_id_count": 2,
+      "unique_contract_schema_count": 2,
+      "unique_proof_theorem_count": 1
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 (** Generated from one source-isolated versioned LOAD_ATTR route.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
 From Stdlib Require Import List String Arith.
 From CRIS.cpython_load_attr Require Import
   LoadAttrInstanceValue LoadAttrCacheInvariant.
@@ -9,27 +9,29 @@ Open Scope string_scope.
 
 Module LoadAttrInstanceValueConstructionExtracted.
   Import CPythonLoadAttr CPythonLoadAttrCache.
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.15.0rc1+dev".
+  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
   Definition construction_line : nat := 633.
   Definition install_line : nat := 658.
 
-  Record InlineInstalledInput : Type := {
-    inline_installed_construction : InlineCacheConstruction;
-    inline_installed_state : State;
-    inline_installed_layout_contract :
-      type_version_layout_contract inline_installed_construction;
-  }.
+  Definition InlineInstalledInput : Type := CertifiedInput.
+
+  Definition inline_installed_construction
+      (input : InlineInstalledInput) : InlineCacheConstruction :=
+    input_construction input.
+
+  Definition inline_installed_state
+      (input : InlineInstalledInput) : State :=
+    input_state input.
 
   Definition inline_installed_cache (input : InlineInstalledInput) : Cache :=
-    install_inline_cache (inline_installed_construction input).
+    input_cache input.
 
   Theorem inline_installed_cache_sound :
-    forall input s,
-      cache_sound (inline_installed_cache input) s.
+    forall input,
+      cache_sound (inline_installed_cache input) (inline_installed_state input).
   Proof.
-    intros input s. apply installed_cache_sound.
-    exact (inline_installed_layout_contract input).
+    apply input_cache_sound.
   Qed.
 
   Definition remaining_trusted_contracts : list string :=

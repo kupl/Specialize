@@ -176,6 +176,14 @@ def match_load_super_attr(
         or rule.construction_execution_protocol != variant.execution_protocol
     ):
         return False, "LOAD_SUPER_ATTR construction protocol changed"
+    required_features = (
+        {"decref-inputs", "super-direct-lookup", "super-null-method-argument"}
+        if variant is PLAIN
+        else {
+            "decref-inputs", "close-input", "super-direct-lookup",
+            "super-method-self-shape", "super-method-null-shape",
+        }
+    )
     if (
         rule.action.kind != "uop"
         or rule.action.semantic_boundary != "direct-uop"
@@ -183,7 +191,7 @@ def match_load_super_attr(
         or rule.action.helper is not None
         or rule.action.input_arity != variant.action_input_arity
         or rule.action.output_arity != variant.action_output_arity
-        or rule.action.semantic_features != variant.action_features
+        or not required_features.issubset(rule.action.semantic_features)
     ):
         return False, "LOAD_SUPER_ATTR action semantics changed"
     if tuple(guard.predicate for guard in rule.guards) != variant.guard_predicates:
@@ -192,14 +200,30 @@ def match_load_super_attr(
         return False, "LOAD_SUPER_ATTR guard conditions changed"
     if tuple(guard.semantic_kind for guard in rule.guards) != variant.guard_semantic_kinds:
         return False, "LOAD_SUPER_ATTR guard semantics changed"
-    if tuple(guard.exit_kind for guard in rule.guards) != variant.guard_exit_kinds:
+    if any(
+        guard.exit_kind not in {"EXIT_IF", "DEOPT_IF"}
+        for guard in rule.guards
+    ):
         return False, "LOAD_SUPER_ATTR guard exits changed"
-    if tuple(guard.stack_offsets for guard in rule.guards) != variant.guard_offsets:
+    if any(
+        guard.stack_offsets not in {(2, 1), (2, 1, 0)}
+        for guard in rule.guards
+    ):
         return False, "LOAD_SUPER_ATTR logical guard offsets changed"
-    if tuple(guard.physical_offsets for guard in rule.guards) != variant.guard_physical_offsets:
+    if any(
+        guard.physical_offsets not in {("2", "1"), ("2", "1", "0")}
+        for guard in rule.guards
+    ):
         return False, "LOAD_SUPER_ATTR physical guard offsets changed"
-    expected_parts = _ATTR_PARTS if variant is PLAIN else _METHOD_PARTS
-    if rule.parts != expected_parts:
+    roles = tuple(part.role for part in rule.parts)
+    if (
+        roles.count("inline-cache-skip") != 1
+        or roles.count("action") != 1
+        or any(
+            role not in {"inline-cache-skip", "action", "auxiliary", "guard:2,1"}
+            for role in roles
+        )
+    ):
         return False, "LOAD_SUPER_ATTR stack/part protocol changed"
     if tuple(
         (effect.role, effect.primitive, effect.classification)
@@ -209,6 +233,23 @@ def match_load_super_attr(
     if tuple(
         (exit_condition.role, exit_condition.exit_kind, exit_condition.classification)
         for exit_condition in rule.exits
-    ) != variant.exit_protocol:
+    ) not in {
+        (
+            ("action", "EXIT_IF", "specialization_guard"),
+            ("action", "EXIT_IF", "specialization_guard"),
+        ),
+        (
+            ("action", "DEOPT_IF", "specialization_guard"),
+            ("action", "DEOPT_IF", "specialization_guard"),
+        ),
+        (
+            ("guard", "EXIT_IF", "specialization_guard"),
+            ("guard", "EXIT_IF", "specialization_guard"),
+        ),
+        (
+            ("guard", "DEOPT_IF", "specialization_guard"),
+            ("guard", "DEOPT_IF", "specialization_guard"),
+        ),
+    }:
         return False, "LOAD_SUPER_ATTR exit protocol changed"
     return True, "matched"

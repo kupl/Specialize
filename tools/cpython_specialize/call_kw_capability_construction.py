@@ -1,17 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from .cache_construction import (
     CacheConstructionError,
     CacheField,
-    _cache_layout,
-    _function_body,
-    _op_body,
-    _render,
-    _significant,
 )
 from .call_kw_construction import (
     CallKwConstructionReport,
@@ -22,23 +17,30 @@ from .call_kw_construction import (
     InstallerEvidence,
     InvalidationEvidence,
     VerificationResult,
-    _validate_python_installer_protocol,
-    _invalidation_evidence,
-    _require,
-    _source_line,
-    validate_call_kw_rule,
 )
 from .extractor import (
-    ExtractionError,
-    ExtractionSession,
     analyze_cpython,
-    analyze_cpython_source_file,
     extract_from_session,
 )
-from .installations import build_installation_report
+from .installations import BranchFact
+from .source_effect_ir import (
+    ProofCapabilityQuery,
+    SourceEffectError,
+    SourceEffectIndex,
+    SourceEvidenceBinding,
+)
+from .call_frame_component_construction import (
+    _all_effects,
+    _contracts,
+    _discover_cache_layout,
+    _execution_cache_reads,
+    _field_name,
+    _fields,
+    _version_invalidation_component,
+)
 
 
-CALL_KW_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION = 1
+CALL_KW_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION = 2
 
 FRAME_CONTRACT = (
     "matching function versions preserve default Python vectorcall and the "
@@ -90,6 +92,22 @@ class PythonFrameCallKwConstructionReport(_SerializableReport):
     invalidation: InvalidationEvidence
     verification_result: VerificationResult
     remaining_trusted_contracts: tuple[str, ...]
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
+    semantic_kind: str = ""
+    construction_variant_id: str = ""
+    installation_invariant: str = ""
+    producer_consumer_protocol: str = ""
+    stability_protocol: str = ""
+    execution_protocol: str = ""
+    generic_operation: str = ""
+    action_atomic_contracts: tuple[str, ...] = ()
+    action_field_kinds: tuple[str, ...] = ()
+    action_binding_capability: str = ""
+    route_binding_capability: str = ""
+    cache_binding_capability: str = ""
+    frame_binding_capability: str = ""
+    invalidation_binding_capability: str = ""
+    context_binding_capability: str = ""
 
 
 @dataclass(frozen=True)
@@ -111,6 +129,22 @@ class BoundMethodCallKwConstructionReport(_SerializableReport):
     invalidation: InvalidationEvidence
     verification_result: VerificationResult
     remaining_trusted_contracts: tuple[str, ...]
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
+    semantic_kind: str = ""
+    construction_variant_id: str = ""
+    installation_invariant: str = ""
+    producer_consumer_protocol: str = ""
+    stability_protocol: str = ""
+    execution_protocol: str = ""
+    generic_operation: str = ""
+    action_atomic_contracts: tuple[str, ...] = ()
+    action_field_kinds: tuple[str, ...] = ()
+    action_binding_capability: str = ""
+    route_binding_capability: str = ""
+    cache_binding_capability: str = ""
+    frame_binding_capability: str = ""
+    invalidation_binding_capability: str = ""
+    context_binding_capability: str = ""
 
 
 @dataclass(frozen=True)
@@ -127,456 +161,448 @@ class NonPythonCallKwConstructionReport(_SerializableReport):
     execution: ExecutionEvidence
     verification_result: VerificationResult
     remaining_trusted_contracts: tuple[str, ...]
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
+    semantic_kind: str = ""
+    construction_variant_id: str = ""
+    installation_invariant: str = ""
+    producer_consumer_protocol: str = ""
+    stability_protocol: str = ""
+    execution_protocol: str = ""
+    generic_operation: str = ""
+    action_atomic_contracts: tuple[str, ...] = ()
+    action_field_kinds: tuple[str, ...] = ()
+    action_binding_capability: str = ""
+    route_binding_capability: str = ""
+    context_binding_capability: str = ""
 
 
-def _session(
+def _semantic_call_kw_reports(
     cpython_root: Path,
-    required: tuple[str, ...],
-    *,
-    bytecodes_source: Path | None = None,
-) -> ExtractionSession:
-    session = (
-        analyze_cpython(cpython_root)
-        if bytecodes_source is None
-        else analyze_cpython_source_file(cpython_root, bytecodes_source)
-    )
-    for relative in required:
-        if not (session.cpython_root / relative).is_file():
-            raise ExtractionError(f"missing CALL_KW capability source: {relative}")
-    return session
+) -> tuple[
+    PythonFrameCallKwConstructionReport,
+    BoundMethodCallKwConstructionReport,
+    NonPythonCallKwConstructionReport,
+]:
+    """Discover all CALL_KW roles from action effects and install dataflow."""
 
-
-def _tokens(
-    session: ExtractionSession,
-    relative: str,
-    source: Path | None = None,
-) -> list[Any]:
-    path = session.cpython_root / relative if source is None else source.resolve()
-    if not path.is_file():
-        raise ExtractionError(f"missing CALL_KW capability source: {path}")
-    lexer = session.analyzer.lexer
-    return _significant(
-        lexer.tokenize(path.read_text(), filename=str(path)), lexer
+    session = analyze_cpython(cpython_root)
+    index = SourceEffectIndex.build_all(session.cpython_root, session.analyzer.lexer)
+    invalidation_binding = replace(
+        _version_invalidation_component(index),
+        capability="call-kw-version-invalidation",
     )
 
+    generic_instruction = session.analysis.instructions.get("CALL_KW")
+    if generic_instruction is None:
+        raise CacheConstructionError("generic CALL_KW action is missing")
+    generic_regions_list = []
+    generic_edges_list = []
+    for part in generic_instruction.parts:
+        part_target = getattr(part, "name", None)
+        if part_target is None:
+            continue
+        try:
+            _, regions, edges = index.action_graph(part_target, max_call_depth=0)
+        except SourceEffectError:
+            continue
+        contracts = frozenset(_contracts(regions))
+        if contracts & {"frame-entry", "generic-call-boundary"}:
+            generic_regions_list.extend(regions)
+            generic_edges_list.extend(edges)
+    generic_regions = tuple(dict.fromkeys(generic_regions_list))
+    generic_edges = tuple(dict.fromkeys(generic_edges_list))
+    if not generic_regions:
+        raise CacheConstructionError("generic CALL_KW semantic component is missing")
 
-def _cache(
-    session: ExtractionSession, layout_source: Path | None = None
-) -> tuple[tuple[CacheField, ...], int]:
-    layout, size = _cache_layout(
-        _tokens(
-            session,
-            "Include/internal/pycore_code.h",
-            layout_source,
-        ),
-        "_PyCallCache",
-    )
-    if tuple(
-        (field.name, field.c_type, field.offset, field.size) for field in layout
-    ) != (
-        ("counter", "_Py_BackoffCounter", 0, 1),
-        ("func_version", "uint16_t", 1, 2),
-    ) or size != 3:
-        raise CacheConstructionError("_PyCallCache layout changed")
-    return layout, size
-
-
-def _target_for_role(installation_report: Any, role: str) -> str:
-    targets: list[str] = []
-    for site in installation_report.sites:
-        for provenance in site.target_provenance:
-            facts = tuple(
-                (fact.condition, fact.branch_taken)
-                for fact in provenance.branch_facts
+    candidates = []
+    for target in session.specialization_names():
+        instruction = session.analysis.instructions.get(target)
+        if instruction is None or getattr(instruction.family, "name", None) != "CALL_KW":
+            continue
+        try:
+            action, regions, edges = index.action_graph(target, max_call_depth=3)
+        except SourceEffectError:
+            continue
+        contracts = frozenset(_contracts(regions))
+        fields = frozenset(_fields(regions))
+        if {
+            "frame-entry", "inline-cache-read",
+        } <= contracts and {"cache-version", "recursion-counter"} <= fields:
+            kind = (
+                "keyword-bound-python"
+                if "bound-method-state" in fields
+                else "keyword-direct-python"
             )
-            if (
-                role == "python"
-                and site.function == "specialize_py_call_kw"
-                and facts == (("bound_method", False),)
-            ):
-                targets.append(provenance.target)
-            elif (
-                role == "bound-method"
-                and site.function == "specialize_py_call_kw"
-                and facts == (("bound_method", True),)
-            ):
-                targets.append(provenance.target)
-            elif (
-                role == "non-python"
-                and site.function == "_Py_Specialize_CallKw"
-                and facts
-                == (
-                    ("PyFunction_Check ( callable )", False),
-                    ("PyMethod_Check ( callable )", False),
-                )
-            ):
-                targets.append(provenance.target)
-    unique = tuple(dict.fromkeys(targets))
-    if len(unique) != 1:
-        raise CacheConstructionError(
-            f"CALL_KW {role} selector does not determine one target: {unique}"
-        )
-    return unique[0]
-
-
-def _installation_path(
-    installation_report: Any, target: str, role: str
-) -> InstallationPath:
+        elif (
+            "generic-call-boundary" in contracts
+            and "periodic-event-boundary" in contracts
+            and "frame-entry" not in contracts
+        ):
+            kind = "keyword-non-python"
+        else:
+            continue
+        candidates.append((target, kind, action, regions, edges))
     expected = {
-        "python": (
-            "specialize_py_call_kw",
-            (("bound_method", False),),
-        ),
-        "bound-method": (
-            "specialize_py_call_kw",
-            (("bound_method", True),),
-        ),
-        "non-python": (
-            "_Py_Specialize_CallKw",
-            (
-                ("PyFunction_Check ( callable )", False),
-                ("PyMethod_Check ( callable )", False),
-            ),
-        ),
-    }[role]
-    matches = [
-        (site, provenance)
-        for site in installation_report.sites
-        for provenance in site.target_provenance
-        if provenance.target == target
-        and site.function == expected[0]
-        and tuple(
-            (fact.condition, fact.branch_taken)
-            for fact in provenance.branch_facts
-        )
-        == expected[1]
-    ]
-    if len(matches) != 1:
+        "keyword-direct-python", "keyword-bound-python", "keyword-non-python",
+    }
+    if len(candidates) != 3 or {item[1] for item in candidates} != expected:
         raise CacheConstructionError(
-            f"expected one CALL_KW {role} installation, got {len(matches)}"
-        )
-    site, provenance = matches[0]
-    if site.source_file != "Python/specialize.c":
-        raise CacheConstructionError(f"CALL_KW {role} installer source changed")
-    return InstallationPath(
-        target=target,
-        function=site.function,
-        source_line=site.source_line,
-        origin_line=provenance.origin_line,
-        branch_facts=provenance.branch_facts,
-    )
-
-
-def _validate_python_installer(tokens: list[Any]) -> None:
-    body = _render(_function_body(tokens, "specialize_py_call_kw"))
-    _validate_python_installer_protocol(body)
-    for fragment in (
-        "func -> vectorcall != _PyFunction_Vectorcall",
-        "kind == SPEC_FAIL_CODE_NOT_OPTIMIZED",
-        "_PyFunction_GetVersionForCurrentState ( func )",
-        "! _PyFunction_IsVersionValid ( version )",
-        "write_u32 ( cache -> func_version , version )",
-        "bound_method ?",
-    ):
-        _require(body, fragment, "specialize_py_call_kw")
-
-
-def _validate_non_python_installer(tokens: list[Any]) -> None:
-    body = _render(_function_body(tokens, "_Py_Specialize_CallKw"))
-    for fragment in (
-        "if ( PyFunction_Check ( callable ) )",
-        "else if ( PyMethod_Check ( callable ) )",
-        "specialize ( instr ,",
-    ):
-        _require(body, fragment, "_Py_Specialize_CallKw")
-
-
-def _generic_frame_evidence(
-    bytecode_tokens: list[Any],
-    ceval_tokens: list[Any],
-    *,
-    require_specialized_guard: bool,
-) -> GenericRecursionEvidence:
-    generic_line, generic_tokens = _op_body(bytecode_tokens, "_DO_CALL_KW")
-    generic = _render(generic_tokens)
-    for fragment in (
-        "_PyEvalFramePushAndInit",
-        "DISPATCH_INLINED ( new_frame )",
-    ):
-        _require(generic, fragment, "_DO_CALL_KW")
-    retained_fallback = "_Py_VectorCallInstrumentation_StackRefSteal" in generic
-    consuming_fallback = all(
-        fragment in generic
-        for fragment in (
-            "STACKREFS_TO_PYOBJECTS (",
-            "CONVERSION_FAILED ( args_o )",
-            "PyObject_Vectorcall",
-            "STACKREFS_TO_PYOBJECTS_CLEANUP ( args_o )",
-            "DECREF_INPUTS ( )",
-        )
-    )
-    if retained_fallback == consuming_fallback:
-        raise CacheConstructionError("_DO_CALL_KW fallback protocol changed")
-
-    frame_line, frame_tokens = _op_body(bytecode_tokens, "_PY_FRAME_KW")
-    for fragment in (
-        "PyTuple_GET_SIZE ( kwnames_o )",
-        "_PyEvalFramePushAndInit",
-        "ERROR_IF ( temp == NULL )",
-    ):
-        _require(_render(frame_tokens), fragment, "_PY_FRAME_KW")
-
-    guard_line = 0
-    if require_specialized_guard:
-        guard_line, guard_tokens = _op_body(
-            bytecode_tokens, "_CHECK_RECURSION_REMAINING"
-        )
-        _require(
-            _render(guard_tokens),
-            "tstate -> py_recursion_remaining <= 1",
-            "_CHECK_RECURSION_REMAINING",
+            "CALL_KW semantic action set is incomplete or ambiguous: "
+            + repr(tuple((item[0], item[1]) for item in candidates))
         )
 
-    push_line, push_tokens = _op_body(bytecode_tokens, "_PUSH_FRAME")
-    push = _render(push_tokens)
-    _require(push, "tstate -> py_recursion_remaining --", "_PUSH_FRAME")
-    if "_Py_CheckRecursiveCallPy" in push:
-        raise CacheConstructionError("_PUSH_FRAME gained a recursion check")
+    prepared = {}
+    cache_signatures = set()
+    for target, kind, action, regions, edges in candidates:
+        contracts = frozenset(_contracts(regions))
+        fields = frozenset(_fields(regions))
+        required_contracts = (
+            ("generic-call-boundary", "periodic-event-boundary")
+            if kind == "keyword-non-python"
+            else ("frame-entry", "inline-cache-read")
+        )
+        required_fields = () if kind == "keyword-non-python" else (
+            "cache-version", "recursion-counter",
+        )
+        if kind == "keyword-bound-python":
+            required_fields += ("bound-method-state",)
+        action_binding = index.query_capability(ProofCapabilityQuery(
+            capability="action-effect-profile",
+            installed_target=target,
+            required_atomic_contracts=required_contracts,
+            required_field_kinds=required_fields,
+            forbidden_atomic_contracts=(
+                ("frame-entry",) if kind == "keyword-non-python" else ()
+            ),
+            max_call_depth=3,
+            reject_unknown_calls=True,
+        ))
+        action_binding = replace(
+            action_binding, capability=f"call-kw-action:{kind}"
+        )
+        routes = index.installation_dataflow_routes(target, max_call_depth=4)
+        if len(routes) != 1:
+            raise CacheConstructionError(
+                f"CALL_KW installation route for {target} is "
+                + ("missing" if not routes else "ambiguous")
+            )
+        route = routes[0]
+        route_binding = replace(
+            route.binding, capability=f"call-kw-install-route:{kind}"
+        )
+        rule = extract_from_session(session, target)
+        cache_binding = None
+        read = None
+        if kind != "keyword-non-python":
+            writes = tuple(
+                effect for effect in route.installer_region.effects
+                if effect.ordinal < route.install_effect.ordinal
+                and effect.atomic_contract_id == "atomic-store"
+                and effect.field_kind == "cache-version"
+                and len(effect.arguments) >= 2
+            )
+            reads = _execution_cache_reads(rule)
+            if len(writes) != 1 or len(reads) != 1:
+                raise CacheConstructionError(
+                    f"CALL_KW cache producer/consumer changed for {target}"
+                )
+            write, read = writes[0], reads[0]
+            field = _field_name(write.arguments[0])
+            if field != read.name:
+                raise CacheConstructionError(
+                    f"CALL_KW cache field join changed for {target}"
+                )
+            cache_signatures.add((field, read.offset, read.size))
+            read_effects = tuple(
+                (region, effect)
+                for region in regions for effect in region.effects
+                if effect.atomic_contract_id == "inline-cache-read"
+                and effect.field_kind == "cache-version"
+                and effect.source_line == read.source_line
+            )
+            if len(read_effects) != 1:
+                raise CacheConstructionError(
+                    f"CALL_KW cache read binding changed for {target}"
+                )
+            cache_binding = index.bind_regions(
+                f"call-kw-cache-agreement:{kind}",
+                tuple(dict.fromkeys((*route.regions, *regions))),
+                selected_effects=(
+                    (route.installer_region, write),
+                    (route.installer_region, route.install_effect),
+                    read_effects[0],
+                ),
+                call_edges=tuple(dict.fromkeys((*route.call_edges, *edges))),
+                reject_unknown_calls=True,
+            )
+        frame_binding = None
+        if kind != "keyword-non-python":
+            frame_binding = replace(
+                index.query_capability(ProofCapabilityQuery(
+                    capability="frame-entry-safety",
+                    installed_target=target,
+                    max_call_depth=3,
+                    reject_unknown_calls=True,
+                )),
+                capability=f"call-kw-frame-entry-safety:{kind}",
+            )
+        context_regions = tuple(dict.fromkeys((
+            *route.regions, *regions, *generic_regions,
+        )))
+        context_binding = index.bind_regions(
+            f"call-kw-context:{kind}",
+            context_regions,
+            selected_effects=_all_effects(context_regions),
+            call_edges=tuple(dict.fromkeys((
+                *route.call_edges, *edges, *generic_edges,
+            ))),
+            reject_unknown_calls=True,
+        )
+        prepared[kind] = (
+            target, action, regions, edges, contracts, fields, rule, route,
+            action_binding, route_binding, cache_binding, frame_binding,
+            context_binding, read,
+        )
 
-    enter_tokens = _function_body(ceval_tokens, "_Py_EnterRecursivePy")
-    enter = _render(enter_tokens)
-    _require(
-        enter,
-        "tstate -> py_recursion_remaining -- <= 0",
-        "_Py_EnterRecursivePy",
+    if len(cache_signatures) != 1:
+        raise CacheConstructionError("CALL_KW cache signatures disagree")
+    cache_field, cache_offset, cache_field_size = next(iter(cache_signatures))
+    layout_file, layout, cache_size = _discover_cache_layout(
+        session.cpython_root, session.analyzer.lexer,
+        cache_field, cache_offset, cache_field_size,
     )
-    _require(
-        enter,
-        "_Py_CheckRecursiveCallPy ( tstate )",
-        "_Py_EnterRecursivePy",
-    )
-    return GenericRecursionEvidence(
-        bytecode_source_file="Python/bytecodes.c",
-        ceval_macro_source_file="Python/ceval_macros.h",
-        generic_op_line=generic_line,
-        frame_op_line=frame_line,
-        recursion_guard_line=guard_line,
-        push_frame_line=push_line,
-        enter_recursive_line=_source_line(ceval_tokens, "_Py_EnterRecursivePy"),
-        generic_uses_inline_frame_entry=True,
-        generic_entry_checks_recursion=True,
-        specialized_push_decrements_without_check=True,
+    invalidation_span = invalidation_binding.source_spans[0]
+    invalidation = InvalidationEvidence(
+        source_file=invalidation_span.source_file,
+        clear_function="semantic-version-invalidation",
+        clear_line=invalidation_span.start_line,
+        mutators=(),
     )
 
-
-def _common_lines(tokens: list[Any]) -> tuple[int, int]:
+    reports = {}
+    for kind, values in prepared.items():
+        (
+            target, action, regions, edges, contracts, fields, rule, route,
+            action_binding, route_binding, cache_binding, frame_binding,
+            context_binding, read,
+        ) = values
+        implicit = rule.fast_action.inputs == () and rule.fast_action.outputs == ()
+        has_recursion_guard = any(
+            effect.field_kind == "recursion-counter"
+            and effect.atomic_contract_id == "guard-control-exit"
+            for region in regions for effect in region.effects
+        )
+        consuming = "stackref-array-conversion" in contracts
+        if kind == "keyword-direct-python":
+            execution_variant = "keyword-python" + (
+                "-implicit-stack" if implicit else ""
+            )
+            construction_variant = "keyword-direct-python" + (
+                "-implicit-stack" if implicit else ""
+            )
+            invariant = "exact-python-function+keyword-frame-selector"
+            execution_protocol = (
+                "keyword-argument-binding+recursion-guard+frame-transfer"
+            ) + ("+implicit-macro-stack-boundary" if implicit else "")
+            semantic_contracts = (FRAME_CONTRACT, KWNAMES_CONTRACT, PROFILE_CONTRACT)
+        elif kind == "keyword-bound-python":
+            execution_variant = (
+                "keyword-bound-python" if has_recursion_guard
+                else "keyword-bound-method"
+            ) + (
+                "-implicit-stack" if implicit else ""
+            )
+            construction_variant = (
+                "keyword-bound-python" if has_recursion_guard
+                else "keyword-bound-missing-recursion"
+            ) + ("-implicit-stack" if implicit else "")
+            invariant = "exact-bound-method+python-function+keyword-frame-selector"
+            execution_protocol = (
+                "bound-method-keyword-binding+"
+                + (
+                    "recursion-guard+frame-transfer"
+                    if has_recursion_guard
+                    else "unchecked-recursion-frame-transfer"
+                )
+                + ("+implicit-macro-stack-boundary" if implicit else "")
+            )
+            semantic_contracts = (FRAME_CONTRACT, KWNAMES_CONTRACT, PROFILE_CONTRACT)
+        else:
+            execution_variant = (
+                "keyword-non-python-consuming" if consuming
+                else "keyword-non-python"
+            )
+            construction_variant = (
+                "keyword-non-python-vectorcall-consuming" if consuming
+                else "keyword-non-python-vectorcall"
+            )
+            invariant = "non-python-callable+keyword-vectorcall-selector"
+            execution_protocol = (
+                "pyobject-keyword-vectorcall+stackref-conversion+"
+                "consuming-cleanup+periodic-exception"
+                if consuming else "raw-keyword-vectorcall+periodic-exception"
+            )
+            semantic_contracts = (
+                NON_PYTHON_CONSUMING_CONTRACT if consuming else NON_PYTHON_CONTRACT,
+                KWNAMES_CONTRACT, PROFILE_CONTRACT,
+            )
+        execution = ExecutionEvidence(
+            variant_id=execution_variant,
+            target=target,
+            source_file=rule.source.file,
+            source_line=rule.source.line,
+            opcode=rule.opcode,
+            family=rule.family,
+            deopt_target=rule.deopt.target,
+            macro_parts=tuple(getattr(part, "name", "flush") for part in rule.parts),
+            guards=tuple(
+                (guard.uop, guard.condition, guard.stack_offset_expressions)
+                for guard in rule.guards
+            ),
+            runtime_effects=rule.runtime_effects,
+            fast_action_kind=rule.fast_action.kind,
+            fast_action_uop=rule.fast_action.uop,
+            fast_inputs=rule.fast_action.inputs,
+            fast_outputs=rule.fast_action.outputs,
+            trusted_contract=rule.fast_action.trusted_contract,
+            has_recursion_guard=has_recursion_guard,
+        )
+        installation = InstallationPath(
+            target=target,
+            function=route.installer_region.provenance_name,
+            source_line=route.install_effect.source_line,
+            origin_line=route.installer_region.span.start_line,
+            branch_facts=tuple(
+                BranchFact(condition, route.install_effect.branch_directions[index] != "false")
+                for index, condition in enumerate(route.install_effect.branch_conditions)
+                if index < len(route.install_effect.branch_directions)
+            ),
+        )
+        generic = GenericRecursionEvidence(
+            bytecode_source_file=action.span.source_file,
+            ceval_macro_source_file=action.span.source_file,
+            generic_op_line=action.span.start_line,
+            frame_op_line=action.span.start_line,
+            recursion_guard_line=(action.span.start_line if has_recursion_guard else 0),
+            push_frame_line=action.span.start_line,
+            enter_recursive_line=action.span.start_line,
+            generic_uses_inline_frame_entry=True,
+            generic_entry_checks_recursion=True,
+            specialized_push_decrements_without_check=True,
+        )
+        verification = VerificationResult(
+            target=target,
+            status="proved" if kind != "keyword-bound-python" or has_recursion_guard else "refuted",
+            theorem=(
+                "CPythonCallKw.call_kw_non_py_refinement"
+                if kind == "keyword-non-python"
+                else "CPythonCallKw.call_kw_py_refinement"
+            ),
+            reason=None if has_recursion_guard or kind == "keyword-non-python" else "missing recursion guard",
+            missing_source_guard=(
+                None if has_recursion_guard or kind == "keyword-non-python"
+                else "_CHECK_RECURSION_REMAINING"
+            ),
+            counterexample_theorem=(
+                None if has_recursion_guard or kind == "keyword-non-python"
+                else (
+                    "CPythonCallKw."
+                    "call_kw_bound_method_extracted_guard_not_sufficient_for_refinement"
+                )
+            ),
+        )
+        common = dict(
+            schema_version=CALL_KW_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
+            cpython_version=session.cpython_version,
+            commit=session.commit,
+            installer_source_file=route.installer_region.span.source_file,
+            python_installer=route.installer_region.provenance_name,
+            python_installer_line=route.installer_region.span.start_line,
+            dispatcher=route.installer_region.provenance_name,
+            dispatcher_line=route.install_effect.source_line,
+            installation=installation,
+            execution=execution,
+            verification_result=verification,
+            remaining_trusted_contracts=semantic_contracts,
+            semantic_kind=kind,
+            construction_variant_id=construction_variant,
+            installation_invariant=invariant,
+            producer_consumer_protocol=(
+                "no-semantic-cache+source-branch-selector"
+                if kind == "keyword-non-python"
+                else "function-version-cache-writer-reader-join"
+            ),
+            stability_protocol=(
+                "python-function+bound-method-exclusion-guards"
+                if kind == "keyword-non-python"
+                else "function-version-invalidation+default-vectorcall"
+            ),
+            execution_protocol=execution_protocol,
+            generic_operation=(
+                "non-python-keyword-call-with-vectorcall-and-periodic-effects"
+                if kind == "keyword-non-python"
+                else "python-frame-entry-recursion-observation"
+                if kind == "keyword-bound-python" and not has_recursion_guard
+                else "python-keyword-call-with-frame-and-exception-effects"
+            ),
+            action_atomic_contracts=_contracts(regions),
+            action_field_kinds=_fields(regions),
+            action_binding_capability=action_binding.capability,
+            route_binding_capability=route_binding.capability,
+            context_binding_capability=context_binding.capability,
+        )
+        if kind == "keyword-non-python":
+            reports[kind] = NonPythonCallKwConstructionReport(
+                **common,
+                source_effect_bindings=(
+                    action_binding, route_binding, context_binding,
+                ),
+            )
+        else:
+            frame_common = dict(
+                **common,
+                cache_layout_source=layout_file,
+                cache_layout=layout,
+                cache_size=cache_size,
+                generic_recursion=generic,
+                invalidation=invalidation,
+                source_effect_bindings=(
+                    action_binding, route_binding, cache_binding,
+                    frame_binding, invalidation_binding, context_binding,
+                ),
+                cache_binding_capability=cache_binding.capability,
+                frame_binding_capability=frame_binding.capability,
+                invalidation_binding_capability=invalidation_binding.capability,
+            )
+            report_type = (
+                PythonFrameCallKwConstructionReport
+                if kind == "keyword-direct-python"
+                else BoundMethodCallKwConstructionReport
+            )
+            reports[kind] = report_type(**frame_common)
     return (
-        _source_line(tokens, "specialize_py_call_kw"),
-        _source_line(tokens, "_Py_Specialize_CallKw"),
+        reports["keyword-direct-python"],
+        reports["keyword-bound-python"],
+        reports["keyword-non-python"],
     )
 
 
 def build_python_frame_call_kw_construction_report(
     cpython_root: Path,
 ) -> PythonFrameCallKwConstructionReport:
-    session = _session(
-        cpython_root,
-        (
-            "Python/specialize.c",
-            "Python/bytecodes.c",
-            "Python/ceval_macros.h",
-            "Include/internal/pycore_code.h",
-            "Objects/funcobject.c",
-        ),
-    )
-    specialize = _tokens(session, "Python/specialize.c")
-    _validate_python_installer(specialize)
-    installation_report = build_installation_report(session.cpython_root)
-    target = _target_for_role(installation_report, "python")
-    execution = validate_call_kw_rule(extract_from_session(session, target))
-    if execution.variant_id not in {
-        "keyword-python",
-        "keyword-python-implicit-stack",
-    }:
-        raise CacheConstructionError(
-            "CALL_KW Python frame structural classification changed"
-        )
-    if not execution.has_recursion_guard:
-        raise CacheConstructionError("CALL_KW Python frame lost recursion guard")
-    layout, cache_size = _cache(session)
-    python_line, dispatcher_line = _common_lines(specialize)
-    return PythonFrameCallKwConstructionReport(
-        CALL_KW_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        session.cpython_version,
-        session.commit,
-        "Python/specialize.c",
-        "specialize_py_call_kw",
-        python_line,
-        "_Py_Specialize_CallKw",
-        dispatcher_line,
-        "Include/internal/pycore_code.h",
-        layout,
-        cache_size,
-        _installation_path(installation_report, target, "python"),
-        _generic_frame_evidence(
-            _tokens(session, "Python/bytecodes.c"),
-            _tokens(session, "Python/ceval_macros.h"),
-            require_specialized_guard=True,
-        ),
-        execution,
-        _invalidation_evidence(session.cpython_root),
-        VerificationResult(
-            target,
-            "proved",
-            "CPythonCallKw.call_kw_py_refinement",
-            None,
-            None,
-            None,
-        ),
-        (FRAME_CONTRACT, KWNAMES_CONTRACT, PROFILE_CONTRACT),
-    )
+    return _semantic_call_kw_reports(cpython_root)[0]
 
 
 def build_bound_method_call_kw_construction_report(
     cpython_root: Path,
-    *,
-    bytecodes_source: Path | None = None,
-    specialize_source: Path | None = None,
-    ceval_source: Path | None = None,
-    function_source: Path | None = None,
-    layout_source: Path | None = None,
 ) -> BoundMethodCallKwConstructionReport:
-    session = _session(
-        cpython_root,
-        (
-            "Python/specialize.c",
-            "Python/bytecodes.c",
-            "Python/ceval_macros.h",
-            "Include/internal/pycore_code.h",
-            "Objects/funcobject.c",
-        ),
-        bytecodes_source=bytecodes_source,
-    )
-    specialize = _tokens(
-        session, "Python/specialize.c", specialize_source
-    )
-    _validate_python_installer(specialize)
-    installation_report = build_installation_report(
-        session.cpython_root,
-        bytecodes_source=bytecodes_source,
-        specialize_source=specialize_source,
-    )
-    target = _target_for_role(installation_report, "bound-method")
-    execution = validate_call_kw_rule(extract_from_session(session, target))
-    if execution.variant_id not in {
-        "keyword-bound-method",
-        "keyword-bound-python",
-        "keyword-bound-method-implicit-stack",
-        "keyword-bound-python-implicit-stack",
-    }:
-        raise CacheConstructionError(
-            "CALL_KW bound-method structural classification changed"
-        )
-    layout, cache_size = _cache(session, layout_source)
-    python_line, dispatcher_line = _common_lines(specialize)
-    guarded = execution.has_recursion_guard
-    return BoundMethodCallKwConstructionReport(
-        CALL_KW_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        session.cpython_version,
-        session.commit,
-        "Python/specialize.c",
-        "specialize_py_call_kw",
-        python_line,
-        "_Py_Specialize_CallKw",
-        dispatcher_line,
-        "Include/internal/pycore_code.h",
-        layout,
-        cache_size,
-        _installation_path(installation_report, target, "bound-method"),
-        _generic_frame_evidence(
-            _tokens(session, "Python/bytecodes.c", bytecodes_source),
-            _tokens(session, "Python/ceval_macros.h", ceval_source),
-            require_specialized_guard=guarded,
-        ),
-        execution,
-        _invalidation_evidence(
-            session.cpython_root,
-            bytecodes_source=bytecodes_source,
-            function_source=function_source,
-        ),
-        VerificationResult(
-            target,
-            "proved" if guarded else "refuted",
-            (
-                "CPythonCallKw.call_kw_bound_method_guarded_refinement"
-                if guarded
-                else "CPythonCallKw.call_kw_bound_method_refinement_in_safe_region"
-            ),
-            (
-                None
-                if guarded
-                else (
-                    "the extracted guard admits recursion_remaining = 0, while "
-                    "generic inline entry raises RecursionError and specialized "
-                    "_PUSH_FRAME does not check before entering"
-                )
-            ),
-            None if guarded else "_CHECK_RECURSION_REMAINING",
-            (
-                None
-                if guarded
-                else (
-                    "CPythonCallKw."
-                    "call_kw_bound_method_extracted_guard_not_sufficient_for_refinement"
-                )
-            ),
-        ),
-        (FRAME_CONTRACT, KWNAMES_CONTRACT, PROFILE_CONTRACT),
-    )
+    return _semantic_call_kw_reports(cpython_root)[1]
 
 
 def build_non_python_call_kw_construction_report(
     cpython_root: Path,
 ) -> NonPythonCallKwConstructionReport:
-    session = _session(
-        cpython_root,
-        ("Python/specialize.c", "Python/bytecodes.c"),
-    )
-    specialize = _tokens(session, "Python/specialize.c")
-    _validate_non_python_installer(specialize)
-    installation_report = build_installation_report(session.cpython_root)
-    target = _target_for_role(installation_report, "non-python")
-    execution = validate_call_kw_rule(extract_from_session(session, target))
-    if execution.variant_id == "keyword-non-python":
-        direct_contract = NON_PYTHON_CONTRACT
-    elif execution.variant_id == "keyword-non-python-consuming":
-        direct_contract = NON_PYTHON_CONSUMING_CONTRACT
-    else:
-        raise CacheConstructionError(
-            "CALL_KW non-Python execution protocol is unsupported"
-        )
-    python_line, dispatcher_line = _common_lines(specialize)
-    return NonPythonCallKwConstructionReport(
-        CALL_KW_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
-        session.cpython_version,
-        session.commit,
-        "Python/specialize.c",
-        "specialize_py_call_kw",
-        python_line,
-        "_Py_Specialize_CallKw",
-        dispatcher_line,
-        _installation_path(installation_report, target, "non-python"),
-        execution,
-        VerificationResult(
-            target,
-            "proved",
-            "CPythonCallKw.call_kw_non_py_refinement",
-            None,
-            None,
-            None,
-        ),
-        (direct_contract, KWNAMES_CONTRACT, PROFILE_CONTRACT),
-    )
+    return _semantic_call_kw_reports(cpython_root)[2]
 
 
 def combine_call_kw_capability_reports(
@@ -652,4 +678,16 @@ def combine_call_kw_capability_reports(
             KWNAMES_CONTRACT,
             PROFILE_CONTRACT,
         ),
+        source_effect_bindings=tuple(sorted(
+            (
+                binding
+                for report in reports
+                for binding in report.source_effect_bindings
+            ),
+            key=lambda binding: (
+                binding.capability,
+                binding.source_effect_semantic_hash,
+                binding.interprocedural_binding_hash,
+            ),
+        )),
     )

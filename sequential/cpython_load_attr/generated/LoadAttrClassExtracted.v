@@ -4,18 +4,18 @@
 From Stdlib Require Import List String.
 From CRIS.cpython_load_attr Require Import LoadAttrClass.
 From CRIS.cpython_load_attr.generated Require Import
-  LoadAttrClassConstructionExtracted.
+  LoadAttrClassImmutableConstructionExtracted.
 From CRIS.cpython_common Require Import Specialization.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module LoadAttrClassExtracted.
-  Import CPythonLoadAttrClass LoadAttrClassConstructionExtracted.
+  Import CPythonLoadAttrClass LoadAttrClassImmutableConstructionExtracted.
 
 
   Definition proof_binding_source_rule_sha256 : string :=
-    "d746a024aa284ba2779781c0f88e40dc91281e710c47279c9d3e4607140cdbc9".
+    "cb7bb23dd7a274902d4b72e7eec4b58756c56438f8bc3a570fdc31f8aa9c3c80".
   Definition proof_binding_fast_action_kind : string :=
     "uop".
   Definition proof_binding_fast_action_uop : string :=
@@ -26,10 +26,22 @@ Module LoadAttrClassExtracted.
     "".
   Definition proof_binding_fast_action_body_sha256 : string :=
     "9b38a7c6bd9c3be771f88a4763092464d208c098efd7778ed3c1ecfd07ef5205".
+  Definition proof_binding_action_precondition_facts_sha256 : string :=
+    "84ee8de05b288e6a71fbe480348abab7dbeee86fdc259202e1989291264f2ed1".
   Definition proof_binding_guard_facts_sha256 : string :=
     "ce8be89872fd7aa02b8ca4b307df815db4deeeec6c279b4e6a608335bbbc2afb".
   Definition proof_binding_macro_parts_sha256 : string :=
     "876cb7ff0608970c3cd76c960b4f2899d45628c01d359a8cae042354e5163bef".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
+  Definition proof_binding_predicate_semantic_ids : list string :=
+    [].
+  Definition proof_binding_predicate_semantic_sha256s : list string :=
+    [].
+  Definition proof_binding_predicate_semantic_contexts : list string :=
+    [].
+  Definition proof_binding_predicate_semantics_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
 
   Definition source_version : string := "3.15.0b4".
   Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".

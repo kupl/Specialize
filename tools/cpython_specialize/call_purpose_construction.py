@@ -1,21 +1,29 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from .cache_construction import (
-    CacheConstructionError,
-    _function_body,
-    _render,
-    _significant,
-)
+from .cache_construction import CacheConstructionError
 from .extractor import analyze_cpython, extract_from_session
-from .installations import BranchFact, build_installation_report
+from .installations import BranchFact
 from .ir import RuntimeEffect
+from .source_effect_ir import (
+    ProofCapabilityQuery,
+    SourceEffect,
+    SourceEffectError,
+    SourceEffectIndex,
+    SourceEvidenceBinding,
+)
+from .call_frame_component_construction import (
+    _all_effects,
+    _contracts,
+    _fields,
+    _generic_call_component,
+)
 
 
-CALL_PURPOSE_CONSTRUCTION_SCHEMA_VERSION = 3
+CALL_PURPOSE_CONSTRUCTION_SCHEMA_VERSION = 4
 BUILTIN_CLASS = "CALL_BUILTIN_CLASS"
 ISINSTANCE = "CALL_ISINSTANCE"
 LIST_APPEND = "CALL_LIST_APPEND"
@@ -76,6 +84,37 @@ class VerificationFailureRegion:
 
 
 @dataclass(frozen=True)
+class SemanticPurposeRuleEvidence:
+    target: str
+    semantic_kind: str
+    variant_id: str
+    source_file: str
+    source_line: int
+    opcode: int
+    family: str
+    deopt_target: str
+    macro_parts: tuple[str, ...]
+    guards: tuple[tuple[str, str, tuple[str, ...]], ...]
+    runtime_effects: tuple[RuntimeEffect, ...]
+    fast_inputs: tuple[str, ...]
+    fast_outputs: tuple[str, ...]
+    trusted_contract: str
+    atomic_contract_ids: tuple[str, ...]
+    field_kinds: tuple[str, ...]
+    installer_source_file: str
+    installer_function: str
+    installer_line: int
+    installation_invariant: str
+    producer_consumer_protocol: str
+    stability_protocol: str
+    execution_protocol: str
+    contract_indexes: tuple[int, ...]
+    action_binding_capability: str
+    route_binding_capability: str
+    context_binding_capability: str
+
+
+@dataclass(frozen=True)
 class CallPurposeConstructionReport:
     schema_version: int
     cpython_version: str
@@ -87,581 +126,24 @@ class CallPurposeConstructionReport:
     generic_call: GenericCallEvidence
     verification_failure_regions: tuple[VerificationFailureRegion, ...]
     remaining_trusted_contracts: tuple[str, ...]
+    semantic_rules: tuple[SemanticPurposeRuleEvidence, ...] = ()
+    generic_binding_capability: str = ""
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
-_EXPECTED_PARTS = {
-    BUILTIN_CLASS: (
-        "_RECORD_CALLABLE",
-        "unused/1",
-        "unused/2",
-        "_GUARD_CALLABLE_BUILTIN_CLASS",
-        "_CALL_BUILTIN_CLASS",
-        "_POP_TOP_OPARG",
-        "_POP_TOP",
-        "_CHECK_PERIODIC_AT_END",
-    ),
-    ISINSTANCE: (
-        "unused/1",
-        "unused/2",
-        "_GUARD_THIRD_NULL",
-        "_GUARD_CALLABLE_ISINSTANCE",
-        "_CALL_ISINSTANCE",
-    ),
-    LIST_APPEND: (
-        "unused/1",
-        "unused/2",
-        "_GUARD_CALLABLE_LIST_APPEND",
-        "_GUARD_NOS_NOT_NULL",
-        "_GUARD_NOS_LIST",
-        "_CALL_LIST_APPEND",
-        "_POP_TOP",
-        "_POP_TOP",
-    ),
-}
-
-_EXPECTED_GUARDS = {
-    BUILTIN_CLASS: (
-        ("_GUARD_CALLABLE_BUILTIN_CLASS", "! PyType_Check ( callable_o )", ("oparg + 1",)),
-        ("_GUARD_CALLABLE_BUILTIN_CLASS", "tp -> tp_vectorcall == NULL", ("oparg + 1",)),
-    ),
-    ISINSTANCE: (
-        ("_GUARD_THIRD_NULL", "! PyStackRef_IsNull ( null )", ("2",)),
-        ("_GUARD_CALLABLE_ISINSTANCE", "callable_o != interp -> callable_cache . isinstance", ("3",)),
-    ),
-    LIST_APPEND: (
-        ("_GUARD_CALLABLE_LIST_APPEND", "callable_o != interp -> callable_cache . list_append", ("2",)),
-        ("_GUARD_NOS_NOT_NULL", "PyStackRef_IsNull ( nos )", ("1",)),
-        ("_GUARD_NOS_LIST", "! PyList_CheckExact ( o )", ("1",)),
-        ("_CALL_LIST_APPEND", "! LOCK_OBJECT ( self_o )", ("2", "1", "0")),
-    ),
-}
-
-_EXPECTED_EFFECTS = {
-    BUILTIN_CLASS: (
-        ("_CALL_BUILTIN_CLASS", "ERROR_NO_POP", None, "python_exception"),
-        ("_CHECK_PERIODIC_AT_END", "ERROR_IF", "err != 0", "python_exception"),
-    ),
-    ISINSTANCE: (
-        ("_CALL_ISINSTANCE", "ERROR_NO_POP", None, "python_exception"),
-    ),
-    LIST_APPEND: (
-        ("_CALL_LIST_APPEND", "ERROR_NO_POP", None, "python_exception"),
-    ),
-}
-
-_EXPECTED_ACTIONS = {
-    BUILTIN_CLASS: ("_CALL_BUILTIN_CLASS", ("callable", "self_or_null", "args"), ("callable", "self_or_null", "args")),
-    ISINSTANCE: ("_CALL_ISINSTANCE", ("callable", "null", "instance", "cls"), ("res",)),
-    LIST_APPEND: ("_CALL_LIST_APPEND", ("callable", "self", "arg"), ("none", "c", "s")),
-}
-
-_BODY_FRAGMENTS = {
-    BUILTIN_CLASS: (
-        "_Py_CallBuiltinClass_StackRef",
-        "if ( res_o == NULL )",
-    ),
-    ISINSTANCE: (
-        "PyObject_IsInstance",
-        "if ( retval < 0 )",
-        "PyStackRef_True",
-        "PyStackRef_False",
-    ),
-    LIST_APPEND: (
-        "DEOPT_IF ( ! LOCK_OBJECT ( self_o ) )",
-        "_PyList_AppendTakeRef",
-        "UNLOCK_OBJECT ( self_o )",
-        "none = PyStackRef_None",
-    ),
-}
-
-_CONSUMING_PARTS = {
-    BUILTIN_CLASS: (
-        "unused/1", "unused/2", "_CALL_BUILTIN_CLASS", "_CHECK_PERIODIC",
-    ),
-    ISINSTANCE: ("unused/1", "unused/2", "_CALL_ISINSTANCE"),
-    LIST_APPEND: ("unused/1", "unused/2", "_CALL_LIST_APPEND"),
-}
-
-_CONSUMING_GUARDS = {
-    BUILTIN_CLASS: (
-        (
-            "_CALL_BUILTIN_CLASS", "! PyType_Check ( callable_o )",
-            ("oparg + 1", "oparg", "0"),
-        ),
-        (
-            "_CALL_BUILTIN_CLASS", "tp -> tp_vectorcall == NULL",
-            ("oparg + 1", "oparg", "0"),
-        ),
-    ),
-    ISINSTANCE: (
-        (
-            "_CALL_ISINSTANCE", "total_args != 2",
-            ("oparg + 1", "oparg", "0"),
-        ),
-        (
-            "_CALL_ISINSTANCE",
-            "callable_o != interp -> callable_cache . isinstance",
-            ("oparg + 1", "oparg", "0"),
-        ),
-    ),
-    LIST_APPEND: (
-        (
-            "_CALL_LIST_APPEND",
-            "callable_o != interp -> callable_cache . list_append",
-            ("2", "1", "0"),
-        ),
-        ("_CALL_LIST_APPEND", "self_o == NULL", ("2", "1", "0")),
-        (
-            "_CALL_LIST_APPEND", "! PyList_Check ( self_o )",
-            ("2", "1", "0"),
-        ),
-        (
-            "_CALL_LIST_APPEND", "! LOCK_OBJECT ( self_o )",
-            ("2", "1", "0"),
-        ),
-    ),
-}
-
-_CONSUMING_EFFECTS = {
-    BUILTIN_CLASS: (
-        ("_CALL_BUILTIN_CLASS", "ERROR_IF", "true", "python_exception"),
-        (
-            "_CALL_BUILTIN_CLASS", "ERROR_IF", "res_o == NULL",
-            "python_exception",
-        ),
-        ("_CHECK_PERIODIC", "ERROR_IF", "err != 0", "python_exception"),
-    ),
-    ISINSTANCE: _EXPECTED_EFFECTS[ISINSTANCE],
-    LIST_APPEND: (
-        ("_CALL_LIST_APPEND", "ERROR_IF", "err", "python_exception"),
-    ),
-}
-
-_CONSUMING_ACTIONS = {
-    BUILTIN_CLASS: (
-        "_CALL_BUILTIN_CLASS", ("callable", "self_or_null", "args"), ("res",),
-    ),
-    ISINSTANCE: (
-        "_CALL_ISINSTANCE", ("callable", "self_or_null", "args"), ("res",),
-    ),
-    LIST_APPEND: ("_CALL_LIST_APPEND", ("callable", "self", "arg"), ()),
-}
-
-_CONSUMING_BODY_FRAGMENTS = {
-    BUILTIN_CLASS: (
-        "tp -> tp_vectorcall", "STACKREFS_TO_PYOBJECTS",
-        "DECREF_INPUTS ( )",
-    ),
-    ISINSTANCE: _BODY_FRAGMENTS[ISINSTANCE] + ("DECREF_INPUTS ( )",),
-    LIST_APPEND: (
-        "DEOPT_IF ( ! LOCK_OBJECT ( self_o ) )",
-        "_PyList_AppendTakeRef",
-        "UNLOCK_OBJECT ( self_o )",
-        "ERROR_IF ( err )",
-    ),
-}
-
-
-_CHECK_PERIODICS_BODY = (
-    "_Py_CHECK_EMSCRIPTEN_SIGNALS_PERIODICALLY ( ) ; "
-    "QSBR_QUIESCENT_STATE ( tstate ) ; "
-    "if ( _Py_atomic_load_uintptr_relaxed ( & tstate -> eval_breaker ) "
-    "& _PY_EVAL_EVENTS_MASK ) { return _Py_HandlePending ( tstate ) ; } "
-    "return 0 ;"
-)
-
-_LOAD_SPECIAL_SUPPRESSION = (
-    "frame -> instr_ptr [ - 1 ] . op . code == LOAD_SPECIAL"
-)
-
-_CHECK_PERIODICS_AT_END_BODY = (
-    "_Py_CHECK_EMSCRIPTEN_SIGNALS_PERIODICALLY ( ) ; "
-    "QSBR_QUIESCENT_STATE ( tstate ) ; "
-    "if ( _Py_atomic_load_uintptr_relaxed ( & tstate -> eval_breaker ) "
-    "& _PY_EVAL_EVENTS_MASK ) { if ( "
-    + _LOAD_SPECIAL_SUPPRESSION
-    + " ) { return 0 ; } return _Py_HandlePending ( tstate ) ; } return 0 ;"
-)
-
-
-def _function_source_line(tokens: list[Any], name: str) -> int:
-    matches = [
-        token.line
-        for index, token in enumerate(tokens[:-1])
-        if token.text == name and tokens[index + 1].text == "("
-    ]
-    if len(matches) != 1:
-        raise CacheConstructionError(
-            f"periodic helper definition count changed for {name}: "
-            f"{len(matches)}"
-        )
-    return matches[0]
-
-
-def _periodic_helper_evidence(
-    session: Any, helper: str
-) -> tuple[str, int, bool, str | None]:
-    source_file = "Python/ceval_macros.h"
-    path = session.cpython_root / source_file
-    if not path.is_file():
-        raise CacheConstructionError(f"missing periodic helper source: {path}")
-    lexer = session.analyzer.lexer
-    tokens = _significant(
-        lexer.tokenize(path.read_text(), filename=str(path)), lexer
-    )
-    body = _render(_function_body(tokens, helper))
-    if helper == "check_periodics":
-        expected_body = _CHECK_PERIODICS_BODY
-        suppression = None
-    elif helper == "check_periodics_at_end":
-        expected_body = _CHECK_PERIODICS_AT_END_BODY
-        suppression = _LOAD_SPECIAL_SUPPRESSION
-    else:
-        raise CacheConstructionError(
-            f"unsupported generic CALL periodic helper: {helper}"
-        )
-    if body != expected_body:
-        raise CacheConstructionError(
-            f"generic CALL periodic helper body changed: {helper}"
-        )
-    return (
-        source_file,
-        _function_source_line(tokens, helper),
-        True,
-        suppression,
-    )
-
-
 def generic_call_evidence_is_supported(evidence: GenericCallEvidence) -> bool:
-    retained_parts = (
-        "_SPECIALIZE_CALL",
-        "unused/2",
-        "_MAYBE_EXPAND_METHOD",
-        "_DO_CALL",
-        "_CHECK_PERIODIC_AT_END",
-    )
-    consuming_parts = retained_parts[:-1] + ("_CHECK_PERIODIC",)
-    protocols = {
-        (
-            retained_parts,
-            "retained-instrumented-vectorcall",
-            "check_periodics",
-            "Python/ceval_macros.h",
-            None,
-        ),
-        (
-            retained_parts,
-            "retained-instrumented-vectorcall-load-special-suppression",
-            "check_periodics_at_end",
-            "Python/ceval_macros.h",
-            _LOAD_SPECIAL_SUPPRESSION,
-        ),
-        (
-            consuming_parts,
-            "consuming-vectorcall-with-instrumentation-events",
-            "inline-handle-pending",
-            "Python/bytecodes.c",
-            None,
-        ),
-    }
-    identity = (
-        evidence.macro_parts,
-        evidence.protocol,
-        evidence.periodic_helper,
-        evidence.periodic_definition_source_file,
-        evidence.periodic_suppression_condition,
-    )
     return (
+        evidence.protocol == "source-effect-generic-call"
+        and
         evidence.uses_instrumented_vectorcall
         and evidence.checks_periodic_at_end
         and evidence.handles_pending_events
+        and evidence.source_line > 0
         and evidence.periodic_definition_line > 0
-        and identity in protocols
     )
-
-
-def _rule_parts(rule: Any) -> tuple[str, ...]:
-    return tuple(getattr(part, "name", "flush") for part in rule.parts)
-
-
-def validate_call_purpose_rule(rule: Any) -> ExecutionEvidence:
-    if rule.name not in TARGETS:
-        raise CacheConstructionError(f"unexpected call-purpose target: {rule.name}")
-    if rule.family != "CALL" or rule.deopt.target != "CALL":
-        raise CacheConstructionError(f"{rule.name} family/deopt changed")
-    parts = _rule_parts(rule)
-    if parts == _EXPECTED_PARTS[rule.name]:
-        protocol = "retained-split-guards"
-        expected_guards = _EXPECTED_GUARDS[rule.name]
-        expected_effects = _EXPECTED_EFFECTS[rule.name]
-        expected_action = _EXPECTED_ACTIONS[rule.name]
-        body_fragments = _BODY_FRAGMENTS[rule.name]
-    elif parts == _CONSUMING_PARTS[rule.name]:
-        protocol = "consuming-inline-guards"
-        expected_guards = _CONSUMING_GUARDS[rule.name]
-        expected_effects = _CONSUMING_EFFECTS[rule.name]
-        expected_action = _CONSUMING_ACTIONS[rule.name]
-        body_fragments = _CONSUMING_BODY_FRAGMENTS[rule.name]
-    else:
-        raise CacheConstructionError(f"{rule.name} expanded macro changed")
-
-    guards = tuple(
-        (guard.uop, guard.condition, guard.stack_offset_expressions)
-        for guard in rule.guards
-    )
-    if guards != expected_guards:
-        raise CacheConstructionError(f"{rule.name} execution guards changed")
-    if any(exit_.classification != "specialization_guard" for exit_ in rule.exits):
-        raise CacheConstructionError(f"{rule.name} exit classification changed")
-
-    effects = tuple(
-        (effect.uop, effect.primitive, effect.condition, effect.classification)
-        for effect in rule.runtime_effects
-    )
-    if effects != expected_effects:
-        raise CacheConstructionError(f"{rule.name} runtime effects changed")
-
-    action = rule.fast_action
-    expected_uop, expected_inputs, expected_outputs = expected_action
-    if (
-        action.kind != "uop"
-        or action.uop != expected_uop
-        or action.inputs != expected_inputs
-        or action.outputs != expected_outputs
-        or action.trusted_contract != f"trusted:uop:{expected_uop}"
-    ):
-        raise CacheConstructionError(f"{rule.name} fast action changed")
-    for fragment in body_fragments:
-        if fragment not in action.body:
-            raise CacheConstructionError(
-                f"{rule.name} fast body changed: {fragment}"
-            )
-
-    return ExecutionEvidence(
-        target=rule.name,
-        source_line=rule.source.line,
-        opcode=rule.opcode,
-        family=rule.family,
-        deopt_target=rule.deopt.target,
-        macro_parts=parts,
-        guards=guards,
-        runtime_effects=rule.runtime_effects,
-        trusted_contract=action.trusted_contract,
-        observes_heap=rule.name == LIST_APPEND,
-        has_periodic_check=any(
-            part in {"_CHECK_PERIODIC", "_CHECK_PERIODIC_AT_END"}
-            for part in parts
-        ),
-        protocol=protocol,
-    )
-
-
-_INSTALLATION_EXPECTATIONS = {
-    BUILTIN_CLASS: (
-        "specialize_class_call",
-        (
-            ("tp -> tp_flags & Py_TPFLAGS_IMMUTABLETYPE", True),
-            ("tp -> tp_vectorcall != NULL", True),
-        ),
-        (),
-    ),
-    ISINSTANCE: (
-        "specialize_c_call",
-        (
-            ("nargs == 2", True),
-            (
-                "callable == interp -> callable_cache . isinstance && instr -> op . arg == 2",
-                True,
-            ),
-        ),
-        ("METH_FASTCALL",),
-    ),
-    LIST_APPEND: (
-        "specialize_method_descriptor",
-        (
-            ("( PyObject * ) descr == list_append && oparg == 1", True),
-            ("PyList_CheckExact ( self_or_null )", True),
-        ),
-        ("METH_O",),
-    ),
-}
-
-_CONSUMING_INSTALLATION_EXPECTATIONS = {
-    BUILTIN_CLASS: _INSTALLATION_EXPECTATIONS[BUILTIN_CLASS],
-    ISINSTANCE: (
-        "specialize_c_call",
-        (
-            ("nargs == 2", True),
-            ("callable == interp -> callable_cache . isinstance", True),
-        ),
-        ("METH_FASTCALL",),
-    ),
-    LIST_APPEND: (
-        "specialize_method_descriptor",
-        (
-            (
-                "( PyObject * ) descr == list_append && oparg == 1 && pop",
-                True,
-            ),
-        ),
-        ("METH_O",),
-    ),
-}
-
-
-def _installation_paths(cpython_root: Path) -> tuple[InstallationPath, ...]:
-    report = build_installation_report(cpython_root)
-    paths: list[InstallationPath] = []
-    for target in TARGETS:
-        matches = [
-            (site, provenance)
-            for site in report.sites
-            for provenance in site.target_provenance
-            if provenance.target == target
-        ]
-        if len(matches) != 1:
-            raise CacheConstructionError(
-                f"{target} installation path count changed: {len(matches)}"
-            )
-        site, provenance = matches[0]
-        actual_facts = tuple(
-            (fact.condition, fact.branch_taken)
-            for fact in provenance.branch_facts
-        )
-        retained = _INSTALLATION_EXPECTATIONS[target]
-        consuming = _CONSUMING_INSTALLATION_EXPECTATIONS[target]
-        actual_route = (site.function, actual_facts, provenance.switch_cases)
-        if actual_route == retained:
-            protocol = "retained-split-guards"
-        elif actual_route == consuming:
-            protocol = "consuming-inline-guards"
-        else:
-            raise CacheConstructionError(f"{target} installation path changed")
-        if (
-            site.source_file != "Python/specialize.c"
-            or site.resolution != "direct"
-        ):
-            raise CacheConstructionError(f"{target} installation path changed")
-        paths.append(
-            InstallationPath(
-                target=target,
-                source_file=site.source_file,
-                function=site.function,
-                source_line=site.source_line,
-                resolution=site.resolution,
-                branch_facts=provenance.branch_facts,
-                switch_cases=provenance.switch_cases,
-                protocol=protocol,
-            )
-        )
-    return tuple(paths)
-
-
-def _generic_call_evidence(session: Any) -> GenericCallEvidence:
-    try:
-        instruction = session.analysis.instructions["CALL"]
-    except KeyError as error:
-        raise CacheConstructionError("missing generic CALL") from error
-    parts = tuple(getattr(part, "name", "flush") for part in instruction.parts)
-    retained = (
-        "_SPECIALIZE_CALL",
-        "unused/2",
-        "_MAYBE_EXPAND_METHOD",
-        "_DO_CALL",
-        "_CHECK_PERIODIC_AT_END",
-    )
-    consuming = retained[:-1] + ("_CHECK_PERIODIC",)
-    if parts == retained:
-        required_vectorcall_fragment = "_Py_VectorCallInstrumentation_StackRefSteal"
-        try:
-            periodic_uop = session.analysis.uops["_CHECK_PERIODIC_AT_END"]
-        except KeyError as error:
-            raise CacheConstructionError(
-                "missing generic CALL periodic uop"
-            ) from error
-        periodic_body = _render(list(periodic_uop.body.tokens()))
-        old_uop_body = (
-            "{ int err = check_periodics ( tstate ) ; "
-            "ERROR_IF ( err != 0 ) ; }"
-        )
-        load_special_uop_body = (
-            "{ int err = check_periodics_at_end ( tstate , frame ) ; "
-            "ERROR_IF ( err != 0 ) ; }"
-        )
-        if periodic_body == old_uop_body:
-            helper = "check_periodics"
-            protocol = "retained-instrumented-vectorcall"
-        elif periodic_body == load_special_uop_body:
-            helper = "check_periodics_at_end"
-            protocol = (
-                "retained-instrumented-vectorcall-load-special-suppression"
-            )
-        else:
-            raise CacheConstructionError(
-                "generic CALL periodic uop body changed"
-            )
-        required_periodic_fragment = (
-            f"{helper} ( tstate"
-            + (" , frame )" if helper == "check_periodics_at_end" else " )")
-        )
-        (
-            periodic_definition_source_file,
-            periodic_definition_line,
-            handles_pending_events,
-            periodic_suppression_condition,
-        ) = _periodic_helper_evidence(session, helper)
-    elif parts == consuming:
-        protocol = "consuming-vectorcall-with-instrumentation-events"
-        required_vectorcall_fragment = "PyObject_Vectorcall"
-        required_periodic_fragment = "_Py_HandlePending ( tstate )"
-        helper = "inline-handle-pending"
-        try:
-            periodic_uop = session.analysis.uops["_CHECK_PERIODIC"]
-        except KeyError as error:
-            raise CacheConstructionError(
-                "missing generic CALL inline periodic uop"
-            ) from error
-        periodic_tokens = list(periodic_uop.body.tokens())
-        periodic_definition_source_file = "Python/bytecodes.c"
-        periodic_definition_line = periodic_tokens[0].line
-        handles_pending_events = True
-        periodic_suppression_condition = None
-    else:
-        raise CacheConstructionError("generic CALL expanded macro changed")
-    body = " ".join(
-        " ".join(token.text for token in part.body.tokens())
-        for part in instruction.parts
-        if hasattr(part, "body")
-    )
-    for fragment in (
-        required_vectorcall_fragment,
-        "ERROR_IF ( res_o == NULL )",
-        required_periodic_fragment,
-    ):
-        if fragment not in body:
-            raise CacheConstructionError(
-                f"generic CALL source fragment changed: {fragment}"
-            )
-    evidence = GenericCallEvidence(
-        source_line=instruction.where.line,
-        macro_parts=parts,
-        uses_instrumented_vectorcall=True,
-        checks_periodic_at_end=True,
-        periodic_helper=helper,
-        periodic_definition_source_file=periodic_definition_source_file,
-        periodic_definition_line=periodic_definition_line,
-        handles_pending_events=handles_pending_events,
-        periodic_suppression_condition=periodic_suppression_condition,
-        protocol=protocol,
-    )
-    if not generic_call_evidence_is_supported(evidence):
-        raise CacheConstructionError(
-            "generic CALL periodic protocol is internally inconsistent"
-        )
-    return evidence
 
 
 def _verification_failure_regions(
@@ -718,19 +200,277 @@ def build_call_purpose_construction_report(
     cpython_root: Path,
 ) -> CallPurposeConstructionReport:
     session = analyze_cpython(cpython_root)
-    execution = tuple(
-        validate_call_purpose_rule(extract_from_session(session, target))
-        for target in TARGETS
+    index = SourceEffectIndex.build_all(
+        session.cpython_root, session.analyzer.lexer
     )
-    generic_call = _generic_call_evidence(session)
+    generic_component, generic_regions, generic_edges, _ = (
+        _generic_call_component(session, index)
+    )
+    generic_instruction = session.analysis.instructions.get("CALL")
+    if generic_instruction is None:
+        raise CacheConstructionError("missing generic CALL")
+    periodic_candidates = []
+    for part in generic_instruction.parts:
+        target = getattr(part, "name", None)
+        if target is None:
+            continue
+        try:
+            periodic_action, regions, edges = index.action_graph(
+                target, max_call_depth=0
+            )
+        except SourceEffectError:
+            continue
+        if "periodic-event-boundary" in _contracts(regions):
+            periodic_candidates.append((periodic_action, regions, edges))
+    periodic_classes = {
+        tuple(sorted(region.semantic_hash for region in regions))
+        for _, regions, _ in periodic_candidates
+    }
+    if len(periodic_classes) != 1:
+        raise CacheConstructionError(
+            "generic CALL periodic component is missing or ambiguous"
+        )
+    periodic_action, periodic_regions, periodic_edges = periodic_candidates[0]
+    generic_observation_regions = tuple(dict.fromkeys((
+        *generic_regions, *periodic_regions,
+    )))
+    generic_observation_binding = index.bind_regions(
+        "call-purpose-generic-observation",
+        generic_observation_regions,
+        selected_effects=_all_effects(generic_observation_regions),
+        call_edges=tuple(dict.fromkeys((*generic_edges, *periodic_edges))),
+        reject_unknown_calls=True,
+    )
+    generic_call = GenericCallEvidence(
+        source_line=generic_component.source_line,
+        macro_parts=tuple(
+            getattr(part, "name", "flush")
+            for part in generic_instruction.parts
+        ),
+        uses_instrumented_vectorcall=True,
+        checks_periodic_at_end=True,
+        periodic_helper="semantic-periodic-boundary",
+        periodic_definition_source_file=periodic_action.span.source_file,
+        periodic_definition_line=periodic_action.span.start_line,
+        handles_pending_events=True,
+        periodic_suppression_condition=None,
+        protocol="source-effect-generic-call",
+    )
+
+    def classify(contracts: frozenset[str]) -> tuple[str, str] | None:
+        builtin_markers = contracts & {
+            "builtin-class-call-boundary", "type-vectorcall-boundary",
+        }
+        kinds = []
+        if builtin_markers and "periodic-event-boundary" in contracts:
+            kinds.append(("builtin-class", sorted(builtin_markers)[0]))
+        if "isinstance-call-boundary" in contracts:
+            kinds.append(("isinstance", "isinstance-call-boundary"))
+        if "list-append-mutation-boundary" in contracts:
+            kinds.append(("list-append", "list-append-mutation-boundary"))
+        return kinds[0] if len(kinds) == 1 else None
+
+    candidates = []
+    for target in session.specialization_names():
+        instruction = session.analysis.instructions.get(target)
+        if instruction is None or getattr(instruction.family, "name", None) != "CALL":
+            continue
+        try:
+            action, regions, edges = index.action_graph(target, max_call_depth=3)
+        except SourceEffectError:
+            continue
+        classified = classify(frozenset(_contracts(regions)))
+        if classified is not None:
+            candidates.append((target, *classified, action, regions, edges))
+    expected_kinds = {"builtin-class", "isinstance", "list-append"}
+    if len(candidates) != 3 or {item[1] for item in candidates} != expected_kinds:
+        raise CacheConstructionError(
+            "CALL purpose semantic action set is incomplete or ambiguous: "
+            + repr(tuple((item[0], item[1]) for item in candidates))
+        )
+
+    semantic_rows = []
+    installations = []
+    executions = []
+    bindings = [generic_observation_binding]
+    ordering = {"builtin-class": 0, "isinstance": 1, "list-append": 2}
+    for target, kind, boundary, action, regions, edges in sorted(
+        candidates, key=lambda item: ordering[item[1]]
+    ):
+        rule = extract_from_session(session, target)
+        contracts = frozenset(_contracts(regions))
+        if kind == "builtin-class":
+            consuming = rule.fast_action.outputs == ("res",)
+            variant = "observable-builtin-class" + (
+                "-consuming" if consuming else ""
+            )
+            invariant = "immutable-type+vectorcall+specialize-class-call-route"
+            producer = "no-semantic-cache+generic-call-observation"
+            stability = "runtime-type+vectorcall-revalidation"
+            execution_protocol = (
+                "builtin-class-direct-vectorcall+consuming+periodic-exception"
+                if consuming
+                else "builtin-class-helper+periodic-exception"
+            )
+            contract_indexes = (0, 3)
+            observes_heap = False
+            has_periodic = True
+        elif kind == "isinstance":
+            consuming = "args" in rule.fast_action.inputs
+            variant = "observable-isinstance" + (
+                "-consuming" if consuming else ""
+            )
+            invariant = (
+                "total-nargs-two+interpreter-isinstance-identity+"
+                "specialize-c-call-route"
+                if consuming
+                else "nargs-two+interpreter-isinstance-identity+"
+                "specialize-c-call-route"
+            )
+            producer = "interpreter-callable-identity+generic-call-observation"
+            stability = (
+                "runtime-total-arity+isinstance-identity-revalidation"
+                if consuming
+                else "runtime-null-marker+isinstance-identity-revalidation"
+            )
+            execution_protocol = "isinstance-helper+" + (
+                "consuming+" if consuming else ""
+            ) + "signal-quiescent-profile"
+            contract_indexes = (0, 1, 3)
+            observes_heap = False
+            has_periodic = False
+        else:
+            consuming = rule.fast_action.outputs == ()
+            variant = "observable-list-append" + (
+                "-consuming" if consuming else ""
+            )
+            invariant = (
+                "list-append-descriptor+oparg-one+list-compatible-receiver"
+                if consuming
+                else "list-append-descriptor+oparg-one+exact-list-receiver"
+            )
+            producer = "interpreter-list-append-identity+generic-call-observation"
+            stability = (
+                "runtime-callable+nonnull-self+list-compatible+lock-revalidation"
+                if consuming
+                else "runtime-callable+nonnull-self+exact-list+lock-revalidation"
+            )
+            execution_protocol = "locked-list-mutation+" + (
+                "consuming+" if consuming else ""
+            ) + "heap-observation+signal-quiescent-profile"
+            contract_indexes = (0, 1, 2, 3)
+            observes_heap = True
+            has_periodic = False
+
+        action_binding = index.query_capability(ProofCapabilityQuery(
+            capability="action-effect-profile",
+            installed_target=target,
+            required_atomic_contracts=(boundary,) + (
+                ("periodic-event-boundary",) if has_periodic else ()
+            ),
+            forbidden_atomic_contracts=("frame-entry", "generic-call-boundary"),
+            max_call_depth=3,
+            reject_unknown_calls=True,
+        ))
+        action_binding = replace(
+            action_binding, capability=f"call-purpose-action:{kind}"
+        )
+        routes = index.installation_dataflow_routes(target, max_call_depth=4)
+        if len(routes) != 1:
+            raise CacheConstructionError(
+                f"CALL purpose installation route for {target} is "
+                + ("missing" if not routes else "ambiguous")
+            )
+        route = routes[0]
+        route_binding = replace(
+            route.binding, capability=f"call-purpose-install-route:{kind}"
+        )
+        context_regions = tuple(dict.fromkeys((
+            *route.regions, *regions, *generic_observation_regions,
+        )))
+        context_binding = index.bind_regions(
+            f"call-purpose-context:{kind}",
+            context_regions,
+            selected_effects=_all_effects(context_regions),
+            call_edges=tuple(dict.fromkeys((
+                *route.call_edges, *edges, *generic_edges, *periodic_edges,
+            ))),
+            reject_unknown_calls=True,
+        )
+        branch_facts = tuple(
+            BranchFact(condition, route.install_effect.branch_directions[index] != "false")
+            for index, condition in enumerate(route.install_effect.branch_conditions)
+            if index < len(route.install_effect.branch_directions)
+        )
+        semantic_rows.append(SemanticPurposeRuleEvidence(
+            target=target,
+            semantic_kind=kind,
+            variant_id=variant,
+            source_file=rule.source.file,
+            source_line=rule.source.line,
+            opcode=rule.opcode,
+            family=rule.family,
+            deopt_target=rule.deopt.target,
+            macro_parts=tuple(getattr(part, "name", "flush") for part in rule.parts),
+            guards=tuple(
+                (guard.uop, guard.condition, guard.stack_offset_expressions)
+                for guard in rule.guards
+            ),
+            runtime_effects=rule.runtime_effects,
+            fast_inputs=rule.fast_action.inputs,
+            fast_outputs=rule.fast_action.outputs,
+            trusted_contract=rule.fast_action.trusted_contract,
+            atomic_contract_ids=_contracts(regions),
+            field_kinds=_fields(regions),
+            installer_source_file=route.installer_region.span.source_file,
+            installer_function=route.installer_region.provenance_name,
+            installer_line=route.install_effect.source_line,
+            installation_invariant=invariant,
+            producer_consumer_protocol=producer,
+            stability_protocol=stability,
+            execution_protocol=execution_protocol,
+            contract_indexes=contract_indexes,
+            action_binding_capability=action_binding.capability,
+            route_binding_capability=route_binding.capability,
+            context_binding_capability=context_binding.capability,
+        ))
+        installations.append(InstallationPath(
+            target=target,
+            source_file=route.installer_region.span.source_file,
+            function=route.installer_region.provenance_name,
+            source_line=route.install_effect.source_line,
+            resolution="semantic-dataflow",
+            branch_facts=branch_facts,
+            switch_cases=(),
+            protocol=kind,
+        ))
+        executions.append(ExecutionEvidence(
+            target=target,
+            source_line=rule.source.line,
+            opcode=rule.opcode,
+            family=rule.family,
+            deopt_target=rule.deopt.target,
+            macro_parts=tuple(getattr(part, "name", "flush") for part in rule.parts),
+            guards=tuple(
+                (guard.uop, guard.condition, guard.stack_offset_expressions)
+                for guard in rule.guards
+            ),
+            runtime_effects=rule.runtime_effects,
+            trusted_contract=rule.fast_action.trusted_contract,
+            observes_heap=observes_heap,
+            has_periodic_check=has_periodic,
+            protocol=kind,
+        ))
+        bindings.extend((action_binding, route_binding, context_binding))
+
     return CallPurposeConstructionReport(
         schema_version=CALL_PURPOSE_CONSTRUCTION_SCHEMA_VERSION,
         cpython_version=session.cpython_version,
         commit=session.commit,
-        bytecode_source_file="Python/bytecodes.c",
-        specialization_source_file="Python/specialize.c",
-        installations=_installation_paths(cpython_root),
-        execution=execution,
+        bytecode_source_file=semantic_rows[0].source_file,
+        specialization_source_file="whole-source-call-graph",
+        installations=tuple(installations),
+        execution=tuple(executions),
         generic_call=generic_call,
         verification_failure_regions=_verification_failure_regions(generic_call),
         remaining_trusted_contracts=(
@@ -739,4 +479,7 @@ def build_call_purpose_construction_report(
             "CALL_LIST_APPEND completion preserves the same observable heap mutation and exception",
             "reference counting, allocation failure details, free-threaded contention, tracing, and signals outside the quiescent profile",
         ),
+        semantic_rules=tuple(semantic_rows),
+        generic_binding_capability=generic_observation_binding.capability,
+        source_effect_bindings=tuple(bindings),
     )

@@ -1,0 +1,2111 @@
+{
+  "artifact_kind": "repair-reextraction-results",
+  "engine_audit": {
+    "forbidden_identity_matches": [],
+    "solver_path": "tools/cpython_specialize/effect_solver.py",
+    "solver_sha256": "63ef1d346ed2487098a733736250a38a267721ed95898cd567780b43c227c7d9",
+    "status": "passed"
+  },
+  "helper_catalog": [
+    {
+      "extractor_key": "_Py_EnterRecursivePy+_Py_CheckRecursiveCallPy",
+      "semantic_sha256": "ac049cb0da32a27ff5e445f72e12fb23bbae061cb312b2d26788494581822045",
+      "source": {
+        "end_line": 409,
+        "file": "Python/ceval_macros.h",
+        "start_line": 406,
+        "text_sha256": "e8ce4a4065aaad8549749a3de06db335851a4f6241cbde607e3337c8495d7bcf"
+      }
+    }
+  ],
+  "pilot_id": "negative-template-free-multifamily.v1",
+  "repairs": [
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not(pre-le 0)",
+        "candidate_id": "ebe1047256bb2579ea4820fa202a6303579f300cab30f3ab649be0d8f6df6f2a",
+        "extractor_key": "_CHECK_RECURSION_REMAINING",
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "before-first-unchecked-transition",
+        "placement_source_line": 5770,
+        "predicate_sha256": "dd593a7be50daf1bd41eafd1deb70a89f94e976d14f9aae305557ebb4230ba29",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "CALL_EX_PY",
+      "original_model": {
+        "cache": {},
+        "proof_profile": "gil-sequential",
+        "state": {
+          "integer_fields": {
+            "counter:b4930f94a7aa749add81": 0
+          },
+          "post_generic": {
+            "counter:b4930f94a7aa749add81": -1
+          },
+          "post_specialized": {
+            "counter:b4930f94a7aa749add81": -1
+          },
+          "source_operands": [
+            "counter:b4930f94a7aa749add81"
+          ]
+        }
+      },
+      "original_query_id": "4c3102142a40b3b0c2c9b80ae50e8bc5cacf16257e56e20e152f79036ceb9c0f",
+      "patch_path": "tools/cpython_specialize/generated/effect_pilot/patches/CALL_EX_PY.patch",
+      "patch_sha256": "64dd7e8ac1db28487cfabfa48725f05a41352c5e3cecf0380d3514cce4b6d5b6",
+      "reconstructed_certificate_query_id": "d7f611b020fe8a2d572fe8bdd1f1e362b67da812721036f9b1c73fc29919e0bd",
+      "reextracted_problem_id": "ca1a0d1539f31d0a76fbbbf6de7d75209ba423a885e9534fb490dca25a645a44",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not(pre-le 0)",
+        "candidate_id": "356be8a236f54d849ffe26df2e674c890ed3afefe2d5f323a38cbfa1dc8cc38e",
+        "extractor_key": "_CHECK_RECURSION_REMAINING",
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "before-first-unchecked-transition",
+        "placement_source_line": 5504,
+        "predicate_sha256": "dd593a7be50daf1bd41eafd1deb70a89f94e976d14f9aae305557ebb4230ba29",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "CALL_KW_BOUND_METHOD",
+      "original_model": {
+        "cache": {},
+        "proof_profile": "gil-sequential",
+        "state": {
+          "integer_fields": {
+            "counter:b4930f94a7aa749add81": 0
+          },
+          "post_generic": {
+            "counter:b4930f94a7aa749add81": -1
+          },
+          "post_specialized": {
+            "counter:b4930f94a7aa749add81": -1
+          },
+          "source_operands": [
+            "counter:b4930f94a7aa749add81"
+          ]
+        }
+      },
+      "original_query_id": "aa77474c30361f991ca4d46732d1d654928e1b7cd36655b58148f2e1e95f3e83",
+      "patch_path": "tools/cpython_specialize/generated/effect_pilot/patches/CALL_KW_BOUND_METHOD.patch",
+      "patch_sha256": "1638a54f30834bf1a0290c39a2aaa8b59abd245acb03bf7981097d702a4f69c8",
+      "reconstructed_certificate_query_id": "f9c3972855e005931714f21d17330e6c7420c7b4fe60c044d0a890dfdeb05daf",
+      "reextracted_problem_id": "fbaba955aed2aec0a419f532d037009234bcffc74d428b2311c0aa1079055c28",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "selector-match",
+        "candidate_id": "d6001c3e7eb6870d3aa47df17ebf0f7312143e80ee41be6973fd69ae2a3571b6",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "3ba5cf71345a145271162688e90cedf5e95bc0a8e5e11add743d62e9fe0d7bac",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_CLASS",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "abd1373b8e8f3536",
+          "installed_value": "9e3d0c7265c7020d"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "abd1373b8e8f3536",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "fa4c4d8e4e71f4b0",
+            "after_version": "v-mutated",
+            "relation": "selector-match"
+          },
+          "name": "267308a6bcd5ea5a",
+          "owner": "6b25fba07742e8e5",
+          "type_or_container": "10f835c5951aa58e"
+        }
+      },
+      "original_query_id": "d2367b4a7c5087dc4524e52abf80cd40c7a55bbfbe38b5747d918ece8afefdff",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "cdbcdb7e9cabe840f0adcb9f03d9253769de4606a0717a12f36f21ff77605c07",
+      "reextracted_problem_id": "c002c9d2bd10b88ab0f288697cd1788c0ced5ad0eb27a541605efc9544e4a171",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "50ea0555f370acd90c7d1adfa58a3189522700a8d345cc12dfed317095df0ad7",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "08138baa580045f52cf20b26232e2ea5820f786bc53489df264f6af051a3bb44",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_CLASS",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "f99d9033b845af62",
+          "installed_value": "81115d9bd0290783"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "f99d9033b845af62",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "b5448268781a6d46",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "771ad450357c9350",
+          "owner": "54361783927d7b8e",
+          "type_or_container": "fcc19ce23d157dfb"
+        }
+      },
+      "original_query_id": "fd9f6bd3f29844ff6c763bdba861cba8a0e3c450e99cbce76c3a8a36eb967c36",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "cdbcdb7e9cabe840f0adcb9f03d9253769de4606a0717a12f36f21ff77605c07",
+      "reextracted_problem_id": "c002c9d2bd10b88ab0f288697cd1788c0ced5ad0eb27a541605efc9544e4a171",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "c1a4965db5af30d1dc18910c277b4e588a0f09214d783ab4cc47f1714adc3132",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "4f30d0930464a0cb",
+          "installed_value": "ca45b8071c7965ef"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "4f30d0930464a0cb",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "9696e22e9267b238",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "abc1d31546b2b902",
+          "owner": "9996a0d0928cda30",
+          "type_or_container": "1fd6998cd4531603"
+        }
+      },
+      "original_query_id": "14e3c7fd6b4beb8345bea82ac444d7e35dc9038f668434ccd6620da1232bf736",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9ed06155d57b04245bd7140068fdcf4ba2020f57ff1c45ed2b883c3526aa3450",
+      "reextracted_problem_id": "e200509d41d2156931354d52a7a2a982ed15bd182a6239dc0c474a96022c984f",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "selector-match",
+        "candidate_id": "1e9fdcae39b08bd5e7e224a882501a3ad712c185aa96f4ec3f5bfb27618c30b6",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "3ba5cf71345a145271162688e90cedf5e95bc0a8e5e11add743d62e9fe0d7bac",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "e0c5c04fb7b345fd",
+          "installed_value": "fe60741b639839c9"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "e0c5c04fb7b345fd",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "c674b12a70e8a9db",
+            "after_version": "v-mutated",
+            "relation": "selector-match"
+          },
+          "name": "981e2f5f870e0a3a",
+          "owner": "26dab3e56b3b03f0",
+          "type_or_container": "b11d8100a55d5766"
+        }
+      },
+      "original_query_id": "0a7d5e6f2948be6ac91c614be7cb7b960c4adb2e3697b9d3a5116ab453b8655b",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9ed06155d57b04245bd7140068fdcf4ba2020f57ff1c45ed2b883c3526aa3450",
+      "reextracted_problem_id": "e200509d41d2156931354d52a7a2a982ed15bd182a6239dc0c474a96022c984f",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "e0cd0fce4814c3e80b7cbb67c7087552d04f1415681acf2650006bbfac581a74",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "08138baa580045f52cf20b26232e2ea5820f786bc53489df264f6af051a3bb44",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "93d157373fa870f0",
+          "installed_value": "97a135eaed9fc009"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "93d157373fa870f0",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "3a8aa04dc9e6beb5",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "e7b2951e8afabf28",
+          "owner": "4b6a639a90d35926",
+          "type_or_container": "0e5ab6dd6ed72f7e"
+        }
+      },
+      "original_query_id": "a3d426560cca3c54b0d53b8e5e1c72de6bfdc3c6903eef23cf656ff3d2ad35ae",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9ed06155d57b04245bd7140068fdcf4ba2020f57ff1c45ed2b883c3526aa3450",
+      "reextracted_problem_id": "e200509d41d2156931354d52a7a2a982ed15bd182a6239dc0c474a96022c984f",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not(pre-le 0)",
+        "candidate_id": "bff930ed0c2e10e37e5190e1dc7c76056738949ba637a76698adcd21fba7e427",
+        "extractor_key": "_CHECK_RECURSION_REMAINING",
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "before-first-unchecked-transition",
+        "placement_source_line": 3112,
+        "predicate_sha256": "dd593a7be50daf1bd41eafd1deb70a89f94e976d14f9aae305557ebb4230ba29",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "original_model": {
+        "cache": {},
+        "proof_profile": "gil-sequential",
+        "state": {
+          "integer_fields": {
+            "counter:b4930f94a7aa749add81": 0
+          },
+          "post_generic": {
+            "counter:b4930f94a7aa749add81": -1
+          },
+          "post_specialized": {
+            "counter:b4930f94a7aa749add81": -1
+          },
+          "source_operands": [
+            "counter:b4930f94a7aa749add81"
+          ]
+        }
+      },
+      "original_query_id": "56e4895833009f91e4994beae59f1fdcbc10aafd8f01860928e99177092b8b9c",
+      "patch_path": "tools/cpython_specialize/generated/effect_pilot/patches/LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN.patch",
+      "patch_sha256": "d6728b57c0d24c954944351d81f6a8bf76c208a68d874312bf54b89177afe5c1",
+      "reconstructed_certificate_query_id": "12dd9c8b3745a41ec328f5c5db527f51f20ff089cc3b32d5bc8144412c075ad6",
+      "reextracted_problem_id": "d4fd14f53e3f025a6614fcd5c9e5a79cc78afae10b28014b00b8bcf4075af0d2",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "d23c6d83b1b293d638f2bfc44fff90df4d79139d71918bcf7087ea67cf9e311f",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:584f19a4156bed0febf0",
+            "cache-field:fde176346a326fdf2ca8"
+          ],
+          "installed_location": "081f2df4e375ff72",
+          "installed_value": "60ed4ced383c5636"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "081f2df4e375ff72",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "da8dec44c695e4ce",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "09aafeeb363eee71",
+          "owner": "4f6f34ed874462d4",
+          "type_or_container": "e3a831210fabf486"
+        }
+      },
+      "original_query_id": "59809655683587f85ee9a50bb8eb65cc6ff2467b945e9e08aaa11f5ed9b37bef",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "d27338965f4afe8b8d5450f5e1e8c5a3465b87df2309d5e6a6e761b86ca463ff",
+      "reextracted_problem_id": "60e601bc75dd97e78a63776d86ea5fba336d845caf7ae2b88f7ecb204451504d",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "f4956d107f467a4e743ca2790ce1b4a8fa561e12a9f7e579285c0257391ac3e6",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "81584203a4ed31cd055e52846f5e4fbd3deb2ec604094b6dcf085381804e358a",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:584f19a4156bed0febf0",
+            "cache-field:fde176346a326fdf2ca8"
+          ],
+          "installed_location": "bc01677b3c54c731",
+          "installed_value": "774ccb7b5f04de9c"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "bc01677b3c54c731",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "d246419b055abda4",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "731e9c63aca5f385",
+          "owner": "d724f33c33511498",
+          "type_or_container": "00bc78b31798c626"
+        }
+      },
+      "original_query_id": "2e0a0680cfc76cbede2d2d7a1684913b156c542d42cd4ba07858687d2222ae0f",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "d27338965f4afe8b8d5450f5e1e8c5a3465b87df2309d5e6a6e761b86ca463ff",
+      "reextracted_problem_id": "60e601bc75dd97e78a63776d86ea5fba336d845caf7ae2b88f7ecb204451504d",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "d3f8c8aa7ee1ba2b99d11a79294a1dc172a6e0523fa0ac555a15c8a9727ffeb1",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_INSTANCE_VALUE",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:c1d60fe5815fb5b2d8ea"
+          ],
+          "installed_location": "1514b27d9dae1e56",
+          "installed_value": "6eedf39453e72c72"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "1514b27d9dae1e56",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "411e07b62dba03db",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "aeb257381b816ddb",
+          "owner": "4986fbf21ecce45e",
+          "type_or_container": "378731fb86e796ed"
+        }
+      },
+      "original_query_id": "d581a6b2306420f4add20387e9e6273dc78dbfabec88f6aab21c2089acc59f04",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9ab49cd798a090fe747d4eef1d3721bfd4943d0c7b646ad0bb771564c8fe4a41",
+      "reextracted_problem_id": "8dc9694321ef8ca43e7b058bb68bba2df6e72c47a02eec1eba51b8e9c6d27984",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "valid",
+        "candidate_id": "575964ce81756d784b380caa0528c3209910528cfa1261f938c656238921ccf6",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "9d5a62ffbd9e341aa94604b254134c23f750ff6fddac1f25f25760921e2e4aa9",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_INSTANCE_VALUE",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:c1d60fe5815fb5b2d8ea"
+          ],
+          "installed_location": "a627af2ad0512baa",
+          "installed_value": "ac80ec991f0ffa58"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "a627af2ad0512baa",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "51d96459987dc3f6",
+            "after_version": "v-mutated",
+            "relation": "valid"
+          },
+          "name": "9f8066dbb5b4753c",
+          "owner": "342e19a8df9731e1",
+          "type_or_container": "3bd99327545d3ac1"
+        }
+      },
+      "original_query_id": "b9d010ca6211e45e1d755a98f2efd81d827bc8e71ceebe3d6afed4ec5baff69c",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9ab49cd798a090fe747d4eef1d3721bfd4943d0c7b646ad0bb771564c8fe4a41",
+      "reextracted_problem_id": "8dc9694321ef8ca43e7b058bb68bba2df6e72c47a02eec1eba51b8e9c6d27984",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not-null",
+        "candidate_id": "49e04ae33c45918e15e8a8ef322f40447ffda1e61d00e9cd1d3d7042d85ce482",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "4a656f4ca6580ec0adedb95b3ac15ac7c2a71b73bf787bcdbd3130b9bf65e5f5",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_INSTANCE_VALUE",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:c1d60fe5815fb5b2d8ea"
+          ],
+          "installed_location": "1dd79ee47f749d04",
+          "installed_value": "99ce2ed3d7dac7a7"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "1dd79ee47f749d04",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "d691ae42211be6ee",
+            "after_version": "v-mutated",
+            "relation": "not-null"
+          },
+          "name": "5ebbe62ab7a640ac",
+          "owner": "2392fc50b9c76df4",
+          "type_or_container": "31851e6cbc0fea78"
+        }
+      },
+      "original_query_id": "807a6434559ef5a6564ffe48a5e4a23897d7fb9e8d76e33911f9179fedfaf836",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9ab49cd798a090fe747d4eef1d3721bfd4943d0c7b646ad0bb771564c8fe4a41",
+      "reextracted_problem_id": "8dc9694321ef8ca43e7b058bb68bba2df6e72c47a02eec1eba51b8e9c6d27984",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "995c25b9c20a90e6f7a26feefadbba62e42d50846085462a91b96ee3074c8167",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:9e9f276ada432ede4b25",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "1675f968fa0c72ba",
+          "installed_value": "d9bdb7f998fdaa77"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "1675f968fa0c72ba",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "5dff06a4a56eb7ab",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "a1f60e7cde7fa810",
+          "owner": "1f754999cdfa827f",
+          "type_or_container": "99971be0bdbe9945"
+        }
+      },
+      "original_query_id": "3a43862d3f0088dcf76d56e3d5d8108495dd328396caa797262e298fb51a6d6a",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "5b59255c92f0cf4b5cea972c13a488747980b4da774d19d66ca60a77e2d4b3bd",
+      "reextracted_problem_id": "b277775bdeb08e9829208cbd5091783d50e995050fdb3ecb13fce3b2baac457a",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "is-null",
+        "candidate_id": "446f2f8475c9e433d0f2458c7b9bfd467dd0f2817bfa80edeb69f991ce5cdbc3",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "3e5d7aea91cb50c941b1140908a963a092cb6d9fdac0a9e15c18068385f949ca",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_METHOD_LAZY_DICT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:9e9f276ada432ede4b25",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "5e453dc8b5dee5d7",
+          "installed_value": "b614368c2ae02710"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "5e453dc8b5dee5d7",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "ed8cbf95477aab7a",
+            "after_version": "v-mutated",
+            "relation": "is-null"
+          },
+          "name": "80e42147858a1b9b",
+          "owner": "e6ad8dfdb2a02a9b",
+          "type_or_container": "3b5788845ea7d39d"
+        }
+      },
+      "original_query_id": "99f12f8d747113c9c5e0a4a4bda47f18c4e501e66e68a8d0418685dd9f2fe9ea",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "5b59255c92f0cf4b5cea972c13a488747980b4da774d19d66ca60a77e2d4b3bd",
+      "reextracted_problem_id": "b277775bdeb08e9829208cbd5091783d50e995050fdb3ecb13fce3b2baac457a",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "10b453e502b3b759c7571861811e46ca209e012838795d7996fd89bcaca591c0",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_METHOD_NO_DICT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "c02ab1c8d37115b2",
+          "installed_value": "306b302f2a4ee095"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "c02ab1c8d37115b2",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "3dc62901947129e9",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "7379b6a7ae66b39e",
+          "owner": "30574e450371a428",
+          "type_or_container": "d3d4b3ab09efd9f5"
+        }
+      },
+      "original_query_id": "9f541d66672ac488a0ad996eb863fbeebe00b9324bc93724b76e2c85b3d4bceb",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "6e7cb0446a71777298be00a3d28b0f05b98d7c8c46ea3906aeb0c720031285a8",
+      "reextracted_problem_id": "b5e529c7cfd453d03a1b3844a29e191ea52f064484c4d913c7b68475fbf39073",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "8e1e928bbfc534523a215d4023ae5cc7114a4555d203fe62e7d6c689f943f145",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:43213bbe651ac4eb45d8",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "2a097a04aef7e644",
+          "installed_value": "0da21cd2cc76246d"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "2a097a04aef7e644",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "4a18297a5db8b2ee",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "6326d4cd76b17152",
+          "owner": "1be8b42b6843356a",
+          "type_or_container": "bff0c2249e0c2ecb"
+        }
+      },
+      "original_query_id": "70e5aaf8f7a876153ae6d3b235ac72a85e923737bf897935442e79cd7ce1c027",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "2c2c0f9e152f84e6f95675f91a5e687da06838e6a81d04fd343092fc86c7f8be",
+      "reextracted_problem_id": "4327609eacb6172196977b2eb6490effeb105a1c13ac258136784b6f1d440efd",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "valid",
+        "candidate_id": "301167c820dfe39075dd6ed1a5913ce9f57412e98c5f6dcd99ecb9cc635eaa47",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "b143ba8183be685ed28c79bd6c55cbbb3f444a7c3c76145a810b537b083b9f9b",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:43213bbe651ac4eb45d8",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "dfbe901498399444",
+          "installed_value": "75ee4fd24dc613d4"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "dfbe901498399444",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "981e4d53abfc42dc",
+            "after_version": "v-mutated",
+            "relation": "valid"
+          },
+          "name": "18292da090945467",
+          "owner": "b66cdaf088220eed",
+          "type_or_container": "3d36e5ee0221600b"
+        }
+      },
+      "original_query_id": "c9a12742bd002514c726eb4c8cd47910e9fdd7c35de1b31b27c1a3b6991de7ed",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "2c2c0f9e152f84e6f95675f91a5e687da06838e6a81d04fd343092fc86c7f8be",
+      "reextracted_problem_id": "4327609eacb6172196977b2eb6490effeb105a1c13ac258136784b6f1d440efd",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "038c3e6b8a0755af2e5034fcd2e3efda935fd479537ad91c17db776cdb370525",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "42862b645478f75195989741b700ba57359db400e11c662355769b38f01a97bd",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_METHOD_WITH_VALUES",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:43213bbe651ac4eb45d8",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "4634342a31836c2a",
+          "installed_value": "a762365e22db9529"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "4634342a31836c2a",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "52b95de1f4e509d9",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "7d2ca3aff4505233",
+          "owner": "a103dda091b7bb7e",
+          "type_or_container": "7d7c7252b0763492"
+        }
+      },
+      "original_query_id": "050a70616c3160e1e4db0c8ba26c071e1347a13ac3d31099ff36327bb583b56c",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "2c2c0f9e152f84e6f95675f91a5e687da06838e6a81d04fd343092fc86c7f8be",
+      "reextracted_problem_id": "4327609eacb6172196977b2eb6490effeb105a1c13ac258136784b6f1d440efd",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "selector-match",
+        "candidate_id": "78bea04dda5c39d7822f295aad86e47e544d4c8fa021b375683b50ca5b4cef83",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "a35ed917399c78b5969f0f00371976313b2bc36b10b7cd3f6a5ded8d007304ce",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_MODULE",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:59d58eb38c20f1c2af96",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "7a8dd194c6ba4332",
+          "installed_value": "68140afa580dc659"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "7a8dd194c6ba4332",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "1678af0f3da19a6d",
+            "after_version": "v-mutated",
+            "relation": "selector-match"
+          },
+          "name": "462f638839b3ce15",
+          "owner": "fb9799662f771271",
+          "type_or_container": "fccd9a334cd6dfdf"
+        }
+      },
+      "original_query_id": "1607dcf8ba2b5f42593160552a8bff8e06b603eeddfbc71b52276d6fbba886aa",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "e002ea1e18c0cff24085330e8da6b5e7aa77953f0e314bd2c2a19ef6d5882da6",
+      "reextracted_problem_id": "7f9a998c845a4de9e3fd699ed680ace8efa60a43b84d42206b44ad772a03b23a",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "7245cd94fcf1bb8dfd3dd07f2e3b6835fcb0165349f8e81f3abd62f5fb886bf8",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "fd8cda32edac2ee49f85dbb81e74a18d117f91146aca393f27aa711aed02aa20",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_MODULE",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:59d58eb38c20f1c2af96",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "652b06c15a6b75fb",
+          "installed_value": "75c86c8065dc4470"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "652b06c15a6b75fb",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "25c3bef555722ead",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "71df3b3ad36862a7",
+          "owner": "89fe27b6b2271ab8",
+          "type_or_container": "e627b8b24de13e44"
+        }
+      },
+      "original_query_id": "46739075ce274347d2341c0d84266771fa4350633cc1fa5e7a4838a4c244fa80",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "e002ea1e18c0cff24085330e8da6b5e7aa77953f0e314bd2c2a19ef6d5882da6",
+      "reextracted_problem_id": "7f9a998c845a4de9e3fd699ed680ace8efa60a43b84d42206b44ad772a03b23a",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not-null",
+        "candidate_id": "923819c1dda14e440b66a7bc46dea707f11752d59e8c110ce900d68313afe69b",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "da60aa03e3822713fe392d32322a41112b55791b80b4a08d751910f8d1d74ba9",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_MODULE",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:59d58eb38c20f1c2af96",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "613973c2d5641bd1",
+          "installed_value": "15e09b789d801962"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "613973c2d5641bd1",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "f78b084599af293e",
+            "after_version": "v-mutated",
+            "relation": "not-null"
+          },
+          "name": "dfd6024b75ca869c",
+          "owner": "978410e957164088",
+          "type_or_container": "5fbb649cd6a69483"
+        }
+      },
+      "original_query_id": "8ba512764eaf5e32a4fd227498fea0396d193d6e706540b879a68c6a60068525",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "e002ea1e18c0cff24085330e8da6b5e7aa77953f0e314bd2c2a19ef6d5882da6",
+      "reextracted_problem_id": "7f9a998c845a4de9e3fd699ed680ace8efa60a43b84d42206b44ad772a03b23a",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "1878a03bfffacb7c0626a34a4c6077bf6d71550bcf0b27b90461f3c0214067cc",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "f5de896a2c25bd32",
+          "installed_value": "2b74fe53a443123b"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "f5de896a2c25bd32",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "69beba63d92ca13f",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "2e38a57b51d3b3a4",
+          "owner": "69cad8bd6e88e361",
+          "type_or_container": "ae49a8dc7c1f0c22"
+        }
+      },
+      "original_query_id": "a24bba7119a36dfddc312d848dc1a1eea011783b86739a549b5e10575ca9b059",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "b671ad9844f085643ec948563d78481c186a91ffc29aa4421abf117d4ef7f8ab",
+      "reextracted_problem_id": "2325bf6c9c25f9bc5fdd37ca21729519630ba1343a7cf4bf786b0100ba1d9857",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "5a3ec2a3fd71e8b4d2c823b603387de1deb7c1ba7f352d514a8e8a9262e1f218",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:43213bbe651ac4eb45d8",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "d94e3b40eabc65bd",
+          "installed_value": "daf7eb257b538967"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "d94e3b40eabc65bd",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "23469f3530575895",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "90ac873188e71963",
+          "owner": "c2bfc13644e85fd8",
+          "type_or_container": "b2f488b411fb3012"
+        }
+      },
+      "original_query_id": "2e7566719eb69c75d8d4a5f75cb7c10574f32a1567125e7be93f1585944349ed",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9006e1d246d1a2c07ea7cff16157326186bee57bd3a4cee52eaad5aff7da253e",
+      "reextracted_problem_id": "29b7e4beee3f0afff849ed2d0a2dd17eeaf08300b450bf6e2ad555a60b15ffa9",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "valid",
+        "candidate_id": "6edfb59eeb8271118a53468ea4b88e015b78f1a628b5b547c8410b6e57f41462",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "b143ba8183be685ed28c79bd6c55cbbb3f444a7c3c76145a810b537b083b9f9b",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:43213bbe651ac4eb45d8",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "9dcba125e9cc1992",
+          "installed_value": "55b4931701653164"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "9dcba125e9cc1992",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "220cc06185b7669d",
+            "after_version": "v-mutated",
+            "relation": "valid"
+          },
+          "name": "c990636ff1622a3e",
+          "owner": "f7bca31d7ca3ddef",
+          "type_or_container": "1282945a9ae73614"
+        }
+      },
+      "original_query_id": "45c72d7f2e189311de1aff258436243d43b6649642876b6a7c951060273f3d8f",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9006e1d246d1a2c07ea7cff16157326186bee57bd3a4cee52eaad5aff7da253e",
+      "reextracted_problem_id": "29b7e4beee3f0afff849ed2d0a2dd17eeaf08300b450bf6e2ad555a60b15ffa9",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "3b92c08088d0ba8a4dfae2b28e54fdaf956edfcca1e014459378fa9295b41a16",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "42862b645478f75195989741b700ba57359db400e11c662355769b38f01a97bd",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:43213bbe651ac4eb45d8",
+            "cache-field:2d16e3dc56fa183d1c7b"
+          ],
+          "installed_location": "5a1dd7f59772fff7",
+          "installed_value": "ad5a3f3a90159e52"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "5a1dd7f59772fff7",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "3449e316cfada7f6",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "1efd05c40196576a",
+          "owner": "9df0dd4103cb3edb",
+          "type_or_container": "a7ba57f27fbbbac3"
+        }
+      },
+      "original_query_id": "ffe909347b717f284245b8e2af673319ad884fbfb359f4c01cef9a3314d34e46",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "9006e1d246d1a2c07ea7cff16157326186bee57bd3a4cee52eaad5aff7da253e",
+      "reextracted_problem_id": "29b7e4beee3f0afff849ed2d0a2dd17eeaf08300b450bf6e2ad555a60b15ffa9",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not(pre-le 0)",
+        "candidate_id": "35bcc0d8fa5ebc14bb33a83e6d48ad9dd32e3da6c04312b4d58b1c35aa520b80",
+        "extractor_key": "_CHECK_RECURSION_REMAINING",
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "before-first-unchecked-transition",
+        "placement_source_line": 3089,
+        "predicate_sha256": "dd593a7be50daf1bd41eafd1deb70a89f94e976d14f9aae305557ebb4230ba29",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_PROPERTY",
+      "original_model": {
+        "cache": {},
+        "proof_profile": "gil-sequential",
+        "state": {
+          "integer_fields": {
+            "counter:b4930f94a7aa749add81": 0
+          },
+          "post_generic": {
+            "counter:b4930f94a7aa749add81": -1
+          },
+          "post_specialized": {
+            "counter:b4930f94a7aa749add81": -1
+          },
+          "source_operands": [
+            "counter:b4930f94a7aa749add81"
+          ]
+        }
+      },
+      "original_query_id": "801fa2a9a01a2034955ebc7d215ca89bcdb4c2286d917e18853521a1ef401250",
+      "patch_path": "tools/cpython_specialize/generated/effect_pilot/patches/LOAD_ATTR_PROPERTY.patch",
+      "patch_sha256": "853b441b3cad9743c101ed34940677b7360e022ed47f4747cc12f41024b7cbee",
+      "reconstructed_certificate_query_id": "cf42238634c33fd7777e662a87c8bbcb1650fc1ddfd1a92eaac7349efdae759b",
+      "reextracted_problem_id": "e611b46483c48bcf0f74caf18d7f212260e02fabfd152564bae02bc9fa1af01c",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "5a666aa08e447fdc9cac0673fa0a6da3169606fed8c00bb0f89cccd4d578c545",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_PROPERTY",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:584f19a4156bed0febf0",
+            "cache-field:2fdf9cf38ec425d27e24"
+          ],
+          "installed_location": "41f921787e9fc06a",
+          "installed_value": "ab0604326e4ef73d"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "41f921787e9fc06a",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "fc5198b5a36a9eaa",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "7816ee7227e69336",
+          "owner": "de4dc7e2d357c469",
+          "type_or_container": "30f2660f0ac00e0b"
+        }
+      },
+      "original_query_id": "2b9bea97687b9d0d216f9b7194e40d8cced58cbabfd9ef3e0563883e46d72217",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "8cc66ffa5667687f940516b458e78b6d2d87ed4ad01b534599122dcca6df14aa",
+      "reextracted_problem_id": "d944a32a8ff0710a3ea29d56b900e7fe7465e5afe5a0bb8e927cc79b4c5c5f5a",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "626b3f5f10ba1bf341d75403ec9e291ff795fab0baa9d4a58395a72003c6fc7b",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "11ba0106569c2d73cf070a20fdedeb91289f3f1c5b64350ae45f9bde4a68f5fc",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_PROPERTY",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:584f19a4156bed0febf0",
+            "cache-field:2fdf9cf38ec425d27e24"
+          ],
+          "installed_location": "0413383ae41400e8",
+          "installed_value": "77caa19192763d24"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "0413383ae41400e8",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "50860fb8690476e1",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "15f0b46baa7c18fc",
+          "owner": "daf3b5e5bf96eac9",
+          "type_or_container": "dd740cfab806d961"
+        }
+      },
+      "original_query_id": "f0730e59c03c5585678d64b34ec26f04ff23f9feb2af335a3671b3a7d3517308",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "8cc66ffa5667687f940516b458e78b6d2d87ed4ad01b534599122dcca6df14aa",
+      "reextracted_problem_id": "d944a32a8ff0710a3ea29d56b900e7fe7465e5afe5a0bb8e927cc79b4c5c5f5a",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "7e06d24b5e97224199a89ad94b7f9eb08474a72ba8c686056c97a4a8ff3d0ec6",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_SLOT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "4642fa80ce6a809f",
+          "installed_value": "1e13adbfe88d361b"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "4642fa80ce6a809f",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "383c5502363c261b",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "40ae0347f452474b",
+          "owner": "737ab22b1415145b",
+          "type_or_container": "8c3561d98b48a215"
+        }
+      },
+      "original_query_id": "805db949091b79f8def5d49fc4d5b9c23ba9c123dad48c18f2c356358de4e2fe",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "d233d923a9ad0ee726ffc26f23ead13c1ca3a4374b163583805ef3a5c7324f23",
+      "reextracted_problem_id": "8e830e0116dd2ed658746b1347de31dc0b57abee0c1c5721d0a97e968bd74762",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not-null",
+        "candidate_id": "1b63c99ae7f3040bb033b5f2c955bba0848e5c39bd00103ca56bc4a40ef84c3c",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "53f4d0eefc2373ea5b179389f4238ccc840e3a2a025a28a3ddef7f8cc12775f0",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_SLOT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "8e08d5f67af188e2",
+          "installed_value": "164df31781ac47bb"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "8e08d5f67af188e2",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "505406537e40451f",
+            "after_version": "v-mutated",
+            "relation": "not-null"
+          },
+          "name": "38c9a2d74b14bdb2",
+          "owner": "3e1413b9dd3612ad",
+          "type_or_container": "69854745dcc5b98f"
+        }
+      },
+      "original_query_id": "401e3552856ee8912405cf94c2f7dabcba39e08e5960bcdecff881233d6a6051",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "d233d923a9ad0ee726ffc26f23ead13c1ca3a4374b163583805ef3a5c7324f23",
+      "reextracted_problem_id": "8e830e0116dd2ed658746b1347de31dc0b57abee0c1c5721d0a97e968bd74762",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "18127a9298a5060dcaa4e9752021bee5f893ca366d6c71b2d3260794dc9c8567",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "7c1f51878681891777b39c5d9e03caae3bd5f4f58b8020326d0a386cbec953ba",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_WITH_HINT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:b80e0af617d0f8ff54ab"
+          ],
+          "installed_location": "9bb917a3867a6be9",
+          "installed_value": "b5b53cfbe3ed677d"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "9bb917a3867a6be9",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "139a36467e4e58cc",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "f4af41d55237267c",
+          "owner": "80982be5948fc3b0",
+          "type_or_container": "31dd3cb64e0c532e"
+        }
+      },
+      "original_query_id": "58234c520db600a3800a61766fae50fdb147bc68f6a13fbd756830b329e2ecbc",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "bcc83f9d214395d9c5c5081f5360c17f8e05ec20adced79f52031b6831da687b",
+      "reextracted_problem_id": "6afa0cf5d45360667bc2a4bb35c46e305357925369453a117606db4b2b41fd95",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not-null",
+        "candidate_id": "08b49bcc277db1da0208f784cd712042a31d14130f31003c139241396e189137",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "827da9b40ae60f27dc623f2407ebce12d3f98c6a308287486e7a3ad33375d022",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_WITH_HINT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:b80e0af617d0f8ff54ab"
+          ],
+          "installed_location": "000eb41810939dd7",
+          "installed_value": "5817d67025cdbb0c"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "000eb41810939dd7",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "3c2c0874674945b6",
+            "after_version": "v-mutated",
+            "relation": "not-null"
+          },
+          "name": "d7100ac10c2974a8",
+          "owner": "08cd1f20f73e48ba",
+          "type_or_container": "4727d6c0fad4fe83"
+        }
+      },
+      "original_query_id": "5079523c103b3db3add1cadb5f14eab29c2e7d3b4cbf595d54af1557afbc8044",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "bcc83f9d214395d9c5c5081f5360c17f8e05ec20adced79f52031b6831da687b",
+      "reextracted_problem_id": "6afa0cf5d45360667bc2a4bb35c46e305357925369453a117606db4b2b41fd95",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not-null",
+        "candidate_id": "99fa8886294fc962fbe13ea77005ae52b03f48f0149d0849fcc15e376fb9f7c9",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "25f3b9d20c79f2bc3b3d3f9bfcbf0dbc04ebe7b5f6ea169cd5e6f9288ba423a5",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_ATTR_WITH_HINT",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:9815468146bccdb8abee",
+            "cache-field:b80e0af617d0f8ff54ab"
+          ],
+          "installed_location": "3c645a3814a10a5c",
+          "installed_value": "3089a8fae84cc68f"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "3c645a3814a10a5c",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "8e3c9c0866322c12",
+            "after_version": "v-mutated",
+            "relation": "not-null"
+          },
+          "name": "b9cd71401f374954",
+          "owner": "9b8c8737cda50583",
+          "type_or_container": "976b3563a2002d21"
+        }
+      },
+      "original_query_id": "9b7e4a1a658ade3f4908159539d6648c4f3e0d683835b63f76ff2212df1ffdb3",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "bcc83f9d214395d9c5c5081f5360c17f8e05ec20adced79f52031b6831da687b",
+      "reextracted_problem_id": "6afa0cf5d45360667bc2a4bb35c46e305357925369453a117606db4b2b41fd95",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "81fb49686ade0adf7e442706990373dd6d15d18eed7e8399e2894ffca28d0424",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "a8e5b1e230881d9f194ed621f9767c635daf6e0387776c7a909deed34cd8d9a2",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_GLOBAL_MODULE",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:5ca4f3850ccc331aaf8a",
+            "cache-field:febe1d741b49e5a9c315",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "6b71e19db8a73b3b",
+          "installed_value": "00725b721d64a5af"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "6b71e19db8a73b3b",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "da4a2073540205dd",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "acc9467e75f5f198",
+          "owner": "3b40693d727ed69a",
+          "type_or_container": "12b31861f0947cd3"
+        }
+      },
+      "original_query_id": "a9bcc80aaa6bdaefa38a5ac7e256db330540f389aafce55e2a6c606ff4ef8c0f",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "6e3b6e8d8e1de3566e4f9501a9217bc10853c8329b4589f6911062c5e74f7c85",
+      "reextracted_problem_id": "4d33be4e2d230da97052e2515c559a954ab6087f9f6e8921e2a3fea7a0d9c640",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not-null",
+        "candidate_id": "f187e160e51398d5d35a2f764aeb0cf1d14b154bcb1356f4ea5b24bc04896d2f",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "b3f81100723ae9bbdb2b22ddc37fbfd3870756fa5792339e8688f42210edc560",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_GLOBAL_MODULE",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:5ca4f3850ccc331aaf8a",
+            "cache-field:febe1d741b49e5a9c315",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "ef895ea2a6951764",
+          "installed_value": "08594bd34cbe4d92"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "ef895ea2a6951764",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "c035e29f88852072",
+            "after_version": "v-mutated",
+            "relation": "not-null"
+          },
+          "name": "04e1627f7f233b99",
+          "owner": "33db316006a6df32",
+          "type_or_container": "05c506079f2e15b8"
+        }
+      },
+      "original_query_id": "0222ab6a30756218302e00a72560df5dd6a7330058da0448f870b3290b2d8a49",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "6e3b6e8d8e1de3566e4f9501a9217bc10853c8329b4589f6911062c5e74f7c85",
+      "reextracted_problem_id": "4d33be4e2d230da97052e2515c559a954ab6087f9f6e8921e2a3fea7a0d9c640",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "f62b02d7a3eeb07c6d69d6b1fab92b9a4cada2de820a114e0589294fa662f229",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "89dbfc03db5986cfbe9c9d20138087fe2c51091ba61ae163d2df3a87e6639f93",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_GLOBAL_BUILTIN",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:5ca4f3850ccc331aaf8a",
+            "cache-field:5ca4f3850ccc331aaf8a",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "82ad532cfe9ca134",
+          "installed_value": "1c7737018deff099"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "82ad532cfe9ca134",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "87ebc47fafc175d9",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "463eecf8d6caa385",
+          "owner": "e8be76ca098bba8f",
+          "type_or_container": "ddea94d9bfbe463c"
+        }
+      },
+      "original_query_id": "70cb134cd0b4c83ab793ac82a25145c6a06693faf1e7d4940dd13af1dcff51d5",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "dbfc85f927023373fab046753ab4db07c561c0603f9fab38a0d01cb6549ddb27",
+      "reextracted_problem_id": "bab997f0665ae691c15b7481c2581be523cfb433bc4dce8db34f30d29f77321c",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": "strengthen-installer-or-mutator-invalidation-invariant",
+        "bad_state_projection": "version-eq",
+        "candidate_id": "388347321a1b2c9fa3298dcfa4f1df4c1940573fcd4074ef100bdb7c8cc89c6b",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "f16fb411663325b1b63b97279eee3ad76c7ae02417a8191e3a583c11676833a0",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_GLOBAL_BUILTIN",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:5ca4f3850ccc331aaf8a",
+            "cache-field:5ca4f3850ccc331aaf8a",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "f5eeca99af607076",
+          "installed_value": "c3f05f0c2e2e695d"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "f5eeca99af607076",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "f9e90206b53e7255",
+            "after_version": "v-mutated",
+            "relation": "version-eq"
+          },
+          "name": "d8d8d0f3a7b2802e",
+          "owner": "f11daa40e8498421",
+          "type_or_container": "762fde4b51a97cac"
+        }
+      },
+      "original_query_id": "163bc463c3c41e257fe9794f91e51b8fb5740d26b2089d438ebf685bf25c567c",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "dbfc85f927023373fab046753ab4db07c561c0603f9fab38a0d01cb6549ddb27",
+      "reextracted_problem_id": "bab997f0665ae691c15b7481c2581be523cfb433bc4dce8db34f30d29f77321c",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "not-null",
+        "candidate_id": "4228ea00a6a843e118d614955d7eb0092053a9d3bd643568091dac7f2023c2f0",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "14cdef9411b39be64c38e54d82bf8bbfbc22c4a3a36ceaa18cccce508724a2bf",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_GLOBAL_BUILTIN",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [
+            "cache-field:5ca4f3850ccc331aaf8a",
+            "cache-field:5ca4f3850ccc331aaf8a",
+            "cache-field:1bc04b5291c26a46d918"
+          ],
+          "installed_location": "3a1bbbeecc0580f8",
+          "installed_value": "213e1af6e24cef2b"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "3a1bbbeecc0580f8",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "721bf61a034aa3b3",
+            "after_version": "v-mutated",
+            "relation": "not-null"
+          },
+          "name": "3c0f7076401944e5",
+          "owner": "3e5d2257ae852b61",
+          "type_or_container": "502562a8f9e1f3a2"
+        }
+      },
+      "original_query_id": "31c16fdb04f6f94a1cc1e542094d4de75b6de12ad0d60aeb903d5591f8b8692d",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "dbfc85f927023373fab046753ab4db07c561c0603f9fab38a0d01cb6549ddb27",
+      "reextracted_problem_id": "bab997f0665ae691c15b7481c2581be523cfb433bc4dce8db34f30d29f77321c",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "selector-match",
+        "candidate_id": "a1bf932e52f5035f2e0e545c3623e69709fb85ef8111e19100de5026ebb42dff",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "c11a9ece89a45407c9507685f230a066a28ee0caa1da747c13a4c5ed9659c4c7",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_SUPER_ATTR_ATTR",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [],
+          "installed_location": "0054bf623fca325b",
+          "installed_value": "c9877c8b29648c1e"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "0054bf623fca325b",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "032a25523b70824c",
+            "after_version": "v-mutated",
+            "relation": "selector-match"
+          },
+          "name": "b914d1e280a8b16f",
+          "owner": "66b0b8869cab4648",
+          "type_or_container": "e1a4d2f2fccd47f1"
+        }
+      },
+      "original_query_id": "e2f5d65cfc3d657b81a8ccdbcd53c0607e8bce61e3ce733917869c20f9e181d6",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "0ac83c7a9e51f977dc2aac456f51a5ebbafb32f02e7a860c8e3df8f82cbd028c",
+      "reextracted_problem_id": "1ffdca608cbef8418ff8e5e82ca6461092b6ce54303316d00c33cc252d85e166",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "selector-match",
+        "candidate_id": "bcfe879f74cb39cbd829817964b2c6566fb989daeb2b125eb14914d8c0743f73",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "a1008cf98ccd0d06015b43f918a96f4424006c1c4cb727ab6e4711f430dcacab",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_SUPER_ATTR_ATTR",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [],
+          "installed_location": "8a9200ad3ce71df9",
+          "installed_value": "dd7c17f25f628dd7"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "8a9200ad3ce71df9",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "634f6f86ef070a60",
+            "after_version": "v-mutated",
+            "relation": "selector-match"
+          },
+          "name": "040a53635f5ae21e",
+          "owner": "eef72c54fbd7c0ff",
+          "type_or_container": "acebee73218bdd27"
+        }
+      },
+      "original_query_id": "f1521a6846f4bb71a4353b61decb2af248f8a3f1abbe82bcb878564ba6f66360",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "0ac83c7a9e51f977dc2aac456f51a5ebbafb32f02e7a860c8e3df8f82cbd028c",
+      "reextracted_problem_id": "1ffdca608cbef8418ff8e5e82ca6461092b6ce54303316d00c33cc252d85e166",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "selector-match",
+        "candidate_id": "a31c20ca85c18593f40aebaae0b333e4d1c6da8cda74130dcbc402c33575c13c",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "921d5a2d47e7d5dbbdf4b362de365e0859fdcde51a533166cb54c4b38c428dcc",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_SUPER_ATTR_METHOD",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [],
+          "installed_location": "e838fdd60d50378e",
+          "installed_value": "5fa9c302274a667f"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "e838fdd60d50378e",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "d244ee45aedf8f52",
+            "after_version": "v-mutated",
+            "relation": "selector-match"
+          },
+          "name": "5ea5d81aa37ed2be",
+          "owner": "c5279f906d12d6d3",
+          "type_or_container": "3f91e2cad38bbba2"
+        }
+      },
+      "original_query_id": "cca90baf3b6a32554f5c8e851859045be598aef95697b319ccc414fe3baea77b",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "e5818aa67d3936f893a1239e00b141f9ba752c35b4351424d81caf8e2e15e622",
+      "reextracted_problem_id": "60074a93d69fe4c6ea07c00edb496628ccabf826f0aaaca58f17a0f8d845ac00",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    },
+    {
+      "candidate": {
+        "alternative_invariant_repair": null,
+        "bad_state_projection": "selector-match",
+        "candidate_id": "21ea47ec39a2f7c2c4ae514f89217fa4d70ab2732be014ef60596c686d007a83",
+        "extractor_key": null,
+        "language_id": "typed-source-predicate-and-invariant.v1",
+        "placement": "restore-runtime-validity-check",
+        "placement_source_line": null,
+        "predicate_sha256": "82dc1c1c46e35a261cf3da42cdb2bd9b1d28d01549729f117d37496b6fc3c28a",
+        "prefix_effect_safe": true,
+        "repair_kind": "local-guard",
+        "schema_version": 1
+      },
+      "label": "LOAD_SUPER_ATTR_METHOD",
+      "materialization": "restore-source-derived-runtime-guard",
+      "original_model": {
+        "cache": {
+          "fields": [],
+          "installed_location": "663c08270f2dce74",
+          "installed_value": "4471acbaaacaae5d"
+        },
+        "proof_profile": "gil-sequential",
+        "state": {
+          "before": {
+            "location": "663c08270f2dce74",
+            "version": "v-installed"
+          },
+          "mutation": {
+            "after_location": "706cdb9e133e984a",
+            "after_version": "v-mutated",
+            "relation": "selector-match"
+          },
+          "name": "859c343f326e791c",
+          "owner": "962178b7e3a5c96b",
+          "type_or_container": "d14bea1d29f9e055"
+        }
+      },
+      "original_query_id": "8e590c528c362d2c047be4a5e53773d25f2df9f5cdd82127793160562d49087b",
+      "patch_path": null,
+      "patch_sha256": null,
+      "reconstructed_certificate_query_id": "e5818aa67d3936f893a1239e00b141f9ba752c35b4351424d81caf8e2e15e622",
+      "reextracted_problem_id": "60074a93d69fe4c6ea07c00edb496628ccabf826f0aaaca58f17a0f8d845ac00",
+      "reextracted_status": "unsat",
+      "reextracted_validation_status": "passed"
+    }
+  ],
+  "report_id": "aa724c736681552912436dae3e884eb795b7f63f36ef098e4dce34e5c240d795",
+  "schema_version": 1,
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_version": "3.15.0b4"
+}
