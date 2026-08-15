@@ -232,6 +232,33 @@ CALL/cache 단계에서는 다음 효과가 추가로 필요하다.
 이 효과들도 완성된 CALL variant로 묶지 않고 독립적인 typed obligation과 Rocq
 composition lemma로 확장한다.
 
+## 후속 Goal: GuardIR lattice + 공통 CEGIS guard 완화
+
+opcode/family별 완화 후보 화이트리스트를 제거하고, source predicate의 원자 의미와
+논리 구조만으로 유한 후보 lattice를 만든다.
+
+- [x] `And`/`Or`, exact/subtype, compactness, integer threshold, identity,
+      routing, capacity를 표현하는 정규화 GuardIR을 추가한다.
+- [x] implication order와 정규화된 meet/join을 구현한다.
+- [x] reviewed atomic predicate contract로만 source predicate를 GuardIR에 내린다.
+- [x] opcode, family, template ID, uop 이름을 읽지 않는 후보 생성기를 만든다.
+- [x] Rocq proof/refutation oracle을 사용하는 공통 CEGIS 탐색기를 만든다.
+- [x] 반례의 상향 폐쇄로 더 넓은 unsafe 후보를 제거한다.
+- [x] 서로 비교 불가능한 maximal safe 후보를 모두 반환한다.
+- [x] open/profile-conditional 후보가 maximality를 바꿀 수 있으면 패치를 막는다.
+- [x] conjunct 삭제, exact→subtype, exact+compact→exact, recursion threshold를
+      공통 lattice에서 재현한다.
+- [x] `TO_BOOL_INT`와 `CALL_KW_PY` patch가 공통 경로로 생성되고 재추출됨을 확인한다.
+- [x] rename, conjunct order, held-out identity 독립성 테스트를 추가한다.
+- [x] GuardIR/CEGIS/proof/source hash를 C patch manifest에 묶는다.
+- [x] 후보 생성기 identity 독립성 AST audit와 정량 평가기를 추가한다.
+- [x] CPython 3.14, 3.15, main 전체 fresh extraction/kernel/guard 회귀를 고정한다.
+- [x] 전체 테스트와 생성 artifact audit를 마치고 정량 결과를 문서화한다.
+
+사람이 계속 제공하는 TCB 경계는 atomic predicate contract/source lowering,
+family별 Rocq semantics/lemma, observation profile이다. 임의의 C helper 의미를
+이름만 보고 추측하거나, source lowering이 없는 증명 결과를 패치로 내보내지 않는다.
+
 ## 사용자에게서 받을 구현 Goal
 
 ```text

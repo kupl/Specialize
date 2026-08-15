@@ -1,6 +1,6 @@
 (** Generated from CPython's BINARY_OP_SUBSCR_GETITEM
     installation, per-type cache construction, execution, and invalidation
-    sources.  3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38).  Do not edit. *)
+    sources.  3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_subscr Require Import SubscriptGetitem.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module SubscriptGetitemConstructionExtracted.
   Import CPythonSubscriptGetitem.
 
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
 
   Definition installation_source : string :=
     "Python/specialize.c".
@@ -111,9 +111,9 @@ Module SubscriptGetitemConstructionExtracted.
   Definition function_version_clear_line : nat :=
     349.
   Definition function_version_mutators : list string :=
-    ["PyFunction_SetDefaults"; "PyFunction_SetVectorcall"; "PyFunction_SetKwDefaults"; "PyFunction_SetClosure"; "func_set_code"; "func_set_defaults"; "func_set_kwdefaults"; "func_clear"].
+    ["PyFunction_SetDefaults"; "PyFunction_SetVectorcall"; "PyFunction_SetKwDefaults"; "PyFunction_SetClosure"; "func_set_code"; "func_set_defaults"; "func_set_kwdefaults"].
   Definition function_mutator_clear_lines : list nat :=
-    [441; 455; 491; 530; 700; 852; 900; 1184].
+    [453; 462; 495; 528; 688; 775; 818].
 
   (** A typed successful source path.  The Python extractor creates this
       interface only after checking exact-Python-function selection,

@@ -70,8 +70,8 @@
       "source_line": 6440
     }
   },
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "execution": {
     "assertions": [
       "PyFunction_Check ( getitem_o )",
@@ -242,14 +242,13 @@
     "function_clear_line": 349,
     "function_clearer": "func_clear_version",
     "function_mutator_clear_lines": [
-      441,
-      455,
-      491,
-      530,
-      700,
-      852,
-      900,
-      1184
+      453,
+      462,
+      495,
+      528,
+      688,
+      775,
+      818
     ],
     "function_mutators": [
       "PyFunction_SetDefaults",
@@ -258,8 +257,7 @@
       "PyFunction_SetClosure",
       "func_set_code",
       "func_set_defaults",
-      "func_set_kwdefaults",
-      "func_clear"
+      "func_set_kwdefaults"
     ],
     "function_source_file": "Objects/funcobject.c",
     "type_sites": [

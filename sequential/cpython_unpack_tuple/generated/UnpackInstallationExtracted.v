@@ -1,15 +1,15 @@
 (** Generated from [_Py_Specialize_UnpackSequence] in Python/specialize.c.
     The checked fallthrough arity gates establish that TWO_TUPLE can only be
-    installed with bytecode operand 2. 3.15.0rc1+dev
-    (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    installed with bytecode operand 2. 3.15.0b4
+    (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module UnpackInstallationExtracted.
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition source_file : string := "Python/specialize.c".
   Definition construction_function : string := "_Py_Specialize_UnpackSequence".
 

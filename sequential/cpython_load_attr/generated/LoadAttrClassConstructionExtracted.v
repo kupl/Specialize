@@ -1,6 +1,6 @@
 (** Generated from CPython's path-sensitive
     [specialize_class_load_attr] cache construction and bytecode execution IR.
-    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_load_attr Require Import LoadAttrClass.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module LoadAttrClassConstructionExtracted.
   Import CPythonLoadAttrClass.
 
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition construction_source : string :=
     "Python/specialize.c".
   Definition construction_function : string := "specialize_class_load_attr".

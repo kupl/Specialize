@@ -1,7 +1,7 @@
 (** Generated from [_Py_Specialize_Send],
     [_SEND], [_PyEval_GetIter], and
-    [Python/codegen.c:5376-5527] in CPython 3.15.0rc1+dev
-    (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    [Python/codegen.c:5376-5527] in CPython 3.15.0b4
+    (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_send Require Import Send.
 
@@ -11,8 +11,8 @@ Open Scope string_scope.
 Module SendConstructionExtracted.
   Import CPythonSend.
 
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition installation_function : string :=
@@ -37,9 +37,9 @@ Module SendConstructionExtracted.
   Definition virtual_indexed_send_branch_directions : list bool :=
     [false; true].
 
-  Definition generic_op_line : nat := 1676.
-  Definition generic_generator_line : nat := 1679.
-  Definition generic_virtual_line : nat := 1696.
+  Definition generic_op_line : nat := 1668.
+  Definition generic_generator_line : nat := 1671.
+  Definition generic_virtual_line : nat := 1688.
   Definition get_iter_tagged_zero_line : nat :=
     1118.
   Definition await_case_line : nat := 5376.

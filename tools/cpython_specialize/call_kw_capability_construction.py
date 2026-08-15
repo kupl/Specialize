@@ -20,6 +20,7 @@ from .call_kw_construction import (
 )
 from .extractor import (
     analyze_cpython,
+    analyze_cpython_source_file,
     extract_from_session,
 )
 from .installations import BranchFact
@@ -178,6 +179,8 @@ class NonPythonCallKwConstructionReport(_SerializableReport):
 
 def _semantic_call_kw_reports(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
 ) -> tuple[
     PythonFrameCallKwConstructionReport,
     BoundMethodCallKwConstructionReport,
@@ -185,8 +188,20 @@ def _semantic_call_kw_reports(
 ]:
     """Discover all CALL_KW roles from action effects and install dataflow."""
 
-    session = analyze_cpython(cpython_root)
-    index = SourceEffectIndex.build_all(session.cpython_root, session.analyzer.lexer)
+    session = (
+        analyze_cpython(cpython_root)
+        if bytecodes_source is None
+        else analyze_cpython_source_file(cpython_root, bytecodes_source)
+    )
+    index = SourceEffectIndex.build_all(
+        session.cpython_root,
+        session.analyzer.lexer,
+        source_overrides=(
+            {"Python/bytecodes.c": bytecodes_source}
+            if bytecodes_source is not None
+            else None
+        ),
+    )
     invalidation_binding = replace(
         _version_invalidation_component(index),
         capability="call-kw-version-invalidation",
@@ -589,20 +604,32 @@ def _semantic_call_kw_reports(
 
 def build_python_frame_call_kw_construction_report(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
 ) -> PythonFrameCallKwConstructionReport:
-    return _semantic_call_kw_reports(cpython_root)[0]
+    return _semantic_call_kw_reports(
+        cpython_root, bytecodes_source=bytecodes_source
+    )[0]
 
 
 def build_bound_method_call_kw_construction_report(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
 ) -> BoundMethodCallKwConstructionReport:
-    return _semantic_call_kw_reports(cpython_root)[1]
+    return _semantic_call_kw_reports(
+        cpython_root, bytecodes_source=bytecodes_source
+    )[1]
 
 
 def build_non_python_call_kw_construction_report(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
 ) -> NonPythonCallKwConstructionReport:
-    return _semantic_call_kw_reports(cpython_root)[2]
+    return _semantic_call_kw_reports(
+        cpython_root, bytecodes_source=bytecodes_source
+    )[2]
 
 
 def combine_call_kw_capability_reports(

@@ -1,6 +1,6 @@
 (** Generated from CPython's fixed-purpose CALL installers,
     generic CALL macro, and three specialized macros in
-    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_call Require Import CallPurpose.
 
@@ -11,8 +11,8 @@ Module CallPurposeConstructionExtracted.
   Import CPythonCallPurpose.
 
   Definition source_version : string :=
-    "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+    "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition bytecode_source_file : string :=
     "Python/bytecodes.c".
   Definition specialization_source_file : string :=
@@ -20,8 +20,8 @@ Module CallPurposeConstructionExtracted.
   Definition target_names : list string :=
     ["CALL_BUILTIN_CLASS"; "CALL_ISINSTANCE"; "CALL_LIST_APPEND"].
   Definition installation_lines : list nat := [1668; 1847; 1725].
-  Definition execution_lines : list nat := [4903; 5087; 5094].
-  Definition generic_call_line : nat := 4427.
+  Definition execution_lines : list nat := [4895; 5079; 5086].
+  Definition generic_call_line : nat := 4419.
   Definition generic_call_protocol : string :=
     "source-effect-generic-call".
   Definition generic_periodic_helper : string :=

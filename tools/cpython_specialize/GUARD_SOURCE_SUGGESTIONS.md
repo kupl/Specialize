@@ -10,6 +10,12 @@ report into reviewable CPython C source patches. It handles both categories:
 - a kernel-proved guard strengthening that repairs a counterexample; and
 - a maximal kernel-proved guard relaxation that safely enlarges the fast path.
 
+Relaxation candidates now come from the name-independent GuardIR lattice and
+common CEGIS search described in
+[`GUARD_IR_CEGIS.md`](GUARD_IR_CEGIS.md). The source materializer accepts only
+a complete finite-lattice frontier with an exact GuardIR relaxation binding;
+legacy recommendations without that binding fail closed.
+
 Run the complete materializer with an exact CPython checkout:
 
 ```sh

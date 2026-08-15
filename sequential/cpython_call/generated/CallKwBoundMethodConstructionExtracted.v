@@ -1,5 +1,5 @@
 (** Generated from one source-isolated CPython CALL_KW
-    capability in 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38).  Do not edit. *)
+    capability in 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_call Require Import CallKw.
 
@@ -8,8 +8,8 @@ Open Scope string_scope.
 
 Module CallKwBoundMethodConstructionExtracted.
   Import CPythonCallKw.
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
 
   (** Emitted only after checking the generic recursion entry, the unchecked
       [_PUSH_FRAME], and the absence of the recursion guard in this rule. *)

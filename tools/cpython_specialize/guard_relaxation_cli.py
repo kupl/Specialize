@@ -109,10 +109,23 @@ def recommended_mutation_ids(report: dict[str, object]) -> list[str]:
         candidates = group.get("maximal_proven_relaxations")
         if not isinstance(candidates, list):
             raise GuardABEvaluationError("safe-generalization candidates are malformed")
+        maximality = group.get("finite_lattice_maximality_status")
+        if candidates and maximality != "complete":
+            raise GuardABEvaluationError(
+                "safe-generalization frontier is not complete in GuardIR"
+            )
+        if candidates and not _is_sha256(group.get("cegis_search_id")):
+            raise GuardABEvaluationError(
+                "safe-generalization lacks a bound CEGIS search"
+            )
         for candidate in candidates:
             mutation_id = candidate.get("mutation_id") if isinstance(candidate, dict) else None
             if not _is_sha256(mutation_id):
                 raise GuardABEvaluationError("safe-generalization mutation id is malformed")
+            if not _is_sha256(candidate.get("guard_ir_relaxation_id")):
+                raise GuardABEvaluationError(
+                    "safe-generalization lacks a GuardIR candidate binding"
+                )
             result.append(mutation_id)
     if len(result) != len(set(result)):
         raise GuardABEvaluationError("duplicate safe-generalization recommendation")

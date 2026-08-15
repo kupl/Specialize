@@ -41,6 +41,14 @@ class SourceMutationEvaluationError(RuntimeError):
     pass
 
 
+def _semantic_shape_fingerprint(nsir: object) -> str:
+    """Compare proof semantics while retaining strict source hashes elsewhere."""
+
+    payload = dict(nsir.semantic_dict())
+    payload["construction_source_content_hashes"] = ()
+    return "nsir-shape-" + sha256_text(canonical_json(payload))[:16]
+
+
 @dataclass(frozen=True)
 class _SourceMutation:
     mutation_id: str
@@ -666,6 +674,7 @@ def build_source_mutation_evaluation(cpython_root: Path) -> dict[str, object]:
         call_nsir = normalize_rule(
             call_rule, construction_evidence=call_evidence
         )
+        call_semantic_shape = _semantic_shape_fingerprint(call_nsir)
         call_control = _admission(call_rule, construction=call_evidence)
         if not call_control["admitted"]:
             raise SourceMutationEvaluationError(
@@ -885,6 +894,7 @@ def build_source_mutation_evaluation(cpython_root: Path) -> dict[str, object]:
                 nsir = normalize_rule(rule, construction_evidence=evidence)
                 admission = _admission(rule, construction=evidence)
                 fingerprint = nsir.fingerprint()
+                semantic_shape = _semantic_shape_fingerprint(nsir)
             except (ExtractionError, RuntimeError, SyntaxError, ValueError) as error:
                 extraction_status = "failed"
                 admission = {
@@ -896,7 +906,8 @@ def build_source_mutation_evaluation(cpython_root: Path) -> dict[str, object]:
                     "diagnostics": [str(error)],
                 }
                 fingerprint = None
-            same_nsir = fingerprint == call_nsir.fingerprint()
+                semantic_shape = None
+            same_nsir = semantic_shape == call_semantic_shape
             accepted_outcome = (
                 bool(admission["admitted"]) and same_nsir
                 if expectation == "semantic-preserving"
@@ -1098,7 +1109,8 @@ def validate_source_mutation_evaluation(report: dict[str, object]) -> None:
             )
         if not observed:
             raise SourceMutationEvaluationError(
-                "source-mutation suite has a false acceptance/rejection"
+                "source-mutation suite has a false acceptance/rejection: "
+                f"{case.get('mutation_id')}"
             )
     metrics = report.get("metrics")
     if not isinstance(metrics, dict):

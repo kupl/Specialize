@@ -20,10 +20,12 @@ from tools.cpython_specialize.guard_analysis import (
     _call_one_arg_runtime_script,
     _compare_runtime_script,
     _compile_adapter,
+    _conjuncts,
     _contains_runtime_script,
     _guard_strengthening_kind,
     _guard_repair_safe_generalization_recommendations,
     _guard_uop_consumers,
+    _generalization_candidates,
     _safe_generalization_recommendations,
     _shared_recursion_threshold_analysis,
     _subscript_container_runtime_script,
@@ -64,9 +66,12 @@ class GuardAnalysisTests(unittest.TestCase):
         self.assertEqual(report["rules_with_guard_nsir"], 89)
         self.assertEqual(report["rules_without_guard_nsir"], 2)
         self.assertEqual(report["guard_conjunct_count"], 244)
-        self.assertEqual(report["mutation_eligible_conjunct_count"], 179)
-        self.assertEqual(report["mutation_excluded_conjunct_count"], 65)
-        self.assertEqual(report["mutation_count"], 213)
+        self.assertEqual(report["mutation_eligible_conjunct_count"], 205)
+        self.assertEqual(report["mutation_excluded_conjunct_count"], 39)
+        self.assertEqual(report["mutation_count"], 239)
+        self.assertEqual(report["guard_cegis_search_count"], 205)
+        self.assertEqual(report["guard_cegis_complete_count"], 0)
+        self.assertEqual(report["guard_cegis_open_count"], 205)
         self.assertEqual(report["mutation_coverage"], 1.0)
         self.assertEqual(
             {
@@ -75,7 +80,6 @@ class GuardAnalysisTests(unittest.TestCase):
             },
             {
                 "version-equality",
-                "descriptor-predicate",
                 "layout-predicate",
             },
         )
@@ -266,9 +270,10 @@ class GuardAnalysisTests(unittest.TestCase):
         self.assertEqual(
             report["open_obligation_reasons"],
             {
-                "kernel-check-not-requested": 194,
+                "kernel-check-not-requested": 207,
+                "mutation-template-gap": 11,
                 "original-guard-insufficient": 7,
-                "profile-exclusion-gap": 12,
+                "profile-exclusion-gap": 14,
             },
         )
         self.assertEqual(
@@ -325,7 +330,7 @@ class GuardAnalysisTests(unittest.TestCase):
             if mutation["open_obligation_reason"]
             == "profile-exclusion-gap"
         ]
-        self.assertEqual(len(profile_excluded), 12)
+        self.assertEqual(len(profile_excluded), 14)
         self.assertEqual(
             {item["original_predicate"] for item in profile_excluded},
             {
@@ -339,6 +344,8 @@ class GuardAnalysisTests(unittest.TestCase):
                 "frame -> tlbc_index != ( ( _PyThreadStateImpl * ) tstate ) -> tlbc_index",
                 "! LOCK_OBJECT ( list )",
                 "! LOCK_OBJECT ( self_o )",
+                "! LOCK_OBJECT ( owner_o )",
+                "! LOCK_OBJECT ( dict )",
             },
         )
         for mutation in report["mutations"]:
@@ -793,7 +800,7 @@ class GuardAnalysisTests(unittest.TestCase):
             )
             is not None
         ]
-        self.assertEqual(len(selected), 206)
+        self.assertEqual(len(selected), 221)
         self.assertTrue(
             all(mutation["status"] == "open-obligation" for mutation in selected)
         )
@@ -1169,6 +1176,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-alloc-init-direct-recursion-threshold-refutation",
                 "call-alloc-init-direct-stack-space-refutation",
                 "call-frame-direct-exact-pep523-refutation",
+                "call-frame-direct-exact-callable-shape-refutation",
                 "call-frame-direct-exact-arity-refutation",
                 "call-frame-direct-exact-stack-space-refutation",
                 "call-frame-direct-exact-recursion-refutation",
@@ -1176,25 +1184,37 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-bound-exact-pep523-refutation",
                 "call-frame-bound-exact-self-null-refutation",
                 "call-frame-bound-exact-method-shape-refutation",
+                "call-frame-bound-exact-method-function-shape-refutation",
                 "call-frame-bound-exact-arity-refutation",
                 "call-frame-bound-exact-stack-space-refutation",
                 "call-frame-bound-exact-recursion-refutation",
                 "call-frame-bound-exact-recursion-threshold-safe-relaxation",
                 "call-frame-direct-general-pep523-refutation",
+                "call-frame-direct-general-callable-shape-refutation",
                 "call-frame-direct-general-recursion-refutation",
                 "call-frame-direct-general-recursion-threshold-safe-relaxation",
                 "call-frame-bound-general-pep523-refutation",
                 "call-frame-bound-general-method-shape-refutation",
+                "call-frame-bound-general-method-function-shape-refutation",
+                "call-frame-bound-general-self-null-refutation",
                 "call-frame-bound-general-recursion-refutation",
                 "call-frame-bound-general-recursion-threshold-safe-relaxation",
                 "call-method-descriptor-descriptor-fastcall-descriptor-shape-refutation",
+                "call-method-descriptor-descriptor-fastcall-arity-refutation",
+                "call-method-descriptor-descriptor-fastcall-convention-refutation",
                 "call-method-descriptor-descriptor-fastcall-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-fastcall-keywords-descriptor-shape-refutation",
+                "call-method-descriptor-descriptor-fastcall-keywords-arity-refutation",
+                "call-method-descriptor-descriptor-fastcall-keywords-convention-refutation",
                 "call-method-descriptor-descriptor-fastcall-keywords-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-noargs-descriptor-shape-refutation",
+                "call-method-descriptor-descriptor-noargs-arity-refutation",
+                "call-method-descriptor-descriptor-noargs-convention-refutation",
                 "call-method-descriptor-descriptor-noargs-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-noargs-recursion-refutation",
                 "call-method-descriptor-descriptor-one-arg-descriptor-shape-refutation",
+                "call-method-descriptor-descriptor-one-arg-arity-refutation",
+                "call-method-descriptor-descriptor-one-arg-convention-refutation",
                 "call-method-descriptor-descriptor-one-arg-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-one-arg-recursion-refutation",
                 "call-purpose-observable-builtin-class-callable-type-refutation",
@@ -1213,6 +1233,7 @@ class GuardAnalysisTests(unittest.TestCase):
                 "profile-resume-check-signal-clock-refutation",
                 "profile-resume-check-tlbc-index-refutation",
                 "profile-call-list-append-lock-guard-equivalence",
+                "profile-store-attr-hint-lock-guard-equivalence",
                 "profile-for-iter-range-unique-safe-relaxation",
                 "profile-store-subscr-list-lock-guard-equivalence",
                 "profile-subscript-list-result-safe-relaxation",
@@ -1266,6 +1287,7 @@ class GuardAnalysisTests(unittest.TestCase):
         }
         expected = {
             "CALL_PY_EXACT_ARGS": {
+                "call-frame-direct-exact-callable-shape-refutation",
                 "call-frame-direct-exact-pep523-refutation",
                 "call-frame-direct-exact-arity-refutation",
                 "call-frame-direct-exact-stack-space-refutation",
@@ -1276,12 +1298,14 @@ class GuardAnalysisTests(unittest.TestCase):
                 "call-frame-bound-exact-pep523-refutation",
                 "call-frame-bound-exact-self-null-refutation",
                 "call-frame-bound-exact-method-shape-refutation",
+                "call-frame-bound-exact-method-function-shape-refutation",
                 "call-frame-bound-exact-arity-refutation",
                 "call-frame-bound-exact-stack-space-refutation",
                 "call-frame-bound-exact-recursion-refutation",
                 "call-frame-bound-exact-recursion-threshold-safe-relaxation",
             },
             "CALL_PY_GENERAL": {
+                "call-frame-direct-general-callable-shape-refutation",
                 "call-frame-direct-general-pep523-refutation",
                 "call-frame-direct-general-recursion-refutation",
                 "call-frame-direct-general-recursion-threshold-safe-relaxation",
@@ -1289,6 +1313,8 @@ class GuardAnalysisTests(unittest.TestCase):
             "CALL_BOUND_METHOD_GENERAL": {
                 "call-frame-bound-general-pep523-refutation",
                 "call-frame-bound-general-method-shape-refutation",
+                "call-frame-bound-general-method-function-shape-refutation",
+                "call-frame-bound-general-self-null-refutation",
                 "call-frame-bound-general-recursion-refutation",
                 "call-frame-bound-general-recursion-threshold-safe-relaxation",
             },
@@ -1317,19 +1343,20 @@ class GuardAnalysisTests(unittest.TestCase):
             / "tools/cpython_specialize/generated/evaluation/"
             "CPython314Branch8ece4daCounterEffectInventory.json"
         )
-        heldout_guard_path = (
-            self.project_root
-            / "tools/cpython_specialize/generated/evaluation/"
-            "CPython314Branch8ece4daGuardAdequacyMinimality.json"
-        )
         heldout_plans = {
             plan["opcode"]: plan
             for plan in json.loads(heldout_plan_path.read_text())["plans"]
         }
-        heldout_mutations = json.loads(heldout_guard_path.read_text())[
-            "mutations"
-        ]
         for opcode, expected_kinds in expected.items():
+            heldout_mutations = [
+                {
+                    "opcode": opcode,
+                    "conjunct": conjunct,
+                    "mutation_kind": mutation_kind,
+                }
+                for conjunct in _conjuncts(heldout_plans[opcode])
+                for mutation_kind, _ in _generalization_candidates(conjunct)
+            ]
             actual = {
                 kind
                 for mutation in heldout_mutations
@@ -1774,19 +1801,27 @@ class GuardAnalysisTests(unittest.TestCase):
         }
         expected = {
             "CALL_METHOD_DESCRIPTOR_FAST": {
+                "call-method-descriptor-descriptor-fastcall-arity-refutation",
+                "call-method-descriptor-descriptor-fastcall-convention-refutation",
                 "call-method-descriptor-descriptor-fastcall-descriptor-shape-refutation",
                 "call-method-descriptor-descriptor-fastcall-receiver-subtype-safe-relaxation",
             },
             "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS": {
+                "call-method-descriptor-descriptor-fastcall-keywords-arity-refutation",
+                "call-method-descriptor-descriptor-fastcall-keywords-convention-refutation",
                 "call-method-descriptor-descriptor-fastcall-keywords-descriptor-shape-refutation",
                 "call-method-descriptor-descriptor-fastcall-keywords-receiver-subtype-safe-relaxation",
             },
             "CALL_METHOD_DESCRIPTOR_NOARGS": {
+                "call-method-descriptor-descriptor-noargs-arity-refutation",
+                "call-method-descriptor-descriptor-noargs-convention-refutation",
                 "call-method-descriptor-descriptor-noargs-descriptor-shape-refutation",
                 "call-method-descriptor-descriptor-noargs-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-noargs-recursion-refutation",
             },
             "CALL_METHOD_DESCRIPTOR_O": {
+                "call-method-descriptor-descriptor-one-arg-arity-refutation",
+                "call-method-descriptor-descriptor-one-arg-convention-refutation",
                 "call-method-descriptor-descriptor-one-arg-descriptor-shape-refutation",
                 "call-method-descriptor-descriptor-one-arg-receiver-subtype-safe-relaxation",
                 "call-method-descriptor-descriptor-one-arg-recursion-refutation",
@@ -2181,8 +2216,12 @@ class GuardAnalysisTests(unittest.TestCase):
             "STORE_ATTR_INSTANCE_VALUE": {
                 "profile-store-attr-instance-lock-guard-equivalence",
             },
-            "STORE_ATTR_SLOT": set(),
-            "STORE_ATTR_WITH_HINT": set(),
+            "STORE_ATTR_SLOT": {
+                "profile-store-attr-slot-lock-guard-equivalence",
+            },
+            "STORE_ATTR_WITH_HINT": {
+                "profile-store-attr-hint-lock-guard-equivalence",
+            },
         }
         for opcode, expected_kinds in expected.items():
             renamed_plan = deepcopy(plans[opcode])
@@ -2210,7 +2249,7 @@ class GuardAnalysisTests(unittest.TestCase):
             and mutation["conjunct"].get("semantic_helper")
             == "LOCK_OBJECT"
         ]
-        self.assertEqual(len(locks), 1)
+        self.assertEqual(len(locks), 3)
         self.assertTrue(
             all(
                 mutation["open_obligation_reason"]

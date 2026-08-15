@@ -22,11 +22,12 @@ from typing import Any
 
 from .extractor import analyze_cpython, analyze_cpython_source_file, extract_from_session
 from .guard_analysis import validate_guard_analysis_report
+from .guard_ir import GUARD_IR_SCHEMA_VERSION
 from .templates.contracts import PROFILE_EXCLUSIONS
 from .templates.manifest import canonical_json, sha256_text
 
 
-GUARD_PATCH_MANIFEST_SCHEMA_VERSION = 3
+GUARD_PATCH_MANIFEST_SCHEMA_VERSION = 4
 GUARD_AB_EVALUATION_SCHEMA_VERSION = 2
 
 
@@ -1531,9 +1532,13 @@ def _select_mutation(report: dict[str, Any], mutation_id: str) -> dict[str, Any]
     recommendations = report.get("safe_generalization_recommendations", [])
     recommended = any(
         isinstance(group, dict)
+        and group.get("finite_lattice_maximality_status") == "complete"
+        and isinstance(group.get("cegis_search_id"), str)
         and any(
             isinstance(candidate, dict)
             and candidate.get("mutation_id") == mutation_id
+            and candidate.get("guard_ir_relaxation_id")
+            == mutation.get("guard_ir_relaxation_id")
             for candidate in group.get("maximal_proven_relaxations", [])
         )
         for group in recommendations
@@ -1875,6 +1880,11 @@ def materialize_guard_patch(
         "patch_scope": adapter.patch_scope,
         "guard_report_id": guard_report.get("report_id"),
         "mutation_id": mutation_id,
+        "guard_ir_schema_version": mutation.get("guard_ir_schema_version"),
+        "guard_ir_relaxation_id": mutation.get("guard_ir_relaxation_id"),
+        "atomic_predicate_contract_ids": mutation.get(
+            "atomic_predicate_contract_ids"
+        ),
         "opcode": adapter.opcode,
         "mutation_kind": adapter.mutation_kind,
         "source_commit": mutation.get("source_commit"),
@@ -1940,6 +1950,16 @@ def validate_guard_patch_manifest(
     for key in ("materialization_id", "guard_report_id", "mutation_id"):
         if not _is_sha256(manifest.get(key)):
             errors.append(f"invalid patch-manifest digest: {key}")
+    if manifest.get("guard_ir_schema_version") != GUARD_IR_SCHEMA_VERSION:
+        errors.append("patch manifest GuardIR schema mismatch")
+    if not _is_sha256(manifest.get("guard_ir_relaxation_id")):
+        errors.append("patch manifest lacks a GuardIR relaxation binding")
+    contract_ids = manifest.get("atomic_predicate_contract_ids")
+    if not isinstance(contract_ids, list) or any(
+        not isinstance(contract_id, str) or not contract_id
+        for contract_id in contract_ids
+    ):
+        errors.append("patch manifest atomic predicate contracts are malformed")
     if not isinstance(manifest.get("source_commit"), str) or re.fullmatch(
         r"[0-9a-f]{40}", str(manifest.get("source_commit"))
     ) is None:

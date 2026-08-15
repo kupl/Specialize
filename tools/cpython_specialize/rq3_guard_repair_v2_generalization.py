@@ -63,7 +63,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "BINARY_OP_SUBSCR_GETITEM",
         "_CHECK_PEP_523",
-        ("2044c9cc6edaa6a50d65cb72ea1c972fac41b182d9571459cb56b09ed404b134",),
+        ("500acfae4b4e0ef769f8924fa796e6f1e8c551aac3b420c4fd86a09228ae5791",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -71,7 +71,7 @@ _HELDOUT_TARGETS = (
         "recursion-limit-guard-deletion",
         "CALL_METHOD_DESCRIPTOR_NOARGS",
         "_CHECK_RECURSION_LIMIT",
-        ("6ca2a189344af469a8e035e4c47a8d69d36da56592941ec08651f884a9dcc9d3",),
+        ("3ab027eb21e8a7b58839b2499cb59b9cce1e12b8399dc843796f36ff75e5baa9",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -79,7 +79,7 @@ _HELDOUT_TARGETS = (
         "recursion-limit-guard-deletion",
         "CALL_METHOD_DESCRIPTOR_O",
         "_CHECK_RECURSION_LIMIT",
-        ("10fc67cae65142a2c5af5b78c6cc09173402f52f09306d17f3878a7d2313908e",),
+        ("db398c797633bb6c73f119614a3c0da0934f8561022210732c38292851b5dfae",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -87,7 +87,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "FOR_ITER_GEN",
         "_CHECK_PEP_523",
-        ("714f3c03e53a448e40d5595f7a3754943ee3ff2467997ba1946dc8551ef62c66",),
+        ("3d337a3a3abbd6fb84c8a1a16ef4d88bcf944cdc972dc2dcdd4462c242bead5b",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -95,7 +95,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
         "_CHECK_PEP_523",
-        ("b423d5985e79668717ee6e238c638ee211256cef6c0731b7b0abf0f8ecbcda72",),
+        ("0a56a78d09ec7ae59a54a25839d1887a2b952943020abfd45a14659abe84a08d",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -103,7 +103,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "LOAD_ATTR_PROPERTY",
         "_CHECK_PEP_523",
-        ("41b25db5b9b5cf89276378830694a810b872787a928df518db0bc8ca3fbd732e",),
+        ("628658f069fe2e4d549891856bd649d67597ba98bb2574a23a5ec6ded5caf126",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -111,7 +111,7 @@ _HELDOUT_TARGETS = (
         "pep523-guard-deletion",
         "SEND_GEN",
         "_CHECK_PEP_523",
-        ("1ba96f4a5814a88563d0b8d3895fccab6e8b1168f474902505b538d96cb8c888",),
+        ("5a5441edb7dbfb050adc113e1550c26703da6191b3ea6748aef308c7cd47b2ba",),
         "missing-semantic-guard",
     ),
 )

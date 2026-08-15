@@ -1,0 +1,79 @@
+{
+  "atomic_predicate_contract_schema_version": 1,
+  "completeness_scope": {
+    "claim": "all maximal safe relaxations in each finite, source-realizable GuardIR lattice whose oracle frontier is complete",
+    "does_not_claim": [
+      "completeness over arbitrary C predicates",
+      "automatic invention of atomic predicate semantics",
+      "runtime profitability",
+      "support outside the declared observation profile"
+    ]
+  },
+  "evaluation_id": "9816f3e97eff14fec1390dc2144e324c91249c5bc9fd2afb89283f93202e401c",
+  "guard_cegis_schema_version": 1,
+  "guard_ir_schema_version": 1,
+  "guard_report_id": "16cf1777791c45d1305db29fafde08fb34f044eb4f117342ff6a476b60300ab8",
+  "guard_report_sha256": "0a1051d1820fa2fef7f4bab021b7d5ebe84e194e555f7b930a6dc6f99f488083",
+  "identity_independence_audit": {
+    "audited_fields": [
+      "family",
+      "opcode",
+      "template_id",
+      "uop"
+    ],
+    "candidate_generator": "tools/cpython_specialize/guard_ir.py",
+    "candidate_generator_sha256": "eca699b162f2d10645377e873976c59272fed1655cd10a48b181b3cac9776180",
+    "forbidden_identity_field_reads": [],
+    "status": "passed"
+  },
+  "manual_semantic_boundaries": [
+    "atomic predicate contracts and their source lowerings",
+    "family-specific Rocq semantics and proof/refutation lemmas",
+    "observation boundary and profile exclusions",
+    "runtime performance and upstream review"
+  ],
+  "metrics": {
+    "atomic_contract_uses": {
+      "guard-atom.long-exact-compact.v1": 39,
+      "guard-atom.opaque-source-predicate.v1": 114,
+      "guard-atom.protocol-routing.v1": 6,
+      "guard-atom.recursion-counter-threshold.v1": 12,
+      "guard-atom.singleton-identity.v1": 3,
+      "guard-atom.stack-capacity.v1": 6,
+      "guard-atom.type-exactness.v1": 55
+    },
+    "candidate_kinds": {
+      "capacity-predicate-deletion": 6,
+      "compactness-deletion": 13,
+      "conjunct-deletion": 129,
+      "exact-and-compact-deletion": 13,
+      "exact-type-to-subclass": 59,
+      "recursion-threshold-relaxation": 6,
+      "routing-predicate-deletion": 6,
+      "singleton-identity-deletion": 3
+    },
+    "candidates": 235,
+    "complete_searches": 171,
+    "counterexample_eliminations": 14,
+    "excluded_conjuncts": 39,
+    "guard_conjuncts": 242,
+    "lattices": 203,
+    "maximal_safe_candidates": 15,
+    "multi_maximal_frontiers": 0,
+    "open_searches": 32,
+    "oracle_queries": 221,
+    "oracle_verdicts": {
+      "guard-equivalent": 6,
+      "guard-necessary": 182,
+      "open-obligation": 28,
+      "safe-relaxation": 19
+    },
+    "proof_oracle_adapter_kinds": 204,
+    "published_patch_candidates": 15,
+    "query_avoidance_rate": 0.059574468085106386,
+    "unique_lattice_shapes": 7
+  },
+  "schema_version": 1,
+  "source_commit": "cd98657f0a8767e44c1db40dadedb5e278f7bdac",
+  "source_version": "3.16.0a0"
+}

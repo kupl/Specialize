@@ -1,5 +1,5 @@
 (** Generated from one source-isolated CPython CALL capability.
-    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38).  Do not edit. *)
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_call Require Import CallPyExactArgs CallOneArg.
 
@@ -9,8 +9,8 @@ Open Scope string_scope.
 Module CallOneArgBuiltinClassConstructionExtracted.
   Import CPythonCallPyExactArgs CPythonCallOneArg.
 
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
 
   Inductive SuccessfulOneArgSourcePath : OneArgKind -> Type :=
   | TypeOneSourcePath : SuccessfulOneArgSourcePath CallTypeOne

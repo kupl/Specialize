@@ -112,8 +112,8 @@ _CASES = (
         2,
         "insufficient-existing-guard",
         (
-            "417df74d28c731329dbada9a3510f109a74f701a64b143924d5b8f162fcb08d9",
-            "b162807caecc82e20b6919bd6f7af533194d3b9b6bd7c60320bd0de63f62ba7e",
+            "395fca52635f0dfe9a76a2c878279c2ff4baa509feb0c6f8510cd8b4e10d2661",
+            "98be9b438b63a3b2ef92167638a4cbe3dfbb884b09bc651ec6724f4a2890a14c",
         ),
     ),
     _MutationSpec(
@@ -128,7 +128,7 @@ _CASES = (
         "",
         1,
         "missing-state-guard",
-        ("3fecd735eb164d464e37540cf7bacf69bd5cce21fd5c78d15213b6af4102855c",),
+        ("c34f4634647b5edf9437ea1737404a12229f813f4a4336b0136f3a56b4b7e4b7",),
     ),
     _MutationSpec(
         "add-int-swap-helper",

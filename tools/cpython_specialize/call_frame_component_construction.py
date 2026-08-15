@@ -18,7 +18,12 @@ from .cache_construction import (
     _execution_cache_reads,
     _significant,
 )
-from .extractor import ExtractionError, analyze_cpython, extract_from_session
+from .extractor import (
+    ExtractionError,
+    analyze_cpython,
+    analyze_cpython_source_file,
+    extract_from_session,
+)
 from .installations import BranchFact
 from .ir import RuntimeEffect
 from .source_effect_ir import (
@@ -179,7 +184,24 @@ def _profile(regions: tuple[SourceEffectRegion, ...]) -> CallFrameProfile:
     )
     if len(matches) != 1:
         raise CacheConstructionError("CALL frame semantic profile is ambiguous")
-    return matches[0]
+    profile = matches[0]
+    if not profile.requires_exception_boundary:
+        frame_entries = tuple(
+            effect
+            for region in regions
+            for effect in region.effects
+            if effect.atomic_contract_id == "frame-entry"
+        )
+        if (
+            len(frame_entries) != 1
+            or len(frame_entries[0].semantic_arguments) < 3
+            or "+" not in frame_entries[0].semantic_arguments[2]
+        ):
+            raise CacheConstructionError(
+                "exact CALL frame-entry arity no longer combines explicit "
+                "arguments with the optional receiver"
+            )
+    return profile
 
 
 def _branch_facts(effect: SourceEffect) -> tuple[BranchFact, ...]:
@@ -346,12 +368,34 @@ def _version_invalidation_component(
 
 def build_python_frame_call_construction_report(
     cpython_root: Path,
-    **_: Any,
+    *,
+    bytecodes_source: Path | None = None,
+    specialize_source: Path | None = None,
+    function_source: Path | None = None,
+    layout_source: Path | None = None,
 ) -> PythonFrameCallConstructionReport:
-    session = analyze_cpython(cpython_root)
+    session = (
+        analyze_cpython(cpython_root)
+        if bytecodes_source is None
+        else analyze_cpython_source_file(cpython_root, bytecodes_source)
+    )
     if not (session.cpython_root / "Python" / "bytecodes.c").is_file():
         raise ExtractionError("missing CALL bytecode source")
-    index = SourceEffectIndex.build_all(session.cpython_root, session.analyzer.lexer)
+    overrides = {
+        relative: source
+        for relative, source in (
+            ("Python/bytecodes.c", bytecodes_source),
+            ("Python/specialize.c", specialize_source),
+            ("Objects/funcobject.c", function_source),
+            ("Include/internal/pycore_code.h", layout_source),
+        )
+        if source is not None
+    }
+    index = SourceEffectIndex.build_all(
+        session.cpython_root,
+        session.analyzer.lexer,
+        source_overrides=overrides,
+    )
     generic, generic_regions, generic_edges, generic_binding = (
         _generic_call_component(session, index)
     )
@@ -409,6 +453,14 @@ def build_python_frame_call_construction_report(
                 + ("missing" if not routes else "ambiguous")
             )
         route = routes[0]
+        if not any(
+            "+" in condition
+            for condition in route.install_effect.branch_conditions
+        ):
+            raise CacheConstructionError(
+                "CALL frame installer arity no longer accounts for the "
+                "optional bound receiver"
+            )
         writes = tuple(
             effect for effect in route.installer_region.effects
             if effect.ordinal < route.install_effect.ordinal
@@ -424,6 +476,11 @@ def build_python_frame_call_construction_report(
                 f"CALL frame cache producer/consumer changed for {target}"
             )
         write, read = writes[0], reads[0]
+        if re.search(r"[+*/]", write.arguments[1]):
+            raise CacheConstructionError(
+                "CALL frame cache writer no longer stores the selected "
+                "function version unchanged"
+            )
         field = _field_name(write.arguments[0])
         if field != read.name:
             raise CacheConstructionError(

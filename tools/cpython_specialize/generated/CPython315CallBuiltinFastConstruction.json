@@ -1,6 +1,6 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "generic_call": {
     "atomic_contract_ids": [
       "checked-frame-dispatch",
@@ -20,7 +20,7 @@
     ],
     "binding_capability": "call-generic-vectorcall",
     "source_file": "Python/bytecodes.c",
-    "source_line": 4427
+    "source_line": 4419
   },
   "remaining_trusted_contracts": [
     "periodic-check-preserves-call-outcome",
@@ -105,7 +105,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 4963,
+          "source_line": 4955,
           "uop": "_CALL_BUILTIN_FAST"
         },
         {
@@ -118,7 +118,7 @@
       ],
       "semantic_kind": "builtin-fast",
       "source_file": "Python/bytecodes.c",
-      "source_line": 4985,
+      "source_line": 4977,
       "stability_protocol": "runtime-exact-cfunction+flags-revalidation",
       "target": "CALL_BUILTIN_FAST",
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST",
@@ -202,7 +202,7 @@
           "classification": "python_exception",
           "condition": null,
           "primitive": "ERROR_NO_POP",
-          "source_line": 5001,
+          "source_line": 4993,
           "uop": "_CALL_BUILTIN_FAST_WITH_KEYWORDS"
         },
         {
@@ -215,7 +215,7 @@
       ],
       "semantic_kind": "builtin-fast-keywords",
       "source_file": "Python/bytecodes.c",
-      "source_line": 5019,
+      "source_line": 5011,
       "stability_protocol": "runtime-exact-cfunction+flags-revalidation",
       "target": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
       "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS",
@@ -418,27 +418,27 @@
           "call"
         ]
       ],
-      "source_content_hash": "90029628f21d28beccf817ae9c748073cb2033a1e2c4f7f2a6638c6f679030d2",
+      "source_content_hash": "bcf32f25693354a5365fa634add04781f702c421a4ecd244a1efeeb26997bb7d",
       "source_effect_semantic_hash": "ddba76c7a84278b1b75620d00146a130e71725173f85d170bcc68eda896407ba",
       "source_spans": [
         {
-          "end_line": 4475,
+          "end_line": 4467,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4427
+          "start_line": 4419
         }
       ]
     },
     {
       "atomic_contract_hash": "1bda58a7506a987eb130a6949524530ae8d4ef6df039ac1b191a3b3345886e7c",
       "capability": "call-builtin-action:builtin-fast",
-      "interprocedural_binding_hash": "cfa333521798e263e60d704e5c786bde0a1557d1807f3b617d31271072544949",
+      "interprocedural_binding_hash": "f1380479c8780a7dea9eb39433d738c6f809ec6676770c5252cf018cb00c56c9",
       "region_semantic_hashes": [
         "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
         "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
-        "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
         "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
         "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
         "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+        "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
         "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
         "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
         "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca"
@@ -550,21 +550,6 @@
           "call"
         ],
         [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          0,
-          "write"
-        ],
-        [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          1,
-          "call"
-        ],
-        [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          2,
-          "call"
-        ],
-        [
           "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
           0,
           "call"
@@ -587,6 +572,21 @@
         [
           "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
           1,
+          "call"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          0,
+          "write"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          1,
+          "call"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          2,
           "call"
         ],
         [
@@ -680,8 +680,8 @@
           "call"
         ]
       ],
-      "source_content_hash": "f8e152eb2009e7836ec84b21a9d94ed07ee5f9c6b78a69c9604e230811c77f0e",
-      "source_effect_semantic_hash": "c61f5f105920f19315b7f94d827801061812ef32379e1e020e914e72c13df5e8",
+      "source_content_hash": "fb8b277df02d7b76a3b28c075a243c64f95b81f8e90f6d7a64fe47cd35aed371",
+      "source_effect_semantic_hash": "82da9aa2cc74761fb892abf32d5265781bf8a7e675d7c6f0b1208d20d28f4f9e",
       "source_spans": [
         {
           "end_line": 56,
@@ -709,24 +709,24 @@
           "start_line": 384
         },
         {
-          "end_line": 4961,
+          "end_line": 4953,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4957
+          "start_line": 4949
         },
         {
-          "end_line": 4983,
+          "end_line": 4975,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4963
+          "start_line": 4955
         },
         {
-          "end_line": 4993,
+          "end_line": 4985,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4985
+          "start_line": 4977
         },
         {
-          "end_line": 6463,
+          "end_line": 6455,
           "source_file": "Python/bytecodes.c",
-          "start_line": 6461
+          "start_line": 6453
         }
       ]
     },
@@ -977,16 +977,16 @@
     {
       "atomic_contract_hash": "6df3db05649403590bedfbc0a532e27573f85ddc6bb7970b35bf79d02a447c70",
       "capability": "call-builtin-context:builtin-fast",
-      "interprocedural_binding_hash": "f731c4b86f412a87c75125a8f968ad3cb609fe9528bbe86ccebf7a9dc4020b05",
+      "interprocedural_binding_hash": "c97557af8ce3bd1fc746a1d3f82782bf3462653b75c9a9d256dc00e91d3f283c",
       "region_semantic_hashes": [
         "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
         "17a50237df9d427de4feb2d59f0d2109d449d78a52b3cf8c5ca97ea130915fa6",
         "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
-        "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
         "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
         "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
         "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
         "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+        "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
         "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
         "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862",
         "dba741a761782099a18a6b038a57e1b24d1c35ecbd005fc4553caf720fb912ca"
@@ -1323,21 +1323,6 @@
           "return"
         ],
         [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          0,
-          "write"
-        ],
-        [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          1,
-          "call"
-        ],
-        [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          2,
-          "call"
-        ],
-        [
           "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
           0,
           "write"
@@ -1548,6 +1533,21 @@
           "call"
         ],
         [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          0,
+          "write"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          1,
+          "call"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          2,
+          "call"
+        ],
+        [
           "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
           0,
           "return"
@@ -1638,8 +1638,8 @@
           "call"
         ]
       ],
-      "source_content_hash": "5d7b9cf6d2d26a2b1049aa0dbaa3fd89f2f061914b7d98eef1ec039533b3533f",
-      "source_effect_semantic_hash": "64f545da7fb49bb4012487692b5295116479116b9811da9b2418864281f524cd",
+      "source_content_hash": "89b24cdd5ad5ba4763c13e44d61c813c27a816c72b55413129923b94781f48f7",
+      "source_effect_semantic_hash": "8f17535177ced5617977c89a62a9ec263cc1a3374da9cf1e1b37263452ec7710",
       "source_spans": [
         {
           "end_line": 860,
@@ -1647,9 +1647,9 @@
           "start_line": 851
         },
         {
-          "end_line": 4983,
+          "end_line": 4975,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4963
+          "start_line": 4955
         },
         {
           "end_line": 1862,
@@ -1657,14 +1657,9 @@
           "start_line": 1819
         },
         {
-          "end_line": 166,
+          "end_line": 4467,
           "source_file": "Python/bytecodes.c",
-          "start_line": 163
-        },
-        {
-          "end_line": 4475,
-          "source_file": "Python/bytecodes.c",
-          "start_line": 4427
+          "start_line": 4419
         },
         {
           "end_line": 361,
@@ -1677,9 +1672,14 @@
           "start_line": 384
         },
         {
-          "end_line": 6463,
+          "end_line": 6455,
           "source_file": "Python/bytecodes.c",
-          "start_line": 6461
+          "start_line": 6453
+        },
+        {
+          "end_line": 166,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 163
         },
         {
           "end_line": 56,
@@ -1687,29 +1687,29 @@
           "start_line": 54
         },
         {
-          "end_line": 4993,
+          "end_line": 4985,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4985
+          "start_line": 4977
         },
         {
-          "end_line": 4961,
+          "end_line": 4953,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4957
+          "start_line": 4949
         }
       ]
     },
     {
       "atomic_contract_hash": "5270086551df5e48dc13476e174e838263ea6a53b0fc621677835395a6244e1f",
       "capability": "call-builtin-action:builtin-fast-keywords",
-      "interprocedural_binding_hash": "a33b89f00a9204af5ecd72ea56b059466fe751635ce16e2c2152ad99d1626ae5",
+      "interprocedural_binding_hash": "92a6588818f56afcb44dfa2a95ad8f6cdec123fb6479024825392fc9ad1b8976",
       "region_semantic_hashes": [
         "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
         "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
-        "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
         "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
         "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
         "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
         "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+        "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
         "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
         "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862"
       ],
@@ -1820,21 +1820,6 @@
           "call"
         ],
         [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          0,
-          "write"
-        ],
-        [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          1,
-          "call"
-        ],
-        [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          2,
-          "call"
-        ],
-        [
           "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
           0,
           "write"
@@ -1887,6 +1872,21 @@
         [
           "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
           1,
+          "call"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          0,
+          "write"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          1,
+          "call"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          2,
           "call"
         ],
         [
@@ -1950,8 +1950,8 @@
           "compose"
         ]
       ],
-      "source_content_hash": "ee7d8bf4cc747ee32f991985cca0d3c2e10f83ced6d78e0fc6fee496baa51362",
-      "source_effect_semantic_hash": "e56f533498a67c7ce16c1b94b4a73c6a575862817ba2399911425cfe9422627c",
+      "source_content_hash": "12b9e323b9d0093fd454b917d564429a7271bea94ffc1768e429696a1474507c",
+      "source_effect_semantic_hash": "4c5366176959b3cfa27b0bf8c8a3b85c47596ce32fea19b805c5ce97e464b521",
       "source_spans": [
         {
           "end_line": 56,
@@ -1979,24 +1979,24 @@
           "start_line": 384
         },
         {
-          "end_line": 4999,
+          "end_line": 4991,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4995
+          "start_line": 4987
         },
         {
-          "end_line": 5017,
+          "end_line": 5009,
           "source_file": "Python/bytecodes.c",
-          "start_line": 5001
+          "start_line": 4993
         },
         {
-          "end_line": 5027,
+          "end_line": 5019,
           "source_file": "Python/bytecodes.c",
-          "start_line": 5019
+          "start_line": 5011
         },
         {
-          "end_line": 6463,
+          "end_line": 6455,
           "source_file": "Python/bytecodes.c",
-          "start_line": 6461
+          "start_line": 6453
         }
       ]
     },
@@ -2247,17 +2247,17 @@
     {
       "atomic_contract_hash": "8e9baba22e5929d6e8ab7060ca0bfd3f84a24ea2f2ffe645ecb25f32b24bedf7",
       "capability": "call-builtin-context:builtin-fast-keywords",
-      "interprocedural_binding_hash": "13ef5b03cd917e7c2fc5dc9905346518039141ef869696198f585892889151d0",
+      "interprocedural_binding_hash": "ff20f38cfbea257256b785e776e6f2254d41a02b95f303dd879dc1ce71c6e9e7",
       "region_semantic_hashes": [
         "0b24aa81d367eb3b68dcadf67add2ddbbbff0bb720a04c17d02b65c18b8e2bce",
         "30e77c4147fec6d81c6eedefedfeb0781e862cb77a158c0db34520c0fc511a95",
         "3553a84038ae49f8ce61b010589ebf20217b479f18624e76b7117a22b24e8ff1",
-        "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
         "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
         "810b53410f595fca538a932ccf8872bb40387b69df00ce511a08bbf7ecfe1b7a",
         "826f14e3ca6e1806b6d25c0cd9a69348dcdc2e44e316e8947a9ff475370513b5",
         "8fa8917a0cd5b59e62539bbf9715ed7116c033d36cbbc74610e68f6582288e6b",
         "94d835d1a58c4e918a4055992753ad420ab549783cf793e97b15c161e887aea8",
+        "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
         "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
         "bd081542b92389f302a23322e6258a8fb67227e16669f70b921931050181d862"
       ],
@@ -2593,21 +2593,6 @@
           "return"
         ],
         [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          0,
-          "write"
-        ],
-        [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          1,
-          "call"
-        ],
-        [
-          "42278de4cbd15ef7bc9d2132915fba62adaa3e379bb0a8ec7f6f9143d8eb290b",
-          2,
-          "call"
-        ],
-        [
           "56b71d546462a73ef65e36546d84d4e8f3142241150cdde034b3317d3232e046",
           0,
           "write"
@@ -2848,6 +2833,21 @@
           "call"
         ],
         [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          0,
+          "write"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          1,
+          "call"
+        ],
+        [
+          "95fdcaf46b60e72e3ce29fe8730266df99e1ac03b5322c7ed5c30ee436d3b6ef",
+          2,
+          "call"
+        ],
+        [
           "96f1ea4db710dc2b6df4f31755685d4ff4a0ea6cadb760c9fc2ac9729f186b1a",
           0,
           "return"
@@ -2908,8 +2908,8 @@
           "compose"
         ]
       ],
-      "source_content_hash": "1607f55e15ac29382ab18c295841799a78d9a3b62440d76adc14c58764819a83",
-      "source_effect_semantic_hash": "714708959f2196d41774ba7d5ca985157a4c5b6fb1531fa2467428fd52e56b76",
+      "source_content_hash": "8b5382dafb73d186fb37acac476cc38b4571eb31e2c00487ebc17d626602632d",
+      "source_effect_semantic_hash": "50dc1048593693dc47022bab4854e37af3a1533274a5dc023d5a26c548103c09",
       "source_spans": [
         {
           "end_line": 860,
@@ -2917,9 +2917,9 @@
           "start_line": 851
         },
         {
-          "end_line": 5017,
+          "end_line": 5009,
           "source_file": "Python/bytecodes.c",
-          "start_line": 5001
+          "start_line": 4993
         },
         {
           "end_line": 1862,
@@ -2927,19 +2927,14 @@
           "start_line": 1819
         },
         {
-          "end_line": 166,
+          "end_line": 4991,
           "source_file": "Python/bytecodes.c",
-          "start_line": 163
+          "start_line": 4987
         },
         {
-          "end_line": 4999,
+          "end_line": 4467,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4995
-        },
-        {
-          "end_line": 4475,
-          "source_file": "Python/bytecodes.c",
-          "start_line": 4427
+          "start_line": 4419
         },
         {
           "end_line": 361,
@@ -2952,9 +2947,14 @@
           "start_line": 384
         },
         {
-          "end_line": 6463,
+          "end_line": 6455,
           "source_file": "Python/bytecodes.c",
-          "start_line": 6461
+          "start_line": 6453
+        },
+        {
+          "end_line": 166,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 163
         },
         {
           "end_line": 56,
@@ -2962,9 +2962,9 @@
           "start_line": 54
         },
         {
-          "end_line": 5027,
+          "end_line": 5019,
           "source_file": "Python/bytecodes.c",
-          "start_line": 5019
+          "start_line": 5011
         }
       ]
     }

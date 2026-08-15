@@ -247,8 +247,14 @@ class SourceEffectIndex:
         source_files: Iterable[str] | None = None,
         *,
         reviewed_helper_contracts: Mapping[str, AtomicContract] | None = None,
+        source_overrides: Mapping[str, Path] | None = None,
+        known_local_names: Iterable[str] = (),
     ) -> "SourceEffectIndex":
         root = cpython_root.resolve()
+        overrides = {
+            relative: path.resolve()
+            for relative, path in (source_overrides or {}).items()
+        }
         relative_files = (
             tuple(source_files)
             if source_files is not None
@@ -261,7 +267,7 @@ class SourceEffectIndex:
         layout_candidates: dict[str, set[tuple[str, ...]]] = {}
         alias_candidates: dict[str, set[str]] = {}
         for relative in sorted(set(relative_files)):
-            path = root / relative
+            path = overrides.get(relative, root / relative)
             if not path.is_file():
                 raise SourceEffectError(f"source evidence file not found: {relative}")
             text = path.read_text(errors="surrogateescape")
@@ -351,10 +357,10 @@ class SourceEffectIndex:
         # into an explicit install effect without naming any provider root.
         raw_regions = list(_propagate_interprocedural_installs(tuple(raw_regions)))
 
-        local_names = frozenset(
-            region.provenance_name
-            for region in raw_regions
-        )
+        local_names = frozenset((
+            *(region.provenance_name for region in raw_regions),
+            *known_local_names,
+        ))
         contracts = dict(reviewed_helper_contracts or {})
         regions = tuple(
             _canonicalize_region(region, local_names, contracts)
@@ -393,10 +399,85 @@ class SourceEffectIndex:
         lexer: Any,
         *,
         reviewed_helper_contracts: Mapping[str, AtomicContract] | None = None,
+        source_overrides: Mapping[str, Path] | None = None,
     ) -> "SourceEffectIndex":
         root = cpython_root.resolve()
         relative_files = _discover_cpython_sources(root)
-        source_fingerprint = _source_files_fingerprint(root, relative_files)
+        overrides = {
+            relative: path.resolve()
+            for relative, path in (source_overrides or {}).items()
+        }
+        unknown_overrides = set(overrides).difference(relative_files)
+        if unknown_overrides:
+            raise SourceEffectError(
+                "source override is outside the discovered source index: "
+                + ", ".join(sorted(unknown_overrides))
+            )
+        if overrides:
+            # Mutation and held-out evaluations commonly replace one source
+            # file at a time.  Reuse the reviewed whole-tree index, rebuild
+            # every region from each changed file, and then reconstruct the
+            # global call graph and identities.  No region from an overridden
+            # file survives this splice.
+            baseline = cls.build_all(
+                root,
+                lexer,
+                reviewed_helper_contracts=reviewed_helper_contracts,
+            )
+            replacement = cls.build(
+                root,
+                lexer,
+                tuple(sorted(overrides)),
+                reviewed_helper_contracts=reviewed_helper_contracts,
+                source_overrides=overrides,
+                known_local_names=(
+                    region.provenance_name for region in baseline.regions
+                ),
+            )
+            regions = tuple(sorted(
+                (
+                    *(
+                        region
+                        for region in baseline.regions
+                        if region.span.source_file not in overrides
+                    ),
+                    *replacement.regions,
+                ),
+                key=lambda region: (
+                    region.span.source_file,
+                    region.span.start_line,
+                    region.span.end_line,
+                    region.semantic_hash,
+                ),
+            ))
+            call_edges = _build_call_graph_edges(regions)
+            semantic_payload = {
+                "schema": SOURCE_EFFECT_IR_SCHEMA_VERSION,
+                "regions": sorted(region.semantic_hash for region in regions),
+                "call_graph": sorted(
+                    (edge.semantic_dict for edge in call_edges),
+                    key=lambda item: _hash_json(item),
+                ),
+            }
+            source_payload = [
+                {
+                    "semantic_hash": region.semantic_hash,
+                    "source_hash": region.source_hash,
+                    "span": asdict(region.span),
+                }
+                for region in regions
+            ]
+            return cls(
+                schema_version=SOURCE_EFFECT_IR_SCHEMA_VERSION,
+                cpython_root=str(root),
+                regions=regions,
+                call_graph_edges=call_edges,
+                index_hash=_hash_json(semantic_payload),
+                source_index_hash=_hash_json(source_payload),
+            )
+        source_fingerprint = _source_files_fingerprint(
+            root, relative_files, source_overrides=overrides
+        )
         contract_fingerprint = _hash_json({
             name: asdict(contract)
             for name, contract in sorted(
@@ -415,6 +496,7 @@ class SourceEffectIndex:
             lexer,
             relative_files,
             reviewed_helper_contracts=reviewed_helper_contracts,
+            source_overrides=overrides,
         )
         if len(_SOURCE_EFFECT_INDEX_CACHE) >= 4:
             _SOURCE_EFFECT_INDEX_CACHE.pop(next(iter(_SOURCE_EFFECT_INDEX_CACHE)))
@@ -1824,12 +1906,16 @@ def _hash_json(value: Any) -> str:
 
 
 def _source_files_fingerprint(
-    root: Path, relative_files: Iterable[str]
+    root: Path,
+    relative_files: Iterable[str],
+    *,
+    source_overrides: Mapping[str, Path] | None = None,
 ) -> str:
+    overrides = source_overrides or {}
     digest = hashlib.sha256()
     for relative in sorted(set(relative_files)):
         encoded = relative.encode("utf-8", "surrogateescape")
-        content = (root / relative).read_bytes()
+        content = overrides.get(relative, root / relative).read_bytes()
         digest.update(len(encoded).to_bytes(8, "big"))
         digest.update(encoded)
         digest.update(len(content).to_bytes(8, "big"))

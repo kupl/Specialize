@@ -1,6 +1,6 @@
 (** Generated from name-independent typed SourceEffectIR evidence.
     Concrete provider names below are diagnostic provenance only.
-    CPython 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_control_flow Require Import ControlFlow.
 
@@ -11,19 +11,19 @@ Module ControlFlowConstructionExtracted.
   Import CPythonControlFlow.
 
   Definition source_version : string :=
-    "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+    "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition bytecode_source_file : string :=
     "Python/bytecodes.c".
   Definition specialization_source_file : string :=
     "<multiple>".
   Definition target_names : list string :=
     ["JUMP_BACKWARD_JIT"; "JUMP_BACKWARD_NO_JIT"; "RESUME_CHECK"; "RESUME_CHECK_JIT"].
-  Definition installation_lines : list nat := [3548; 3548; 2990; 2985].
-  Definition execution_lines : list nat := [3596; 3591; 226; 245].
+  Definition installation_lines : list nat := [3540; 3540; 2990; 2985].
+  Definition execution_lines : list nat := [3588; 3583; 226; 245].
   Definition generic_instruction_lines : list nat :=
-    [3585; 220].
-  Definition jit_component_line : nat := 3556.
+    [3577; 220].
+  Definition jit_component_line : nat := 3548.
 
   Inductive SuccessfulSourcePath : ControlKind -> Prop :=
   | source_jump_jit : SuccessfulSourcePath JumpBackwardJit

@@ -1,6 +1,6 @@
 (** Generated from CPython's LOAD_GLOBAL installer, cache layout,
     generic bytecode, and specialized execution IR in CPython
-    3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38). Do not edit. *)
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_load_global Require Import LoadGlobal.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module LoadGlobalConstructionExtracted.
   Import CPythonLoadGlobal.
 
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition construction_source_file : string :=
     "Python/specialize.c".
   Definition layout_source_file : string :=
@@ -43,9 +43,9 @@ Module LoadGlobalConstructionExtracted.
   Definition cache_reader_offsets : list nat :=
     [1; 2; 3; 1; 3].
   Definition generic_op : string := "_LOAD_GLOBAL".
-  Definition generic_op_line : nat := 2322.
-  Definition generic_helper_line : nat := 2324.
-  Definition generic_error_line : nat := 2326.
+  Definition generic_op_line : nat := 2314.
+  Definition generic_helper_line : nat := 2316.
+  Definition generic_error_line : nat := 2318.
   Definition module_install_line : nat := 1397.
   Definition module_branch_conditions : list string :=
     ["! PyDict_CheckExact ( globals )"; "globals_keys -> dk_kind != DICT_KEYS_UNICODE"; "index == DKIX_ERROR"; "value != NULL && PyLazyImport_CheckExact ( value )"; "index != DKIX_EMPTY"; "index != ( uint16_t ) index"; "keys_version == 0"; "keys_version != ( uint16_t ) keys_version"].

@@ -19,6 +19,18 @@ import subprocess
 import tempfile
 from typing import Any, Iterable
 
+from .guard_cegis import (
+    GuardOracleResult,
+    OracleVerdict,
+    search_guard_lattice,
+)
+from .guard_ir import (
+    ATOMIC_PREDICATE_CONTRACT_SCHEMA_VERSION,
+    GUARD_IR_SCHEMA_VERSION,
+    GuardLattice,
+    GuardRelaxation,
+    build_guard_lattice,
+)
 from .templates.contracts import PROFILE_EXCLUSIONS
 from .templates.manifest import (
     OBSERVATION_BOUNDARY_ID,
@@ -37,12 +49,12 @@ from .type_finality_contracts import (
 )
 
 
-GUARD_ANALYSIS_SCHEMA_VERSION = 12
+GUARD_ANALYSIS_SCHEMA_VERSION = 13
 GUARD_CONJUNCT_SCHEMA_VERSION = 2
 GUARD_MUTATION_SCHEMA_VERSION = 2
 GUARD_EVIDENCE_SCHEMA_VERSION = 1
-GUARD_MODEL_ID = "cpython-specialization-extracted-guard-nsir.v1"
-GUARD_MUTATION_GRAMMAR_ID = "cpython-specialization-guard-mutations.v4"
+GUARD_MODEL_ID = "cpython-specialization-guard-ir-lattice.v2"
+GUARD_MUTATION_GRAMMAR_ID = "cpython-specialization-guard-cegis.v5"
 GUARD_KERNEL_TIMEOUT_SECONDS = 60
 
 # These deletion classes are intentionally outside the reviewed mutation
@@ -510,148 +522,29 @@ def _conjuncts(plan: dict[str, Any]) -> list[dict[str, Any]]:
     return result
 
 
-def _is_exact_type(conjunct: dict[str, Any]) -> bool:
-    text = " ".join(
-        str(conjunct.get(key, ""))
-        for key in ("uop", "semantic_helper", "predicate")
-    )
-    exact_markers = (
-        "CheckExact",
-        "CheckExactAndCompact",
-        "_CheckExact",
-        "Py_IS_TYPE",
-        "IsNone",
-        "BoolCheck",
-    )
-    return any(marker in text for marker in exact_markers)
-
-
-def _relax_py_type_inequalities(predicate: str) -> str:
-    """Relax balanced ``Py_TYPE(expr) != &Type`` exit conditions.
-
-    The extracted predicates retain C-like syntax and ``expr`` can itself
-    contain calls and parentheses.  A regular expression that stops at the
-    first ``)`` would corrupt guards such as
-    ``Py_TYPE(PyStackRef_AsPyObjectBorrow(callable)) != &PyMethod_Type``.
-    Scan balanced parentheses instead and only rewrite the exact-identity
-    inequality whose false branch admits subclasses.  Equality predicates
-    are exclusion guards and are intentionally not rewritten here.
-    """
-
-    marker = "Py_TYPE"
-    cursor = 0
-    pieces: list[str] = []
-    changed = False
-    while True:
-        start = predicate.find(marker, cursor)
-        if start < 0:
-            pieces.append(predicate[cursor:])
-            break
-        pieces.append(predicate[cursor:start])
-        open_paren = start + len(marker)
-        while open_paren < len(predicate) and predicate[open_paren].isspace():
-            open_paren += 1
-        if open_paren >= len(predicate) or predicate[open_paren] != "(":
-            pieces.append(marker)
-            cursor = start + len(marker)
-            continue
-        depth = 0
-        close_paren = open_paren
-        while close_paren < len(predicate):
-            character = predicate[close_paren]
-            if character == "(":
-                depth += 1
-            elif character == ")":
-                depth -= 1
-                if depth == 0:
-                    break
-            close_paren += 1
-        if close_paren >= len(predicate) or depth != 0:
-            pieces.append(predicate[start:])
-            break
-        comparison = re.match(
-            r"\s*!=\s*&\s*([A-Za-z_][A-Za-z0-9_]*)",
-            predicate[close_paren + 1 :],
-        )
-        if comparison is None:
-            pieces.append(predicate[start : close_paren + 1])
-            cursor = close_paren + 1
-            continue
-        expression = predicate[open_paren + 1 : close_paren].strip()
-        type_name = comparison.group(1)
-        pieces.append(
-            f"! PyObject_TypeCheck ( {expression} , & {type_name} )"
-        )
-        cursor = close_paren + 1 + comparison.end()
-        changed = True
-    return "".join(pieces) if changed else predicate
-
-
 def _mutation_kind(conjunct: dict[str, Any]) -> str:
-    text = " ".join(
-        str(conjunct.get(key, ""))
-        for key in ("uop", "semantic_helper", "predicate")
-    )
-    upper = text.upper()
-    # A [Py_TYPE(x)->slot] access constrains protocol routing, not the exact
-    # identity of [x]'s type.  Also distinguish exact-identity inequalities
-    # (whose accepted domain can be widened to subclasses) from equality
-    # exclusion guards (whose reviewed widening candidate is deletion).
-    if "PY_TYPE" in upper:
-        if "->" in text:
-            return "routing-predicate-deletion"
-        if _relax_py_type_inequalities(str(conjunct.get("predicate", ""))) != str(
-            conjunct.get("predicate", "")
-        ):
-            # [PyMethod_Type] deliberately omits [Py_TPFLAGS_BASETYPE].
-            # Replacing exact identity by [PyObject_TypeCheck] therefore
-            # admits no additional well-formed value.  Generate the next
-            # strict relaxation (guard deletion) instead of reporting a
-            # vacuous exact-to-subclass candidate as an optimization.
-            if "PYMETHOD_TYPE" in upper:
-                return "conjunct-deletion"
-            return "exact-type-to-subclass"
-        return "conjunct-deletion"
-    if "TP_GETATTRO" in upper:
-        return "routing-predicate-deletion"
-    if "_PYTHREADSTATE_HASSTACKSPACE" in upper:
-        return "capacity-predicate-deletion"
-    # [PyMethodDescr_Type] is another closed CPython implementation type: its
-    # type flags deliberately omit [Py_TPFLAGS_BASETYPE].  Weakening
-    # [Py_IS_TYPE(method, &PyMethodDescr_Type)] to [PyObject_TypeCheck]
-    # therefore admits no well-formed new value.  The receiver-side
-    # [Py_IS_TYPE(self, method->d_type)] remains a real subtype relaxation.
-    if "PYMETHODDESCR_TYPE" in upper:
-        return "conjunct-deletion"
-    # [None] and [bool] are closed singleton domains in CPython.  Rewriting
-    # their identity checks to an ``isinstance`` test is not a relaxation:
-    # neither NoneType nor bool can be subclassed.  Their next strictly more
-    # general reviewed candidate is therefore deletion of the identity guard.
-    if "PYSTACKREF_ISNONE" in upper or "PYSTACKREF_BOOLCHECK" in upper:
-        return "singleton-identity-deletion"
-    if _is_exact_type(conjunct):
-        return "exact-type-to-subclass"
-    excluded = _excluded_guard_class(conjunct)
-    if excluded is not None:
+    lattice = build_guard_lattice(conjunct)
+    if not lattice.relaxations:
+        reason = lattice.excluded_guard_class or lattice.diagnostic or "unknown"
         raise GuardAnalysisError(
-            f"{excluded} guard deletion is outside the reviewed mutation grammar"
+            f"guard has no reviewed GuardIR relaxation: {reason}"
         )
-    return "conjunct-deletion"
+    # Compatibility for callers requesting one mutation.  Multi-candidate
+    # production analysis uses the full lattice and never relies on this
+    # preference.
+    preferred = next(
+        (
+            candidate
+            for candidate in lattice.relaxations
+            if candidate.mutation_kind == "exact-type-to-subclass"
+        ),
+        lattice.relaxations[0],
+    )
+    return preferred.mutation_kind
 
 
 def _excluded_guard_class(conjunct: dict[str, Any]) -> str | None:
-    text = " ".join(
-        str(conjunct.get(key, ""))
-        for key in ("uop", "semantic_helper", "predicate")
-    )
-    upper = text.upper()
-    if "VERSION" in upper:
-        return "version-equality"
-    if "DESCRIPTOR" in upper or "GETATTRIBUTE" in upper or "PROPERTY" in upper:
-        return "descriptor-predicate"
-    if any(marker in upper for marker in ("LAYOUT", "SLOT", "VALUES", "HINT")):
-        return "layout-predicate"
-    return None
+    return build_guard_lattice(conjunct).excluded_guard_class
 
 
 def _uses_removed_deletion_class(conjunct: dict[str, Any]) -> bool:
@@ -662,40 +555,20 @@ def _uses_removed_deletion_class(conjunct: dict[str, Any]) -> bool:
     in ``_mutation_kind``.
     """
 
-    try:
-        _mutation_kind(conjunct)
-    except GuardAnalysisError:
-        return True
-    return False
+    return not build_guard_lattice(conjunct).relaxations
 
 
 def _mutated_predicate(conjunct: dict[str, Any], kind: str) -> str:
-    predicate = str(conjunct["predicate"])
-    if kind == "exact-type-to-subclass":
-        replacements = (
-            ("_PyLong_CheckExactAndCompact", "PyLong_Check && compact-payload"),
-            ("PyFloat_CheckExact", "PyFloat_Check"),
-            ("PyUnicode_CheckExact", "PyUnicode_Check"),
-            ("PyList_CheckExact", "PyList_Check"),
-            ("PyTuple_CheckExact", "PyTuple_Check"),
-            ("PyCFunction_CheckExact", "PyCFunction_Check"),
-            ("PyAnyDict_CheckExact", "PyAnyDict_Check"),
-            ("PyAnySet_CheckExact", "PyAnySet_Check"),
-            ("Py_IS_TYPE", "PyObject_TypeCheck"),
+    matches = [
+        candidate
+        for candidate in build_guard_lattice(conjunct).relaxations
+        if candidate.mutation_kind == kind
+    ]
+    if len(matches) != 1:
+        raise GuardAnalysisError(
+            f"GuardIR mutation kind is unavailable or ambiguous: {kind}"
         )
-        relaxed = predicate
-        for old, new in replacements:
-            relaxed = relaxed.replace(old, new)
-        relaxed = _relax_py_type_inequalities(relaxed)
-        if relaxed != predicate:
-            return relaxed
-        helper = str(conjunct.get("semantic_helper", ""))
-        return f"relax-exactness({helper or predicate})"
-    # Guard facts preserve CPython's raw EXIT_IF/DEOPT_IF condition.  Removing
-    # such a guard disables the exit, hence its condition becomes [false].
-    # Setting it to [true] would instead force deoptimization and make every
-    # positive refinement obligation vacuous.
-    return "false"
+    return matches[0].exit_predicate
 
 
 def _guard_atom(exit_predicate: str) -> str:
@@ -707,61 +580,13 @@ def _guard_atom(exit_predicate: str) -> str:
 def _generalization_candidates(
     conjunct: dict[str, Any],
 ) -> tuple[tuple[str, str], ...]:
-    """Enumerate the reviewed, finite guard-relaxation grammar.
+    """Return source-realizable relaxations from the common GuardIR lattice."""
 
-    Exact-and-compact integer checks have two independent atoms.  Testing
-    only ``exact -> subclass`` would miss a potentially safe relaxation that
-    keeps exactness but admits non-compact integers (or vice versa), so this
-    family emits the two one-atom relaxations and their join.  Other guard
-    families currently have one reviewed deletion/weakening candidate.
-    """
-
-    if (
-        conjunct.get("uop") == "_CHECK_RECURSION_REMAINING"
-        and re.search(r"py_recursion_remaining\s*<=\s*1\b", str(
-            conjunct.get("predicate", "")
-        ))
-    ):
-        predicate = str(conjunct["predicate"])
-        relaxed = re.sub(
-            r"py_recursion_remaining\s*<=\s*1\b",
-            "py_recursion_remaining <= 0",
-            predicate,
-            count=1,
-        )
-        return (
-            ("recursion-threshold-relaxation", relaxed),
-            ("conjunct-deletion", "false"),
-        )
-
-    predicate = str(conjunct.get("predicate", ""))
-    if "_PyLong_CheckExactAndCompact" in predicate:
-        return (
-            (
-                "compactness-deletion",
-                predicate.replace(
-                    "_PyLong_CheckExactAndCompact", "PyLong_CheckExact"
-                ),
-            ),
-            (
-                "exact-type-to-subclass",
-                predicate.replace(
-                    "_PyLong_CheckExactAndCompact",
-                    "PyLong_Check && compact-payload",
-                ),
-            ),
-            (
-                "exact-and-compact-deletion",
-                predicate.replace(
-                    "_PyLong_CheckExactAndCompact", "PyLong_Check"
-                ),
-            ),
-        )
-    try:
-        kind = _mutation_kind(conjunct)
-    except GuardAnalysisError:
-        return ()
-    return ((kind, _mutated_predicate(conjunct, kind)),)
+    lattice = build_guard_lattice(conjunct)
+    return tuple(
+        (candidate.mutation_kind, candidate.exit_predicate)
+        for candidate in lattice.relaxations
+    )
 
 
 def _generalization_atoms_removed(mutation_kind: str) -> tuple[str, ...]:
@@ -10782,6 +10607,19 @@ def _build_mutation(
         if mutated_predicate is not None
         else _mutated_predicate(conjunct, kind)
     )
+    lattice = build_guard_lattice(conjunct)
+    matching_relaxations = [
+        candidate
+        for candidate in lattice.relaxations
+        if candidate.mutation_kind == kind
+        and candidate.exit_predicate == mutated
+    ]
+    if len(matching_relaxations) != 1:
+        raise GuardAnalysisError(
+            "GuardIR candidate binding is ambiguous or unavailable for "
+            f"{conjunct.get('conjunct_id')}: {kind} {mutated}"
+        )
+    relaxation = matching_relaxations[0]
     positive, negative = _obligations(plan, conjunct, mutated)
     identity_payload = _mutation_identity_payload(plan, conjunct, kind, mutated)
     mutation_id = _digest(identity_payload)
@@ -10871,6 +10709,13 @@ def _build_mutation(
         "mutation_id": mutation_id,
         "guard_model_id": GUARD_MODEL_ID,
         "mutation_grammar_id": GUARD_MUTATION_GRAMMAR_ID,
+        "guard_ir_schema_version": GUARD_IR_SCHEMA_VERSION,
+        "guard_ir": lattice.to_dict(),
+        "guard_ir_relaxation": relaxation.to_dict(),
+        "guard_ir_relaxation_id": relaxation.semantic_sha256,
+        "atomic_predicate_contract_ids": list(
+            relaxation.contract_ids
+        ),
         "generalization_atoms_removed": list(
             _generalization_atoms_removed(kind)
         ),
@@ -11238,6 +11083,109 @@ def _safe_generalization_recommendations(
     return recommendations
 
 
+def _cegis_safe_generalization_recommendations(
+    mutations: Iterable[dict[str, Any]],
+    searches: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Publish exactly the complete maximal-safe CEGIS frontier.
+
+    Safety comes from each mutation's kernel evidence.  Maximality comes from
+    implication in the reviewed atomic-contract lattice.  An open candidate
+    that could dominate the frontier suppresses publication rather than being
+    silently treated as unsafe.
+    """
+
+    by_relaxation = {
+        (
+            str(mutation.get("conjunct", {}).get("conjunct_id")),
+            str(mutation.get("guard_ir_relaxation_id")),
+        ): mutation
+        for mutation in mutations
+        if mutation.get("status") == "safe-relaxation"
+        and mutation.get("profile_conditional") is not True
+    }
+    recommendations: list[dict[str, Any]] = []
+    for search in searches:
+        maximal_ids = tuple(
+            str(value)
+            for value in search.get("maximal_safe_candidate_ids", [])
+        )
+        if not maximal_ids:
+            continue
+        complete = search.get("complete_for_finite_lattice") is True
+        maximal = []
+        if complete:
+            for candidate_id in maximal_ids:
+                mutation = by_relaxation.get(
+                    (str(search.get("conjunct_id")), candidate_id)
+                )
+                if mutation is None:
+                    raise GuardAnalysisError(
+                        "CEGIS maximal candidate lacks a kernel-proved "
+                        f"mutation binding: {candidate_id}"
+                    )
+                evidence = mutation.get("evidence") or {}
+                if evidence.get("kernel_status") != "passed":
+                    raise GuardAnalysisError(
+                        "CEGIS attempted to publish a non-kernel-proved "
+                        f"candidate: {candidate_id}"
+                    )
+                maximal.append(
+                    {
+                        "mutation_id": mutation.get("mutation_id"),
+                        "guard_ir_relaxation_id": candidate_id,
+                        "mutation_kind": mutation.get("mutation_kind"),
+                        "mutated_predicate": mutation.get(
+                            "mutated_predicate"
+                        ),
+                        "generalization_atoms_removed": mutation.get(
+                            "generalization_atoms_removed"
+                        ),
+                        "generalization_rank": mutation.get(
+                            "generalization_rank"
+                        ),
+                        "theorem": evidence.get("theorem"),
+                        "domain_extension_theorem": evidence.get(
+                            "domain_extension_theorem"
+                        ),
+                        "source_contract": evidence.get("source_contract"),
+                        "source_realization": mutation.get(
+                            "source_realization"
+                        ),
+                        "kernel_artifact": evidence.get("kernel_artifact"),
+                        "kernel_artifact_sha256": evidence.get(
+                            "kernel_artifact_sha256"
+                        ),
+                        "maximality_basis": (
+                            "guard-ir-atomic-contract-implication"
+                        ),
+                    }
+                )
+        recommendations.append(
+            {
+                "opcode": search.get("opcode"),
+                "conjunct_id": search.get("conjunct_id"),
+                "original_predicate": (
+                    (search.get("lattice") or {}).get(
+                        "original_exit_predicate"
+                    )
+                ),
+                "finite_lattice_maximality_status": (
+                    "complete" if complete else "open-obligation"
+                ),
+                "cegis_search_id": search.get("search_id"),
+                "maximal_proven_relaxations": sorted(
+                    maximal,
+                    key=lambda item: str(item["guard_ir_relaxation_id"]),
+                ),
+            }
+        )
+    return sorted(
+        recommendations,
+        key=lambda item: (str(item["opcode"]), str(item["conjunct_id"])),
+    )
+
+
 def _guard_strengthening_recommendations(
     candidates: Iterable[dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -11484,6 +11432,7 @@ def build_guard_analysis_report(
     mutations: list[dict[str, Any]] = []
     strengthening_candidates: list[dict[str, Any]] = []
     repair_mutations: list[dict[str, Any]] = []
+    guard_cegis_searches: list[dict[str, Any]] = []
     unavailable: list[dict[str, Any]] = []
     total_conjuncts = 0
     eligible_conjuncts = 0
@@ -11525,38 +11474,100 @@ def build_guard_analysis_report(
             continue
         total_conjuncts += len(conjuncts)
         for conjunct in conjuncts:
-            candidates = _generalization_candidates(conjunct)
-            if not candidates:
-                excluded_class = _excluded_guard_class(conjunct)
+            lattice = build_guard_lattice(conjunct)
+            if not lattice.relaxations:
+                excluded_class = lattice.excluded_guard_class
                 if excluded_class not in EXCLUDED_GUARD_CLASSES:
                     raise GuardAnalysisError(
-                        "mutation grammar returned no candidates without an "
-                        f"explicit exclusion: {conjunct.get('conjunct_id')}"
+                        "GuardIR returned no candidates without an explicit "
+                        f"exclusion: {conjunct.get('conjunct_id')}"
                     )
                 excluded_conjuncts.append(
                     {
                         "opcode": plan.get("opcode"),
                         "conjunct_id": conjunct.get("conjunct_id"),
                         "excluded_guard_class": excluded_class,
-                        "reason": "deletion-class-removed-from-reviewed-grammar",
+                        "reason": "no-reviewed-atomic-relaxation-contract",
                     }
                 )
                 continue
             eligible_conjuncts += 1
-            for mutation_kind, mutated_predicate in candidates:
-                mutations.append(
-                    _build_mutation(
-                        plan=plan,
-                        conjunct=conjunct,
-                        project_root=project_root,
-                        artifact_root=artifact_root,
-                        kernel_check=kernel_check,
-                        runtime_python=runtime_python,
-                        original_guard_status=str(original["status"]),
-                        mutation_kind=mutation_kind,
-                        mutated_predicate=mutated_predicate,
-                    )
+            evaluated: dict[str, dict[str, Any]] = {}
+
+            # Retain a direct Rocq artifact for every finite-lattice node so
+            # historical reports and independent proof replay remain
+            # possible.  The CEGIS oracle below consumes this kernel-backed
+            # cache and is still free to avoid queries by propagating a
+            # counterexample through the GuardIR implication order.
+            for candidate in lattice.relaxations:
+                mutation = _build_mutation(
+                    plan=plan,
+                    conjunct=conjunct,
+                    project_root=project_root,
+                    artifact_root=artifact_root,
+                    kernel_check=kernel_check,
+                    runtime_python=runtime_python,
+                    original_guard_status=str(original["status"]),
+                    mutation_kind=candidate.mutation_kind,
+                    mutated_predicate=candidate.exit_predicate,
                 )
+                evaluated[candidate.semantic_sha256] = mutation
+
+            def oracle(candidate: GuardRelaxation) -> GuardOracleResult:
+                mutation = evaluated[candidate.semantic_sha256]
+                evidence = mutation.get("evidence") or {}
+                evidence_id = evidence.get("evidence_id")
+                mutation_status = mutation.get("status")
+                if (
+                    mutation_status == "safe-relaxation"
+                    and mutation.get("profile_conditional") is not True
+                ):
+                    verdict = OracleVerdict.SAFE
+                elif mutation_status == "guard-equivalent":
+                    verdict = OracleVerdict.EQUIVALENT
+                elif mutation_status in {
+                    "guard-necessary",
+                    "insufficient-guard",
+                }:
+                    verdict = OracleVerdict.REFUTED
+                else:
+                    verdict = OracleVerdict.OPEN
+                return GuardOracleResult(
+                    verdict,
+                    evidence_id=str(evidence_id) if evidence_id else None,
+                    witness_id=(
+                        str(evidence_id)
+                        if verdict is OracleVerdict.REFUTED and evidence_id
+                        else None
+                    ),
+                    payload={
+                        "mutation_id": mutation.get("mutation_id"),
+                        "mutation_status": mutation_status,
+                    },
+                )
+
+            search = search_guard_lattice(
+                lattice,
+                oracle,
+                require_direct_evidence=False,
+            )
+            mutations.extend(
+                evaluated[candidate.semantic_sha256]
+                for candidate in lattice.relaxations
+            )
+            search_record = search.to_dict()
+            search_record.update(
+                {
+                    "opcode": plan.get("opcode"),
+                    "conjunct_id": conjunct.get("conjunct_id"),
+                    "lattice": lattice.to_dict(),
+                    "candidate_mutation_ids": {
+                        candidate_id: mutation.get("mutation_id")
+                        for candidate_id, mutation in sorted(evaluated.items())
+                    },
+                }
+            )
+            guard_cegis_searches.append(search_record)
     semantic_domain_inclusions = _semantic_domain_inclusions(
         mutations,
         project_root=project_root,
@@ -11596,6 +11607,19 @@ def build_guard_analysis_report(
         "mutation_excluded_conjunct_count": len(excluded_conjuncts),
         "mutation_excluded_conjuncts": excluded_conjuncts,
         "mutation_count": len(mutations),
+        "guard_ir_schema_version": GUARD_IR_SCHEMA_VERSION,
+        "atomic_predicate_contract_schema_version": (
+            ATOMIC_PREDICATE_CONTRACT_SCHEMA_VERSION
+        ),
+        "guard_cegis_search_count": len(guard_cegis_searches),
+        "guard_cegis_complete_count": sum(
+            search["complete_for_finite_lattice"] is True
+            for search in guard_cegis_searches
+        ),
+        "guard_cegis_open_count": sum(
+            search["complete_for_finite_lattice"] is False
+            for search in guard_cegis_searches
+        ),
         "mutation_coverage": (
             1.0
             if eligible_conjuncts
@@ -11620,8 +11644,8 @@ def build_guard_analysis_report(
             if mutation["optimization_candidate"] is True
         ),
         "safe_generalization_recommendations": (
-            _safe_generalization_recommendations(
-                mutations, semantic_domain_inclusions
+            _cegis_safe_generalization_recommendations(
+                mutations, guard_cegis_searches
             )
         ),
         "semantic_domain_inclusions": semantic_domain_inclusions,
@@ -11675,6 +11699,7 @@ def build_guard_analysis_report(
         "guard_strengthening_candidates": strengthening_candidates,
         "guard_repair_mutations": repair_mutations,
         "mutations": mutations,
+        "guard_cegis_searches": guard_cegis_searches,
         "unavailable_rules": unavailable,
     }
     report["report_id"] = _identity(report, "report_id")
@@ -11741,6 +11766,7 @@ def validate_guard_analysis_report(
     unavailable = report.get("unavailable_rules", [])
     excluded_conjuncts = report.get("mutation_excluded_conjuncts", [])
     semantic_inclusions = report.get("semantic_domain_inclusions", [])
+    cegis_searches = report.get("guard_cegis_searches", [])
     repair_semantic_inclusions = report.get(
         "guard_repair_semantic_domain_inclusions", []
     )
@@ -11760,6 +11786,27 @@ def validate_guard_analysis_report(
     if not isinstance(semantic_inclusions, list):
         errors.append("semantic guard-domain inclusion list is malformed")
         semantic_inclusions = []
+    if not isinstance(cegis_searches, list):
+        errors.append("guard CEGIS search list is malformed")
+        cegis_searches = []
+    if report.get("guard_ir_schema_version") != GUARD_IR_SCHEMA_VERSION:
+        errors.append("guard IR schema mismatch")
+    if report.get("atomic_predicate_contract_schema_version") != (
+        ATOMIC_PREDICATE_CONTRACT_SCHEMA_VERSION
+    ):
+        errors.append("atomic predicate contract schema mismatch")
+    if report.get("guard_cegis_search_count") != len(cegis_searches):
+        errors.append("guard CEGIS search denominator mismatch")
+    if report.get("guard_cegis_complete_count") != sum(
+        search.get("complete_for_finite_lattice") is True
+        for search in cegis_searches
+    ):
+        errors.append("complete guard CEGIS count mismatch")
+    if report.get("guard_cegis_open_count") != sum(
+        search.get("complete_for_finite_lattice") is False
+        for search in cegis_searches
+    ):
+        errors.append("open guard CEGIS count mismatch")
     if not isinstance(repair_semantic_inclusions, list):
         errors.append("repair semantic guard-domain inclusion list is malformed")
         repair_semantic_inclusions = []
@@ -11780,7 +11827,7 @@ def validate_guard_analysis_report(
     for item in excluded_conjuncts:
         if item.get("excluded_guard_class") not in EXCLUDED_GUARD_CLASSES:
             errors.append("unknown excluded guard-deletion kind")
-        if item.get("reason") != "deletion-class-removed-from-reviewed-grammar":
+        if item.get("reason") != "no-reviewed-atomic-relaxation-contract":
             errors.append("excluded guard conjunct reason mismatch")
     if report.get("mutation_count") != len(mutations):
         errors.append("guard mutation denominator mismatch")
@@ -11794,6 +11841,89 @@ def validate_guard_analysis_report(
         errors.append("original runtime status counts mismatch")
     if report.get("mutation_status") != _report_counts(mutations, "status"):
         errors.append("guard mutation status counts mismatch")
+    mutation_by_relaxation = {
+        (
+            str(mutation.get("conjunct", {}).get("conjunct_id")),
+            str(mutation.get("guard_ir_relaxation_id")),
+        ): mutation
+        for mutation in mutations
+    }
+    if len(mutation_by_relaxation) != len(mutations):
+        errors.append("guard IR relaxation identity is missing or duplicated")
+    seen_search_conjuncts: set[str] = set()
+    for search_record in cegis_searches:
+        conjunct_id = str(search_record.get("conjunct_id"))
+        if conjunct_id in seen_search_conjuncts:
+            errors.append("duplicate guard CEGIS search for one conjunct")
+        seen_search_conjuncts.add(conjunct_id)
+        candidate_bindings = search_record.get("candidate_mutation_ids")
+        if not isinstance(candidate_bindings, dict):
+            errors.append("guard CEGIS candidate binding is malformed")
+            continue
+        bound_mutations = [
+            mutation_by_relaxation.get((conjunct_id, str(candidate_id)))
+            for candidate_id in candidate_bindings
+        ]
+        if any(mutation is None for mutation in bound_mutations):
+            errors.append("guard CEGIS candidate lacks a mutation binding")
+            continue
+        typed_mutations = [
+            mutation for mutation in bound_mutations if mutation is not None
+        ]
+        if any(
+            str(mutation.get("conjunct", {}).get("conjunct_id"))
+            != conjunct_id
+            for mutation in typed_mutations
+        ):
+            errors.append("guard CEGIS search crosses conjunct boundaries")
+            continue
+        conjunct = typed_mutations[0]["conjunct"]
+        lattice = build_guard_lattice(conjunct)
+        if search_record.get("lattice") != lattice.to_dict():
+            errors.append("guard CEGIS lattice/source binding mismatch")
+        by_id = {
+            str(mutation.get("guard_ir_relaxation_id")): mutation
+            for mutation in typed_mutations
+        }
+
+        def replay_oracle(candidate: GuardRelaxation) -> GuardOracleResult:
+            mutation = by_id[candidate.semantic_sha256]
+            evidence = mutation.get("evidence") or {}
+            evidence_id = evidence.get("evidence_id")
+            status = mutation.get("status")
+            if (
+                status == "safe-relaxation"
+                and mutation.get("profile_conditional") is not True
+            ):
+                verdict = OracleVerdict.SAFE
+            elif status == "guard-equivalent":
+                verdict = OracleVerdict.EQUIVALENT
+            elif status in {"guard-necessary", "insufficient-guard"}:
+                verdict = OracleVerdict.REFUTED
+            else:
+                verdict = OracleVerdict.OPEN
+            return GuardOracleResult(
+                verdict,
+                evidence_id=str(evidence_id) if evidence_id else None,
+                witness_id=(
+                    str(evidence_id)
+                    if verdict is OracleVerdict.REFUTED and evidence_id
+                    else None
+                ),
+                payload={
+                    "mutation_id": mutation.get("mutation_id"),
+                    "mutation_status": status,
+                },
+            )
+
+        replay = search_guard_lattice(
+            lattice, replay_oracle, require_direct_evidence=False
+        ).to_dict()
+        recorded_core = {
+            key: search_record.get(key) for key in replay
+        }
+        if recorded_core != replay:
+            errors.append("guard CEGIS trace or maximal frontier mismatch")
     expected_open_reasons = _report_counts(
         (
             mutation
@@ -11817,7 +11947,9 @@ def validate_guard_analysis_report(
         errors.append("safe guard generalization count mismatch")
     if report.get(
         "safe_generalization_recommendations"
-    ) != _safe_generalization_recommendations(mutations, semantic_inclusions):
+    ) != _cegis_safe_generalization_recommendations(
+        mutations, report.get("guard_cegis_searches", [])
+    ):
         errors.append("safe guard generalization recommendations mismatch")
     if report.get("guard_strengthening_candidate_count") != len(
         strengthening_candidates
@@ -12081,9 +12213,7 @@ def validate_guard_analysis_report(
                             "excluded_guard_class": _excluded_guard_class(
                                 conjunct
                             ),
-                            "reason": (
-                                "deletion-class-removed-from-reviewed-grammar"
-                            ),
+                            "reason": "no-reviewed-atomic-relaxation-contract",
                         }
                     )
                 for kind, mutated in candidates:
@@ -12606,6 +12736,31 @@ def validate_guard_analysis_report(
             conjunct.get("provenance", [])
         ):
             errors.append(f"{mid} conjunct provenance digest mismatch")
+        lattice = build_guard_lattice(conjunct)
+        matching_relaxations = [
+            candidate
+            for candidate in lattice.relaxations
+            if candidate.mutation_kind == mutation.get("mutation_kind")
+            and candidate.exit_predicate == mutation.get("mutated_predicate")
+        ]
+        if len(matching_relaxations) != 1:
+            errors.append(f"{mid} has no unique GuardIR relaxation binding")
+        else:
+            relaxation = matching_relaxations[0]
+            if mutation.get("guard_ir_schema_version") != GUARD_IR_SCHEMA_VERSION:
+                errors.append(f"{mid} GuardIR schema mismatch")
+            if mutation.get("guard_ir") != lattice.to_dict():
+                errors.append(f"{mid} GuardIR lattice binding mismatch")
+            if mutation.get("guard_ir_relaxation") != relaxation.to_dict():
+                errors.append(f"{mid} GuardIR candidate binding mismatch")
+            if mutation.get("guard_ir_relaxation_id") != (
+                relaxation.semantic_sha256
+            ):
+                errors.append(f"{mid} GuardIR relaxation digest mismatch")
+            if mutation.get("atomic_predicate_contract_ids") != list(
+                relaxation.contract_ids
+            ):
+                errors.append(f"{mid} atomic predicate contract mismatch")
         expected = expected_mutations.get(str(mid))
         if expected is not None:
             if conjunct != expected["conjunct"]:

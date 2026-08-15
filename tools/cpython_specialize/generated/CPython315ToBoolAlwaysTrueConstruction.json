@@ -1,6 +1,6 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "execution": {
     "cache_name": "type_version",
     "cache_size": 2,
@@ -8,7 +8,7 @@
     "family": "TO_BOOL",
     "fast_uop": "_REPLACE_WITH_TRUE",
     "guard_condition": "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
-    "guard_line": 2903,
+    "guard_line": 2895,
     "guard_uop": "_GUARD_TYPE_VERSION",
     "macro_parts": [
       "unused/1",

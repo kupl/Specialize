@@ -1,6 +1,6 @@
 (** Generated from CPython's CALL_FUNCTION_EX installer, cache
     layout, generic inlined-frame entry, tuple conversion, and specialized
-    macro expansion in CPython 3.15.0rc1+dev (10c48a93598883bc8882909f9d5f56f99f9d2c38).
+    macro expansion in CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).
     Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_call Require Import CallEx.
@@ -11,8 +11,8 @@ Open Scope string_scope.
 Module CallExConstructionExtracted.
   Import CPythonCallEx.
 
-  Definition source_version : string := "3.15.0rc1+dev".
-  Definition source_commit : string := "10c48a93598883bc8882909f9d5f56f99f9d2c38".
+  Definition source_version : string := "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition bytecode_source_file : string :=
@@ -29,11 +29,11 @@ Module CallExConstructionExtracted.
   Definition installer_line : nat := 2795.
   Definition py_install_line : nat := 2807.
   Definition non_py_install_line : nat := 2810.
-  Definition make_tuple_line : nat := 5658.
-  Definition generic_call_line : nat := 5675.
-  Definition start_frame_line : nat := 5675.
-  Definition push_frame_line : nat := 4669.
-  Definition enter_recursive_line : nat := 5675.
+  Definition make_tuple_line : nat := 5650.
+  Definition generic_call_line : nat := 5667.
+  Definition start_frame_line : nat := 5667.
+  Definition push_frame_line : nat := 4661.
+  Definition enter_recursive_line : nat := 5667.
   Definition py_macro_parts : list string :=
     ["_RECORD_4OS"; "unused/1"; "_CHECK_PEP_523"; "_MAKE_CALLARGS_A_TUPLE"; "_CHECK_IS_PY_CALLABLE_EX"; "_PY_FRAME_EX"; "_SAVE_RETURN_OFFSET"; "_PUSH_FRAME"].
   Definition non_py_macro_parts : list string :=

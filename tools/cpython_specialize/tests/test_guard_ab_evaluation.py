@@ -50,79 +50,79 @@ from tools.cpython_specialize.guard_ab_cli import (
 
 
 MUTATION_ID = (
-    "5624132e7b3303d01b88b1b14922cb24b588414657420c40143339c95c10a18e"
+    "13c9588ea95868b138553f88df5f5c45031e406244d09ee52a5791fe9122c691"
 )
 LIST_SUBSCR_MUTATION_ID = (
-    "033091a8cd10374a7822b0a2e8ef5f1b63efef10d1c40202a8d178a99b162eb3"
+    "f25d9f7c0fd60d5a7ae58b8b6177e4b9468df4e5779a1bb864745bd970073ad6"
 )
 COMPACT_INT_SUBCLASS_MUTATIONS = {
     "BINARY_OP_SUBSCR_LIST_INT": LIST_SUBSCR_MUTATION_ID,
     "BINARY_OP_SUBSCR_STR_INT": (
-        "732a259a9a3a218ff42dcc0e9a3ef0dec8c66a3e35293e4357443f83cc90ef75"
+        "069a0a09f613504e3face5564a6b4ca3e8f4e2e1167bf60075d3cb51047fa751"
     ),
     "BINARY_OP_SUBSCR_USTR_INT": (
-        "82cb9db3d4a437aaa230aa471e728b19497e96a39b981a4642c48b8977ea6ea1"
+        "be98b34f3109ab542343f8d8237f48b01a01663865120fd752aa8955a09a7877"
     ),
     "BINARY_OP_SUBSCR_TUPLE_INT": (
-        "a5a9be6a63246a3e748856f271fb4673603e263297fedeb7a8c0e52218081a31"
+        "658c91086affca0be06db98546dbaf38777043d436879730fd42dc2228b15bf6"
     ),
     "STORE_SUBSCR_LIST_INT": (
-        "8e3792fd60f278c5cb3706100141a33eed8b8a4a58449af9c1bad1eab2738174"
+        "799e7976473586bc155581db8cdad38c977b5bf875efe12682c5b43399432a92"
     ),
 }
 RECURSION_THRESHOLD_MUTATIONS = {
     "CALL_BOUND_METHOD_EXACT_ARGS": (
-        "ad037bf82692e59ab19acc783244d977561b7cee01f082087d7c4a4c0966da0e"
+        "47b3614c72d37fbbd063ebf7b6f6107251d711aa03e86a16bf7a9e941549c459"
     ),
     "CALL_BOUND_METHOD_GENERAL": (
-        "244f4fe3d2080d4dad398f688c960da1a6f2491dedef0d1ebc46537156e03cee"
+        "7d18d335187158a8e19ef4c5677cdcdc49f624441862622b30f3c6ccab715c6f"
     ),
     "CALL_KW_PY": (
-        "780ee02c01084707e0b5adc3a82bbdb29e7e0d09ebbd7bacde33ddc4c94b81a4"
+        "4a7cefe54a686120a1a7f954af0907b3ebf049be055bafc0444940ff73ea6d13"
     ),
     "CALL_PY_EXACT_ARGS": (
-        "08c824f838d676b045327cd7c88594047afb34afac16292571b261e86047e220"
+        "b25749d0e7ab87c338e3a4963b91f2d643028137c26cd870dbc5a102c1e1680f"
     ),
     "CALL_PY_GENERAL": (
-        "6ca00766dff485e8c18d96c7235e931f5c52eb1c0133cd98ee615abdf24d2197"
+        "48b86188ad25ec406cfb25cb388012de65f3d6f46f4208ff4401d924a84ed9e6"
     ),
 }
 METHOD_DESCRIPTOR_SUBTYPE_MUTATIONS = {
     "CALL_METHOD_DESCRIPTOR_FAST": (
-        "2f25f646b3f2d9cd3c5f978abbe4a1d4740c359d28dd7db7d0fe09884bbcd2a2"
+        "5bb4574a69fe10b7536a35e8743efe2ef75a99c39759b16d208bff3cf3f7d31e"
     ),
     "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS": (
-        "93a7e00016d26f72e9ff8c9618087b694622275253be8535d97d0835dddf72f0"
+        "84e4e62d16091d4b9be4b8efbb5415ee413c9355a4717d0604a3915dea7b7af4"
     ),
     "CALL_METHOD_DESCRIPTOR_NOARGS": (
-        "c117e4ab685a0f6a021da5f6bda753195bea3f0d9b766f2d71849a74d8cc0bc0"
+        "7f841727a37953d627cf3c25b7dc5765cc817c657834129e72ea73d480a4821d"
     ),
     "CALL_METHOD_DESCRIPTOR_O": (
-        "4ce90d90099e138a4fdf0a67ebe9d99739a434d3b285ade96a519103e3d853b9"
+        "bae97201ad538f6019b060c3766487196fae313dc3fbfeaa81ee10dc08674135"
     ),
 }
 ROUTING_PREDICATE_DELETION_MUTATIONS = {
     "CALL_EX_NON_PY_GENERAL/python-function": (
-        "6dec4989d4cf8a1c85b8a6af0e91e80ed0895342d76fd8b96d27c7b4a7afe0c2"
+        "8440a2c43f6ab676854a88f4869ebbec6c1de5a04e9b40675161ac9dee109db6"
     ),
     "CALL_KW_NON_PY/python-function": (
-        "55b006c3a6f6bfa1da35ec8591506db8e36ae25e66f14efb51a8eedf3ab67f10"
+        "9767a7c1f73939f081a8293aa3b4fd5492ecf7c2fb63e1323eb654b882e51509"
     ),
     "CALL_KW_NON_PY/bound-method": (
-        "3d613654bb0830195099d07d4e7fe9d1a9051e5a1b2ccfd2a38141f4ac22de82"
+        "f03b41af1bfcd3ec3092c1ce5209d07d39ed99e584380943b25e565263095fda"
     ),
     "CALL_NON_PY_GENERAL/python-function": (
-        "c84c773eff61c34e3140938927dd585440d6fec8da465cb76049858750763234"
+        "b5d9d6bdd99bec68019c499a6d2f064c3f241e733d29dc7f58482b3fd58ad9bc"
     ),
     "CALL_NON_PY_GENERAL/bound-method": (
-        "0202723e44ba68b18faa7567f92229c6f1fe7bf83192375790ae3a9fe052f9b2"
+        "54d1d241f39a14fe442045e1980d256668d6e8739fa506aa2d363ab7ab8d56c5"
     ),
 }
 CALL_LIST_APPEND_SUBTYPE_MUTATION_ID = (
-    "b90546ef943d9f689349e4025ce7716fd6986d97b389b558611655b5fead1402"
+    "58f43e37b8a805e414cd5f2144a03fcc53290ce00ad5d8746480b55f74d3236e"
 )
 UNSAFE_TWO_FRAME_RECURSION_MUTATION_ID = (
-    "8bb549ddfdaba656920805f44820a902b1e6c2a8b58528044ec6fa0229a94826"
+    "4e45f33a1870404774f765b24e37d015fdfeaa3cd5eda1653a720fe26d93ccbc"
 )
 REVIEWED_MUTATION_IDS = {
     MUTATION_ID,
@@ -139,7 +139,7 @@ class GuardABEvaluationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.project_root = Path(__file__).resolve().parents[3]
-        default = cls.project_root.parent / "cpython-3.15.0b4"
+        default = cls.project_root.parent / "cpython-callkw-315b4"
         cls.cpython_root = Path(os.environ.get("CPYTHON_ROOT", default))
         if not cls.cpython_root.is_dir():
             raise unittest.SkipTest(

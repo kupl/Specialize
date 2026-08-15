@@ -1,6 +1,6 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "generic_next": {
     "atomic_contract_ids": [
       "assertion",
@@ -56,10 +56,10 @@
         ],
         "rocq_kind": "IterGen",
         "semantic_kind": "generator-frame-step",
-        "source_content_hash": "86dff74916b5ec08625df54dea90c166bb51c88ad3b744adb92245ee46560bef",
+        "source_content_hash": "2bd3fbc3b2370182158f53c288bc6b0506031e36275170c32dcfeba27b7a953a",
         "source_effect_semantic_hash": "a133dc2bc505a676ef647d5eef810af4d0bf18167fcab84832c77901de64a14a",
         "source_file": "Python/bytecodes.c",
-        "source_line": 4159,
+        "source_line": 4151,
         "stability_protocol": "runtime-no-pep523+exact-generator+execution-claim",
         "variant_id": "null-generator-frame-step"
       },
@@ -119,10 +119,10 @@
         ],
         "rocq_kind": "IterList",
         "semantic_kind": "list-iterator-step",
-        "source_content_hash": "cb095bfbd7554d502bc6a02d8a9d67ce4826a9e73c64d31a649cce1b4d04f05d",
+        "source_content_hash": "d0d232ec191735b3ca6c25dca9189fe1a6535114dfc86be2e04b47f39d876763",
         "source_effect_semantic_hash": "cb84c395accc481e167211011d24400bc80dabc42f5e0b47551b87257e1b0e29",
         "source_file": "Python/bytecodes.c",
-        "source_line": 4047,
+        "source_line": 4039,
         "stability_protocol": "runtime-exact-list+tagged-index+gil-or-retry",
         "variant_id": "tagged-list-direct-step"
       },
@@ -180,10 +180,10 @@
         ],
         "rocq_kind": "IterRange",
         "semantic_kind": "range-iterator-step",
-        "source_content_hash": "a28df30c2bde8d7c7a5a2696954ac8f1e515315ebeee31c608c0b949846c81e4",
+        "source_content_hash": "4ee1a6130fc2b80cd57b75711476fced03f1828e402adb95e4e94f0c2401787d",
         "source_effect_semantic_hash": "cb84c395accc481e167211011d24400bc80dabc42f5e0b47551b87257e1b0e29",
         "source_file": "Python/bytecodes.c",
-        "source_line": 4138,
+        "source_line": 4130,
         "stability_protocol": "runtime-exact-range+unique-reference-when-free-threaded",
         "variant_id": "null-range-direct-step"
       },
@@ -236,10 +236,10 @@
         ],
         "rocq_kind": "IterTuple",
         "semantic_kind": "tuple-iterator-step",
-        "source_content_hash": "e0867a7865462ff29510fffb59e5c0346403275d2fca9b85171cfabacd84cdb8",
+        "source_content_hash": "2fb8a2019691342beb6715a79416d700536819c5a9919d0ea9b3aedcf7e20f18",
         "source_effect_semantic_hash": "cb84c395accc481e167211011d24400bc80dabc42f5e0b47551b87257e1b0e29",
         "source_file": "Python/bytecodes.c",
-        "source_line": 4088,
+        "source_line": 4080,
         "stability_protocol": "runtime-exact-tuple+tagged-index",
         "variant_id": "tagged-tuple-direct-step"
       },
@@ -300,10 +300,10 @@
         ],
         "rocq_kind": "IterVirtual",
         "semantic_kind": "virtual-iteritem-step",
-        "source_content_hash": "54b8090a7cf71b0cafaf31c49c0fba3e6ed448c3dc73150f6e231c3c93aef7f7",
+        "source_content_hash": "f4d96e74d527f485ee4bd67c623d677cda02d3bf1052d126ad095561e5416a46",
         "source_effect_semantic_hash": "f6885ecff92f36c3252712698b98367be2c84104d0829903cf6381f5100e71b7",
         "source_file": "Python/bytecodes.c",
-        "source_line": 3931,
+        "source_line": 3923,
         "stability_protocol": "runtime-non-null-marker+iteritem-slot-stability",
         "variant_id": "tagged-virtual-iteritem-step"
       },
@@ -1238,7 +1238,7 @@
           "call"
         ]
       ],
-      "source_content_hash": "629f6aff0fd454c95f2cd1b10de5ae4a3e45b5d277843e7df6a028241c74a505",
+      "source_content_hash": "82dd8115304d41d967f59bd02f1a61b4b9650caadb09ece6dc2417eac9fbd561",
       "source_effect_semantic_hash": "66cdb298bb9c0d492ab36a7020854d9a7c5e9e554e27cf9c8af15cb28afe465a",
       "source_spans": [
         {
@@ -1252,24 +1252,24 @@
           "start_line": 2703
         },
         {
-          "end_line": 4635,
+          "end_line": 4627,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4633
+          "start_line": 4625
         },
         {
-          "end_line": 4157,
+          "end_line": 4149,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4144
+          "start_line": 4136
         },
         {
-          "end_line": 4683,
+          "end_line": 4675,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4669
+          "start_line": 4661
         },
         {
-          "end_line": 4164,
+          "end_line": 4156,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4159
+          "start_line": 4151
         },
         {
           "end_line": 3770,
@@ -1277,9 +1277,9 @@
           "start_line": 3740
         },
         {
-          "end_line": 6444,
+          "end_line": 6436,
           "source_file": "Python/bytecodes.c",
-          "start_line": 6435
+          "start_line": 6427
         }
       ]
     },
@@ -2098,7 +2098,7 @@
           "call"
         ]
       ],
-      "source_content_hash": "7ad4e689fa8091f42ca6927fd5d9f7de3d603b80a5d4b2b3946a0d1953e8e8ea",
+      "source_content_hash": "82325dd35fc7eedc7a26da39112ca88a0a76b6fa83c419816da9bfe8e320d180",
       "source_effect_semantic_hash": "a091bd513ae6ec95206c502236e7c3892fe2d89676fbe84c588ba66f3b9577a6",
       "source_spans": [
         {
@@ -2117,24 +2117,24 @@
           "start_line": 3740
         },
         {
-          "end_line": 4051,
+          "end_line": 4043,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4047
+          "start_line": 4039
         },
         {
-          "end_line": 4026,
+          "end_line": 4018,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4005
+          "start_line": 3997
         },
         {
-          "end_line": 3975,
+          "end_line": 3967,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3968
+          "start_line": 3960
         },
         {
-          "end_line": 3994,
+          "end_line": 3986,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3977
+          "start_line": 3969
         }
       ]
     },
@@ -2918,7 +2918,7 @@
           "call"
         ]
       ],
-      "source_content_hash": "623fa0f1b7e79ba0898c372ef862518381991a40d62adad23047b2ca37046ed8",
+      "source_content_hash": "241f430272556215658fc92f1081d67ef5ef77a1f0e147439d4abfb75cc23742",
       "source_effect_semantic_hash": "cfa6038450c207c05ebb62fed2a27ea9dd6f298c55f648f9ada46c7e069bbe3a",
       "source_spans": [
         {
@@ -2932,14 +2932,14 @@
           "start_line": 2703
         },
         {
-          "end_line": 4100,
+          "end_line": 4092,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4094
+          "start_line": 4086
         },
         {
-          "end_line": 4136,
+          "end_line": 4128,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4123
+          "start_line": 4115
         },
         {
           "end_line": 3770,
@@ -2947,14 +2947,14 @@
           "start_line": 3740
         },
         {
-          "end_line": 4142,
+          "end_line": 4134,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4138
+          "start_line": 4130
         },
         {
-          "end_line": 4114,
+          "end_line": 4106,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4102
+          "start_line": 4094
         }
       ]
     },
@@ -3708,7 +3708,7 @@
           "call"
         ]
       ],
-      "source_content_hash": "2db49619841b36ab1763f674cb27f2854b578eeca0c861543018328f7b1d55f6",
+      "source_content_hash": "90f427ca1322c45e7aa0dbce3ce01356e11bf73d306684c82e4b93485c6fe444",
       "source_effect_semantic_hash": "5f48bf26dbd8c17106e9ee234241c5a54e24c640b7af26fce9ba4322898d5128",
       "source_spans": [
         {
@@ -3722,9 +3722,9 @@
           "start_line": 2703
         },
         {
-          "end_line": 4057,
+          "end_line": 4049,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4053
+          "start_line": 4045
         },
         {
           "end_line": 3770,
@@ -3732,19 +3732,19 @@
           "start_line": 3740
         },
         {
-          "end_line": 4092,
+          "end_line": 4084,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4088
+          "start_line": 4080
         },
         {
-          "end_line": 4086,
+          "end_line": 4078,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4079
+          "start_line": 4071
         },
         {
-          "end_line": 4070,
+          "end_line": 4062,
           "source_file": "Python/bytecodes.c",
-          "start_line": 4059
+          "start_line": 4051
         }
       ]
     },
@@ -4457,7 +4457,7 @@
           "compose"
         ]
       ],
-      "source_content_hash": "f4e2295927afcf4aa61935f67f1806dc3326c69712f8e47a892006b837d37bd7",
+      "source_content_hash": "040eb0409aeaba48750997385ec47eaebca75a30c823a8da0ff0d72048cc1b7a",
       "source_effect_semantic_hash": "3bb4e9a76ec47daf88d693138d89aa56f85145a004d79177a53a3c97fc528ecc",
       "source_spans": [
         {
@@ -4471,14 +4471,14 @@
           "start_line": 2703
         },
         {
-          "end_line": 3911,
+          "end_line": 3903,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3909
+          "start_line": 3901
         },
         {
-          "end_line": 3929,
+          "end_line": 3921,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3913
+          "start_line": 3905
         },
         {
           "end_line": 3770,
@@ -4486,9 +4486,9 @@
           "start_line": 3740
         },
         {
-          "end_line": 3934,
+          "end_line": 3926,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3931
+          "start_line": 3923
         }
       ]
     }

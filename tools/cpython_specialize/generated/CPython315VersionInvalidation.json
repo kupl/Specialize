@@ -1,9 +1,9 @@
 {
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "function_invalidation": {
     "clear_function": "func_clear_version",
-    "clear_protocol": "direct-interpreter-clear",
+    "clear_protocol": "synchronized-wrapper-delegation",
     "cleared_assignment": {
       "function": "func_clear_version",
       "source_line": 349,
@@ -17,160 +17,85 @@
           "func"
         ],
         "callee": "func_clear_version",
-        "function": "PyFunction_SetDefaults",
-        "source_line": 441
-      },
-      {
-        "arguments": [
-          "interp",
-          "func"
-        ],
-        "callee": "func_clear_version",
-        "function": "PyFunction_SetVectorcall",
-        "source_line": 455
-      },
-      {
-        "arguments": [
-          "interp",
-          "func"
-        ],
-        "callee": "func_clear_version",
-        "function": "PyFunction_SetKwDefaults",
-        "source_line": 491
-      },
-      {
-        "arguments": [
-          "interp",
-          "func"
-        ],
-        "callee": "func_clear_version",
-        "function": "PyFunction_SetClosure",
-        "source_line": 530
-      },
-      {
-        "arguments": [
-          "interp",
-          "op"
-        ],
-        "callee": "func_clear_version",
-        "function": "func_set_code",
-        "source_line": 700
-      },
-      {
-        "arguments": [
-          "interp",
-          "op"
-        ],
-        "callee": "func_clear_version",
-        "function": "func_set_defaults",
-        "source_line": 852
-      },
-      {
-        "arguments": [
-          "interp",
-          "op"
-        ],
-        "callee": "func_clear_version",
-        "function": "func_set_kwdefaults",
-        "source_line": 900
-      },
-      {
-        "arguments": [
-          "_PyInterpreterState_GET ( )",
-          "op"
-        ],
-        "callee": "func_clear_version",
-        "function": "func_clear",
-        "source_line": 1184
+        "function": "_PyFunction_ClearVersion",
+        "source_line": 362
       }
     ],
     "mutators": [
       {
         "clear_version_lines": [
-          441
+          453
         ],
         "function": "PyFunction_SetDefaults",
         "relevant_fields": [
           "func_defaults"
         ],
-        "source_line": 422
+        "source_line": 436
       },
       {
         "clear_version_lines": [
-          455
+          462
         ],
         "function": "PyFunction_SetVectorcall",
         "relevant_fields": [
           "vectorcall"
         ],
-        "source_line": 450
+        "source_line": 459
       },
       {
         "clear_version_lines": [
-          491
+          495
         ],
         "function": "PyFunction_SetKwDefaults",
         "relevant_fields": [
           "func_kwdefaults"
         ],
-        "source_line": 471
+        "source_line": 477
       },
       {
         "clear_version_lines": [
-          530
+          528
         ],
         "function": "PyFunction_SetClosure",
         "relevant_fields": [
           "func_closure"
         ],
-        "source_line": 510
+        "source_line": 511
       },
       {
         "clear_version_lines": [
-          700
+          688
         ],
         "function": "func_set_code",
         "relevant_fields": [
           "func_closure",
           "func_code"
         ],
-        "source_line": 655
+        "source_line": 645
       },
       {
         "clear_version_lines": [
-          852
+          775
         ],
         "function": "func_set_defaults",
         "relevant_fields": [
           "func_defaults"
         ],
-        "source_line": 827
+        "source_line": 752
       },
       {
         "clear_version_lines": [
-          900
+          818
         ],
         "function": "func_set_kwdefaults",
         "relevant_fields": [
           "func_kwdefaults"
         ],
-        "source_line": 875
-      },
-      {
-        "clear_version_lines": [
-          1184
-        ],
-        "function": "func_clear",
-        "relevant_fields": [
-          "func_closure",
-          "func_defaults",
-          "func_kwdefaults"
-        ],
-        "source_line": 1181
+        "source_line": 795
       }
     ],
     "source_file": "Objects/funcobject.c",
-    "synchronized_clear_function": "func_clear_version"
+    "synchronized_clear_function": "_PyFunction_ClearVersion"
   },
   "schema_version": 4,
   "type_invalidation": {

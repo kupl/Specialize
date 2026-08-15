@@ -68,7 +68,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_PY_EXACT_ARGS",
         "_CHECK_RECURSION_REMAINING",
-        ("3fecd735eb164d464e37540cf7bacf69bd5cce21fd5c78d15213b6af4102855c",),
+        ("c34f4634647b5edf9437ea1737404a12229f813f4a4336b0136f3a56b4b7e4b7",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -76,7 +76,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_PY_GENERAL",
         "_CHECK_RECURSION_REMAINING",
-        ("319fa0e3864ff52eb752657f75ec879b588d5fbae4b7dbd6802b8414574e9eed",),
+        ("74b1fbfd6fa46652689e42bc865428cc3d91d7a33f4e322f187fce5295785232",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -84,7 +84,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_BOUND_METHOD_EXACT_ARGS",
         "_CHECK_RECURSION_REMAINING",
-        ("4b0ba8b6ca79e91aa4e460e28bc7f28ea59099c1f2f41c6f7341cb561a233094",),
+        ("330d3ac35420e7800d31904b08b4624589395d2775d3cd40879b3b06f139d4eb",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -92,7 +92,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_BOUND_METHOD_GENERAL",
         "_CHECK_RECURSION_REMAINING",
-        ("6f7ff9c735400debbb699aba7c6e831a0ebe8f66ca33af89c28e79608992ff61",),
+        ("1261bcad6bba285bc29737468888d3b2043243c422c1d0299ec811a7bb47fbb8",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -100,7 +100,7 @@ _DEVELOPMENT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_KW_PY",
         "_CHECK_RECURSION_REMAINING",
-        ("ffdbd110a51c5432942003fb51fcf697a70ef17caa83931b96880bb94311a08b",),
+        ("980fe9b5aa3adc3edcb1ffe08395c20339eb640099aace8dfccbcfc03a5c0d07",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -108,7 +108,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "CALL_BUILTIN_FAST",
         "_GUARD_CALLABLE_BUILTIN_FAST",
-        ("b92c68b1fee223537aedc54eda726b80f10ee4b3c8ac6cd395c188d4a2c387b2",),
+        ("56b7fedea575334cc36aae46c784ddee169154bdb2f1b38d4d8a003f892dc691",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -116,7 +116,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "CALL_BUILTIN_FAST_WITH_KEYWORDS",
         "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS",
-        ("ca44b6019566adecec038c37977bf9d569db65e0162135fd6b5884829a80a455",),
+        ("3be271270fe552630cd1c70b6a09a92a5828c01d7d127b45e366b64d65c0f6dd",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -124,7 +124,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "CALL_METHOD_DESCRIPTOR_FAST",
         "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST",
-        ("16b932111afb89236a71c41f32f134f820df9c3342442f31e367392f0f1c6f23",),
+        ("94236afd09f2b9caa419171de4f4b2b5f0a0a8fb514ff84c1b44d50588672042",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -132,7 +132,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "GET_ITER_SELF",
         "_GUARD_ITERATOR",
-        ("fb07cdbfdf15670472c332cc2a353b3cde74308d9b3f450028dcb56b927a0b7f",),
+        ("609bc012bd0663a445584e702e752ef5f5e61cd1c0946411e16c3ded6e03ecc1",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -140,7 +140,7 @@ _DEVELOPMENT_TARGETS = (
         "callable-type-guard-deletion",
         "LOAD_ATTR_CLASS",
         "_CHECK_ATTR_CLASS",
-        ("ee9109b2c873d657629f1a0142f4ebefb672b666ba05aefed5ea9eb536e04950",),
+        ("a552c1d0c344466f8a8dcd796773b25bc1dc41d1a132bd55f6ffd90cf8dfe43b",),
         "missing-semantic-guard",
     ),
 )
@@ -155,7 +155,7 @@ _HELDOUT_TARGETS = (
         "recursion-guard-deletion",
         "CALL_ALLOC_AND_ENTER_INIT",
         "_CHECK_RECURSION_REMAINING",
-        ("5e5d0a371255ec375992345c947d1483427194ba0d6f7a26235012ae943c42a5",),
+        ("897017d31b5095adbc0d8d3101e6282ed5ff93103710843f11b5b85ab73fbdc6",),
         "missing-state-guard",
     ),
     _GuardSite(
@@ -163,7 +163,7 @@ _HELDOUT_TARGETS = (
         "callable-type-guard-deletion",
         "CALL_BUILTIN_O",
         "_GUARD_CALLABLE_BUILTIN_O",
-        ("103b3fab24da3439d9a63edfc4dea105f4b63a0a84e08fc0c3852e37037267f3",),
+        ("81a93bc5f06fe66c55006babbf3a8c437e2d8eefa04bfb7b04f8bb3605dba1ad",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -171,7 +171,7 @@ _HELDOUT_TARGETS = (
         "callable-type-guard-deletion",
         "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
         "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
-        ("ea14c4e05552bb14bf04dadd6bb541a06d77efc2b0162bf9023ee654ed87e28b",),
+        ("5f95570b17b580cf6a38602e94e8d11cd28c9011f3891d6c04c5809aadb55787",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -179,7 +179,7 @@ _HELDOUT_TARGETS = (
         "callable-type-guard-deletion",
         "GET_ITER_VIRTUAL",
         "_GUARD_ITER_VIRTUAL",
-        ("f83df3507486806ad8c200afe623998217fd6a734f089154945f7ff27baff487",),
+        ("4441b2af1fef92c5b59468d72e078519fadfd14511dfdff4570e34178b419090",),
         "missing-semantic-guard",
     ),
     _GuardSite(
@@ -187,7 +187,7 @@ _HELDOUT_TARGETS = (
         "callable-type-guard-deletion",
         "LOAD_SUPER_ATTR_METHOD",
         "_GUARD_LOAD_SUPER_ATTR_METHOD",
-        ("67c7688cda89d8bdf6c79453216f613d6f4f9ac0ee9ec383cca311dba66d2bd9",),
+        ("6da78f535ebd47eb87f084cc736dd84ef475204560cb1223663ffaded1c9d295",),
         "missing-semantic-guard",
     ),
 )

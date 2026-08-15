@@ -27,8 +27,26 @@ class GuardRelaxationCliTests(unittest.TestCase):
     def test_collects_all_maximal_recommendations(self) -> None:
         report = {
             "safe_generalization_recommendations": [
-                {"maximal_proven_relaxations": [{"mutation_id": "b" * 64}]},
-                {"maximal_proven_relaxations": [{"mutation_id": "a" * 64}]},
+                {
+                    "finite_lattice_maximality_status": "complete",
+                    "cegis_search_id": "c" * 64,
+                    "maximal_proven_relaxations": [
+                        {
+                            "mutation_id": "b" * 64,
+                            "guard_ir_relaxation_id": "d" * 64,
+                        }
+                    ],
+                },
+                {
+                    "finite_lattice_maximality_status": "complete",
+                    "cegis_search_id": "e" * 64,
+                    "maximal_proven_relaxations": [
+                        {
+                            "mutation_id": "a" * 64,
+                            "guard_ir_relaxation_id": "f" * 64,
+                        }
+                    ],
+                },
             ]
         }
         self.assertEqual(recommended_mutation_ids(report), ["a" * 64, "b" * 64])
@@ -36,11 +54,49 @@ class GuardRelaxationCliTests(unittest.TestCase):
     def test_rejects_duplicate_recommendation(self) -> None:
         report = {
             "safe_generalization_recommendations": [
-                {"maximal_proven_relaxations": [{"mutation_id": "a" * 64}]},
-                {"maximal_proven_relaxations": [{"mutation_id": "a" * 64}]},
+                {
+                    "finite_lattice_maximality_status": "complete",
+                    "cegis_search_id": "b" * 64,
+                    "maximal_proven_relaxations": [
+                        {
+                            "mutation_id": "a" * 64,
+                            "guard_ir_relaxation_id": "c" * 64,
+                        }
+                    ],
+                },
+                {
+                    "finite_lattice_maximality_status": "complete",
+                    "cegis_search_id": "d" * 64,
+                    "maximal_proven_relaxations": [
+                        {
+                            "mutation_id": "a" * 64,
+                            "guard_ir_relaxation_id": "e" * 64,
+                        }
+                    ],
+                },
             ]
         }
         with self.assertRaises(GuardABEvaluationError):
+            recommended_mutation_ids(report)
+
+    def test_rejects_candidate_from_an_open_frontier(self) -> None:
+        report = {
+            "safe_generalization_recommendations": [
+                {
+                    "finite_lattice_maximality_status": "open-obligation",
+                    "cegis_search_id": "b" * 64,
+                    "maximal_proven_relaxations": [
+                        {
+                            "mutation_id": "a" * 64,
+                            "guard_ir_relaxation_id": "c" * 64,
+                        }
+                    ],
+                }
+            ]
+        }
+        with self.assertRaisesRegex(
+            GuardABEvaluationError, "frontier is not complete"
+        ):
             recommended_mutation_ids(report)
 
 

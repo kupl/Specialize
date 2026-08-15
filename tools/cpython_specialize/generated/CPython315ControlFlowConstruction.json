@@ -1,7 +1,7 @@
 {
   "bytecode_source_file": "Python/bytecodes.c",
-  "commit": "10c48a93598883bc8882909f9d5f56f99f9d2c38",
-  "cpython_version": "3.15.0rc1+dev",
+  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "cpython_version": "3.15.0b4",
   "execution": [
     {
       "deopt_target": "JUMP_BACKWARD",
@@ -24,7 +24,7 @@
         }
       ],
       "semantic_kind": "backward-periodic-transfer",
-      "source_line": 3596,
+      "source_line": 3588,
       "target": "JUMP_BACKWARD_JIT",
       "tier2_enabled": true,
       "trusted_contract": "trusted:macro:JUMP_BACKWARD_JIT"
@@ -49,7 +49,7 @@
         }
       ],
       "semantic_kind": "backward-periodic-transfer",
-      "source_line": 3591,
+      "source_line": 3583,
       "target": "JUMP_BACKWARD_NO_JIT",
       "tier2_enabled": false,
       "trusted_contract": "trusted:macro:JUMP_BACKWARD_NO_JIT"
@@ -134,10 +134,10 @@
       "interprocedural_dataflow_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "region_kind": "macro",
       "semantic_kind": "backward-periodic-transfer",
-      "source_content_hash": "f67ba93b109f37a8ee78a7945f83b3fd16df786ba18744a82f682b70d12df2df",
+      "source_content_hash": "96425688b40906e2eab39447182d7d8450913d95f855099e7bc6e164e9058ab7",
       "source_effect_semantic_hash": "cb84c395accc481e167211011d24400bc80dabc42f5e0b47551b87257e1b0e29",
       "source_file": "Python/bytecodes.c",
-      "source_line": 3585
+      "source_line": 3577
     },
     {
       "atomic_contract_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -204,10 +204,10 @@
         ],
         "rocq_kind": "JumpBackwardJit",
         "semantic_kind": "backward-periodic-transfer",
-        "source_content_hash": "934d283085a33d2549874d85caca16bfd0b7769cfa6f7e2c0b998d12847fbf89",
+        "source_content_hash": "cf2b355e922c886008eb60c1daaaf2d1f65c5dcf0fcd29bead9da3499403ad88",
         "source_effect_semantic_hash": "cb84c395accc481e167211011d24400bc80dabc42f5e0b47551b87257e1b0e29",
         "source_file": "Python/bytecodes.c",
-        "source_line": 3596,
+        "source_line": 3588,
         "stability_protocol": "verified-backward-offset+periodic-check-before-jump",
         "tier2_enabled": true,
         "variant_id": "backward-periodic-jit"
@@ -228,7 +228,7 @@
       "function": "_SPECIALIZE_JUMP_BACKWARD",
       "resolution": "source-effect-callgraph-dataflow",
       "source_file": "Python/bytecodes.c",
-      "source_line": 3548,
+      "source_line": 3540,
       "target": "JUMP_BACKWARD_JIT"
     },
     {
@@ -255,10 +255,10 @@
         ],
         "rocq_kind": "JumpBackwardNoJit",
         "semantic_kind": "backward-periodic-transfer",
-        "source_content_hash": "14f4772fa5c3ea7082d1bd66c21cff8f3222c966d1a248b08f54c59a96597d69",
+        "source_content_hash": "19efc4dd81677fbae0347a47117fd46cfe1b318329e4070c54434d821137a297",
         "source_effect_semantic_hash": "f6885ecff92f36c3252712698b98367be2c84104d0829903cf6381f5100e71b7",
         "source_file": "Python/bytecodes.c",
-        "source_line": 3591,
+        "source_line": 3583,
         "stability_protocol": "verified-backward-offset+periodic-check-before-jump",
         "tier2_enabled": false,
         "variant_id": "backward-periodic-tier1"
@@ -279,7 +279,7 @@
       "function": "_SPECIALIZE_JUMP_BACKWARD",
       "resolution": "source-effect-callgraph-dataflow",
       "source_file": "Python/bytecodes.c",
-      "source_line": 3548,
+      "source_line": 3540,
       "target": "JUMP_BACKWARD_NO_JIT"
     },
     {
@@ -412,7 +412,7 @@
     "performs_counter_transition": true,
     "semantic_kind": "guarded-tier2-entry",
     "source_file": "Python/bytecodes.c",
-    "source_line": 3556,
+    "source_line": 3548,
     "transfers_to_tier2": true
   },
   "remaining_trusted_contracts": [
@@ -693,13 +693,13 @@
           "read"
         ]
       ],
-      "source_content_hash": "82fc52a1468d6b2db272aa98930eb064655828cff94d2c3e2a8ab7880fbc8f0b",
+      "source_content_hash": "a6d701ac7a3fbff026aec8b48d694083255c9f9d1a7a5cf201bdeb0eedec0825",
       "source_effect_semantic_hash": "02dd0093aec1bbdae653b0b6206c2efa344bbc7d99e9bc8afa622abfc28dc2ea",
       "source_spans": [
         {
-          "end_line": 3554,
+          "end_line": 3546,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3544
+          "start_line": 3536
         },
         {
           "end_line": 161,
@@ -707,24 +707,24 @@
           "start_line": 158
         },
         {
-          "end_line": 3705,
+          "end_line": 3697,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3697
+          "start_line": 3689
         },
         {
-          "end_line": 3589,
+          "end_line": 3581,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3585
+          "start_line": 3577
         },
         {
-          "end_line": 3600,
+          "end_line": 3592,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3596
+          "start_line": 3588
         },
         {
-          "end_line": 3583,
+          "end_line": 3575,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3556
+          "start_line": 3548
         }
       ]
     },
@@ -871,13 +871,13 @@
           "compose"
         ]
       ],
-      "source_content_hash": "b55f04e4cf0b39168a8a4501071227f76cb23f4bc49b9acc6387be0341cc625d",
+      "source_content_hash": "a2592c72bdeabd877fcd5169778fae03429133ddb9f341595515c7cdc96bbe37",
       "source_effect_semantic_hash": "9239082d5d056324d9acd03a896c77362e872942a873d4d3b0919c35fd4a4ad4",
       "source_spans": [
         {
-          "end_line": 3554,
+          "end_line": 3546,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3544
+          "start_line": 3536
         },
         {
           "end_line": 161,
@@ -885,19 +885,19 @@
           "start_line": 158
         },
         {
-          "end_line": 3705,
+          "end_line": 3697,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3697
+          "start_line": 3689
         },
         {
-          "end_line": 3589,
+          "end_line": 3581,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3585
+          "start_line": 3577
         },
         {
-          "end_line": 3594,
+          "end_line": 3586,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3591
+          "start_line": 3583
         }
       ]
     },
@@ -1984,7 +1984,7 @@
           "compose"
         ]
       ],
-      "source_content_hash": "c55f1f5594ad1e061d404e177a57fedef8ea26f21468ce9030678b0a50df6b2a",
+      "source_content_hash": "3d4370ff6b61b9e484edea1009e0c3bb307a3f5f7fc05cd8517c7171ae7a6113",
       "source_effect_semantic_hash": "fdfbfd67c14a4a77fdcaf934e12f0ec701d9f882561987041e6019162bea3d10",
       "source_spans": [
         {
@@ -2023,9 +2023,9 @@
           "start_line": 168
         },
         {
-          "end_line": 3583,
+          "end_line": 3575,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3556
+          "start_line": 3548
         },
         {
           "end_line": 248,
