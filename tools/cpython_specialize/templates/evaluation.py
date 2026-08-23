@@ -26,7 +26,7 @@ from .frozen_mode import (
     source_rule_identity,
     target_identity_errors,
 )
-from .registry import registered_templates
+from .registry import registered_extraction_adapters
 
 
 REGISTRY_FREEZE_SCHEMA_VERSION = 3
@@ -119,7 +119,7 @@ def _source_rule_ids(report: Mapping[str, object]) -> tuple[str, ...]:
 
 def _proof_backend_ids() -> tuple[str, ...]:
     return tuple(
-        sorted({template.proof_backend for template in registered_templates()})
+        sorted({template.proof_backend for template in registered_extraction_adapters()})
     )
 
 
@@ -142,7 +142,7 @@ def build_registry_freeze(
     if manifest.get("selection_mode") != "all-discovered":
         raise EvaluationError("development report is not an all-discovered run")
     template_ids = tuple(
-        sorted(template.template_id for template in registered_templates())
+        sorted(template.template_id for template in registered_extraction_adapters())
     )
     freeze: dict[str, object] = {
         "schema_version": REGISTRY_FREEZE_SCHEMA_VERSION,
@@ -311,7 +311,7 @@ def registry_freeze_errors(
         if freeze.get(key) != value:
             errors.append(f"registry freeze {key} differs from current state")
     template_ids = tuple(
-        sorted(template.template_id for template in registered_templates())
+        sorted(template.template_id for template in registered_extraction_adapters())
     )
     if freeze.get("template_ids") != list(template_ids):
         errors.append("registry freeze template ids differ from current registry")

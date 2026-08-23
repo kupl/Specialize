@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     LoadConstVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -17,6 +19,7 @@ _PARTS = (
 IMMORTAL = LoadConstVariantSpec(
     variant_id="immortal-stackref",
     rocq_kind="LoadConstImmortal",
+    construction_kind="load-const-installation",
     installation_invariant="same-const-slot+immortality-selected-variant",
     producer_consumer_protocol="generic-load+immortality-branch+opcode-self-rewrite",
     stability_protocol="code-constants-identity+immortality-stable-under-profile",
@@ -34,6 +37,7 @@ IMMORTAL = LoadConstVariantSpec(
 MORTAL = LoadConstVariantSpec(
     variant_id="mortal-stackref",
     rocq_kind="LoadConstMortal",
+    construction_kind="load-const-installation",
     installation_invariant="same-const-slot+immortality-selected-variant",
     producer_consumer_protocol="generic-load+immortality-branch+opcode-self-rewrite",
     stability_protocol="code-constants-identity+immortality-stable-under-profile",
@@ -48,32 +52,14 @@ MORTAL = LoadConstVariantSpec(
 )
 
 
-LOAD_CONST = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-const.producer-selected-stackref.v1",
-    family="LOAD_CONST",
-    value_domain="code-constant-object",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$producer-immortality-selection",
-    operations=("load-constant",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-const-producer-selected-stackref",
-    specificity=250,
-    action_input_arity=0,
-    action_output_arity=1,
-    requires_installation_evidence=True,
-    load_const_variants=(IMMORTAL, MORTAL),
-)
+LOAD_CONST = renderer_terminal_by_id('load-const.producer-selected-stackref.v1').materialize_renderer_witness()
 
 
-LOAD_CONST_TEMPLATES = (LOAD_CONST,)
+LOAD_CONST_EXTRACTION_ADAPTERS = (LOAD_CONST,)
 
 
 def resolve_load_const_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> LoadConstVariantSpec | None:
     matches = tuple(
         variant
@@ -84,7 +70,7 @@ def resolve_load_const_variant(
 
 
 def match_load_const(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "LOAD_CONST" or rule.deopt_target != "LOAD_CONST":
         return False, "family/deopt target differs from LOAD_CONST"

@@ -1851,10 +1851,15 @@ def materialize_guard_patch(
     expected_hash = _expected_source_hash(mutation, adapter.source_file)
     if before_hash != expected_hash:
         raise GuardABEvaluationError("CPython source hash differs from guard provenance")
-    if _extracted_rule_hash(cpython_root, adapter.opcode) != mutation.get(
-        "source_rule_sha256"
-    ):
-        raise GuardABEvaluationError("extracted rule differs from proof binding")
+    extracted_rule_sha256 = _extracted_rule_hash(cpython_root, adapter.opcode)
+    if extracted_rule_sha256 != mutation.get("source_rule_sha256"):
+        raise GuardABEvaluationError(
+            "extracted rule differs from proof binding; regenerate the proof "
+            "inventory and guard analysis with the current extractor before "
+            "emitting a C patch "
+            f"(expected {mutation.get('source_rule_sha256')}, "
+            f"got {extracted_rule_sha256})"
+        )
 
     changed = _mutate_source(source, adapter)
     postcondition = _validate_patched_extraction(

@@ -17,7 +17,7 @@ from .evidence import (
 )
 
 
-NSIR_SCHEMA_VERSION = 5
+NSIR_SCHEMA_VERSION = 8
 
 
 @dataclass(frozen=True)
@@ -112,6 +112,7 @@ class NormalizedRule:
     family: str
     deopt_target: str
     generic_operation: str | None
+    selector_operation: str | None
     generic_operation_provenance: tuple[str, ...]
     sequence_container: str | None
     sequence_arity_mode: str | None
@@ -138,6 +139,11 @@ class NormalizedRule:
     construction_atomic_contract_hashes: tuple[str, ...]
     construction_source_content_hashes: tuple[str, ...]
     construction_interprocedural_binding_hashes: tuple[str, ...]
+    construction_transition_kind: str | None
+    construction_source_semantic_atoms: tuple[str, ...]
+    construction_frontier_contracts: tuple[str, ...]
+    construction_source_binding_sha256: str | None
+    construction_source_projection_valid: bool
     construction_evidence_provenance: tuple[str, ...]
     construction_failure_witness_theorem: str | None
     construction_failure_state_predicate: str | None
@@ -167,6 +173,7 @@ class NormalizedRule:
             "family": self.family,
             "deopt_target": self.deopt_target,
             "generic_operation": self.generic_operation,
+            "selector_operation": self.selector_operation,
             "sequence_container": self.sequence_container,
             "sequence_arity_mode": self.sequence_arity_mode,
             "sequence_fixed_arity": self.sequence_fixed_arity,
@@ -188,6 +195,11 @@ class NormalizedRule:
             "construction_atomic_contract_hashes": self.construction_atomic_contract_hashes,
             "construction_source_content_hashes": self.construction_source_content_hashes,
             "construction_interprocedural_binding_hashes": self.construction_interprocedural_binding_hashes,
+            "construction_transition_kind": self.construction_transition_kind,
+            "construction_source_semantic_atoms": self.construction_source_semantic_atoms,
+            "construction_frontier_contracts": self.construction_frontier_contracts,
+            "construction_source_binding_sha256": self.construction_source_binding_sha256,
+            "construction_source_projection_valid": self.construction_source_projection_valid,
             "construction_failure_state_predicate": self.construction_failure_state_predicate,
             "construction_failure_generic_observation": self.construction_failure_generic_observation,
             "construction_failure_specialized_observation": self.construction_failure_specialized_observation,
@@ -411,9 +423,13 @@ def _guard_semantic_kind(
             return "type-object"
         if "tp -> tp_vectorcall == NULL" in condition:
             return "type-vectorcall-present"
-        if "callable_cache . isinstance" in condition:
+        if condition == (
+            "callable_o != interp -> callable_cache . isinstance"
+        ):
             return "isinstance-callable-identity"
-        if "callable_cache . list_append" in condition:
+        if condition == (
+            "callable_o != interp -> callable_cache . list_append"
+        ):
             return "list-append-callable-identity"
         if "PyCFunction_GET_FLAGS" in condition:
             return "cfunction-flags-match"
@@ -424,7 +440,7 @@ def _guard_semantic_kind(
             return "method-descriptor-flags-match"
         if "total_args" in condition:
             return "call-total-arity"
-        if "_Py_ReachedRecursionLimit" in condition:
+        if condition == "_Py_ReachedRecursionLimit ( tstate )":
             return "recursion-limit"
         if "callable_o != ( PyObject * ) & PyType_Type" in condition:
             return "exact-type-callable-identity"
@@ -1042,6 +1058,96 @@ def normalize_rule(
     construction_evidence: ConstructionEvidence | None = None,
 ) -> NormalizedRule:
     guard_uops = {guard.uop for guard in rule.guards}
+    selector_operation_evidence = tuple(
+        (operation, provenance)
+        for operation, provenance in (
+            (None if generic_evidence is None else generic_evidence.operation,
+             () if generic_evidence is None else generic_evidence.provenance),
+            (None if unpack_evidence is None else unpack_evidence.generic_operation,
+             () if unpack_evidence is None else unpack_evidence.provenance),
+            (None if truth_evidence is None else truth_evidence.generic_operation,
+             () if truth_evidence is None else truth_evidence.provenance),
+            (None if comparison_evidence is None else comparison_evidence.generic_operation,
+             () if comparison_evidence is None else comparison_evidence.provenance),
+            (None if subscript_evidence is None else subscript_evidence.generic_operation,
+             () if subscript_evidence is None else subscript_evidence.provenance),
+        )
+        if operation is not None
+    )
+    selector_operations = {
+        operation for operation, _ in selector_operation_evidence
+    }
+    if len(selector_operations) > 1:
+        raise ValueError(
+            "selector evidence disagrees on generic operation: "
+            f"{sorted(selector_operations)}"
+        )
+    selector_operation = next(iter(selector_operations), None)
+    construction_operation = (
+        None
+        if construction_evidence is None
+        else construction_evidence.generic_operation
+    )
+    generic_operation = construction_operation or selector_operation
+    layered_selector_operation = (
+        selector_operation
+        if construction_operation is not None
+        and selector_operation is not None
+        and selector_operation != construction_operation
+        else None
+    )
+    generic_operation_provenance = tuple(
+        item
+        for _, provenance in (
+            (
+                construction_operation,
+                ()
+                if construction_evidence is None
+                else construction_evidence.provenance,
+            ),
+            *selector_operation_evidence,
+        )
+        if _ is not None
+        for item in provenance
+    )
+
+    guard_directed_source = (
+        None
+        if construction_evidence is None
+        else construction_evidence.guard_directed_source
+    )
+    construction_source_binding_sha256 = (
+        None
+        if guard_directed_source is None
+        else hashlib.sha256(
+            json.dumps(
+                {
+                    "transition_kind": guard_directed_source.transition_kind,
+                    "semantic_atoms": sorted(
+                        guard_directed_source.semantic_atoms
+                    ),
+                    "frontier_contracts": list(
+                        guard_directed_source.frontier_contracts
+                    ),
+                    "source_effect_semantic_hashes": sorted(
+                        construction_evidence.source_effect_semantic_hashes
+                    ),
+                    "atomic_contract_hashes": sorted(
+                        construction_evidence.atomic_contract_hashes
+                    ),
+                    "source_content_hashes": sorted(
+                        construction_evidence.source_content_hashes
+                    ),
+                    "interprocedural_binding_hashes": sorted(
+                        construction_evidence.interprocedural_binding_hashes
+                    ),
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
+    )
+
 
     def role_for_uop(uop: str) -> str:
         if uop == rule.fast_action.uop:
@@ -1060,15 +1166,9 @@ def normalize_rule(
         source_line=rule.source.line,
         family=rule.family,
         deopt_target=rule.deopt.target,
-        generic_operation=(
-            construction_evidence.generic_operation
-            if construction_evidence is not None
-            and construction_evidence.generic_operation is not None
-            else (None if generic_evidence is None else generic_evidence.operation)
-        ),
-        generic_operation_provenance=(
-            () if generic_evidence is None else generic_evidence.provenance
-        ),
+        generic_operation=generic_operation,
+        selector_operation=layered_selector_operation,
+        generic_operation_provenance=generic_operation_provenance,
         sequence_container=(
             None if unpack_evidence is None else unpack_evidence.container_kind
         ),
@@ -1175,6 +1275,29 @@ def normalize_rule(
             ()
             if construction_evidence is None
             else construction_evidence.interprocedural_binding_hashes
+        ),
+        construction_transition_kind=(
+            None
+            if guard_directed_source is None
+            else guard_directed_source.transition_kind
+        ),
+        construction_source_semantic_atoms=(
+            ()
+            if guard_directed_source is None
+            else tuple(sorted(guard_directed_source.semantic_atoms))
+        ),
+        construction_frontier_contracts=(
+            ()
+            if guard_directed_source is None
+            else guard_directed_source.frontier_contracts
+        ),
+        construction_source_binding_sha256=(
+            construction_source_binding_sha256
+        ),
+        construction_source_projection_valid=(
+            True
+            if construction_evidence is None
+            else construction_evidence.source_projection_valid
         ),
         construction_evidence_provenance=(
             ()

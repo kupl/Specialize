@@ -1,6 +1,6 @@
 # Goal-directed proof synthesis report
 
-Report ID: `979943f614a657e0231948cadde7b50f6f136273deeb905f5df0618f4078bfa4`
+Report ID: `7670eede6476d68cc9b4bfbeb0f3f700f724d27edd671a216a692011922d6ea9`
 
 | Metric | Before (leaf templates) | After (Effect IR goals) |
 |---|---:|---:|
@@ -9,7 +9,7 @@ Report ID: `979943f614a657e0231948cadde7b50f6f136273deeb905f5df0618f4078bfa4`
 | Normalized contract bundles | 51 | 45 |
 | Manual semantic LOC | 756 | 65 |
 
-The generic Python synthesis/lowering mechanism is 1074 nonblank LOC; it is reported separately from manually enumerated theorem semantics.
+The generic Python synthesis/lowering mechanism is 1324 nonblank LOC; it is reported separately from manually enumerated theorem semantics.
 
 ## Remaining proof schemas
 
@@ -21,7 +21,7 @@ The generic Python synthesis/lowering mechanism is 1074 nonblank LOC; it is repo
 
 Selector core: **passed**. No selector-core AST reads opcode, family, uop, helper, or exact contract ID fields.
 
-Production repository: **passed**. Audited 219 Python sources; 79 concrete-name readers are exhaustively listed and none has proof-schema selection authority.
+Production repository: **passed**. Audited 254 Python sources; 102 concrete-name readers are exhaustively listed and none has proof-schema selection authority.
 
 Goal construction authorities: `tools/cpython_specialize/templates/proof_synthesis.py`. Goal synthesis callers: `tools/cpython_specialize/templates/instantiate.py, tools/cpython_specialize/templates/pipeline.py`.
 

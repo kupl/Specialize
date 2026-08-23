@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     CallBuiltinVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -207,35 +209,14 @@ BUILTIN_FAST_WITH_KEYWORDS_CONSUMING = _variant(
 )
 
 
-CALL_BUILTIN = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.exact-cfunction-fastcall.v1",
-    family="CALL",
-    value_domain="exact-cfunction-fastcall-with-periodic-effects",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$exact-cfunction-fastcall",
-    operations=("exact-cfunction-direct-call-with-periodic-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-exact-cfunction-fastcall",
-    specificity=195,
-    requires_installation_evidence=True,
-    call_builtin_variants=(
-        BUILTIN_FAST,
-        BUILTIN_FAST_WITH_KEYWORDS,
-        BUILTIN_FAST_CONSUMING,
-        BUILTIN_FAST_WITH_KEYWORDS_CONSUMING,
-    ),
-)
+CALL_BUILTIN = renderer_terminal_by_id('call.exact-cfunction-fastcall.v1').materialize_renderer_witness()
 
 
-CALL_BUILTIN_TEMPLATES = (CALL_BUILTIN,)
+CALL_BUILTIN_EXTRACTION_ADAPTERS = (CALL_BUILTIN,)
 
 
 def resolve_call_builtin_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> CallBuiltinVariantSpec | None:
     matches = tuple(
         variant
@@ -246,7 +227,7 @@ def resolve_call_builtin_variant(
 
 
 def match_call_builtin(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "CALL" or rule.deopt_target != "CALL":
         return False, "family/deopt target differs from CALL"

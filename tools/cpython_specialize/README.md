@@ -261,49 +261,164 @@ binary operations and the three exact-float binary operations as reusable,
 implemented templates. Regenerate or drift-check the report with
 `make generate-cpython-patterns` or `make check-cpython-patterns`.
 
-## Structure-driven specialization template prover
+## Typed-effect specialization prover
 
-The first name-independent automatic proof slice is available under
-`tools/cpython_specialize/templates`. It normalizes the extracted source IR to
-a proof-oriented NSIR and currently matches five structure families: exact
-compact-int/float binary operations, exact tuple/list unpacking, and exact-
-value truthiness/comparison, plus direct subscript operations. Besides
-guard/stack/action/exit structure, the matcher joins
-generic `NB_*` operation evidence, UNPACK arity/container evidence, and
-`_Py_Specialize_ToBool` selector evidence extracted from
-`Python/specialize.c`. It emits a deterministic `ProofPlan` and instantiates
-the Rocq proof models without consulting an opcode-name registry for template
-selection.
+The production proof path under `tools/cpython_specialize/templates`
+normalizes source IR into a family-free typed layout and `ProofEffectIR`.
+Layout parsing checks uop roles, stack ownership, cache widths, cleanup,
+action arity, and guard offsets without an opcode, family, helper, or renderer
+table.  A three-production typed effect grammar then classifies the transition
+as reviewed-helper, direct, or stateful and synthesizes `GoalDirectedProof`
+from typed obligations.
+
+The reviewed atomic catalog contains 1,185 materialized contracts factored as
+27 parameterized semantic schemas plus instance arguments.  Thirty-three
+macro-effect instances cover the source-observed symbolic stack transitions
+and cache-read footprints. After semantic
+binding, 49 compact renderer terminals route the already selected production
+to Rocq: 2 helper, 11 direct, and 36 structural.  These terminals are not
+extraction profiles: they contain no copied guards, action features, runtime
+effects, stack/cache layouts, or proof-schema choice.  The compatibility
+`match_rule` API also uses this typed grammar; the leaf matcher has no
+production selection authority.
+
+### Source-to-proof dataflow
+
+The source and proof layers have distinct responsibilities:
+
+```text
+CPython DSL/C source
+  -> SpecializationRule / RuleIR
+  -> NormalizedRule + TypedLayoutIR + MacroEffectIR
+  -> ProofEffectIR
+       G             GuardPredicate
+       F             SpecializedTransition / SemanticPrimitive
+       Gen           GenericTransition / GuardDirectedGenericPath
+       D             Deopt / GuardPrefix
+       ActionDomain  extracted action assertions
+       optional      cache, counter, frame, exception, selector effects
+  -> SemanticCapability[]
+  -> TypedProofObligation[]
+  -> GoalDirectedProof
+  -> CapabilityBridgePlan
+       guard-sufficiency       <- selected guard/domain obligations
+       fast-generic-agreement  <- any selected action/state obligations
+       effect-free-deopt       <- selected deopt obligations
+       final dispatch          <- the three middle stages
+  -> stage-indexed Rocq obligation lists + dependent StageEvidence
+  -> semantic contract and Rocq-model binding
+  -> generated `.v`
+  -> Rocq kernel
+```
+
+The positive goal schema is `proof-schema.conditional-dispatch.v1`:
+
+```text
+conditional-dispatch-refinement
+|-- guard-sufficiency
+|   |-- one discharge mode for each ActionDomain
+|   `-- installer/guard compatibility when required
+|-- fast-generic-agreement
+|   `-- the selected action, stack, cache, counter, frame, exception,
+|       and selector obligations
+`-- effect-free-deopt
+    `-- preservation of the generic observation on a guard miss
+```
+
+The obligation list is effect-directed, not family-directed.  For example,
+`CacheRead` introduces cache establishment/stability obligations and
+`CounterTransition` plus `FrameEntry` introduces recursion and frame-entry
+obligations.  An absent effect introduces no such obligation; an obligation
+that is introduced is mandatory.
+
+`CapabilityBridgePlan` is also family-independent.  Every subset of the known
+action, stack, cache, counter, frame, exception, and selector obligations is a
+parameter to the single `proof-bridge.capability-conjunction.v1` schema; there
+is no whitelist of complete CALL/cache/iterator combinations.  An unknown
+lower obligation has no parent stage and fails closed.  The plan hash and all
+bridge hashes are emitted into the Rocq certificate and independently checked
+against the `GoalDirectedProof` during positive-proof validation.
+
+The canonical plan is not only metadata.  Code generation emits its exact
+lower roles as `LowerObligationKind GuardStage/FastStage/DeoptStage` lists.
+`StageEvidence` is indexed by each list, so the Rocq kernel requires one proof
+node per selected entry and rejects a role placed in the wrong stage.  The
+hash checks bind that typed witness back to the EffectIR-derived plan; they are
+an additional source/report integrity check, not a substitute for kernel type
+checking.
+
+Rocq code generation then performs four separate jobs:
+
+1. render the extracted `G`, `F`, `Gen`, `D`, and action/state predicates;
+2. discharge source-structural obligations with common predicate, stack, and
+   deoptimization lemmas;
+3. bind semantic gaps to reviewed helper/direct/stateful contracts and
+   existing Rocq model lemmas;
+4. instantiate the stage-indexed
+   `CPythonEffectBridges.TypedCapabilityBridge`, discharge it to
+   `CPythonSpecialization.ProofObligations`, and apply the shared conditional
+   refinement theorem.
+
+The top-level theorem only splits on the guard.  Intermediate model lemmas are
+the important bridge: they use the selected lower proofs to construct guarded
+fast/generic refinement and deoptimization preservation.  `EffectIR` selects
+and parameterizes this work but does not infer arbitrary C meaning.  A missing
+contract or bridge is reported as `open`/`unsupported`; generated production
+proofs contain no admitted hole.
+
+The intentional human extension boundary is limited to new primitive
+semantics, new observable state/effect models and their Rocq soundness bridges,
+and genuinely new source syntax.  Existing atoms in a new source composition
+require no opcode/family adapter.  See the repository-level `TODO.md` for the
+remaining work rather than the completed historical implementation plans.
 
 ```sh
 make check-cpython-template-prover \
   CPYTHON_ROOT=/path/to/cpython-3.15.0b4
 ```
 
-The command discovers all 91 specializations in the pinned source and selects
-a unique structural template for every rule. Rocq kernel checking records 89
-positive refinement proofs and two explicit verification-failure-region
-witnesses; unsupported, ambiguous, and open counts are zero. The production
-path does not import or call opcode-name dispatch. Historical byte-for-byte
-parity is retained only in tests through the explicitly named
-`legacy_rocq_codegen.py` development oracle. Proof plans and coverage are stored in
-`CPython315TemplateProofPlans.json` and
-`CPython315TemplateCoverage.json` under `tools/cpython_specialize/generated`.
+The command discovers all specialization members in the selected source,
+constructs source-bound proof plans, and checks generated artifacts separately
+with the Rocq kernel.  Production proof-goal synthesis does not import the
+renderer registry, family modules, or the historical leaf matcher and does not
+read concrete opcode/family/helper names.  Historical byte-for-byte parity is
+retained only through the explicitly named `legacy_rocq_codegen.py`
+development oracle. Proof plans and coverage are stored in
+`CPython315TemplateProofPlans.json` and `CPython315TemplateCoverage.json` under
+`tools/cpython_specialize/generated`.
+
+Independent full-inventory audits also exercise source drift across revisions.
+CPython 3.14 commit `8ece4da730f21e7fb1bf1f14fb0c66ba7f7cec9d`
+completed 84/84 extractions, unique typed matches, and kernel checks (83
+refinements and one refutation). CPython 3.15 commit
+`10c48a93598883bc8882909f9d5f56f99f9d2c38` completed 91/91 of each
+(89 refinements and two refutations). CPython 3.16 commit
+`cd98657f0a8767e44c1db40dadedb5e278f7bdac` completed 91/91 of each
+(89 refinements and two refutations). These are revision-specific audit
+receipts, not a claim that arbitrary future CPython semantics need no new
+reviewed contract or Rocq model.
+
+The extracted generic path contributes content-addressed source-route and
+dispatch evidence.  Its Rocq interpretation still uses reviewed family/model
+lemmas; source extraction does not manufacture those semantic theorems.
 
 Mutation tests cover opcode/uop alpha-renaming, weakened exact-type guards,
-helper/operation disagreement, missing contracts, and ambiguous equal-
-specificity templates. Missing or changed evidence never falls back to an
-opcode-name backend: it remains unsupported, ambiguous, or open.
+helper/operation disagreement, missing contracts, malformed typed layouts,
+and unresolved semantic atoms. Missing or changed evidence never falls back
+to an opcode-name backend: it remains rejected, unsupported, or open.
 
 This prototype does not prove arbitrary C helper bodies. Compact-long
-add/subtract/multiply are the first narrowed exception: a source-bound verifier
+add/subtract/multiply are the first complete narrowed exception: a source-bound verifier
 checks their exact CPython C fragments, 30-bit digit representation, signed
 64-bit intermediate type, and compiler syntax, then binds those facts to
 kernel-checked Rocq arithmetic/no-overflow theorems. The report carries three
 content-addressed receipts and leaves only `medium_value`,
 `medium_from_stwodigits`, allocation, and null-exit behavior as an explicit
-trusted contract. Other helper bodies remain explicit trusted contracts or
-future C-verification obligations. The `LOAD_ATTR` case
+trusted contract.  For CPython 3.14's `_PyLong_{Add,Subtract,Multiply}` wrappers,
+the verifier additionally checks the exact wrapper-to-dispatch edge and the
+compact dispatch branch.  The large-integer algorithms and representation/
+allocation frontier remain explicit contracts. Other helper bodies remain
+explicit trusted contracts or future C-verification obligations. The `LOAD_ATTR` case
 also shows why guard syntax alone is insufficient: type-version/cache
 invariants must connect the optimized memory read to generic lookup that may
 otherwise execute descriptors or user code. The prototype models the

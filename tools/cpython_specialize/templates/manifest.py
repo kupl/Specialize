@@ -9,8 +9,10 @@ from pathlib import Path
 from typing import Iterable
 
 from .contracts import PROFILE_EXCLUSIONS
-from .registry import registered_templates
+from .registry import registered_extraction_adapters
+from .renderer_terminal_catalog import registered_renderer_terminals
 from .schema import ProofPlan
+from .typed_effect_grammar import TYPED_EFFECT_PRODUCTIONS
 
 
 RUN_MANIFEST_SCHEMA_VERSION = 2
@@ -116,23 +118,54 @@ def _analyzer_hash(cpython_root: Path) -> str:
 
 
 def _template_registry_hash() -> str:
-    payload = [template.to_dict() for template in registered_templates()]
+    payload = {
+        "typed_effect_productions": [
+            asdict(production) for production in TYPED_EFFECT_PRODUCTIONS
+        ],
+        "renderer_terminals": [
+            {
+                "terminal_id": terminal.terminal_id,
+                "production": terminal.production,
+                "semantic_sha256": terminal.semantic_sha256,
+            }
+            for terminal in registered_renderer_terminals()
+        ],
+    }
     return sha256_text(canonical_json(payload))
+
+
+def _contract_registry_paths(project_root: Path) -> tuple[Path, ...]:
+    """Return every source whose bytes define the trusted contract registry."""
+
+    return (
+            project_root / "tools/cpython_specialize/helper_semantics.py",
+            project_root / "tools/cpython_specialize/predicate_semantics.py",
+            project_root / "tools/cpython_specialize/atomic_contract_catalog.py",
+            project_root / "tools/cpython_specialize/reviewed_atomic_catalog.py",
+            project_root / "tools/cpython_specialize/reviewed_atomic_catalog.json",
+            project_root
+            / "tools/cpython_specialize/templates/renderer_terminals.json",
+            project_root
+            / "tools/cpython_specialize/templates/action_precondition_semantics.py",
+            project_root
+            / "tools/cpython_specialize/templates/structural_adapter_semantics.py",
+            project_root
+            / "tools/cpython_specialize/templates/direct_adapter_semantics.py",
+            project_root
+            / "tools/cpython_specialize/templates/direct_atomic_semantics.py",
+            project_root
+            / "tools/cpython_specialize/templates/helper_atomic_semantics.py",
+            project_root
+            / "tools/cpython_specialize/templates/structural_atomic_binding.py",
+            project_root / "tools/cpython_specialize/templates/contracts.py",
+            project_root / "tools/cpython_specialize/templates/contract_lint.py",
+    )
 
 
 def _contract_registry_hash(project_root: Path) -> str:
     return _sha256_paths(
         project_root,
-        (
-            project_root / "tools/cpython_specialize/helper_semantics.py",
-            project_root / "tools/cpython_specialize/predicate_semantics.py",
-            project_root
-            / "tools/cpython_specialize/templates/action_precondition_semantics.py",
-            project_root
-            / "tools/cpython_specialize/templates/structural_adapter_semantics.py",
-            project_root / "tools/cpython_specialize/templates/contracts.py",
-            project_root / "tools/cpython_specialize/templates/contract_lint.py",
-        ),
+        _contract_registry_paths(project_root),
     )
 
 
@@ -143,8 +176,17 @@ def semantic_backend_hash(project_root: Path) -> str:
         project_root / "tools/cpython_specialize/effect_ir.py",
         project_root / "tools/cpython_specialize/rocq_codegen.py",
         project_root / "tools/cpython_specialize/templates/adapter_synthesis.py",
+        project_root / "tools/cpython_specialize/templates/typed_effect_grammar.py",
+        project_root / "tools/cpython_specialize/templates/typed_layout_grammar.py",
+        project_root / "tools/cpython_specialize/templates/typed_renderer_bindings.py",
+        project_root / "tools/cpython_specialize/templates/typed_matcher.py",
+        project_root / "tools/cpython_specialize/templates/semantic_atoms.py",
+        project_root
+        / "tools/cpython_specialize/templates/automatic_semantic_binding.py",
         project_root
         / "tools/cpython_specialize/templates/structural_adapter_synthesis.py",
+        project_root
+        / "tools/cpython_specialize/templates/direct_adapter_synthesis.py",
         project_root / "tools/cpython_specialize/templates/instantiate.py",
         project_root / "tools/cpython_specialize/templates/artifacts.py",
         project_root / "tools/cpython_specialize/templates/rule_certificates.py",
@@ -157,7 +199,7 @@ def semantic_backend_hash(project_root: Path) -> str:
     )
     payload_hash = _sha256_paths(project_root, (*backend_paths, *rocq_paths))
     backend_ids = sorted(
-        {template.proof_backend for template in registered_templates()}
+        {template.proof_backend for template in registered_extraction_adapters()}
     )
     return sha256_text(
         canonical_json(

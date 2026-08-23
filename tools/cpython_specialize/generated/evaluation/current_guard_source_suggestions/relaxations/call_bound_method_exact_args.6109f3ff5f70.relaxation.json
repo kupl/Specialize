@@ -1,0 +1,114 @@
+{
+  "adapter_id": "rule-local-recursion-threshold.v1:call-bound-method-exact-args",
+  "atomic_predicate_contract_ids": [
+    "guard-atom.recursion-counter-threshold.v1"
+  ],
+  "evaluation_implementation_sha256": "5b5d66db4c035a67f7cc70ba97697db6be00291ee6d891b2c3a24804e980ffd3",
+  "extraction_postcondition": {
+    "fast_action_uop": "macro:CALL_BOUND_METHOD_EXACT_ARGS",
+    "guard_condition": "tstate -> py_recursion_remaining <= 0",
+    "guard_uop": "_CHECK_RECURSION_REMAINING_ONE_FRAME",
+    "macro_parts": [
+      "_RECORD_BOUND_METHOD",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS",
+      "_INIT_CALL_BOUND_METHOD_EXACT_ARGS",
+      "flush",
+      "_CHECK_FUNCTION_VERSION",
+      "_CHECK_FUNCTION_EXACT_ARGS",
+      "_CHECK_STACK_SPACE",
+      "_CHECK_RECURSION_REMAINING_ONE_FRAME",
+      "_INIT_CALL_PY_EXACT_ARGS",
+      "_SAVE_RETURN_OFFSET",
+      "_PUSH_FRAME"
+    ],
+    "preserved_non_target_guards_sha256": "c896fa7b39086cfcfa3ba39ecdb3decbe6f96815c811c693586fb09768ae4013",
+    "protected_original_guards": {
+      "CALL_ALLOC_AND_ENTER_INIT": {
+        "guard_condition": "tstate -> py_recursion_remaining <= 1",
+        "guard_set_sha256": "46acd991c199af7063e480a69cfd38c9f02a2aed5a46f617290d992358bd2913",
+        "guard_uop": "_CHECK_RECURSION_REMAINING",
+        "patched_guard_absent": "_CHECK_RECURSION_REMAINING_ONE_FRAME"
+      }
+    }
+  },
+  "guard_ir_relaxation_id": "a1474b24b02acf944d347f5e01b0d98d4abc007107a57d1e48f35e8251a014c6",
+  "guard_ir_schema_version": 1,
+  "guard_report_id": "1044d4d50b3bb642dc8843bcae67ecd6911c16a1d57475042afd5bf7d33db0a1",
+  "materialization_id": "5b0ef4ade3e4de3bdbfda9126e179041708aa8ac95066572b36e04127e86dec0",
+  "mutation_id": "6109f3ff5f704ef021f799fc8607be2df458a28e4884183cfec8fecb47e3045f",
+  "mutation_kind": "recursion-threshold-relaxation",
+  "opcode": "CALL_BOUND_METHOD_EXACT_ARGS",
+  "patch_scope": "rule-local-new-guard-variant",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "6e398f66e97813df0357dfbe5f8bb8f66acf277024b7e4feac862e529581bfeb",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_6109f3ff5f704ef021f7.vo",
+    "kernel_artifact_sha256": "fe782075e8ab69af41e9640411d6e7a3bf1f6a5318cecfe9e54aa1368b363c2c",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_6109f3ff5f704ef021f7.safe_relaxation"
+  },
+  "proof_source_contract": {
+    "contract_id": "3fe5ab1f366ba5f172ed60be26ce712846ac4a8d0fd676ee04370cd50a9f4ed5",
+    "contract_kind": "source-bound-recursion-transfer-depth",
+    "derivation_method": "extracted-macro-parts+extracted-uop-counter-accesses",
+    "macro_parts": [
+      "_RECORD_BOUND_METHOD",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS",
+      "_INIT_CALL_BOUND_METHOD_EXACT_ARGS",
+      "flush",
+      "_CHECK_FUNCTION_VERSION",
+      "_CHECK_FUNCTION_EXACT_ARGS",
+      "_CHECK_STACK_SPACE",
+      "_CHECK_RECURSION_REMAINING",
+      "_INIT_CALL_PY_EXACT_ARGS",
+      "_SAVE_RETURN_OFFSET",
+      "_PUSH_FRAME"
+    ],
+    "macro_parts_sha256": "0f0837838cf5e0ef5f9dbe3fd8f81a4c905b70fd4424345f65106a57d0ca82fc",
+    "matched_transfer_effects_sha256": "1c96e169fc1bd21d1828b393e888e49edfceaeaf47e1613d602c3c4af7b7e0d6",
+    "required_frame_transfers": 1,
+    "source_realization": {
+      "global_shared_helper_change_proved": false,
+      "recommended_patch_scope": "rule-local-new-guard-variant",
+      "shared_helper_uop": "_CHECK_RECURSION_REMAINING"
+    },
+    "state_counter_access_facts_sha256": "85520e9fda7eb219633ab6ba90189a2d761cd4df0878c82f517b756a786adcd1"
+  },
+  "realized_predicate": {
+    "mutated": "tstate -> py_recursion_remaining <= 0",
+    "original": "tstate -> py_recursion_remaining <= 1"
+  },
+  "reviewed_source_contract": null,
+  "runtime_evaluation_required": true,
+  "schema_version": 4,
+  "source": {
+    "after_sha256": "1aa32df47e8986c0b307c7bd4c057b1f889e642a2f92bf50f928779c486742d6",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "f8040ca9d2cb6b6010710042fae9b38fad6c6e37ace11ae37e910ddba822739b",
+    "source_rule_sha256": "d89d1a1d9cb69036414054f2e3533bea7fb0d9007920587c758e1f8f383c367c",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "tstate -> py_recursion_remaining <= 0",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "tstate -> py_recursion_remaining <= 0"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

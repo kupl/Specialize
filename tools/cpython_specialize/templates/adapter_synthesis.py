@@ -10,11 +10,9 @@ from typing import Iterable
 
 from ..compact_long_c_verification import (
     CompactLongCVerificationReport,
-    REMAINING_COMPACT_LONG_BOUNDARY,
 )
 from ..effect_ir import (
     ADAPTER_EFFECT_IR_SCHEMA_VERSION,
-    PROOF_EFFECT_IR_SCHEMA_VERSION,
     AdapterEffectIR,
     Effect,
     EffectKind,
@@ -32,6 +30,9 @@ from ..helper_semantics import (
     resolve_helper_semantic_contract,
 )
 from .normalize import NormalizedRule
+from .macro_effect_ir import compose_macro_effect
+from .automatic_semantic_binding import compose_helper_binding
+from .semantic_atoms import ATOMIC_ADAPTER_SCHEMA_ID
 from .schema import (
     AutomaticAdapterSpec,
     ContractPredicate,
@@ -39,8 +40,8 @@ from .schema import (
 )
 
 
-AUTOMATIC_ADAPTER_SCHEMA_VERSION = 1
-PURE_BINARY_ADAPTER_SCHEMA_ID = "effect-ir.pure-binary-helper.v1"
+AUTOMATIC_ADAPTER_SCHEMA_VERSION = 2
+PURE_BINARY_ADAPTER_SCHEMA_ID = ATOMIC_ADAPTER_SCHEMA_ID
 
 
 @dataclass(frozen=True)
@@ -75,48 +76,6 @@ def _proof_effect_ir_sha256(effect_ir: ProofEffectIR) -> str:
     return digest(effect_ir.to_dict())
 
 
-def _slot_signature(part: object) -> str:
-    inputs = getattr(part, "inputs", ())
-    outputs = getattr(part, "outputs", ())
-    encode = lambda slots: ",".join(
-        f"{slot.size}:{str(slot.peek).lower()}:{str(slot.used).lower()}"
-        for slot in slots
-    )
-    return (
-        f"{getattr(part, 'kind', '')}:{getattr(part, 'role', '')}:"
-        f"in[{encode(inputs)}]:out[{encode(outputs)}]:"
-        f"skip[{getattr(part, 'skip_size', None)}]"
-    )
-
-
-def _stack_protocol(rule: NormalizedRule) -> tuple[str, tuple[str, ...]]:
-    action_parts = tuple(part for part in rule.parts if part.role == "action")
-    cleanup_parts = tuple(
-        part for part in rule.parts if part.role == "cleanup-pop"
-    )
-    supported_roles = {"guard:0", "guard:1", "inline-cache-skip", "action", "cleanup-pop"}
-    if len(action_parts) != 1 or any(
-        part.role not in supported_roles for part in rule.parts
-    ):
-        protocol = "unresolved"
-    elif (
-        rule.action.input_arity == 2
-        and rule.action.output_arity == 3
-        and len(cleanup_parts) == 2
-        and all(len(part.inputs) == 1 and not part.outputs for part in cleanup_parts)
-    ):
-        protocol = "binary-separate-cleanup"
-    elif (
-        rule.action.input_arity == 2
-        and rule.action.output_arity == 1
-        and not cleanup_parts
-    ):
-        protocol = "binary-consuming-action"
-    else:
-        protocol = "unresolved"
-    return protocol, tuple(_slot_signature(part) for part in rule.parts)
-
-
 def lower_adapter_effect_ir(
     rule: NormalizedRule,
     proof_effect_ir: ProofEffectIR,
@@ -124,7 +83,12 @@ def lower_adapter_effect_ir(
 ) -> AdapterEffectIR:
     """Lower concrete normalized evidence after the helper has been reviewed."""
 
-    protocol, part_signatures = _stack_protocol(rule)
+    macro_result = compose_macro_effect(rule)
+    if macro_result.effect is None:
+        raise ValueError("cannot lower unresolved macro effect: " + "; ".join(
+            macro_result.diagnostics
+        ))
+    macro_effect = macro_result.effect
     effects: list[Effect] = [
         _effect(
             EffectKind.SEMANTIC_PRIMITIVE,
@@ -134,8 +98,7 @@ def lower_adapter_effect_ir(
             value=contract.operation,
             operands=(
                 f"boundary:{rule.action.semantic_boundary}",
-                f"inputs:{rule.action.input_arity}",
-                f"outputs:{rule.action.output_arity}",
+                f"macro-effect:{macro_effect.semantic_sha256}",
                 *(
                     f"feature:{feature}"
                     for feature in rule.action.semantic_features
@@ -156,8 +119,13 @@ def lower_adapter_effect_ir(
             EffectKind.STACK_PROTOCOL,
             EffectPhase.SPECIALIZED,
             "macro-stack-transition",
-            relation=protocol,
-            operands=part_signatures,
+            relation="canonical-whole-macro",
+            operands=(
+                f"inputs:{macro_effect.input_extent.render()}",
+                f"outputs:{macro_effect.output_extent.render()}",
+                f"realization:{macro_effect.realization_kind}",
+                f"source-witness:{macro_effect.source_witness_sha256}",
+            ),
         ),
         _effect(
             EffectKind.DEOPT,
@@ -239,13 +207,11 @@ def lower_adapter_effect_ir(
     ).with_identity()
 
 
-def _effects(ir: AdapterEffectIR, kind: EffectKind) -> tuple[Effect, ...]:
-    return tuple(effect for effect in ir.effects if effect.kind is kind)
-
 
 def _adapter_identity(
     ir: AdapterEffectIR,
     contract: HelperSemanticContract,
+    semantic_binding_sha256: str,
 ) -> str:
     # Concrete helper/Rocq names and binding hash are deliberately absent.
     return hashlib.sha256(
@@ -255,6 +221,7 @@ def _adapter_identity(
                 "adapter_schema_id": PURE_BINARY_ADAPTER_SCHEMA_ID,
                 "effect_ir_sha256": ir.semantic_sha256,
                 "helper_semantic_sha256": contract.semantic_sha256,
+                "semantic_binding_sha256": semantic_binding_sha256,
                 "soundness_template_id": contract.rocq.soundness_template_id,
             },
             sort_keys=True,
@@ -262,105 +229,6 @@ def _adapter_identity(
         ).encode()
     ).hexdigest()
 
-
-def _validate_pure_binary_effects(
-    rule: NormalizedRule,
-    proof_effect_ir: ProofEffectIR,
-    adapter_ir: AdapterEffectIR,
-    contract: HelperSemanticContract,
-) -> tuple[str, ...]:
-    diagnostics: list[str] = list(adapter_ir.lowering_diagnostics)
-    if proof_effect_ir.schema_version != PROOF_EFFECT_IR_SCHEMA_VERSION:
-        diagnostics.append("unsupported proof Effect IR schema")
-    if adapter_ir.schema_version != ADAPTER_EFFECT_IR_SCHEMA_VERSION:
-        diagnostics.append("unsupported adapter Effect IR schema")
-    required_proof_kinds = {
-        EffectKind.SPECIALIZED_TRANSITION,
-        EffectKind.GENERIC_TRANSITION,
-        EffectKind.DEOPT,
-        EffectKind.PURE_ACTION,
-    }
-    proof_kinds = {effect.kind for effect in proof_effect_ir.effects}
-    missing = required_proof_kinds - proof_kinds
-    if missing:
-        diagnostics.append(
-            "proof Effect IR lacks " + ", ".join(sorted(item.value for item in missing))
-        )
-    if any(effect.kind is EffectKind.OBSERVABLE for effect in proof_effect_ir.effects):
-        diagnostics.append("observable fast action is not a pure-binary adapter")
-    primitives = _effects(adapter_ir, EffectKind.SEMANTIC_PRIMITIVE)
-    if len(primitives) != 1:
-        diagnostics.append("adapter needs exactly one semantic primitive")
-    agreements = _effects(adapter_ir, EffectKind.OPERATION_AGREEMENT)
-    if len(agreements) != 1 or agreements[0].relation != "equal":
-        diagnostics.append("helper, fast action, and generic operation disagree")
-    stacks = _effects(adapter_ir, EffectKind.STACK_PROTOCOL)
-    if len(stacks) != 1 or stacks[0].relation != contract.stack_protocol:
-        diagnostics.append("stack/cleanup protocol differs from helper contract")
-    deopts = _effects(adapter_ir, EffectKind.DEOPT)
-    if len(deopts) != 1 or deopts[0].relation != "generic-target":
-        diagnostics.append("guard miss does not deopt to the generic transition")
-    if (
-        rule.action.semantic_boundary != contract.semantic_boundary
-        or rule.action.input_arity != contract.input_arity
-        or rule.action.output_arity != contract.output_arity
-        or rule.action.semantic_features != contract.required_action_features
-    ):
-        diagnostics.append("fast-action shape differs from helper contract")
-    guards = tuple(
-        sorted(
-            (guard.semantic_kind, guard.stack_offsets, guard.exit_kind)
-            for guard in rule.guards
-        )
-    )
-    expected_guards = tuple(
-        sorted(
-            (contract.guard_semantic_kind, (offset,), "EXIT_IF")
-            for offset in contract.guard_offsets
-        )
-    )
-    if guards != expected_guards:
-        diagnostics.append("guard domains/offsets differ from helper contract")
-    preconditions = tuple(
-        (item.semantic_kind, item.stack_offsets)
-        for item in rule.action.preconditions
-    )
-    if preconditions != contract.action_preconditions:
-        diagnostics.append("fast-action assertions differ from helper contract")
-    runtime = tuple(
-        (item.primitive, item.classification)
-        for item in rule.runtime_effects
-        if item.role == "action"
-    )
-    if runtime != contract.runtime_effects or any(
-        item.role != "action" for item in rule.runtime_effects
-    ):
-        diagnostics.append("runtime effect boundary differs from helper contract")
-    action_exits = tuple(
-        (item.exit_kind, item.classification)
-        for item in rule.exits
-        if item.role == "action"
-    )
-    if action_exits != contract.action_exits:
-        diagnostics.append("action exit boundary differs from helper contract")
-    guard_exits = tuple(
-        (item.exit_kind, item.classification)
-        for item in rule.exits
-        if item.role == "guard"
-    )
-    if guard_exits != (
-        ("EXIT_IF", "specialization_guard"),
-        ("EXIT_IF", "specialization_guard"),
-    ):
-        diagnostics.append("guard exit protocol differs from pure-binary profile")
-    if any(item.role == "auxiliary" for item in rule.exits):
-        diagnostics.append("unexpected auxiliary exit")
-    if rule.counter_effects:
-        diagnostics.append("pure-binary adapter does not admit state counters")
-    purity = _effects(adapter_ir, EffectKind.PURE_ACTION)
-    if len(purity) != 1 or purity[0].relation != "pure":
-        diagnostics.append("fast action is not source-annotated pure")
-    return tuple(dict.fromkeys(diagnostics))
 
 
 def synthesize_automatic_adapter(
@@ -372,7 +240,7 @@ def synthesize_automatic_adapter(
         DEFAULT_HELPER_SEMANTIC_CONTRACTS
     ),
 ) -> AdapterSynthesisResult:
-    """Try the closed-world helper adapter generator before leaf matching."""
+    """Compose an adapter from independent helper-contract semantic atoms."""
 
     try:
         contract = resolve_helper_semantic_contract(
@@ -383,6 +251,30 @@ def synthesize_automatic_adapter(
     except HelperSemanticContractError as error:
         return AdapterSynthesisResult("rejected", None, None, (str(error),))
     if contract is None:
+        if normalized.action.helper is None:
+            return AdapterSynthesisResult("not-applicable", None, None)
+        try:
+            helper_contract = resolve_helper_semantic_contract(
+                normalized.action.helper, helper_contracts
+            )
+        except HelperSemanticContractError as error:
+            return AdapterSynthesisResult(
+                "rejected", None, None, (str(error),)
+            )
+        if helper_contract is not None:
+            return AdapterSynthesisResult(
+                "rejected",
+                None,
+                helper_contract,
+                (
+                    "reviewed helper operation disagrees with the extracted "
+                    f"semantic operation: {helper_contract.operation}/"
+                    f"{normalized.action.semantic_operation}",
+                ),
+            )
+        # Unknown helpers may belong to a source-derived structural
+        # transition.  Only a helper already present in this production's
+        # reviewed catalog makes the production authoritative.
         return AdapterSynthesisResult("not-applicable", None, None)
     binding_errors: list[str] = []
     helper_call = re.compile(
@@ -392,18 +284,21 @@ def synthesize_automatic_adapter(
     if helper_call.search(rule.fast_action.body) is None:
         binding_errors.append("fast-action body does not call the reviewed helper")
     adapter_ir = lower_adapter_effect_ir(normalized, proof_effect_ir, contract)
-    diagnostics = tuple(binding_errors) + _validate_pure_binary_effects(
+    atomic = compose_helper_binding(
         normalized, proof_effect_ir, adapter_ir, contract
     )
+    diagnostics = tuple(binding_errors) + atomic.diagnostics
     if diagnostics:
         return AdapterSynthesisResult(
             "rejected", None, contract, tuple(dict.fromkeys(diagnostics))
         )
+    assert atomic.binding_ir is not None
     adapter = AutomaticAdapterSpec(
         schema_version=AUTOMATIC_ADAPTER_SCHEMA_VERSION,
         adapter_schema_id=PURE_BINARY_ADAPTER_SCHEMA_ID,
         semantic_profile_id=contract.semantic_id,
         effect_ir=adapter_ir,
+        semantic_binding_ir=atomic.binding_ir,
         helper_semantic_id=contract.semantic_id,
         helper_semantic_sha256=contract.semantic_sha256,
         helper_binding_sha256=contract.binding_sha256,
@@ -414,8 +309,10 @@ def synthesize_automatic_adapter(
         input_arity=contract.input_arity,
         output_arity=contract.output_arity,
         soundness_template_id=contract.rocq.soundness_template_id,
-        rocq_backend="effect-ir-pure-binary-helper",
-        semantic_sha256=_adapter_identity(adapter_ir, contract),
+        rocq_backend="effect-ir-helper-contract",
+        semantic_sha256=_adapter_identity(
+            adapter_ir, contract, atomic.binding_ir.semantic_sha256
+        ),
     )
     return AdapterSynthesisResult("ready", adapter, contract)
 
@@ -426,6 +323,18 @@ def automatic_adapter_bindings(
 ) -> tuple[tuple[str, str], ...]:
     """Compatibility bindings for artifact routing and source audit."""
 
+    macro_result = compose_macro_effect(normalized)
+    macro_bindings = (
+        ()
+        if macro_result.effect is None
+        else (
+            ("macro-effect-ir", macro_result.effect.semantic_sha256),
+            (
+                "macro-effect-source-witness",
+                macro_result.effect.source_witness_sha256,
+            ),
+        )
+    )
     return (
         ("family", normalized.family),
         ("value_domain", contract.value_domain),
@@ -433,6 +342,7 @@ def automatic_adapter_bindings(
         ("operation", contract.operation),
         ("generic_operation", normalized.generic_operation or ""),
         ("helper", normalized.action.helper or ""),
+        *macro_bindings,
     )
 
 
@@ -455,22 +365,19 @@ def requirements_for_automatic_adapter(
         f"binding sha256={contract.binding_sha256}; "
         f"adapter synthesized from {PURE_BINARY_ADAPTER_SCHEMA_ID}"
     )
-    if (
-        contract.value_domain == "exact-compact-int"
-        and c_helper_verification is not None
-    ):
+    if c_helper_verification is not None:
         receipt = c_helper_verification.receipt_for(
             contract.source_helper, contract.operation
         )
         return (
             ContractRequirement(
                 contract_id=(
-                    "cpython.compact-long-representation."
+                    "cpython.integer-helper-source-boundary."
                     f"{contract.operation}.v1"
                 ),
-                source_contract=REMAINING_COMPACT_LONG_BOUNDARY,
+                source_contract=receipt.remaining_trusted_boundary,
                 semantic_boundary=(
-                    "compact-long-object-representation-allocation-and-null-exit"
+                    "integer-helper-" + receipt.verification_mode
                 ),
                 provenance=(
                     f"{provenance}; source-bound C verification receipt "
@@ -479,13 +386,19 @@ def requirements_for_automatic_adapter(
                     f"sha256={receipt.source_body_sha256}; Rocq theorems "
                     f"{receipt.rocq_arithmetic_theorem}, "
                     f"{receipt.rocq_no_overflow_theorem}; "
-                    f"{receipt.rocq_source} sha256={receipt.rocq_source_sha256}"
+                    f"{receipt.rocq_source} sha256={receipt.rocq_source_sha256}; "
+                    f"frontier={receipt.frontier_contracts!r}; "
+                    f"dependencies={receipt.source_dependencies!r}"
                 ),
                 exclusions=PROFILE_EXCLUSIONS,
                 preconditions=(
                     ContractPredicate("left", "python-value-domain", contract.value_domain),
                     ContractPredicate("right", "python-value-domain", contract.value_domain),
-                    ContractPredicate("c-arithmetic", "verification-status", "source-bound-kernel-proved"),
+                    ContractPredicate(
+                        "c-arithmetic",
+                        "verification-status",
+                        receipt.verification_mode,
+                    ),
                     ContractPredicate("c-arithmetic", "binary-operation", contract.operation),
                     ContractPredicate("result-allocation", "outcome", "success"),
                 ),

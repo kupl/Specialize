@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import IteratorVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import IteratorVariantSpec, TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 def _slot(*, peek: bool = False, used: bool = True) -> NormalizedSlot:
@@ -270,56 +272,15 @@ _PARTS = {
 }
 
 
-GET_ITER_ORDERED = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="iterator.get-iter-ordered-marker.v1",
-    family="GET_ITER",
-    value_domain="iterable-type-slots-and-marker",
-    semantic_boundary="expanded-macro",
-    action_kind="macro",
-    guard_predicate="$ordered-get-iter-route",
-    operations=("ordered-get-iter-dispatch",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="iterator-get-iter-ordered-marker",
-    specificity=220,
-    requires_installation_evidence=True,
-    iterator_variants=(GET_ITER_SELF, GET_ITER_VIRTUAL),
-)
+GET_ITER_ORDERED = renderer_terminal_by_id('iterator.get-iter-ordered-marker.v1').materialize_renderer_witness()
 
-FOR_ITER_ORDERED = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="iterator.for-iter-tagged-dispatch.v1",
-    family="FOR_ITER",
-    value_domain="iterator-marker-index-and-control-state",
-    semantic_boundary="$direct-or-expanded",
-    action_kind="$direct-or-expanded",
-    guard_predicate="$ordered-for-iter-route",
-    operations=(
-        "tagged-marker-iteration-dispatch",
-        "iterator-object-tp-iternext-dispatch",
-    ),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="iterator-for-iter-tagged-dispatch",
-    specificity=220,
-    requires_installation_evidence=True,
-    iterator_variants=(
-        FOR_ITER_LIST,
-        FOR_ITER_TUPLE,
-        FOR_ITER_RANGE,
-        FOR_ITER_GEN,
-        FOR_ITER_VIRTUAL,
-    ),
-)
+FOR_ITER_ORDERED = renderer_terminal_by_id('iterator.for-iter-tagged-dispatch.v1').materialize_renderer_witness()
 
-ITERATOR_TEMPLATES = (GET_ITER_ORDERED, FOR_ITER_ORDERED)
+ITERATOR_EXTRACTION_ADAPTERS = (GET_ITER_ORDERED, FOR_ITER_ORDERED)
 
 
 def resolve_iterator_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> IteratorVariantSpec | None:
     matches = tuple(
         variant
@@ -330,7 +291,7 @@ def resolve_iterator_variant(
 
 
 def match_iterator(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != template.family or rule.deopt_target != template.family:
         return False, "iterator family/deopt target changed"

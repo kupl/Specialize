@@ -1,0 +1,94 @@
+{
+  "adapter_id": "dynamic-callable-transition.v1:call-ex-python-function",
+  "atomic_predicate_contract_ids": [
+    "guard-atom.protocol-routing.v1"
+  ],
+  "evaluation_implementation_sha256": "5b5d66db4c035a67f7cc70ba97697db6be00291ee6d891b2c3a24804e980ffd3",
+  "extraction_postcondition": {
+    "fast_action_uop": "macro:CALL_EX_NON_PY_GENERAL",
+    "guard_condition": "false",
+    "guard_uop": "_CHECK_IS_NOT_PY_CALLABLE_EX",
+    "macro_parts": [
+      "unused/1",
+      "_CHECK_IS_NOT_PY_CALLABLE_EX",
+      "_MAKE_CALLARGS_A_TUPLE",
+      "_CALL_FUNCTION_EX_NON_PY_GENERAL",
+      "_CHECK_PERIODIC_AT_END"
+    ],
+    "preserved_non_target_guards_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "protected_original_guards": {}
+  },
+  "guard_ir_relaxation_id": "13d38e66b5a2351caa4e073b2de49bb3f56c410b601d5051194468e0275e5822",
+  "guard_ir_schema_version": 1,
+  "guard_report_id": "1044d4d50b3bb642dc8843bcae67ecd6911c16a1d57475042afd5bf7d33db0a1",
+  "materialization_id": "3897f737c721898ddcd24342ed7c048280076558efd9986487d0ce63c23a73b9",
+  "mutation_id": "9ba051a6a2ccdac1f1b5345a8c2b1666018776adba070a444ae9c8d097bc1dba",
+  "mutation_kind": "routing-predicate-deletion",
+  "opcode": "CALL_EX_NON_PY_GENERAL",
+  "patch_scope": "rule-local-existing-guard-predicate-to-false",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "33423319ca114ef5fcbcb969344ad600ad2f9eec791c684a4a3eea2d148f603f",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_9ba051a6a2ccdac1f1b5.vo",
+    "kernel_artifact_sha256": "04c721e6394464f6ac3d689b31798a24be3c1797a835dc24049e48a6a63777aa",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_9ba051a6a2ccdac1f1b5.safe_relaxation"
+  },
+  "proof_source_contract": null,
+  "realized_predicate": {
+    "mutated": "false",
+    "original": "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall"
+  },
+  "reviewed_source_contract": {
+    "consumer_adaptations": [],
+    "contract_id": "aa1d65c949b824a0364175cdf915c39af65b3f7fbb91dc560d8aed3b6ffd3543",
+    "contract_kind": "reviewed-trusted-dynamic-callable-transition.v1",
+    "facts": [
+      {
+        "label": "CALL_EX installer routes non-default Python callables to NON_PY_GENERAL",
+        "required_count": 1,
+        "required_text_sha256": "8ca609183a9eeaf5af1216029bf9f1045a77e4e4df628c44528add694efc7adb",
+        "source_file": "Python/specialize.c",
+        "source_file_sha256": "372091addcc5d351b6960ecd9e181ef6ea4af7f367f6d0b5aa655c2a2f7334ce"
+      },
+      {
+        "label": "general CALL_EX consumer accepts vectorcall and tp_call callables",
+        "required_count": 1,
+        "required_text_sha256": "b3804419e0cb144fd2da6b7e9843ffdd9db500617e3623b0468db5696f3a8186",
+        "source_file": "Objects/call.c",
+        "source_file_sha256": "f53fabf8134e1c3255af2d40d7cc9a170374e16cf00ff41df7d36adafdfb71ef"
+      }
+    ],
+    "kernel_proof_status": "not-kernel-proved",
+    "specialized_consumer_uop": "macro:CALL_EX_NON_PY_GENERAL",
+    "trust_status": "explicit-reviewed-trusted-contract"
+  },
+  "runtime_evaluation_required": true,
+  "schema_version": 4,
+  "source": {
+    "after_sha256": "0af97e5c290fe64ebc6f00f8d726b04651ec1c3609fa92a0b99cc27624611705",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "02183a3c30020303eea775a3f1fc22693b96067ebfeef201a350b19a8837f6c6",
+    "source_rule_sha256": "b1403dd8865f432cf257ba4c00bde2862abf57ebe4d3a8ee99e3a576bf3785bd",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "false",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "false"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

@@ -43,6 +43,16 @@ def test_every_singleton_has_an_independent_semantic_reason() -> None:
         "singleton_reason_count"
     ]
     assert report["metrics"]["identity_only_merge_candidate_count"] == 0
+    assert report["production_status"] == (
+        "superseded-by-three-production-typed-effect-grammar"
+    )
+    assert report["metrics"]["typed_effect_production_count"] == 3
+    assert report["metrics"]["renderer_terminal_count"] == 49
+    assert report["metrics"]["renderer_terminal_counts_by_production"] == {
+        "direct": 11,
+        "helper-contract": 2,
+        "structural": 36,
+    }
 
 
 def test_contract_identity_and_skipped_experiment_are_explicit() -> None:

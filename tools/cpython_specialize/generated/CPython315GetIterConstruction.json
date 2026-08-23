@@ -24,8 +24,20 @@
   "remaining_trusted_contracts": [
     "the runtime object's current type slots correspond to the type whose source installation path selected the opcode"
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "self_installation": {
+    "action_binding_capability": "get-iter-action:self-marker",
+    "atomic_contract_ids": [
+      "exact-type-projection",
+      "guard-control-exit",
+      "inline-cache-layout",
+      "iterator-producer",
+      "monitoring-boundary",
+      "null-marker-write",
+      "specialization-statistic",
+      "stackref-borrow-projection",
+      "stackref-type-projection"
+    ],
     "branch_facts": [
       {
         "branch_taken": false,
@@ -38,10 +50,556 @@
         "predicate_semantics": []
       }
     ],
+    "generic_binding_capability": "get-iter-generic:self-after-virtual",
+    "route_binding_capability": "get-iter-install-route:self",
     "source_line": 2968,
     "target": "GET_ITER_SELF"
   },
+  "source_effect_bindings": [
+    {
+      "atomic_contract_hash": "6362c59117872f635cce437f5761df88d5b66515efc492aa2bfd2df4b64ba42e",
+      "capability": "get-iter-generic:virtual-first",
+      "interprocedural_binding_hash": "29523c74b9e65c0e4a87f299d467094be050ea22f75861a68d5b7f32741339aa",
+      "region_semantic_hashes": [
+        "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6"
+      ],
+      "selected_effects": [
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          0,
+          "provides"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          1,
+          "write"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          2,
+          "call"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          3,
+          "branch"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          4,
+          "read"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          5,
+          "write"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          6,
+          "call"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          7,
+          "return"
+        ]
+      ],
+      "source_content_hash": "e4e66eec7cb28a33a7f2a97fac5a5e0916d882a9ba205f71471c619fc683936b",
+      "source_effect_semantic_hash": "94d8381a1ce281b414dd31e8a97002cb143d60c9593182043d9a263c5b6c2712",
+      "source_spans": [
+        {
+          "end_line": 1150,
+          "source_file": "Python/ceval.c",
+          "start_line": 1118
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "ec67c8e0ba7649d17ca1ecf0ee12df1cbe5219cd481f369eb1fbcd2aca3bb7d1",
+      "capability": "get-iter-action:virtual-marker",
+      "interprocedural_binding_hash": "1bf6210479a2c90cab05de996076afa5e40747e988ff807ae041c690020e3fa3",
+      "region_semantic_hashes": [
+        "251e0a974fb0e1d09bcabcb996c02cf30a13729b272b0a192b89b946c13d52fe",
+        "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
+        "89cf96f68335a7d81bf7a480fa39d9eeaf1f88d2d5405fe5a1ef7aa94a1d9992",
+        "a23d77b251f1595a6bc6e973c19c1c8b54f16dae051fb3a8770ad416253c418b"
+      ],
+      "selected_effects": [
+        [
+          "251e0a974fb0e1d09bcabcb996c02cf30a13729b272b0a192b89b946c13d52fe",
+          0,
+          "write"
+        ],
+        [
+          "251e0a974fb0e1d09bcabcb996c02cf30a13729b272b0a192b89b946c13d52fe",
+          1,
+          "call"
+        ],
+        [
+          "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
+          0,
+          "call"
+        ],
+        [
+          "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
+          1,
+          "call"
+        ],
+        [
+          "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
+          2,
+          "call"
+        ],
+        [
+          "89cf96f68335a7d81bf7a480fa39d9eeaf1f88d2d5405fe5a1ef7aa94a1d9992",
+          0,
+          "write"
+        ],
+        [
+          "89cf96f68335a7d81bf7a480fa39d9eeaf1f88d2d5405fe5a1ef7aa94a1d9992",
+          1,
+          "call"
+        ],
+        [
+          "89cf96f68335a7d81bf7a480fa39d9eeaf1f88d2d5405fe5a1ef7aa94a1d9992",
+          2,
+          "call"
+        ],
+        [
+          "89cf96f68335a7d81bf7a480fa39d9eeaf1f88d2d5405fe5a1ef7aa94a1d9992",
+          3,
+          "call"
+        ],
+        [
+          "89cf96f68335a7d81bf7a480fa39d9eeaf1f88d2d5405fe5a1ef7aa94a1d9992",
+          4,
+          "read"
+        ],
+        [
+          "89cf96f68335a7d81bf7a480fa39d9eeaf1f88d2d5405fe5a1ef7aa94a1d9992",
+          5,
+          "call"
+        ],
+        [
+          "a23d77b251f1595a6bc6e973c19c1c8b54f16dae051fb3a8770ad416253c418b",
+          0,
+          "compose"
+        ],
+        [
+          "a23d77b251f1595a6bc6e973c19c1c8b54f16dae051fb3a8770ad416253c418b",
+          1,
+          "cache-skip"
+        ],
+        [
+          "a23d77b251f1595a6bc6e973c19c1c8b54f16dae051fb3a8770ad416253c418b",
+          2,
+          "compose"
+        ],
+        [
+          "a23d77b251f1595a6bc6e973c19c1c8b54f16dae051fb3a8770ad416253c418b",
+          3,
+          "compose"
+        ]
+      ],
+      "source_content_hash": "8b73e39a49a73ff12b2578be28cfa662d43ed6e173c677b2ab55af624e0cf0e1",
+      "source_effect_semantic_hash": "52abd5c7a43d7c66933b9747081ec6188e2408e137cfcb158cec50bb145497f3",
+      "source_spans": [
+        {
+          "end_line": 3801,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3799
+        },
+        {
+          "end_line": 6417,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 6415
+        },
+        {
+          "end_line": 3797,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3793
+        },
+        {
+          "end_line": 3807,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3803
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "00ab99b419e2115547f3e600a2eb9f57a3fa3c6ec7581e96efadbe8c35bf8936",
+      "capability": "get-iter-install-route:virtual",
+      "interprocedural_binding_hash": "f7376609347c4941b0156edb6efc7d8dcfe4a8497878e3ffc4c5395547868f31",
+      "region_semantic_hashes": [
+        "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b"
+      ],
+      "selected_effects": [
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          0,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          1,
+          "write"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          2,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          3,
+          "branch"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          4,
+          "read"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          5,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          6,
+          "install"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          7,
+          "return"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          8,
+          "branch"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          9,
+          "read"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          10,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          11,
+          "install"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          12,
+          "return"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          13,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          14,
+          "call"
+        ]
+      ],
+      "source_content_hash": "0ff6946fd3aa54316f23a9323905016c9ca8f287602aef40f3ba37f6f53c6a23",
+      "source_effect_semantic_hash": "8e4d687bebed76bd37f725c7000b9ab91e4a889e2d9e1efe9618987a7f688a9c",
+      "source_spans": [
+        {
+          "end_line": 2974,
+          "source_file": "Python/specialize.c",
+          "start_line": 2959
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "c2079707afcda0435ca0a03a6c55f4754d5e9c6dcea486489b6d423f9c79e2ea",
+      "capability": "get-iter-generic:self-after-virtual",
+      "interprocedural_binding_hash": "784011b9615625026d34f32633665e838b8d6ff8f22c80703360141fceb24924",
+      "region_semantic_hashes": [
+        "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6"
+      ],
+      "selected_effects": [
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          0,
+          "provides"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          1,
+          "write"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          2,
+          "call"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          3,
+          "branch"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          4,
+          "read"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          8,
+          "write"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          9,
+          "branch"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          10,
+          "read"
+        ],
+        [
+          "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6",
+          11,
+          "return"
+        ]
+      ],
+      "source_content_hash": "e4e66eec7cb28a33a7f2a97fac5a5e0916d882a9ba205f71471c619fc683936b",
+      "source_effect_semantic_hash": "356c84c0e627569ed11bf612290d25d7b50508a750889a06d500037d7c0f2c2e",
+      "source_spans": [
+        {
+          "end_line": 1150,
+          "source_file": "Python/ceval.c",
+          "start_line": 1118
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "8958017d7e86bdafa6de5a4fd7c5661fc6d763d11fc8f9fdb9d158860a16c5e8",
+      "capability": "get-iter-action:self-marker",
+      "interprocedural_binding_hash": "1bbbcfcf26db35ef7cd7f127a28e55ff8d153c5f78215d7f65ac4f1dc0e2f154",
+      "region_semantic_hashes": [
+        "3ed06fc9aece9c724bcde214f02eafc47c5661531705540b6015c055b1e86c5a",
+        "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
+        "9f4fff1f258006cd5d7ba0414f7225d92ac079a5079e9ac78fefc2308970eb88",
+        "d6225b378837fa862ee025a79bdc0b30062cf7bbf67d3158441951204f7d7730"
+      ],
+      "selected_effects": [
+        [
+          "3ed06fc9aece9c724bcde214f02eafc47c5661531705540b6015c055b1e86c5a",
+          0,
+          "write"
+        ],
+        [
+          "3ed06fc9aece9c724bcde214f02eafc47c5661531705540b6015c055b1e86c5a",
+          1,
+          "call"
+        ],
+        [
+          "3ed06fc9aece9c724bcde214f02eafc47c5661531705540b6015c055b1e86c5a",
+          2,
+          "call"
+        ],
+        [
+          "3ed06fc9aece9c724bcde214f02eafc47c5661531705540b6015c055b1e86c5a",
+          3,
+          "call"
+        ],
+        [
+          "3ed06fc9aece9c724bcde214f02eafc47c5661531705540b6015c055b1e86c5a",
+          4,
+          "read"
+        ],
+        [
+          "3ed06fc9aece9c724bcde214f02eafc47c5661531705540b6015c055b1e86c5a",
+          5,
+          "call"
+        ],
+        [
+          "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
+          0,
+          "call"
+        ],
+        [
+          "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
+          1,
+          "call"
+        ],
+        [
+          "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
+          2,
+          "call"
+        ],
+        [
+          "9f4fff1f258006cd5d7ba0414f7225d92ac079a5079e9ac78fefc2308970eb88",
+          0,
+          "write"
+        ],
+        [
+          "d6225b378837fa862ee025a79bdc0b30062cf7bbf67d3158441951204f7d7730",
+          0,
+          "compose"
+        ],
+        [
+          "d6225b378837fa862ee025a79bdc0b30062cf7bbf67d3158441951204f7d7730",
+          1,
+          "cache-skip"
+        ],
+        [
+          "d6225b378837fa862ee025a79bdc0b30062cf7bbf67d3158441951204f7d7730",
+          2,
+          "compose"
+        ],
+        [
+          "d6225b378837fa862ee025a79bdc0b30062cf7bbf67d3158441951204f7d7730",
+          3,
+          "compose"
+        ]
+      ],
+      "source_content_hash": "e9e595a0f89dfd279b6bafa60d3ecc155bc431241f08f8fb45d34d62c94005ed",
+      "source_effect_semantic_hash": "69cf4b1ebbeacd0c519d9f7034f8ba1ac92441d704e5be0fc6fc936d8f2605b2",
+      "source_spans": [
+        {
+          "end_line": 3785,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3781
+        },
+        {
+          "end_line": 6417,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 6415
+        },
+        {
+          "end_line": 391,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 389
+        },
+        {
+          "end_line": 3791,
+          "source_file": "Python/bytecodes.c",
+          "start_line": 3787
+        }
+      ]
+    },
+    {
+      "atomic_contract_hash": "00ab99b419e2115547f3e600a2eb9f57a3fa3c6ec7581e96efadbe8c35bf8936",
+      "capability": "get-iter-install-route:self",
+      "interprocedural_binding_hash": "f7376609347c4941b0156edb6efc7d8dcfe4a8497878e3ffc4c5395547868f31",
+      "region_semantic_hashes": [
+        "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b"
+      ],
+      "selected_effects": [
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          0,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          1,
+          "write"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          2,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          3,
+          "branch"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          4,
+          "read"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          5,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          6,
+          "install"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          7,
+          "return"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          8,
+          "branch"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          9,
+          "read"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          10,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          11,
+          "install"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          12,
+          "return"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          13,
+          "call"
+        ],
+        [
+          "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b",
+          14,
+          "call"
+        ]
+      ],
+      "source_content_hash": "0ff6946fd3aa54316f23a9323905016c9ca8f287602aef40f3ba37f6f53c6a23",
+      "source_effect_semantic_hash": "8e4d687bebed76bd37f725c7000b9ab91e4a889e2d9e1efe9618987a7f688a9c",
+      "source_spans": [
+        {
+          "end_line": 2974,
+          "source_file": "Python/specialize.c",
+          "start_line": 2959
+        }
+      ]
+    }
+  ],
   "virtual_installation": {
+    "action_binding_capability": "get-iter-action:virtual-marker",
+    "atomic_contract_ids": [
+      "exact-type-projection",
+      "guard-control-exit",
+      "inline-cache-layout",
+      "iterator-producer",
+      "monitoring-boundary",
+      "specialization-statistic",
+      "stackref-borrow-projection",
+      "stackref-type-projection",
+      "tagged-index-codec"
+    ],
     "branch_facts": [
       {
         "branch_taken": true,
@@ -49,6 +607,8 @@
         "predicate_semantics": []
       }
     ],
+    "generic_binding_capability": "get-iter-generic:virtual-first",
+    "route_binding_capability": "get-iter-install-route:virtual",
     "source_line": 2964,
     "target": "GET_ITER_VIRTUAL"
   }

@@ -1,4 +1,6 @@
-# CPython specialization template minimality review
+# Historical template minimality and typed-terminal migration review
+
+Production proof selection is superseded by the three-production typed effect grammar. The 49 catalog entries are renderer-routing terminals, not extraction profiles or proof templates.
 
 | Singleton template | Decision | Independent semantic reason | Meta-template |
 |---|---|---|---|
@@ -14,7 +16,7 @@
 | `subscript.python-getitem-frame.v1` | retain | Python __getitem__ specialization crosses descriptor lookup, argument binding, and direct frame-entry observations | `meta.frame-entry-specialization.v1` |
 | `truthiness.type-version-always-true.v1` | retain | truthiness depends on a cached type version and absence of boolean/length slots, unlike exact-value truthiness | `meta.versioned-cache-specialization.v1` |
 
-No two instantiated TemplateSpecs become identical after erasing only opcode family, helper spelling, proof-backend spelling, and template identity. Therefore there is no mandatory identity-only merge in this inventory.
+The singleton table below is retained as a historical P2 review. Identity-erased duplicate analysis is intentionally not applied to compact renderer terminals because they have no proof-schema selection authority.
 
 The exact list/tuple templates share the pure guarded-operation meta-proof but retain real lock, value-domain, arity-loop, and exit-boundary differences. The non-Python, keyword, and extended CALL templates retain different vectorcall/PyObject_Call, binding, stack, exception, and frame-entry protocols.
 

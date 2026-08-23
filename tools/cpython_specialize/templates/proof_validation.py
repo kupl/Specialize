@@ -191,6 +191,24 @@ def _optional_string_list_definition(
     )
 
 
+def _obligation_kind_list_definition(
+    source: str, name: str
+) -> tuple[str, ...] | None:
+    match = re.search(
+        rf"\bDefinition\s+{re.escape(name)}\s*:"
+        r"\s*list\s*\(CPythonEffectBridges\.LowerObligationKind"
+        r"\s+CPythonEffectBridges\.\w+Stage\)\s*:=\s*"
+        r"(.*?)\bnil\s*\.",
+        source,
+        re.DOTALL,
+    )
+    if match is None:
+        return None
+    return tuple(
+        re.findall(r"CPythonEffectBridges\.([A-Z]\w+)", match.group(1))
+    )
+
+
 def _theorem_declarations(
     source: str,
 ) -> tuple[tuple[str, str, str], ...]:
@@ -208,13 +226,28 @@ def _positive_dispatch_theorem(
     source: str,
     template_id: str | None = None,
 ) -> tuple[str, str, str]:
+    declarations = _theorem_declarations(source)
     candidates = tuple(
         (name, statement, proof)
-        for name, statement, proof in _theorem_declarations(source)
+        for name, statement, proof in declarations
         if "contextual_refinement" in statement
         and "dispatch" in statement
         and "~ contextual_refinement" not in statement
     )
+    canonical = tuple(
+        candidate
+        for candidate in candidates
+        if candidate[0] == "extracted_dispatch_matches_generic"
+    )
+    if not canonical:
+        canonical = tuple(
+            candidate
+            for candidate in candidates
+            if candidate[0]
+            == "extracted_conditional_contextual_refinement"
+        )
+    if canonical:
+        candidates = canonical
     if len(candidates) != 1:
         raise PositiveProofValidationError(
             "generated proof must expose exactly one positive dispatch refinement theorem"
@@ -252,7 +285,44 @@ def _positive_dispatch_theorem(
                 allowed_dependencies.add(
                     variant.theorem_name.rpartition(".")[-1]
                 )
-    if not any(dependency in proof for dependency in allowed_dependencies):
+    local_refinements = {
+        local_name: local_proof
+        for local_name, local_statement, local_proof in declarations
+        if "contextual_refinement" in local_statement
+        and "~ contextual_refinement" not in local_statement
+    }
+
+    def reaches_allowed_dependency(
+        current_proof: str,
+        visited: frozenset[str],
+    ) -> bool:
+        if any(
+            dependency in current_proof
+            for dependency in allowed_dependencies
+        ):
+            return True
+        for local_name, local_proof in local_refinements.items():
+            if local_name in visited:
+                continue
+            if re.search(rf"\b{re.escape(local_name)}\b", current_proof):
+                if reaches_allowed_dependency(
+                    local_proof, visited | frozenset((local_name,))
+                ):
+                    return True
+        return False
+
+    direct_source_proof = (
+        "Definition generic_path_binding_sha256" in source
+        and "unfold" in proof
+        and "dispatch" in proof
+        and "extracted_generic" in proof
+        and "destruct (" in proof
+        and "reflexivity" in proof
+    )
+    if (
+        not direct_source_proof
+        and not reaches_allowed_dependency(proof, frozenset((name,)))
+    ):
         raise PositiveProofValidationError(
             "positive theorem bypasses the conditional refinement obligations"
         )
@@ -347,6 +417,83 @@ def validate_positive_proof_source(
             raise PositiveProofValidationError(
                 f"generated proof definition {name} differs from evidence"
             )
+    if plan.goal_directed_proof is None:
+        raise PositiveProofValidationError(
+            "positive proof lacks a goal-directed proof"
+        )
+    from .proof_bridges import (
+        CapabilityBridgeError,
+        bridge_component_kinds,
+        rocq_obligation_constructor,
+        synthesize_capability_bridge_plan,
+        validate_capability_bridge_plan,
+    )
+
+    try:
+        bridge_plan = synthesize_capability_bridge_plan(
+            plan.goal_directed_proof
+        )
+    except CapabilityBridgeError as error:
+        raise PositiveProofValidationError(
+            f"positive proof capability bridge is invalid: {error}"
+        ) from error
+    bridge_errors = validate_capability_bridge_plan(
+        plan.goal_directed_proof, bridge_plan
+    )
+    if bridge_errors:
+        raise PositiveProofValidationError(
+            "positive proof capability bridge is invalid: "
+            + "; ".join(bridge_errors)
+        )
+    if (
+        _string_definition(
+            source, "proof_binding_capability_bridge_plan_sha256"
+        )
+        != bridge_plan.semantic_sha256
+    ):
+        raise PositiveProofValidationError(
+            "generated proof capability bridge plan differs from EffectIR goal"
+        )
+    bridge_hashes = _optional_string_list_definition(
+        source, "proof_binding_capability_bridge_sha256s"
+    )
+    if bridge_hashes != tuple(
+        bridge.semantic_sha256 for bridge in bridge_plan.bridges
+    ):
+        raise PositiveProofValidationError(
+            "generated proof capability bridges differ from selected obligations"
+        )
+    required_list_names = {
+        "guard-sufficiency": "proof_binding_required_guard_obligations",
+        "fast-generic-agreement": "proof_binding_required_fast_obligations",
+        "effect-free-deopt": "proof_binding_required_deopt_obligations",
+    }
+    for target, name in required_list_names.items():
+        expected_kinds = bridge_component_kinds(bridge_plan, target)
+        expected_constructors = tuple(
+            rocq_obligation_constructor(kind).rsplit(".", 1)[-1]
+            for kind in expected_kinds
+        )
+        if _obligation_kind_list_definition(source, name) != expected_constructors:
+            raise PositiveProofValidationError(
+                f"generated proof {target} typed witness differs from EffectIR goal"
+            )
+    typed_routes = (
+        source.count(
+            "CPythonEffectBridges.assemble_selected_stage_obligations"
+        )
+        + source.count(
+            "CPythonEffectBridges.expose_selected_stage_obligations"
+        )
+    )
+    if typed_routes != 1:
+        raise PositiveProofValidationError(
+            "generated proof lacks a unique kernel-visible capability bridge"
+        )
+    if "CPythonEffectBridges.assemble_stage_obligations" in source:
+        raise PositiveProofValidationError(
+            "generated proof still uses the untyped compatibility bridge"
+        )
     semantic_ids = _optional_string_list_definition(
         source, "proof_binding_predicate_semantic_ids"
     )

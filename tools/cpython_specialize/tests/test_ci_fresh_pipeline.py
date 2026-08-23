@@ -34,7 +34,7 @@ class FreshPipelineTests(unittest.TestCase):
         operator: str,
     ) -> dict[str, object]:
         payload: dict[str, object] = {
-            "schema_version": 1,
+            "schema_version": 2,
             "helper": helper,
             "operation": operation,
             "c_operator": operator,
@@ -44,6 +44,7 @@ class FreshPipelineTests(unittest.TestCase):
             "source_body_sha256": "1" * 64,
             "representation_file": "Include/cpython/longintrepr.h",
             "representation_sha256": "2" * 64,
+            "configuration_file": "pyconfig.h.in",
             "pyconfig_sha256": "3" * 64,
             "pyport_sha256": "4" * 64,
             "digit_bits": 30,
@@ -62,6 +63,10 @@ class FreshPipelineTests(unittest.TestCase):
                 f"CompactLongCArithmetic.{operation}_fits_stwodigits"
             ),
             "remaining_trusted_boundary": self._BOUNDARY,
+            "verification_mode": "complete-compact-arithmetic-fragment",
+            "verified_domain": "exact-compact-int",
+            "source_dependencies": [],
+            "frontier_contracts": ["medium_value", "medium_from_stwodigits"],
         }
         receipt_id = hashlib.sha256(
             json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
@@ -100,22 +105,22 @@ class FreshPipelineTests(unittest.TestCase):
             plans[index]["contracts"] = [
                 {
                     "contract_id": (
-                        "cpython.compact-long-representation."
+                        "cpython.integer-helper-source-boundary."
                         f"{operation}.v1"
                     ),
                     "source_contract": self._BOUNDARY,
                     "semantic_boundary": (
-                        "compact-long-object-representation-allocation-"
-                        "and-null-exit"
+                        "integer-helper-complete-compact-arithmetic-fragment"
                     ),
                     "provenance": f"receipt {receipt['receipt_id']}",
                 }
             ]
         verification = {
-            "schema_version": 1,
+            "schema_version": 2,
             "status": "passed",
             "receipts": receipts,
             "verified_helper_count": 3,
+            "requested_helpers": sorted(item[2] for item in compact),
             "remaining_trusted_boundaries": [self._BOUNDARY],
         }
         verification_hash = hashlib.sha256(
@@ -140,7 +145,7 @@ class FreshPipelineTests(unittest.TestCase):
             },
             "evidence_providers": [
                 {
-                    "provider_id": "compact-long-c-verification",
+                    "provider_id": "integer-helper-c-verification",
                     "status": "passed",
                 }
             ],
@@ -149,7 +154,7 @@ class FreshPipelineTests(unittest.TestCase):
                 "components": [
                     {
                         "component_id": (
-                            "compact-long-c-translation-validator"
+                            "integer-helper-c-translation-validator"
                         ),
                         "category": "source-translation-validator",
                         "content_sha256": verification_hash,

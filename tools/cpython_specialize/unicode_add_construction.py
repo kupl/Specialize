@@ -13,11 +13,12 @@ from .cache_construction import (
 )
 from .extractor import ExtractionError, analyze_cpython
 from .installations import BranchFact, build_installation_report
+from .source_effect_ir import SourceEffectIndex, SourceEvidenceBinding
 
 
 # Schema v3 distinguishes the retained-input and consuming ownership/error
 # protocols (including cleanup mode, output arity, and EXIT_IF/DEOPT_IF).
-UNICODE_ADD_CONSTRUCTION_SCHEMA_VERSION = 3
+UNICODE_ADD_CONSTRUCTION_SCHEMA_VERSION = 4
 INSTALL_FUNCTION = "_Py_Specialize_BinaryOp"
 PLAIN_TARGET = "BINARY_OP_ADD_UNICODE"
 INPLACE_TARGET = "BINARY_OP_INPLACE_ADD_UNICODE"
@@ -48,6 +49,10 @@ class InstallationPath:
     source_line: int
     switch_cases: tuple[str, ...]
     branch_facts: tuple[BranchFact, ...]
+    generic_binding_capability: str = ""
+    action_binding_capability: str = ""
+    route_binding_capability: str = ""
+    atomic_contract_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -116,6 +121,7 @@ class UnicodeAddConstructionReport:
     plain_fast_step: FastStepEvidence
     inplace_fast_step: FastStepEvidence
     remaining_trusted_contracts: tuple[str, ...]
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -446,13 +452,180 @@ def build_unicode_add_construction_report(
         _function_body(token_sets["specialize"], INSTALL_FUNCTION)
     )
     plain_fast, inplace_fast = _fast_steps(token_sets["bytecodes"])
+    installation_paths = _installation_paths(cpython_root, install_body)
+    effect_index = SourceEffectIndex.build(
+        session.cpython_root,
+        lexer,
+        (
+            "Python/bytecodes.c",
+            "Python/specialize.c",
+            "Python/ceval.c",
+            "Objects/abstract.c",
+            "Objects/unicodeobject.c",
+        ),
+    )
+    generic_action, generic_uop_regions, generic_edges = (
+        effect_index.action_graph("_BINARY_OP", max_call_depth=0)
+    )
+    del generic_action
+    dispatch_regions = tuple(
+        region for region in effect_index.regions
+        if region.region_kind == "initializer"
+        and any(
+            effect.kind == "bind"
+            and effect.subject in {"NB_ADD", "NB_INPLACE_ADD"}
+            for effect in region.effects
+        )
+    )
+    if len({region.semantic_hash for region in dispatch_regions}) != 1:
+        raise CacheConstructionError(
+            "unicode generic binary dispatch table is missing or ambiguous"
+        )
+    dispatch_region = sorted(
+        dispatch_regions,
+        key=lambda region: (
+            region.span.source_file,
+            region.span.start_line,
+            region.source_hash,
+        ),
+    )[0]
+
+    bindings: list[SourceEvidenceBinding] = []
+
+    def bind_path(
+        path: InstallationPath,
+        fast_step: FastStepEvidence,
+        *,
+        selector: str,
+        generic_helper: str,
+    ) -> InstallationPath:
+        helper_regions = tuple(
+            region for region in effect_index.regions
+            if region.region_kind == "function"
+            and region.provenance_name == generic_helper
+        )
+        if len({region.semantic_hash for region in helper_regions}) != 1:
+            raise CacheConstructionError(
+                f"unicode generic helper {generic_helper} is missing or ambiguous"
+            )
+        helper_region = sorted(
+            helper_regions,
+            key=lambda region: (
+                region.span.source_file,
+                region.span.start_line,
+                region.source_hash,
+            ),
+        )[0]
+        unknown_subjects = {
+            effect.subject
+            for effect in helper_region.effects
+            if effect.kind in {"call", "compose"}
+            and effect.atomic_contract_id is None
+            and effect.semantic_subject != "source-local-call"
+        }
+        expected_unknown = (
+            {"BINARY_OP1", "NB_SLOT", "m -> sq_concat"}
+            if selector == "NB_ADD"
+            else {"BINARY_IOP1", "NB_SLOT", "func"}
+        )
+        if unknown_subjects != expected_unknown:
+            raise CacheConstructionError(
+                "unicode generic slot-dispatch frontier changed: "
+                + repr(sorted(unknown_subjects))
+            )
+        selector_effects = tuple(
+            effect for effect in dispatch_region.effects
+            if effect.kind == "bind" and effect.subject == selector
+        )
+        if len(selector_effects) != 1:
+            raise CacheConstructionError(
+                f"unicode generic selector {selector} is missing or ambiguous"
+            )
+        generic_regions = tuple(dict.fromkeys((
+            *generic_uop_regions, dispatch_region, helper_region,
+        )))
+        generic_capability = f"unicode-generic-route:{selector.lower()}"
+        generic_binding = effect_index.bind_regions(
+            generic_capability,
+            generic_regions,
+            selected_effects=(
+                *((region, effect) for region in generic_uop_regions
+                  for effect in region.effects),
+                (dispatch_region, selector_effects[0]),
+                *((helper_region, effect) for effect in helper_region.effects),
+            ),
+            call_edges=generic_edges,
+            reject_unknown_calls=False,
+        )
+        _action, action_regions, action_edges = effect_index.action_graph(
+            path.target, max_call_depth=1
+        )
+        action_capability = f"unicode-action:{fast_step.helper.lower()}"
+        action_binding = effect_index.bind_regions(
+            action_capability,
+            action_regions,
+            selected_effects=tuple(
+                (region, effect)
+                for region in action_regions for effect in region.effects
+            ),
+            call_edges=action_edges,
+            reject_unknown_calls=True,
+        )
+        installer = effect_index.installing(path.target)
+        installs = tuple(
+            effect for effect in installer.effects
+            if effect.kind == "install" and effect.value == path.target
+        )
+        if len(installs) != 1:
+            raise CacheConstructionError(
+                f"unicode installer effect for {path.target} is ambiguous"
+            )
+        route_capability = f"unicode-install-route:{selector.lower()}"
+        route_binding = effect_index.bind_regions(
+            route_capability,
+            (installer,),
+            selected_effects=((installer, installs[0]),),
+            reject_unknown_calls=True,
+        )
+        bindings.extend((generic_binding, action_binding, route_binding))
+        atomic_contracts = tuple(sorted({
+            effect.atomic_contract_id
+            for region in (*generic_regions, *action_regions)
+            for effect in region.effects
+            if effect.atomic_contract_id is not None
+        } | {"generic-slot-dispatch-frontier"}))
+        return InstallationPath(
+            target=path.target,
+            source_line=path.source_line,
+            switch_cases=path.switch_cases,
+            branch_facts=path.branch_facts,
+            generic_binding_capability=generic_capability,
+            action_binding_capability=action_capability,
+            route_binding_capability=route_capability,
+            atomic_contract_ids=atomic_contracts,
+        )
+
+    bound_paths = (
+        bind_path(
+            next(path for path in installation_paths if path.target == PLAIN_TARGET),
+            plain_fast,
+            selector="NB_ADD",
+            generic_helper="PyNumber_Add",
+        ),
+        bind_path(
+            next(path for path in installation_paths if path.target == INPLACE_TARGET),
+            inplace_fast,
+            selector="NB_INPLACE_ADD",
+            generic_helper="PyNumber_InPlaceAdd",
+        ),
+    )
     return UnicodeAddConstructionReport(
         schema_version=UNICODE_ADD_CONSTRUCTION_SCHEMA_VERSION,
         cpython_version=session.cpython_version,
         commit=session.commit,
         installation_source_file="Python/specialize.c",
         installation_function=INSTALL_FUNCTION,
-        installation_paths=_installation_paths(cpython_root, install_body),
+        installation_paths=bound_paths,
         generic_protocol=_generic_protocol(
             token_sets["bytecodes"],
             token_sets["abstract"],
@@ -468,4 +641,5 @@ def build_unicode_add_construction_report(
             "after the installer-certified STORE_FAST, PyUnicode_Append's resize/allocation choices preserve observable value and alias behavior in the current ownership abstraction",
             "reference counting details, free-threaded interference, tracing, profiling, Tier 2/JIT, and signals are outside the current profile",
         ),
+        source_effect_bindings=tuple(bindings),
     )

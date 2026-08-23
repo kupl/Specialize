@@ -1,0 +1,104 @@
+{
+  "adapter_id": "rule-local-recursion-threshold.v1:call-kw-py",
+  "atomic_predicate_contract_ids": [
+    "guard-atom.recursion-counter-threshold.v1"
+  ],
+  "evaluation_implementation_sha256": "5b5d66db4c035a67f7cc70ba97697db6be00291ee6d891b2c3a24804e980ffd3",
+  "extraction_postcondition": {
+    "fast_action_uop": "macro:CALL_KW_PY",
+    "guard_condition": "tstate -> py_recursion_remaining <= 0",
+    "guard_uop": "_CHECK_RECURSION_REMAINING_ONE_FRAME",
+    "macro_parts": [
+      "_RECORD_CALLABLE_KW",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_FUNCTION_VERSION_KW",
+      "_CHECK_RECURSION_REMAINING_ONE_FRAME",
+      "_PY_FRAME_KW",
+      "_SAVE_RETURN_OFFSET",
+      "_PUSH_FRAME"
+    ],
+    "preserved_non_target_guards_sha256": "5c7b0400ef752e629ff47cec7b247e524b564e84d3e7f66a0893eb025d5feb10",
+    "protected_original_guards": {
+      "CALL_ALLOC_AND_ENTER_INIT": {
+        "guard_condition": "tstate -> py_recursion_remaining <= 1",
+        "guard_set_sha256": "46acd991c199af7063e480a69cfd38c9f02a2aed5a46f617290d992358bd2913",
+        "guard_uop": "_CHECK_RECURSION_REMAINING",
+        "patched_guard_absent": "_CHECK_RECURSION_REMAINING_ONE_FRAME"
+      }
+    }
+  },
+  "guard_ir_relaxation_id": "a1474b24b02acf944d347f5e01b0d98d4abc007107a57d1e48f35e8251a014c6",
+  "guard_ir_schema_version": 1,
+  "guard_report_id": "1044d4d50b3bb642dc8843bcae67ecd6911c16a1d57475042afd5bf7d33db0a1",
+  "materialization_id": "4d729dfa8dec423452a633461211282b91684e0296b17b8011e8e47d0d37b15d",
+  "mutation_id": "8b57cd86d7be9e66c1541ab57a90828c9a18adabc1ff7e66310179a18b70d242",
+  "mutation_kind": "recursion-threshold-relaxation",
+  "opcode": "CALL_KW_PY",
+  "patch_scope": "rule-local-new-guard-variant",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "62a76a49e63184236b50535718f7b9778abbb7a6fd124121ec762976545f7d46",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_8b57cd86d7be9e66c154.vo",
+    "kernel_artifact_sha256": "f3f5770cd34d0d45dc2b16b5e61d5211d0c115f61b4ff18bf474cc8197116de5",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_8b57cd86d7be9e66c154.safe_relaxation"
+  },
+  "proof_source_contract": {
+    "contract_id": "c9066fc524447cb4ba870eebcd4669c63264a75894df8342d570866521319e53",
+    "contract_kind": "source-bound-recursion-transfer-depth",
+    "derivation_method": "extracted-macro-parts+extracted-uop-counter-accesses",
+    "macro_parts": [
+      "_RECORD_CALLABLE_KW",
+      "unused/1",
+      "_CHECK_PEP_523",
+      "_CHECK_FUNCTION_VERSION_KW",
+      "_CHECK_RECURSION_REMAINING",
+      "_PY_FRAME_KW",
+      "_SAVE_RETURN_OFFSET",
+      "_PUSH_FRAME"
+    ],
+    "macro_parts_sha256": "9a31a5adb71ffb23196bdb008404a28bca15fadd62957b57f70ec05956703268",
+    "matched_transfer_effects_sha256": "48c55a7c9a8bcb0ab0b025871294e5c81f65a15d48dad8271f58faca328d882d",
+    "required_frame_transfers": 1,
+    "source_realization": {
+      "global_shared_helper_change_proved": false,
+      "recommended_patch_scope": "rule-local-new-guard-variant",
+      "shared_helper_uop": "_CHECK_RECURSION_REMAINING"
+    },
+    "state_counter_access_facts_sha256": "85520e9fda7eb219633ab6ba90189a2d761cd4df0878c82f517b756a786adcd1"
+  },
+  "realized_predicate": {
+    "mutated": "tstate -> py_recursion_remaining <= 0",
+    "original": "tstate -> py_recursion_remaining <= 1"
+  },
+  "reviewed_source_contract": null,
+  "runtime_evaluation_required": true,
+  "schema_version": 4,
+  "source": {
+    "after_sha256": "b907d0d13262b255a0e0cdcfa477857ee346ba8299c676960285748298cef951",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "d04451929d167c7ba629eb9c9a1364b6ce862a45389b94f6ad54625c740ba312",
+    "source_rule_sha256": "c18f4a3716641c0447bba59ee7cf5162bfff086f95884f4557dea2d0e15cd554",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "tstate -> py_recursion_remaining <= 0",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "tstate -> py_recursion_remaining <= 0"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

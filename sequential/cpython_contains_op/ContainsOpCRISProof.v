@@ -39,6 +39,8 @@ Module ContainsOpCRISProof. Section ContainsOpCRISProof.
   Lemma sim : ⊢ ISim.t open Generic Specialized IstFull.
   Proof.
     cStartModSim.
+    try (unfold Generic, ContainsOpGeneric.t, SMod.to_mod,
+        ContainsOpGeneric.smod, ContainsOpGeneric.fnsems; mod_tac).
     - iIntros "_". unfold IstFull, IstProd. repeat (iExists ∅). ss.
     - iApply simF_dict.
     - iApply simF_set.

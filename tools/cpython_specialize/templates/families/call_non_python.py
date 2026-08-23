@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     CallNonPythonVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -146,30 +148,14 @@ NON_PY_GENERAL_CONSUMING = CallNonPythonVariantSpec(
 )
 
 
-CALL_NON_PYTHON_GENERAL = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.non-python-general-vectorcall.v1",
-    family="CALL",
-    value_domain="non-python-call-with-vectorcall-and-periodic-effects",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$non-python-general-vectorcall",
-    operations=("non-python-call-with-vectorcall-and-periodic-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-non-python-general-vectorcall",
-    specificity=190,
-    requires_installation_evidence=True,
-    call_non_python_variants=(NON_PY_GENERAL, NON_PY_GENERAL_CONSUMING),
-)
+CALL_NON_PYTHON_GENERAL = renderer_terminal_by_id('call.non-python-general-vectorcall.v1').materialize_renderer_witness()
 
 
-CALL_NON_PYTHON_TEMPLATES = (CALL_NON_PYTHON_GENERAL,)
+CALL_NON_PYTHON_EXTRACTION_ADAPTERS = (CALL_NON_PYTHON_GENERAL,)
 
 
 def resolve_call_non_python_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> CallNonPythonVariantSpec | None:
     matches = tuple(
         variant
@@ -180,7 +166,7 @@ def resolve_call_non_python_variant(
 
 
 def match_call_non_python(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "CALL" or rule.deopt_target != "CALL":
         return False, "family/deopt target differs from CALL"

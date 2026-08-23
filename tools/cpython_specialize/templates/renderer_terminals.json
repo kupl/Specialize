@@ -1,0 +1,3236 @@
+{
+  "grammar_productions": [
+    "helper-contract",
+    "direct",
+    "structural"
+  ],
+  "schema_version": 2,
+  "terminals": [
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "binary_extend_variant",
+              "approved-static-descriptor-dispatch"
+            ],
+            [
+              "binary_extend_kind",
+              "BinaryDescriptorDispatch"
+            ],
+            [
+              "descriptor_table_sha256",
+              "cde21001d93a24f1dad2293b4b22159a628aae3b39099337f1b388ea40e0c252"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+descriptor-guard+rewind+action+two-pop"
+            ]
+          ],
+          "selector": "approved-static-descriptor-dispatch"
+        },
+        {
+          "bindings": [
+            [
+              "binary_extend_variant",
+              "approved-static-descriptor-dispatch-guard-only-consuming"
+            ],
+            [
+              "binary_extend_kind",
+              "BinaryDescriptorDispatch"
+            ],
+            [
+              "descriptor_table_sha256",
+              "0367b1d64f20b5804db57700440f4022416a838e9870764f3ceebc540b31046b"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+descriptor-guard+rewind+consuming-action"
+            ]
+          ],
+          "selector": "approved-static-descriptor-dispatch-guard-only-consuming"
+        }
+      ],
+      "binding_namespace": "binary_extend",
+      "claim_kind": "refinement",
+      "default_value_domain": "binary-result+python-exception",
+      "production": "structural",
+      "renderer": "binary-extend-descriptor-dispatch",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "965316705c20d893e0a87881ed0c8dfe2ff55ca44c764e2e0ef2503f0f2a3cd8",
+      "terminal_id": "binary.descriptor-table-dispatch.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "unicode_add_variant",
+              "exact-string-concat-value"
+            ],
+            [
+              "unicode_add_kind",
+              "UnicodeAddPlain"
+            ],
+            [
+              "part_protocol",
+              "two-exact-string-guards+cache-skip+concat+two-pop"
+            ]
+          ],
+          "selector": "exact-string-concat-value"
+        },
+        {
+          "bindings": [
+            [
+              "unicode_add_variant",
+              "exact-string-inplace-store-observation"
+            ],
+            [
+              "unicode_add_kind",
+              "UnicodeAddInplace"
+            ],
+            [
+              "part_protocol",
+              "two-exact-string-guards+cache-skip+alias-guarded-append"
+            ]
+          ],
+          "selector": "exact-string-inplace-store-observation"
+        },
+        {
+          "bindings": [
+            [
+              "unicode_add_variant",
+              "exact-string-concat-value-consuming"
+            ],
+            [
+              "unicode_add_kind",
+              "UnicodeAddPlain"
+            ],
+            [
+              "part_protocol",
+              "two-exact-string-guards+cache-skip+consuming-concat"
+            ]
+          ],
+          "selector": "exact-string-concat-value-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "unicode_add_variant",
+              "exact-string-inplace-store-observation-consuming"
+            ],
+            [
+              "unicode_add_kind",
+              "UnicodeAddInplace"
+            ],
+            [
+              "part_protocol",
+              "two-exact-string-guards+cache-skip+consuming-alias-guarded-append"
+            ]
+          ],
+          "selector": "exact-string-inplace-store-observation-consuming"
+        }
+      ],
+      "binding_namespace": "unicode_add",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-string-value+alias-visible-local+python-exception",
+      "production": "structural",
+      "renderer": "unicode-add-exact",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "a171f876fc972be3c0827531285cfe5b499534eb1fc31722a7e43b9e6e6178dc",
+      "terminal_id": "binary.unicode-add-exact.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_alloc_init_variant",
+              "cached-init-frame-entry"
+            ],
+            [
+              "call_alloc_init_kind",
+              "CallAllocAndEnterInit"
+            ],
+            [
+              "part_protocol",
+              "callable-record+cache-skip+pep523-object-type-version-recursion-and-stack-space-guards+allocate+init-frame+push-frame"
+            ]
+          ],
+          "selector": "cached-init-frame-entry"
+        },
+        {
+          "bindings": [
+            [
+              "call_alloc_init_variant",
+              "cached-init-frame-entry-consuming"
+            ],
+            [
+              "call_alloc_init_kind",
+              "CallAllocAndEnterInitConsuming"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+pep523-inline-object-type-version-and-stack-space-guards+allocate+consuming-init-frame+push-frame"
+            ]
+          ],
+          "selector": "cached-init-frame-entry-consuming"
+        }
+      ],
+      "binding_namespace": "call_alloc_init",
+      "claim_kind": "refinement",
+      "default_value_domain": "class-call-result+init-frame+exception",
+      "production": "structural",
+      "renderer": "call-alloc-init-frame-entry",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "321f469cd741d9faf744d46c3b2f627fe8a6ae4d96a290bb018266f26a674b83",
+      "terminal_id": "call.cached-init-frame-entry.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "builtin-class-type-one"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallTypeOne"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-class-call-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+null-and-callable-guards+direct-one-arg+callable-cleanup+no-periodic-check"
+            ]
+          ],
+          "selector": "builtin-class-type-one"
+        },
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "builtin-class-str-one"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallStrOne"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-class-call-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+null-and-callable-guards+direct-one-arg+callable-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "builtin-class-str-one"
+        },
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "builtin-class-tuple-one"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallTupleOne"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-class-call-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+null-and-callable-guards+direct-one-arg+callable-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "builtin-class-tuple-one"
+        }
+      ],
+      "binding_namespace": "call_fixed_purpose",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-builtin-class-one-arg-call",
+      "production": "structural",
+      "renderer": "call-exact-builtin-class-one-arg",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "54cb93dc78d7acbc3629400f12637482cf2b2cd44ac70c37dabf0748377ff57a",
+      "terminal_id": "call.exact-builtin-class-one-arg.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_builtin_variant",
+              "builtin-fastcall"
+            ],
+            [
+              "call_builtin_kind",
+              "BuiltinFast"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-c-call-route"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+direct-call+argument-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "builtin-fastcall"
+        },
+        {
+          "bindings": [
+            [
+              "call_builtin_variant",
+              "builtin-fastcall-keywords"
+            ],
+            [
+              "call_builtin_kind",
+              "BuiltinFastWithKeywords"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-c-call-route"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+direct-call+argument-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "builtin-fastcall-keywords"
+        },
+        {
+          "bindings": [
+            [
+              "call_builtin_variant",
+              "builtin-fastcall-consuming"
+            ],
+            [
+              "call_builtin_kind",
+              "BuiltinFast"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-c-call-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+guarded-consuming-direct-call+periodic-check"
+            ]
+          ],
+          "selector": "builtin-fastcall-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "call_builtin_variant",
+              "builtin-fastcall-keywords-consuming"
+            ],
+            [
+              "call_builtin_kind",
+              "BuiltinFastWithKeywords"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-c-call-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+guarded-consuming-direct-call+periodic-check"
+            ]
+          ],
+          "selector": "builtin-fastcall-keywords-consuming"
+        }
+      ],
+      "binding_namespace": "call_builtin",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-cfunction-fastcall-with-periodic-effects",
+      "production": "structural",
+      "renderer": "call-exact-cfunction-fastcall",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "02907350cb1ff21bd75ea55308ee5a718f80930cde848b044fb6c67449783561",
+      "terminal_id": "call.exact-cfunction-fastcall.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_method_descriptor_variant",
+              "descriptor-fastcall"
+            ],
+            [
+              "call_method_descriptor_kind",
+              "MethodDescriptorFast"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-method-descriptor-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+guard+direct-call+argument-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "descriptor-fastcall"
+        },
+        {
+          "bindings": [
+            [
+              "call_method_descriptor_variant",
+              "descriptor-fastcall-keywords"
+            ],
+            [
+              "call_method_descriptor_kind",
+              "MethodDescriptorFastWithKeywords"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-method-descriptor-route"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+guard+direct-call+argument-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "descriptor-fastcall-keywords"
+        },
+        {
+          "bindings": [
+            [
+              "call_method_descriptor_variant",
+              "descriptor-noargs"
+            ],
+            [
+              "call_method_descriptor_kind",
+              "MethodDescriptorNoArgs"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-method-descriptor-route"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+descriptor-and-recursion-guards+direct-call+two-pop-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "descriptor-noargs"
+        },
+        {
+          "bindings": [
+            [
+              "call_method_descriptor_variant",
+              "descriptor-one-arg"
+            ],
+            [
+              "call_method_descriptor_kind",
+              "MethodDescriptorO"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-method-descriptor-route"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+descriptor-and-recursion-guards+direct-call+three-pop-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "descriptor-one-arg"
+        },
+        {
+          "bindings": [
+            [
+              "call_method_descriptor_variant",
+              "descriptor-fastcall-consuming"
+            ],
+            [
+              "call_method_descriptor_kind",
+              "MethodDescriptorFast"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-method-descriptor-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+inline-guards+consuming-direct-call+periodic-check"
+            ]
+          ],
+          "selector": "descriptor-fastcall-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "call_method_descriptor_variant",
+              "descriptor-fastcall-keywords-consuming"
+            ],
+            [
+              "call_method_descriptor_kind",
+              "MethodDescriptorFastWithKeywords"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-method-descriptor-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+inline-guards+consuming-direct-call+periodic-check"
+            ]
+          ],
+          "selector": "descriptor-fastcall-keywords-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "call_method_descriptor_variant",
+              "descriptor-noargs-consuming"
+            ],
+            [
+              "call_method_descriptor_kind",
+              "MethodDescriptorNoArgs"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-method-descriptor-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+inline-guards+consuming-direct-call+periodic-check"
+            ]
+          ],
+          "selector": "descriptor-noargs-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "call_method_descriptor_variant",
+              "descriptor-one-arg-consuming"
+            ],
+            [
+              "call_method_descriptor_kind",
+              "MethodDescriptorO"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-method-descriptor-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+inline-guards+consuming-direct-call+periodic-check"
+            ]
+          ],
+          "selector": "descriptor-one-arg-consuming"
+        }
+      ],
+      "binding_namespace": "call_method_descriptor",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-method-descriptor-with-periodic-effects",
+      "production": "structural",
+      "renderer": "call-exact-method-descriptor",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "41039349431696f568288e921105b6b24080b9fb1fca63c5fae3a663d469ce5a",
+      "terminal_id": "call.exact-method-descriptor.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "extended-non-python-direct"
+            ],
+            [
+              "call_extended_kind",
+              "ExtendedNonPython"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+source-branch-selector"
+            ],
+            [
+              "part_protocol",
+              "extended-non-python-tuple+direct-call+periodic-check"
+            ]
+          ],
+          "selector": "extended-non-python-direct"
+        }
+      ],
+      "binding_namespace": "call_extended",
+      "claim_kind": "refinement",
+      "default_value_domain": "non-python-extended-call-with-tuple-and-periodic-effects",
+      "production": "structural",
+      "renderer": "call-extended-non-python-direct",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "6a31f092833b1b428fbebafca622c9042a90e3d2f7318e8dfed8cbeb4200da0a",
+      "terminal_id": "call.extended-non-python-direct.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "extended-python-guarded"
+            ],
+            [
+              "call_extended_kind",
+              "ExtendedPythonGuarded"
+            ],
+            [
+              "cache_protocol",
+              "exact-python-selector-no-cache"
+            ],
+            [
+              "part_protocol",
+              "extended-tuple+recursion-guard+frame-transfer"
+            ]
+          ],
+          "selector": "extended-python-guarded"
+        }
+      ],
+      "binding_namespace": "call_extended",
+      "claim_kind": "refinement",
+      "default_value_domain": "python-extended-call-with-frame-and-exception-effects",
+      "production": "structural",
+      "renderer": "call-extended-python-frame",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "99d70ef8828bbea3ac987692453dd9df7e923997f6b3808f7b96f917a6c6e003",
+      "terminal_id": "call.extended-python-frame-entry.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "fixed-builtin-o"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallBuiltinO"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-c-call-route"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+exact-cfunction-flags-arity-and-recursion-guards+trampoline+two-pop-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "fixed-builtin-o"
+        },
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "fixed-len-one"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallLen"
+            ],
+            [
+              "cache_protocol",
+              "interpreter-len-identity+specialize-c-call-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+null-and-len-identity-guards+length-and-box+two-pop-cleanup+no-periodic-check"
+            ]
+          ],
+          "selector": "fixed-len-one"
+        }
+      ],
+      "binding_namespace": "call_fixed_purpose",
+      "claim_kind": "refinement",
+      "default_value_domain": "fixed-purpose-native-one-arg-call",
+      "production": "structural",
+      "renderer": "call-fixed-purpose-native-one-arg",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "523751cb683ff6d9f0162c9ae5eb6357f532a850fd32f90480af459939f00830",
+      "terminal_id": "call.fixed-purpose-native-one-arg.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "observable-builtin-class"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallBuiltinClass"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+generic-call-observation"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+type-and-vectorcall-guards+builtin-class-helper+two-pop-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "observable-builtin-class"
+        },
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "observable-isinstance"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallIsInstance"
+            ],
+            [
+              "cache_protocol",
+              "interpreter-callable-identity+generic-call-observation"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+third-null-and-isinstance-identity-guards+direct-isinstance-result"
+            ]
+          ],
+          "selector": "observable-isinstance"
+        },
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "observable-list-append"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallListAppend"
+            ],
+            [
+              "cache_protocol",
+              "interpreter-list-append-identity+generic-call-observation"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+callable-null-exact-list-and-lock-guards+observable-list-mutation+two-pop-cleanup"
+            ]
+          ],
+          "selector": "observable-list-append"
+        },
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "observable-builtin-class-consuming"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallBuiltinClass"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+generic-call-observation"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+inline-type-vectorcall-guards+consuming-direct-vectorcall+periodic-check"
+            ]
+          ],
+          "selector": "observable-builtin-class-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "observable-isinstance-consuming"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallIsInstance"
+            ],
+            [
+              "cache_protocol",
+              "interpreter-callable-identity+generic-call-observation"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+inline-total-arity-and-isinstance-identity-guards+consuming-direct-isinstance-result"
+            ]
+          ],
+          "selector": "observable-isinstance-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "call_fixed_purpose_variant",
+              "observable-list-append-consuming"
+            ],
+            [
+              "call_fixed_purpose_kind",
+              "CallListAppend"
+            ],
+            [
+              "cache_protocol",
+              "interpreter-list-append-identity+generic-call-observation"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+inline-callable-null-list-compatible-lock-guards+consuming-observable-list-mutation"
+            ]
+          ],
+          "selector": "observable-list-append-consuming"
+        }
+      ],
+      "binding_namespace": "call_fixed_purpose",
+      "claim_kind": "refinement",
+      "default_value_domain": "result+heap+external-call+periodic-exception",
+      "production": "structural",
+      "renderer": "call-fixed-purpose-observable",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "362cb4c70e54d39dbb8600c357e92b68bde3b91c427228b393c248c8e6ed5285",
+      "terminal_id": "call.fixed-purpose-observable-completion.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "keyword-bound-missing-recursion"
+            ],
+            [
+              "call_extended_kind",
+              "KeywordBoundMissingRecursion"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "keyword-bound+missing-recursion-guard+unchecked-frame"
+            ]
+          ],
+          "selector": "keyword-bound-missing-recursion"
+        },
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "keyword-bound-missing-recursion-implicit-stack"
+            ],
+            [
+              "call_extended_kind",
+              "KeywordBoundMissingRecursion"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "keyword-bound+missing-recursion-guard+unchecked-frame+implicit-macro-stack-boundary"
+            ]
+          ],
+          "selector": "keyword-bound-missing-recursion-implicit-stack"
+        },
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "extended-python-missing-recursion"
+            ],
+            [
+              "call_extended_kind",
+              "ExtendedPythonMissingRecursion"
+            ],
+            [
+              "cache_protocol",
+              "exact-python-selector-no-cache"
+            ],
+            [
+              "part_protocol",
+              "extended-tuple+missing-recursion-guard+unchecked-frame"
+            ]
+          ],
+          "selector": "extended-python-missing-recursion"
+        }
+      ],
+      "binding_namespace": "call_extended",
+      "claim_kind": "refinement-refutation",
+      "default_value_domain": "python-frame-entry-recursion-observation",
+      "production": "structural",
+      "renderer": "call-missing-recursion-witness",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "65b1c172c7bf8512be9ce74fcae6a03ef2403a472c141ef66894c8eac44a2801",
+      "terminal_id": "call.frame-entry-missing-recursion-guard.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "keyword-non-python-vectorcall"
+            ],
+            [
+              "call_extended_kind",
+              "KeywordNonPython"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+source-branch-selector"
+            ],
+            [
+              "part_protocol",
+              "keyword-non-python-vectorcall+periodic-check"
+            ]
+          ],
+          "selector": "keyword-non-python-vectorcall"
+        },
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "keyword-non-python-vectorcall-consuming"
+            ],
+            [
+              "call_extended_kind",
+              "KeywordNonPython"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+source-branch-selector"
+            ],
+            [
+              "part_protocol",
+              "keyword-non-python-consuming-vectorcall+periodic-check"
+            ]
+          ],
+          "selector": "keyword-non-python-vectorcall-consuming"
+        }
+      ],
+      "binding_namespace": "call_extended",
+      "claim_kind": "refinement",
+      "default_value_domain": "non-python-keyword-call-with-vectorcall-and-periodic-effects",
+      "production": "structural",
+      "renderer": "call-keyword-non-python-vectorcall",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "4da1080531c9ec5e9140a74a9ec44f4a41b38c84faaa909a79ad4601fd455d75",
+      "terminal_id": "call.keyword-non-python-vectorcall.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "keyword-direct-python"
+            ],
+            [
+              "call_extended_kind",
+              "KeywordDirectPython"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "keyword-direct+recursion-guard+frame-transfer"
+            ]
+          ],
+          "selector": "keyword-direct-python"
+        },
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "keyword-bound-python"
+            ],
+            [
+              "call_extended_kind",
+              "KeywordBoundPython"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "keyword-bound+recursion-guard+frame-transfer"
+            ]
+          ],
+          "selector": "keyword-bound-python"
+        },
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "keyword-direct-python-implicit-stack"
+            ],
+            [
+              "call_extended_kind",
+              "KeywordDirectPython"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "keyword-direct+recursion-guard+frame-transfer+implicit-macro-stack-boundary"
+            ]
+          ],
+          "selector": "keyword-direct-python-implicit-stack"
+        },
+        {
+          "bindings": [
+            [
+              "call_extended_variant",
+              "keyword-bound-python-implicit-stack"
+            ],
+            [
+              "call_extended_kind",
+              "KeywordBoundPython"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "keyword-bound+recursion-guard+frame-transfer+implicit-macro-stack-boundary"
+            ]
+          ],
+          "selector": "keyword-bound-python-implicit-stack"
+        }
+      ],
+      "binding_namespace": "call_extended",
+      "claim_kind": "refinement",
+      "default_value_domain": "python-keyword-call-with-frame-and-exception-effects",
+      "production": "structural",
+      "renderer": "call-keyword-python-frame",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "a270bb0eeb1d9d6a7164276ea413055950d8ff6ec6d141a060fe84756c2caaca",
+      "terminal_id": "call.keyword-python-frame-entry.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_non_python_variant",
+              "general-vectorcall"
+            ],
+            [
+              "call_non_python_kind",
+              "GeneralVectorcall"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+direct-installation-route"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+vectorcall+periodic-check"
+            ]
+          ],
+          "selector": "general-vectorcall"
+        },
+        {
+          "bindings": [
+            [
+              "call_non_python_variant",
+              "general-vectorcall-consuming"
+            ],
+            [
+              "call_non_python_kind",
+              "GeneralVectorcall"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+direct-installation-route"
+            ],
+            [
+              "part_protocol",
+              "two-cache-skips+consuming-pyobject-vectorcall+periodic-check"
+            ]
+          ],
+          "selector": "general-vectorcall-consuming"
+        }
+      ],
+      "binding_namespace": "call_non_python",
+      "claim_kind": "refinement",
+      "default_value_domain": "non-python-call-with-vectorcall-and-periodic-effects",
+      "production": "structural",
+      "renderer": "call-non-python-general-vectorcall",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "7f0ff08652912380642f8e83dd600e0106606e66d56d4e23abbf86fe42f470ad",
+      "terminal_id": "call.non-python-general-vectorcall.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "call_frame_variant",
+              "direct-exact"
+            ],
+            [
+              "call_frame_kind",
+              "DirectExact"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "direct+exact-arity+stack-space+unchecked-frame"
+            ]
+          ],
+          "selector": "direct-exact"
+        },
+        {
+          "bindings": [
+            [
+              "call_frame_variant",
+              "bound-exact"
+            ],
+            [
+              "call_frame_kind",
+              "BoundExact"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "bound-expand+exact-arity+stack-space+unchecked-frame"
+            ]
+          ],
+          "selector": "bound-exact"
+        },
+        {
+          "bindings": [
+            [
+              "call_frame_variant",
+              "direct-general"
+            ],
+            [
+              "call_frame_kind",
+              "DirectGeneral"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "direct+general-binding+exception+frame-transfer"
+            ]
+          ],
+          "selector": "direct-general"
+        },
+        {
+          "bindings": [
+            [
+              "call_frame_variant",
+              "bound-general"
+            ],
+            [
+              "call_frame_kind",
+              "BoundGeneral"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "bound-expand+general-binding+exception+frame-transfer"
+            ]
+          ],
+          "selector": "bound-general"
+        },
+        {
+          "bindings": [
+            [
+              "call_frame_variant",
+              "direct-exact-implicit-stack"
+            ],
+            [
+              "call_frame_kind",
+              "DirectExact"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "direct+exact-arity+stack-space+unchecked-frame+implicit-macro-stack-boundary"
+            ]
+          ],
+          "selector": "direct-exact-implicit-stack"
+        },
+        {
+          "bindings": [
+            [
+              "call_frame_variant",
+              "bound-exact-implicit-stack"
+            ],
+            [
+              "call_frame_kind",
+              "BoundExact"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "bound-expand+exact-arity+stack-space+unchecked-frame+implicit-macro-stack-boundary"
+            ]
+          ],
+          "selector": "bound-exact-implicit-stack"
+        },
+        {
+          "bindings": [
+            [
+              "call_frame_variant",
+              "direct-general-implicit-stack"
+            ],
+            [
+              "call_frame_kind",
+              "DirectGeneral"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "direct+general-binding+exception+frame-transfer+implicit-macro-stack-boundary"
+            ]
+          ],
+          "selector": "direct-general-implicit-stack"
+        },
+        {
+          "bindings": [
+            [
+              "call_frame_variant",
+              "bound-general-implicit-stack"
+            ],
+            [
+              "call_frame_kind",
+              "BoundGeneral"
+            ],
+            [
+              "cache_protocol",
+              "function-version-cache-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "bound-expand+general-binding+exception+frame-transfer+implicit-macro-stack-boundary"
+            ]
+          ],
+          "selector": "bound-general-implicit-stack"
+        }
+      ],
+      "binding_namespace": "call_frame",
+      "claim_kind": "refinement",
+      "default_value_domain": "python-call-with-frame-and-exception-effects",
+      "production": "structural",
+      "renderer": "call-python-function-frame",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "375b05f595624fb14fded4a289b4020362e3463979b1594a619d9225328159c4",
+      "terminal_id": "call.python-function-frame-entry.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "comparison_kind",
+              "CInt"
+            ],
+            [
+              "selector_invariant",
+              "all-comparisons"
+            ]
+          ],
+          "selector": "exact-compact-int"
+        },
+        {
+          "bindings": [
+            [
+              "comparison_kind",
+              "CFloat"
+            ],
+            [
+              "selector_invariant",
+              "all-comparisons"
+            ]
+          ],
+          "selector": "exact-float"
+        },
+        {
+          "bindings": [
+            [
+              "comparison_kind",
+              "CString"
+            ],
+            [
+              "selector_invariant",
+              "comparison-is-eq-or-ne"
+            ]
+          ],
+          "selector": "exact-string"
+        }
+      ],
+      "binding_namespace": "comparison",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-value",
+      "production": "direct",
+      "renderer": "comparison-exact-value-consuming",
+      "schema_version": 2,
+      "selector_kind": "comparison-domain",
+      "semantic_sha256": "ebc7efa4d49919c2f968e95fab7b5a12dce9fcd8959f14d83dec61b54d74b3cc",
+      "terminal_id": "comparison.exact-value-consuming.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "comparison_kind",
+              "CInt"
+            ],
+            [
+              "selector_invariant",
+              "all-comparisons"
+            ]
+          ],
+          "selector": "exact-compact-int"
+        },
+        {
+          "bindings": [
+            [
+              "comparison_kind",
+              "CFloat"
+            ],
+            [
+              "selector_invariant",
+              "all-comparisons"
+            ]
+          ],
+          "selector": "exact-float"
+        },
+        {
+          "bindings": [
+            [
+              "comparison_kind",
+              "CString"
+            ],
+            [
+              "selector_invariant",
+              "comparison-is-eq-or-ne"
+            ]
+          ],
+          "selector": "exact-string"
+        }
+      ],
+      "binding_namespace": "comparison",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-value",
+      "production": "direct",
+      "renderer": "comparison-exact-value",
+      "schema_version": 2,
+      "selector_kind": "comparison-domain",
+      "semantic_sha256": "e1ef95b58249056ddf9fc26e37c39fc2b82966f618388787807e578e74d916ff",
+      "terminal_id": "comparison.exact-value.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "control_transfer_variant",
+              "backward-periodic-tier1"
+            ],
+            [
+              "control_transfer_kind",
+              "JumpBackwardNoJit"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+periodic-check+backward-transfer"
+            ]
+          ],
+          "selector": "backward-periodic-tier1"
+        },
+        {
+          "bindings": [
+            [
+              "control_transfer_variant",
+              "backward-periodic-jit"
+            ],
+            [
+              "control_transfer_kind",
+              "JumpBackwardJit"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+periodic-check+backward-transfer+jit-entry"
+            ]
+          ],
+          "selector": "backward-periodic-jit"
+        }
+      ],
+      "binding_namespace": "control_transfer",
+      "claim_kind": "refinement",
+      "default_value_domain": "bytecode-control-state",
+      "production": "structural",
+      "renderer": "control-backward-transfer",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "882249a3a576890e46ed47e1d8924e0a7aa9e359616325ce652ba1ee7ccd6a7e",
+      "terminal_id": "control-flow.backward-transfer.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "control_transfer_variant",
+              "resume-maintenance-tier1"
+            ],
+            [
+              "control_transfer_kind",
+              "ResumeCheck"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+resume-maintenance-guard"
+            ]
+          ],
+          "selector": "resume-maintenance-tier1"
+        },
+        {
+          "bindings": [
+            [
+              "control_transfer_variant",
+              "resume-maintenance-jit"
+            ],
+            [
+              "control_transfer_kind",
+              "ResumeCheckJit"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+resume-maintenance-guard+jit-entry"
+            ]
+          ],
+          "selector": "resume-maintenance-jit"
+        }
+      ],
+      "binding_namespace": "control_transfer",
+      "claim_kind": "refinement",
+      "default_value_domain": "bytecode-control-state",
+      "production": "structural",
+      "renderer": "control-resume-check",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "32ebfa6e1a53041611b6a9d9c233f51b7550984a7f4bc01a038dca5629e8a3d8",
+      "terminal_id": "control-flow.resume-maintenance.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "iterator_variant",
+              "tagged-list-direct-step"
+            ],
+            [
+              "iterator_kind",
+              "IterList"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+list-check+list-exhaustion+list-next"
+            ]
+          ],
+          "selector": "tagged-list-direct-step"
+        },
+        {
+          "bindings": [
+            [
+              "iterator_variant",
+              "tagged-tuple-direct-step"
+            ],
+            [
+              "iterator_kind",
+              "IterTuple"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+tuple-check+tuple-exhaustion+tuple-next"
+            ]
+          ],
+          "selector": "tagged-tuple-direct-step"
+        },
+        {
+          "bindings": [
+            [
+              "iterator_variant",
+              "null-range-direct-step"
+            ],
+            [
+              "iterator_kind",
+              "IterRange"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+range-check+range-exhaustion+range-next"
+            ]
+          ],
+          "selector": "null-range-direct-step"
+        },
+        {
+          "bindings": [
+            [
+              "iterator_variant",
+              "null-generator-frame-step"
+            ],
+            [
+              "iterator_kind",
+              "IterGen"
+            ],
+            [
+              "part_protocol",
+              "record-generator+cache-skip+pep523-guard+generator-frame+frame-push"
+            ]
+          ],
+          "selector": "null-generator-frame-step"
+        },
+        {
+          "bindings": [
+            [
+              "iterator_variant",
+              "tagged-virtual-iteritem-step"
+            ],
+            [
+              "iterator_kind",
+              "IterVirtual"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+non-null-marker-guard+virtual-next"
+            ]
+          ],
+          "selector": "tagged-virtual-iteritem-step"
+        }
+      ],
+      "binding_namespace": "iterator",
+      "claim_kind": "refinement",
+      "default_value_domain": "iterator-marker-index-and-control-state",
+      "production": "structural",
+      "renderer": "iterator-for-iter-tagged-dispatch",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "57bb574b07f14345a1e29ee68d04d56f7f2328a21f3dad8ae3520a11f2117314",
+      "terminal_id": "iterator.for-iter-tagged-dispatch.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "iterator_variant",
+              "self-iterator-null-marker"
+            ],
+            [
+              "iterator_kind",
+              "IterSelf"
+            ],
+            [
+              "part_protocol",
+              "record-type+cache-skip+self-slot-guard+null-marker"
+            ]
+          ],
+          "selector": "self-iterator-null-marker"
+        },
+        {
+          "bindings": [
+            [
+              "iterator_variant",
+              "virtual-iteritem-tagged-zero"
+            ],
+            [
+              "iterator_kind",
+              "IterVirtual"
+            ],
+            [
+              "part_protocol",
+              "record-type+cache-skip+iteritem-slot-guard+tagged-zero"
+            ]
+          ],
+          "selector": "virtual-iteritem-tagged-zero"
+        }
+      ],
+      "binding_namespace": "iterator",
+      "claim_kind": "refinement",
+      "default_value_domain": "iterable-type-slots-and-marker",
+      "production": "structural",
+      "renderer": "iterator-get-iter-ordered-marker",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "d467803ecd14a4f4d85b548d44891796c8e9d703658f7394af12f3cd3c865e54",
+      "terminal_id": "iterator.get-iter-ordered-marker.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_attr_callable_variant",
+              "property-live-code-shape-tier1"
+            ],
+            [
+              "load_attr_callable_kind",
+              "KPropertyCodeShape"
+            ],
+            [
+              "cache_protocol",
+              "type-version+python-function-pointer+live-code-shape"
+            ],
+            [
+              "part_protocol",
+              "type+live-code-shape-property-frame-entry+tier1"
+            ]
+          ],
+          "selector": "property-live-code-shape-tier1"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_callable_variant",
+              "getattribute-monolithic-tier1"
+            ],
+            [
+              "load_attr_callable_kind",
+              "KGetAttribute"
+            ],
+            [
+              "cache_protocol",
+              "type-version+function-version+python-function-pointer"
+            ],
+            [
+              "part_protocol",
+              "monolithic-function-version-getattribute-frame-entry+tier1"
+            ]
+          ],
+          "selector": "getattribute-monolithic-tier1"
+        }
+      ],
+      "binding_namespace": "load_attr_callable",
+      "claim_kind": "refinement",
+      "default_value_domain": "attribute-lookup-with-observable-python-call",
+      "production": "structural",
+      "renderer": "load-attr-callable-frame",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "38ef58321409b93e441bcfd0f8162a3cf30fc3bff0ff9229ee23baff35d3185a",
+      "terminal_id": "load-attr.callable-frame-entry-tier1.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_attr_callable_variant",
+              "property-frame"
+            ],
+            [
+              "load_attr_callable_kind",
+              "KProperty"
+            ],
+            [
+              "cache_protocol",
+              "type-version+function-version+python-function-pointer"
+            ],
+            [
+              "part_protocol",
+              "type+function-version-guarded-property-frame-entry"
+            ]
+          ],
+          "selector": "property-frame"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_callable_variant",
+              "getattribute-frame"
+            ],
+            [
+              "load_attr_callable_kind",
+              "KGetAttribute"
+            ],
+            [
+              "cache_protocol",
+              "type-version+function-version+python-function-pointer"
+            ],
+            [
+              "part_protocol",
+              "type+function-version-guarded-getattribute-frame-entry"
+            ]
+          ],
+          "selector": "getattribute-frame"
+        }
+      ],
+      "binding_namespace": "load_attr_callable",
+      "claim_kind": "refinement",
+      "default_value_domain": "attribute-lookup-with-observable-python-call",
+      "production": "structural",
+      "renderer": "load-attr-callable-frame",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "8802e3b13ad3787c81422753be6d3ab1d9cb9844260201fc9d7f8c57c85ed366",
+      "terminal_id": "load-attr.callable-frame-entry.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_attr_class_variant",
+              "versioned-metaclass-class-first"
+            ],
+            [
+              "load_attr_class_kind",
+              "ClassWithMetaclassCheck"
+            ],
+            [
+              "cache_protocol",
+              "class-version@type-version+metaclass-version@keys-version+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "class-first+metaclass-version+cached-descriptor+null-protocol+tier1-no-record"
+            ]
+          ],
+          "selector": "versioned-metaclass-class-first"
+        }
+      ],
+      "binding_namespace": "load_attr_class",
+      "claim_kind": "refinement",
+      "default_value_domain": "class-attribute-lookup-with-metaclass-effects",
+      "production": "structural",
+      "renderer": "load-attr-class-descriptor-cache",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "be706b12c34c7167b40bf13bfdab9b2e010a2f91357b789cc650e15d9b89b089",
+      "terminal_id": "load-attr.class-descriptor-cache-tier1-class-first.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_attr_class_variant",
+              "immutable-metaclass"
+            ],
+            [
+              "load_attr_class_kind",
+              "ClassImmutableMetaclass"
+            ],
+            [
+              "cache_protocol",
+              "class-or-metaclass-version+class-version+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "class-check+class-version+cached-descriptor+null-protocol+tier1-no-record"
+            ]
+          ],
+          "selector": "immutable-metaclass"
+        }
+      ],
+      "binding_namespace": "load_attr_class",
+      "claim_kind": "refinement",
+      "default_value_domain": "class-attribute-lookup-with-metaclass-effects",
+      "production": "structural",
+      "renderer": "load-attr-class-descriptor-cache",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "c9f55baaa3347435d2913254d696db6f2269b52bec214030b2221ca841b0f43b",
+      "terminal_id": "load-attr.class-descriptor-cache-tier1-no-record.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_attr_class_variant",
+              "immutable-metaclass"
+            ],
+            [
+              "load_attr_class_kind",
+              "ClassImmutableMetaclass"
+            ],
+            [
+              "cache_protocol",
+              "class-or-metaclass-version+class-version+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "class-check+class-version+cached-descriptor+null-protocol"
+            ]
+          ],
+          "selector": "immutable-metaclass"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_class_variant",
+              "versioned-metaclass"
+            ],
+            [
+              "load_attr_class_kind",
+              "ClassWithMetaclassCheck"
+            ],
+            [
+              "cache_protocol",
+              "class-or-metaclass-version+class-version+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "metaclass-version+class-check+class-version+cached-descriptor+null-protocol"
+            ]
+          ],
+          "selector": "versioned-metaclass"
+        }
+      ],
+      "binding_namespace": "load_attr_class",
+      "claim_kind": "refinement",
+      "default_value_domain": "class-attribute-lookup-with-metaclass-effects",
+      "production": "structural",
+      "renderer": "load-attr-class-descriptor-cache",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "1a9a7c1ec4bf37527d38d4d4d706e8b234b44d9509f8122e97cdcfc3537d7e4e",
+      "terminal_id": "load-attr.class-descriptor-cache.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "method-with-values"
+            ],
+            [
+              "load_attr_method_kind",
+              "MethodWithValues"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "inline-values+keys-version+method-self-result"
+            ]
+          ],
+          "selector": "method-with-values"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "nondescriptor-with-values"
+            ],
+            [
+              "load_attr_method_kind",
+              "NondescriptorWithValues"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "inline-values+keys-version+nondescriptor-result"
+            ]
+          ],
+          "selector": "nondescriptor-with-values"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "method-with-values-type-version-only"
+            ],
+            [
+              "load_attr_method_kind",
+              "MethodWithValuesTypeVersionOnly"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+inline-values+skipped-union+method-self-result"
+            ]
+          ],
+          "selector": "method-with-values-type-version-only"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "nondescriptor-with-values-type-version-only"
+            ],
+            [
+              "load_attr_method_kind",
+              "NondescriptorWithValuesTypeVersionOnly"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+inline-values+skipped-union+nondescriptor-result"
+            ]
+          ],
+          "selector": "nondescriptor-with-values-type-version-only"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "method-no-dict"
+            ],
+            [
+              "load_attr_method_kind",
+              "MethodNoDict"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+skipped-union+method-self-result"
+            ]
+          ],
+          "selector": "method-no-dict"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "nondescriptor-no-dict"
+            ],
+            [
+              "load_attr_method_kind",
+              "NondescriptorNoDict"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+skipped-union+nondescriptor-result"
+            ]
+          ],
+          "selector": "nondescriptor-no-dict"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "method-lazy-dict"
+            ],
+            [
+              "load_attr_method_kind",
+              "MethodLazyDict"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+dict-offset-absence+method-self-result"
+            ]
+          ],
+          "selector": "method-lazy-dict"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "method-with-values-tier1-deopt"
+            ],
+            [
+              "load_attr_method_kind",
+              "MethodWithValues"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "inline-values+keys-version+method-self-result+tier1-no-record"
+            ]
+          ],
+          "selector": "method-with-values-tier1-deopt"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "nondescriptor-with-values-tier1-deopt"
+            ],
+            [
+              "load_attr_method_kind",
+              "NondescriptorWithValues"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "inline-values+keys-version+nondescriptor-result+tier1-no-record"
+            ]
+          ],
+          "selector": "nondescriptor-with-values-tier1-deopt"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "method-with-values-type-version-only-tier1-deopt"
+            ],
+            [
+              "load_attr_method_kind",
+              "MethodWithValuesTypeVersionOnly"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+inline-values+skipped-union+method-self-result+tier1-no-record"
+            ]
+          ],
+          "selector": "method-with-values-type-version-only-tier1-deopt"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "nondescriptor-with-values-type-version-only-tier1-deopt"
+            ],
+            [
+              "load_attr_method_kind",
+              "NondescriptorWithValuesTypeVersionOnly"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+inline-values+skipped-union+nondescriptor-result+tier1-no-record"
+            ]
+          ],
+          "selector": "nondescriptor-with-values-type-version-only-tier1-deopt"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "method-no-dict-tier1-deopt"
+            ],
+            [
+              "load_attr_method_kind",
+              "MethodNoDict"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+skipped-union+method-self-result+tier1-no-record"
+            ]
+          ],
+          "selector": "method-no-dict-tier1-deopt"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "nondescriptor-no-dict-tier1-deopt"
+            ],
+            [
+              "load_attr_method_kind",
+              "NondescriptorNoDict"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+skipped-union+nondescriptor-result+tier1-no-record"
+            ]
+          ],
+          "selector": "nondescriptor-no-dict-tier1-deopt"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_method_variant",
+              "method-lazy-dict-tier1-deopt"
+            ],
+            [
+              "load_attr_method_kind",
+              "MethodLazyDict"
+            ],
+            [
+              "cache_protocol",
+              "load-method-union-cache+descriptor-pointer"
+            ],
+            [
+              "part_protocol",
+              "type-version+dict-offset-absence+method-self-result+tier1-no-record"
+            ]
+          ],
+          "selector": "method-lazy-dict-tier1-deopt"
+        }
+      ],
+      "binding_namespace": "load_attr_method",
+      "claim_kind": "refinement",
+      "default_value_domain": "attribute-lookup-with-descriptor-routing-effects",
+      "production": "structural",
+      "renderer": "load-attr-method-descriptor-cache",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "fceba64f7cac9a1deb4676d83ed222697ad9340d4ee5b4e67b9f0d995ad31939",
+      "terminal_id": "load-attr.method-descriptor-cache.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "inline-values"
+            ],
+            [
+              "load_attr_kind",
+              "InlineValues"
+            ],
+            [
+              "cache_protocol",
+              "type-version+inline-byte-offset"
+            ],
+            [
+              "part_protocol",
+              "type-version+inline-valid+byte-offset-read+tier1-owner-close"
+            ]
+          ],
+          "selector": "inline-values"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "materialized-dict-hint"
+            ],
+            [
+              "load_attr_kind",
+              "MaterializedDictHint"
+            ],
+            [
+              "cache_protocol",
+              "type-version+dict-entry-hint"
+            ],
+            [
+              "part_protocol",
+              "type-version+materialized-dict-hint-read+tier1-owner-close"
+            ]
+          ],
+          "selector": "materialized-dict-hint"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "object-slot-audit-only"
+            ],
+            [
+              "load_attr_kind",
+              "ObjectSlot"
+            ],
+            [
+              "cache_protocol",
+              "type-version+object-byte-offset"
+            ],
+            [
+              "part_protocol",
+              "type-version+slot-byte-offset-read+tier1-owner-close"
+            ]
+          ],
+          "selector": "object-slot-audit-only"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "module-dict-getattr-absence"
+            ],
+            [
+              "load_attr_kind",
+              "ModuleDict"
+            ],
+            [
+              "cache_protocol",
+              "dict-keys-version+entry-index"
+            ],
+            [
+              "part_protocol",
+              "module-getattro+dict-version+entry-index-read+tier1-owner-close"
+            ]
+          ],
+          "selector": "module-dict-getattr-absence"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "module-dict"
+            ],
+            [
+              "load_attr_kind",
+              "ModuleDict"
+            ],
+            [
+              "cache_protocol",
+              "dict-keys-version+entry-index"
+            ],
+            [
+              "part_protocol",
+              "module-getattro+dict-version+entry-index-read+tier1-owner-close"
+            ]
+          ],
+          "selector": "module-dict"
+        }
+      ],
+      "binding_namespace": "load_attr",
+      "claim_kind": "refinement",
+      "default_value_domain": "attribute-lookup-with-user-code-fallback",
+      "production": "structural",
+      "renderer": "load-attr-versioned-cache",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "ff1d1c2ca3b8a2ab1f8f0860a6aef8c14ada15a96b8b9cfd44dc951bbc9cf42b",
+      "terminal_id": "load-attr.versioned-direct-cache-tier1-owner-close.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "inline-values"
+            ],
+            [
+              "load_attr_kind",
+              "InlineValues"
+            ],
+            [
+              "cache_protocol",
+              "type-version+inline-byte-offset"
+            ],
+            [
+              "part_protocol",
+              "type-version+inline-valid+byte-offset-read"
+            ]
+          ],
+          "selector": "inline-values"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "object-slot"
+            ],
+            [
+              "load_attr_kind",
+              "ObjectSlot"
+            ],
+            [
+              "cache_protocol",
+              "type-version+object-byte-offset"
+            ],
+            [
+              "part_protocol",
+              "type-version+slot-byte-offset-read"
+            ]
+          ],
+          "selector": "object-slot"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "materialized-dict-hint"
+            ],
+            [
+              "load_attr_kind",
+              "MaterializedDictHint"
+            ],
+            [
+              "cache_protocol",
+              "type-version+dict-entry-hint"
+            ],
+            [
+              "part_protocol",
+              "type-version+materialized-dict-hint-read"
+            ]
+          ],
+          "selector": "materialized-dict-hint"
+        },
+        {
+          "bindings": [
+            [
+              "load_attr_variant",
+              "module-dict"
+            ],
+            [
+              "load_attr_kind",
+              "ModuleDict"
+            ],
+            [
+              "cache_protocol",
+              "dict-keys-version+entry-index"
+            ],
+            [
+              "part_protocol",
+              "module-getattro+dict-version+entry-index-read"
+            ]
+          ],
+          "selector": "module-dict"
+        }
+      ],
+      "binding_namespace": "load_attr",
+      "claim_kind": "refinement",
+      "default_value_domain": "attribute-lookup-with-user-code-fallback",
+      "production": "structural",
+      "renderer": "load-attr-versioned-cache",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "2c22e3f16691a0b04f1ef8dad01d7342a93feda41b6eb6d7976ad9e4ced4fe9f",
+      "terminal_id": "load-attr.versioned-direct-cache.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_const_variant",
+              "immortal-stackref"
+            ],
+            [
+              "load_const_kind",
+              "LoadConstImmortal"
+            ],
+            [
+              "part_protocol",
+              "single-direct-uop+zero-to-one-stack"
+            ]
+          ],
+          "selector": "immortal-stackref"
+        },
+        {
+          "bindings": [
+            [
+              "load_const_variant",
+              "mortal-stackref"
+            ],
+            [
+              "load_const_kind",
+              "LoadConstMortal"
+            ],
+            [
+              "part_protocol",
+              "single-direct-uop+zero-to-one-stack"
+            ]
+          ],
+          "selector": "mortal-stackref"
+        }
+      ],
+      "binding_namespace": "load_const",
+      "claim_kind": "refinement",
+      "default_value_domain": "code-constant-object",
+      "production": "structural",
+      "renderer": "load-const-producer-selected-stackref",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "c199f21cc85554f298380cad6b7d29decd567f558905dae6189afc88e9a3eb65",
+      "terminal_id": "load-const.producer-selected-stackref.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_global_variant",
+              "globals-hit"
+            ],
+            [
+              "load_global_kind",
+              "LoadModule"
+            ],
+            [
+              "cache_protocol",
+              "globals-version+index"
+            ],
+            [
+              "part_protocol",
+              "globals-cache-read+conditional-null"
+            ]
+          ],
+          "selector": "globals-hit"
+        },
+        {
+          "bindings": [
+            [
+              "load_global_variant",
+              "builtins-fallback"
+            ],
+            [
+              "load_global_kind",
+              "LoadBuiltin"
+            ],
+            [
+              "cache_protocol",
+              "globals-version+builtins-version+index"
+            ],
+            [
+              "part_protocol",
+              "globals-guard+builtins-cache-read+conditional-null"
+            ]
+          ],
+          "selector": "builtins-fallback"
+        }
+      ],
+      "binding_namespace": "load_global",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-global-and-builtins-dicts",
+      "production": "structural",
+      "renderer": "load-global-ordered-cache",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "a9d90c6673c8c58d72c784d92ca3e4e7dfc077f673acb719f640598f7bc74121",
+      "terminal_id": "load-global.ordered-cache-lookup.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "load_super_attr_variant",
+              "plain-non-dunder-super-lookup"
+            ],
+            [
+              "load_super_attr_kind",
+              "SuperAttrPlain"
+            ],
+            [
+              "observation_boundary",
+              "one-instruction-result+descriptor-events+exception"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+fused-guard-action"
+            ]
+          ],
+          "selector": "plain-non-dunder-super-lookup"
+        },
+        {
+          "bindings": [
+            [
+              "load_super_attr_variant",
+              "method-following-call-super-lookup"
+            ],
+            [
+              "load_super_attr_kind",
+              "SuperAttrMethod"
+            ],
+            [
+              "observation_boundary",
+              "following-call-or-call-kw-result+method-events+exception"
+            ],
+            [
+              "part_protocol",
+              "tier2-record+cache-skip+guard+method-action"
+            ]
+          ],
+          "selector": "method-following-call-super-lookup"
+        }
+      ],
+      "binding_namespace": "load_super_attr",
+      "claim_kind": "refinement",
+      "default_value_domain": "super-lookup-result+descriptor/call-events+python-exception",
+      "production": "structural",
+      "renderer": "load-super-attr-compiler-context",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "efe6f89d8fc448e0a5b77f0c07852a979cffe4addfc6b30965c83b0d6f1ef965",
+      "terminal_id": "load-super-attr.compiler-certified-context.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "contains_op_variant",
+              "exact-dict-family-direct-membership"
+            ],
+            [
+              "contains_op_kind",
+              "ContainsDict"
+            ],
+            [
+              "part_protocol",
+              "exact-family-guard+cache-skip+membership+two-pop"
+            ]
+          ],
+          "selector": "exact-dict-family-direct-membership"
+        },
+        {
+          "bindings": [
+            [
+              "contains_op_variant",
+              "exact-set-family-direct-membership"
+            ],
+            [
+              "contains_op_kind",
+              "ContainsSet"
+            ],
+            [
+              "part_protocol",
+              "exact-family-guard+cache-skip+membership+two-pop"
+            ]
+          ],
+          "selector": "exact-set-family-direct-membership"
+        }
+      ],
+      "binding_namespace": "contains_op",
+      "claim_kind": "refinement",
+      "default_value_domain": "membership-result+python-exception",
+      "production": "structural",
+      "renderer": "contains-op-exact-container",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "87779e8e91f0e33a8e61c711542ea5ba8aff3078b995028173a5dada6ebf32df",
+      "terminal_id": "membership.exact-container-direct.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "store_subscr_variant",
+              "exact-list-compact-index-mutation"
+            ],
+            [
+              "store_subscr_kind",
+              "StoreListInt"
+            ],
+            [
+              "part_protocol",
+              "compact-int-guard+exact-list-guard+cache-skip+mutation+two-pop"
+            ]
+          ],
+          "selector": "exact-list-compact-index-mutation"
+        },
+        {
+          "bindings": [
+            [
+              "store_subscr_variant",
+              "native-dict-store-slot-mutation"
+            ],
+            [
+              "store_subscr_kind",
+              "StoreDict"
+            ],
+            [
+              "part_protocol",
+              "record-type+native-store-guard+cache-skip+mutation+one-pop"
+            ]
+          ],
+          "selector": "native-dict-store-slot-mutation"
+        }
+      ],
+      "binding_namespace": "store_subscr",
+      "claim_kind": "refinement",
+      "default_value_domain": "alias-visible-container-mutation",
+      "production": "structural",
+      "renderer": "store-subscr-direct-mutation",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "9a82c10d98a36cee8fd4a963417a907674ece5b18d27e2df32e22b9ddb531b60",
+      "terminal_id": "mutation.store-subscr-direct.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-compact-int",
+      "production": "helper-contract",
+      "renderer": "pure-binary-int",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "3fa3644f8fb416c035e9e1d2a75a34ec55273096a0d1f8ea53815ee6051b7686",
+      "terminal_id": "pure.exact-compact-int-binary.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-float",
+      "production": "direct",
+      "renderer": "pure-binary-float",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "a2883a9908ee811b6d95ad975b062f69ffdd50bb325ec016a76b68dee1bccc74",
+      "terminal_id": "pure.exact-float-binary.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-float",
+      "production": "direct",
+      "renderer": "pure-binary-float-consuming",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "17cffe5729c75bff60c0ae1e17a42d955b851b11e07eddb6d13e8e22be07b5ba",
+      "terminal_id": "pure.exact-float-consuming-binary.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-int",
+      "production": "helper-contract",
+      "renderer": "pure-binary-exact-int-consuming",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "1fd3354360d1a35063f5ce8212292d64bc6d18b5217776df2145e904181697ac",
+      "terminal_id": "pure.exact-int-consuming-binary.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "send_variant",
+              "generator-frame-entry"
+            ],
+            [
+              "send_kind",
+              "SendGen"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+record+pep523-guard+generator-frame+frame-push"
+            ]
+          ],
+          "selector": "generator-frame-entry"
+        },
+        {
+          "bindings": [
+            [
+              "send_variant",
+              "virtual-indexed-send"
+            ],
+            [
+              "send_kind",
+              "SendVirtual"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+none-and-marker-guards+virtual-indexed-action"
+            ]
+          ],
+          "selector": "virtual-indexed-send"
+        },
+        {
+          "bindings": [
+            [
+              "send_variant",
+              "async-generator-asend"
+            ],
+            [
+              "send_kind",
+              "SendAsyncGen"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+exact-async-guard+async-send-action"
+            ]
+          ],
+          "selector": "async-generator-asend"
+        }
+      ],
+      "binding_namespace": "send",
+      "claim_kind": "refinement",
+      "default_value_domain": "send-stack-and-resumption-state",
+      "production": "structural",
+      "renderer": "send-ordered-dispatch",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "0061c72600b1759a3780b77eefe3a012a96d8b13cdf9a92b82802c9dc9959c94",
+      "terminal_id": "send.ordered-dispatch.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-list",
+      "production": "direct",
+      "renderer": "unpack-exact-list",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "5f8e58ece6aa3647b6c73bd75c339517c99b8150d0d69cc331c294406ab5838a",
+      "terminal_id": "sequence.unpack-exact-list.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-tuple",
+      "production": "direct",
+      "renderer": "unpack-exact-tuple",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "f92ebd160fbcec5648675c2846b82def878723b3c143166bdbd28fcf8b6f44bd",
+      "terminal_id": "sequence.unpack-exact-tuple-action-deopt.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-tuple",
+      "production": "direct",
+      "renderer": "unpack-exact-tuple",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "fba1cbe8742b5ab6dedab58a6171ab5fb34636a7aa761183aa9d0bb2bed525c4",
+      "terminal_id": "sequence.unpack-exact-tuple.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-tuple",
+      "production": "direct",
+      "renderer": "unpack-exact-two-tuple",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "72d196cbba5807be9ee88dc6ea1a38031c34eb70669719c2a2baa301e20aef3f",
+      "terminal_id": "sequence.unpack-exact-two-tuple-action-deopt.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-tuple",
+      "production": "direct",
+      "renderer": "unpack-exact-two-tuple",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "c131d0c4ccd00dceee4d7c930b066ddd498d037fb7835fa3a0bf49a1d35dd3d3",
+      "terminal_id": "sequence.unpack-exact-two-tuple.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "store_attr_variant",
+              "object-slot"
+            ],
+            [
+              "store_attr_kind",
+              "ObjectSlot"
+            ],
+            [
+              "cache_protocol",
+              "attr-version+index-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "type-version+locked-slot-write+pop"
+            ]
+          ],
+          "selector": "object-slot"
+        },
+        {
+          "bindings": [
+            [
+              "store_attr_variant",
+              "managed-inline"
+            ],
+            [
+              "store_attr_kind",
+              "ManagedInline"
+            ],
+            [
+              "cache_protocol",
+              "attr-version+index-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "owner-lock+type-version+inline-valid+write+pop"
+            ]
+          ],
+          "selector": "managed-inline"
+        },
+        {
+          "bindings": [
+            [
+              "store_attr_variant",
+              "materialized-dict-hint"
+            ],
+            [
+              "store_attr_kind",
+              "MaterializedDictHint"
+            ],
+            [
+              "cache_protocol",
+              "attr-version+index-writer-reader-join"
+            ],
+            [
+              "part_protocol",
+              "type-version+dict-hint-guards+notification-write+pop"
+            ]
+          ],
+          "selector": "materialized-dict-hint"
+        }
+      ],
+      "binding_namespace": "store_attr",
+      "claim_kind": "refinement",
+      "default_value_domain": "attribute-store-with-descriptor-and-mutation-effects",
+      "production": "structural",
+      "renderer": "store-attr-versioned-mutation",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "4897a8a071047a1f859719d5211474bbe3977d32ee3fe9439b9a47476f9eb9ce",
+      "terminal_id": "store-attr.versioned-mutation.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "list-int"
+            ],
+            [
+              "subscript_kind",
+              "KListInt"
+            ],
+            [
+              "part_protocol",
+              "standard-binary"
+            ],
+            [
+              "value_domain",
+              "exact-list \u00d7 exact-compact-int"
+            ]
+          ],
+          "selector": "list-int"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "tuple-int"
+            ],
+            [
+              "subscript_kind",
+              "KTupleInt"
+            ],
+            [
+              "part_protocol",
+              "extra-bounds-guard"
+            ],
+            [
+              "value_domain",
+              "exact-tuple \u00d7 exact-compact-int"
+            ]
+          ],
+          "selector": "tuple-int"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "compact-ascii-int"
+            ],
+            [
+              "subscript_kind",
+              "KStrInt"
+            ],
+            [
+              "part_protocol",
+              "standard-binary"
+            ],
+            [
+              "value_domain",
+              "exact-compact-ascii-string \u00d7 exact-compact-int"
+            ]
+          ],
+          "selector": "compact-ascii-int"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "unicode-int"
+            ],
+            [
+              "subscript_kind",
+              "KUstrInt"
+            ],
+            [
+              "part_protocol",
+              "standard-binary"
+            ],
+            [
+              "value_domain",
+              "exact-string \u00d7 exact-compact-int"
+            ]
+          ],
+          "selector": "unicode-int"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "native-dict"
+            ],
+            [
+              "subscript_kind",
+              "KDict"
+            ],
+            [
+              "part_protocol",
+              "mapping-record"
+            ],
+            [
+              "value_domain",
+              "native-dict-slot \u00d7 arbitrary-key"
+            ]
+          ],
+          "selector": "native-dict"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "list-slice"
+            ],
+            [
+              "subscript_kind",
+              "KListSlice"
+            ],
+            [
+              "part_protocol",
+              "standard-binary"
+            ],
+            [
+              "value_domain",
+              "exact-list \u00d7 slice"
+            ]
+          ],
+          "selector": "list-slice"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "list-nonnegative-int-consuming"
+            ],
+            [
+              "subscript_kind",
+              "KListNonnegativeInt"
+            ],
+            [
+              "part_protocol",
+              "consuming-standard-binary"
+            ],
+            [
+              "value_domain",
+              "exact-list \u00d7 exact-int with nonnegative compact guard"
+            ]
+          ],
+          "selector": "list-nonnegative-int-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "tuple-int-consuming"
+            ],
+            [
+              "subscript_kind",
+              "KTupleInt"
+            ],
+            [
+              "part_protocol",
+              "consuming-standard-binary"
+            ],
+            [
+              "value_domain",
+              "exact-tuple \u00d7 exact-int with nonnegative compact guard"
+            ]
+          ],
+          "selector": "tuple-int-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "unicode-int-consuming"
+            ],
+            [
+              "subscript_kind",
+              "KUnicodeInt"
+            ],
+            [
+              "part_protocol",
+              "consuming-standard-binary"
+            ],
+            [
+              "value_domain",
+              "exact-string \u00d7 exact-int with nonnegative compact guard"
+            ]
+          ],
+          "selector": "unicode-int-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "exact-dict-consuming"
+            ],
+            [
+              "subscript_kind",
+              "KExactDict"
+            ],
+            [
+              "part_protocol",
+              "consuming-nos-guard"
+            ],
+            [
+              "value_domain",
+              "exact-dict \u00d7 arbitrary-key"
+            ]
+          ],
+          "selector": "exact-dict-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "subscript_variant",
+              "list-slice-consuming"
+            ],
+            [
+              "subscript_kind",
+              "KListSlice"
+            ],
+            [
+              "part_protocol",
+              "consuming-standard-binary"
+            ],
+            [
+              "value_domain",
+              "exact-list \u00d7 slice"
+            ]
+          ],
+          "selector": "list-slice-consuming"
+        }
+      ],
+      "binding_namespace": "subscript",
+      "claim_kind": "refinement",
+      "default_value_domain": "subscript-variant",
+      "production": "direct",
+      "renderer": "subscript-direct",
+      "schema_version": 2,
+      "selector_kind": "subscript-variant",
+      "semantic_sha256": "246ccfa529972024a1778ab36b2ffd7affe30e23d307077ee8aa9a24ab720979",
+      "terminal_id": "subscript.direct.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "getitem_variant",
+              "python-getitem-frame"
+            ],
+            [
+              "cache_protocol",
+              "heap-type-getitem-pointer+function-version"
+            ],
+            [
+              "frame_protocol",
+              "python-frame-entry-two-positional"
+            ],
+            [
+              "invalidation_protocol",
+              "type-and-function-version-invalidation"
+            ],
+            [
+              "part_protocol",
+              "python-frame-entry"
+            ]
+          ],
+          "selector": "python-getitem-frame"
+        },
+        {
+          "bindings": [
+            [
+              "getitem_variant",
+              "python-getitem-frame-all-deopt"
+            ],
+            [
+              "cache_protocol",
+              "heap-type-getitem-pointer+function-version"
+            ],
+            [
+              "frame_protocol",
+              "python-frame-entry-two-positional-all-deopt"
+            ],
+            [
+              "invalidation_protocol",
+              "type-and-function-version-invalidation"
+            ],
+            [
+              "part_protocol",
+              "python-frame-entry-no-record"
+            ]
+          ],
+          "selector": "python-getitem-frame-all-deopt"
+        }
+      ],
+      "binding_namespace": "getitem",
+      "claim_kind": "refinement",
+      "default_value_domain": "heap-type \u00d7 arbitrary-subscript",
+      "production": "structural",
+      "renderer": "subscript-hybrid-getitem",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "fa6c13399aadfd2a231ae00fe688b3a956a174f3db38c120fd554b3e97f2bf4a",
+      "terminal_id": "subscript.python-getitem-frame.v1"
+    },
+    {
+      "binding_cases": [],
+      "binding_namespace": "",
+      "claim_kind": "refinement",
+      "default_value_domain": "exact-value",
+      "production": "direct",
+      "renderer": "truthiness-exact-value",
+      "schema_version": 2,
+      "selector_kind": "none",
+      "semantic_sha256": "44ae0b42b4906094389a435d9d0ed30147994e914dcc421b51c0c79f856f701e",
+      "terminal_id": "truthiness.exact-value.v1"
+    },
+    {
+      "binding_cases": [
+        {
+          "bindings": [
+            [
+              "always_true_variant",
+              "validated-heap-type-always-true"
+            ],
+            [
+              "always_true_kind",
+              "AlwaysTrueTypeVersion"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+type-record+version-guard+true-replace+input-pop"
+            ]
+          ],
+          "selector": "validated-heap-type-always-true"
+        },
+        {
+          "bindings": [
+            [
+              "always_true_variant",
+              "validated-heap-type-always-true-compact-consuming"
+            ],
+            [
+              "always_true_kind",
+              "AlwaysTrueTypeVersion"
+            ],
+            [
+              "part_protocol",
+              "cache-skip+version-guard+consuming-true-replace"
+            ]
+          ],
+          "selector": "validated-heap-type-always-true-compact-consuming"
+        }
+      ],
+      "binding_namespace": "always_true",
+      "claim_kind": "refinement",
+      "default_value_domain": "validated-heap-type",
+      "production": "structural",
+      "renderer": "truthiness-type-version-always-true",
+      "schema_version": 2,
+      "selector_kind": "construction-variant",
+      "semantic_sha256": "46b87a7bfecc65189c2ef8c8803e984e43200b6538db088d65d7789b116f4b4b",
+      "terminal_id": "truthiness.type-version-always-true.v1"
+    }
+  ]
+}

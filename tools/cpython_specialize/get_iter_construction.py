@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -13,9 +13,14 @@ from .cache_construction import (
 )
 from .extractor import ExtractionError, analyze_cpython
 from .installations import BranchFact, build_installation_report
+from .source_effect_ir import (
+    CapabilityQuery,
+    SourceEffectIndex,
+    SourceEvidenceBinding,
+)
 
 
-GET_ITER_CONSTRUCTION_SCHEMA_VERSION = 1
+GET_ITER_CONSTRUCTION_SCHEMA_VERSION = 2
 INSTALL_FUNCTION = "_Py_Specialize_GetIter"
 GENERIC_FUNCTION = "_PyEval_GetIter"
 SELF_TARGET = "GET_ITER_SELF"
@@ -37,6 +42,10 @@ class InstallationPath:
     target: str
     source_line: int
     branch_facts: tuple[BranchFact, ...]
+    generic_binding_capability: str = ""
+    action_binding_capability: str = ""
+    route_binding_capability: str = ""
+    atomic_contract_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,6 +69,7 @@ class GetIterConstructionReport:
     self_installation: InstallationPath
     generic_helper: GenericHelperEvidence
     remaining_trusted_contracts: tuple[str, ...]
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -224,6 +234,109 @@ def build_get_iter_construction_report(
     ):
         raise CacheConstructionError("_PyEval_GetIter branch order changed")
 
+    effect_index = SourceEffectIndex.build(
+        session.cpython_root,
+        lexer,
+        ("Python/bytecodes.c", "Python/ceval.c", "Python/specialize.c"),
+    )
+    helper_region = effect_index.unique(
+        CapabilityQuery(
+            region_kinds=("function",),
+            required_atomic_contracts=(
+                "iterator-producer",
+                "tagged-index-codec",
+                "null-marker-write",
+            ),
+            minimum_branches=3,
+            minimum_returns=4,
+            reject_unknown_calls=True,
+        ),
+        purpose="ordered GET_ITER generic helper",
+    )
+
+    def generic_branch_selected(effect: Any, *, virtual: bool) -> bool:
+        if not effect.branch_directions:
+            return True
+        first = effect.branch_directions[0]
+        if virtual:
+            return first == "true"
+        if first != "false":
+            return False
+        return (
+            len(effect.branch_directions) == 1
+            or effect.branch_directions[1] == "true"
+        )
+
+    bindings: list[SourceEvidenceBinding] = []
+
+    def semantic_bindings(
+        target: str,
+        *,
+        virtual: bool,
+    ) -> tuple[str, str, str, tuple[str, ...]]:
+        generic_capability = (
+            "get-iter-generic:virtual-first"
+            if virtual else "get-iter-generic:self-after-virtual"
+        )
+        generic_binding = effect_index.bind_regions(
+            generic_capability,
+            (helper_region,),
+            selected_effects=tuple(
+                (helper_region, effect)
+                for effect in helper_region.effects
+                if generic_branch_selected(effect, virtual=virtual)
+            ),
+            reject_unknown_calls=True,
+        )
+        _action, action_regions, action_edges = effect_index.action_graph(
+            target, max_call_depth=2
+        )
+        action_capability = (
+            "get-iter-action:virtual-marker"
+            if virtual else "get-iter-action:self-marker"
+        )
+        action_binding = effect_index.bind_regions(
+            action_capability,
+            action_regions,
+            selected_effects=tuple(
+                (region, effect)
+                for region in action_regions for effect in region.effects
+            ),
+            call_edges=action_edges,
+            reject_unknown_calls=True,
+        )
+        routes = effect_index.installation_dataflow_routes(
+            target, max_call_depth=3
+        )
+        if len(routes) != 1:
+            raise CacheConstructionError(
+                f"GET_ITER installation route for {target} is missing or ambiguous"
+            )
+        route_capability = (
+            "get-iter-install-route:virtual"
+            if virtual else "get-iter-install-route:self"
+        )
+        route_binding = replace(
+            routes[0].binding, capability=route_capability
+        )
+        bindings.extend((generic_binding, action_binding, route_binding))
+        contracts = tuple(sorted({
+            effect.atomic_contract_id
+            for region in (helper_region, *action_regions)
+            for effect in region.effects
+            if effect.atomic_contract_id is not None
+            and generic_branch_selected(effect, virtual=virtual)
+        }))
+        return (
+            generic_capability,
+            action_capability,
+            route_capability,
+            contracts,
+        )
+
+    virtual_bindings = semantic_bindings(VIRTUAL_TARGET, virtual=True)
+    self_bindings = semantic_bindings(SELF_TARGET, virtual=False)
+
     return GetIterConstructionReport(
         schema_version=GET_ITER_CONSTRUCTION_SCHEMA_VERSION,
         cpython_version=session.cpython_version,
@@ -234,6 +347,10 @@ def build_get_iter_construction_report(
             target=VIRTUAL_TARGET,
             source_line=virtual_site.source_line,
             branch_facts=(BranchFact(VIRTUAL_CONDITION, True),),
+            generic_binding_capability=virtual_bindings[0],
+            action_binding_capability=virtual_bindings[1],
+            route_binding_capability=virtual_bindings[2],
+            atomic_contract_ids=virtual_bindings[3],
         ),
         self_installation=InstallationPath(
             target=SELF_TARGET,
@@ -242,6 +359,10 @@ def build_get_iter_construction_report(
                 BranchFact(VIRTUAL_CONDITION, False),
                 BranchFact(SELF_CONDITION, True),
             ),
+            generic_binding_capability=self_bindings[0],
+            action_binding_capability=self_bindings[1],
+            route_binding_capability=self_bindings[2],
+            atomic_contract_ids=self_bindings[3],
         ),
         generic_helper=GenericHelperEvidence(
             source_file="Python/ceval.c",
@@ -255,4 +376,5 @@ def build_get_iter_construction_report(
             "the runtime object's current type slots correspond to the type "
             "whose source installation path selected the opcode",
         ),
+        source_effect_bindings=tuple(bindings),
     )

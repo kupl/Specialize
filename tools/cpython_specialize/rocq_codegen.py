@@ -42,6 +42,7 @@ from .final_rules_construction import _rule as _validate_final_rule
 from .frame_stack_sync import FrameStackSyncError, analyze_frame_stack_sync
 
 if TYPE_CHECKING:
+    from .generic_path_ir import GenericPathIR
     from .templates.normalize import NormalizedRule
     from .templates.schema import (
         AutomaticAdapterSpec,
@@ -49,12 +50,26 @@ if TYPE_CHECKING:
         StructuralAutomaticAdapterSpec,
     )
     from .templates.structural_adapter_semantics import (
-        StructuralAdapterContract,
+        StructuralProofBlueprint,
     )
 
 
 class CodegenError(RuntimeError):
     pass
+
+
+def _is_structural_cleanup_uop(part: object) -> bool:
+    """Recognize a cleanup pop from RuleIR effects, not its source name."""
+
+    return (
+        isinstance(part, UopPart)
+        and not part.caches
+        and set(part.annotations).issubset({"pure"})
+        and len(part.stack.inputs) == 1
+        and not part.stack.outputs
+        and part.stack.inputs[0].used
+        and not part.stack.inputs[0].peek
+    )
 
 
 HELPER_SEMANTICS = {
@@ -1658,6 +1673,7 @@ def _validate_compact_int_action_preconditions(rule: SpecializationRule) -> None
 def _generate_int_binary(
     rule: SpecializationRule,
     automatic_contract: HelperSemanticContract | None = None,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     operation = rule.fast_action.semantic_operation
     if automatic_contract is None:
@@ -1702,21 +1718,33 @@ def _generate_int_binary(
         if rule.fast_action.trusted_contract != automatic_contract.source_contract:
             raise CodegenError("automatic adapter trusted-contract binding drift")
         binding = automatic_contract.rocq
+        exact_consuming = (
+            automatic_contract.stack_protocol == "binary-consuming-action"
+        )
+        try:
+            model_spec = (
+                EXACT_INT_BINARY_BACKENDS_BY_OPERATION[operation]
+                if exact_consuming
+                else INT_BINARY_BACKENDS_BY_OPERATION[operation]
+            )
+        except KeyError as error:
+            raise CodegenError(
+                f"missing integer model binding for {operation!r}"
+            ) from error
         spec = IntBinaryBackendSpec(
             generated_module=binding.generated_module,
             operation_name=binding.operation_name,
             guard_name=binding.guard_name,
             precondition_name=binding.precondition_name,
-            generic_name=binding.generic_name,
+            # The generic model name is renderer compatibility data, not part
+            # of the fast helper's semantic contract.
+            generic_name=model_spec.generic_name,
             model_specialized_name=binding.model_specialized_name,
             guard_theorem="effect-ir-derived-guard",
             refinement_theorem="effect-ir-derived-refinement",
             deopt_theorem="effect-ir-derived-deopt",
         )
         expected_predicate = None
-        exact_consuming = (
-            automatic_contract.stack_protocol == "binary-consuming-action"
-        )
     if sum(
         isinstance(part, UopPart) and part.name == rule.fast_action.uop
         for part in rule.parts
@@ -1822,6 +1850,84 @@ def _generate_int_binary(
     )
     extracted_specialized = f"extracted_specialized_{spec.operation_name}"
     extracted_refinement = f"extracted_{spec.operation_name}_refinement"
+    generic_name = spec.generic_name
+    generic_path_block = ""
+    if generic_path_ir is not None:
+        if exact_consuming:
+            raise CodegenError(
+                "guard-directed arbitrary-precision integer path is not "
+                "implemented"
+            )
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.value_domain != "exact-compact-int"
+            or generic_path_ir.semantic_operation != operation
+            or generic_path_ir.input_arity != 2
+            or generic_path_ir.output_arity != 1
+        ):
+            raise CodegenError(
+                "guard-directed generic path disagrees with the fast action"
+            )
+        try:
+            generic_path_operation_term = (
+                automatic_contract.rocq.operation_term
+                if automatic_contract is not None
+                else INT_BINARY_ROCQ_OPERATION_BY_OPERATION[operation]
+            )
+        except KeyError as error:
+            raise CodegenError(
+                "generic path has no Rocq arithmetic primitive"
+            ) from error
+        generic_name = "extracted_source_generic"
+        generic_path_block = f'''
+  (** The positive generic path was extracted from CPython under the runtime
+      guard.  Outside that context the actual generic operation remains an
+      opaque fallback; its other Python cases are not modeled here. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_source_generic (s : State) : Outcome :=
+    if extracted_guard s then
+      match stack s with
+      | VExactInt rhs :: VExactInt lhs :: rest =>
+          finish s rest (VExactInt ({generic_path_operation_term} lhs rhs))
+      | _ => {spec.generic_name} s
+      end
+    else {spec.generic_name} s.
+
+  Theorem extracted_source_generic_path_agreement :
+    forall s lhs rhs rest,
+      stack s = VExactInt rhs :: VExactInt lhs :: rest ->
+      is_compact_payload lhs = true ->
+      is_compact_payload rhs = true ->
+      extracted_source_generic s =
+        finish s rest (VExactInt ({generic_path_operation_term} lhs rhs)).
+  Proof.
+    intros s lhs rhs rest Hstack Hlhs Hrhs.
+    unfold extracted_source_generic, extracted_guard.
+    rewrite Hstack. simpl. rewrite Hlhs, Hrhs. reflexivity.
+  Qed.
+
+  Theorem extracted_source_generic_deopt_preservation :
+    forall s,
+      extracted_guard s = false ->
+      extracted_source_generic (deopt s) = extracted_source_generic s.
+  Proof. intros s _. unfold deopt. reflexivity. Qed.
+
+  Theorem extracted_source_generic_matches_generic :
+    forall s, extracted_source_generic s = {spec.generic_name} s.
+  Proof.
+    intros s.
+    unfold extracted_source_generic, extracted_guard, {spec.generic_name}.
+    destruct (stack s) as [|rhs [|lhs rest]]; try reflexivity.
+    destruct rhs; destruct lhs; simpl;
+      repeat destruct (is_compact_payload _); reflexivity.
+  Qed.
+'''
 
     if exact_consuming:
         if automatic_contract is None:
@@ -1839,9 +1945,13 @@ def _generate_int_binary(
                 ) from error
         else:
             rocq_operation = automatic_contract.rocq.operation_term
-            generic_agreement = (
-                automatic_contract.rocq.generic_agreement_theorem
-            )
+            legacy_generic = automatic_contract.legacy_generic_rocq
+            if legacy_generic is None:
+                raise CodegenError(
+                    "legacy exact-int renderer lacks compatibility-only "
+                    "generic agreement"
+                )
+            generic_agreement = legacy_generic.generic_agreement_theorem
             helper_contract = (
                 automatic_contract.rocq.helper_contract_theorem
             )
@@ -1868,8 +1978,12 @@ def _generate_int_binary(
       extracted_template_instance s Hguard).'''
         obligations_definition = '''Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics :=
-    ExactIntBinaryTemplate.proof_obligations
-      extracted_template_instance.'''
+    CPythonEffectBridges.expose_selected_stage_obligations
+      __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+      __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+      __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+      (ExactIntBinaryTemplate.proof_obligations
+        extracted_template_instance).'''
         dispatch_proof = '''intros s.
     exact (ExactIntBinaryTemplate.dispatch_matches_generic
       extracted_template_instance s).'''
@@ -1897,11 +2011,64 @@ def _generate_int_binary(
             helper_contract = (
                 automatic_contract.rocq.helper_contract_theorem
             )
+            legacy_generic = automatic_contract.legacy_generic_rocq
             generic_agreement = (
-                automatic_contract.rocq.generic_agreement_theorem
+                ""
+                if legacy_generic is None
+                else legacy_generic.generic_agreement_theorem
             )
         template_import = "Specialization PureBinaryTemplate"
-        template_instance = f'''
+        if generic_path_ir is not None:
+            template_instance = f'''
+  Definition extracted_template_instance :
+      GuardDirectedCompactIntBinaryTemplate.Instance :=
+    {{| GuardDirectedCompactIntBinaryTemplate.operation := {rocq_operation};
+       GuardDirectedCompactIntBinaryTemplate.generic := {generic_name};
+       GuardDirectedCompactIntBinaryTemplate.helper := {helper};
+       GuardDirectedCompactIntBinaryTemplate.extracted_guard := extracted_guard;
+       GuardDirectedCompactIntBinaryTemplate.extracted_specialized :=
+         {extracted_specialized};
+       GuardDirectedCompactIntBinaryTemplate.action_precondition :=
+         extracted_action_precondition;
+       GuardDirectedCompactIntBinaryTemplate.action_precondition_binding :=
+         extracted_action_precondition_binding;
+       GuardDirectedCompactIntBinaryTemplate.guard_sufficiency :=
+         extracted_guard_sufficient;
+       GuardDirectedCompactIntBinaryTemplate.specialized_binding :=
+         fun _ => eq_refl;
+       GuardDirectedCompactIntBinaryTemplate.helper_contract := {helper_contract};
+       GuardDirectedCompactIntBinaryTemplate.generic_path_agreement :=
+         extracted_source_generic_path_agreement;
+       GuardDirectedCompactIntBinaryTemplate.deopt_generic_preservation :=
+         extracted_source_generic_deopt_preservation
+    |}}.
+'''
+            refinement_proof = '''intros s Hguard.
+    exact (GuardDirectedCompactIntBinaryTemplate.guarded_refinement
+      extracted_template_instance s Hguard).'''
+            obligations_definition = '''Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics :=
+    CPythonEffectBridges.expose_selected_stage_obligations
+      __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+      __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+      __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+      (GuardDirectedCompactIntBinaryTemplate.proof_obligations
+        extracted_template_instance).'''
+            dispatch_proof = '''intros s.
+    transitivity (extracted_source_generic s).
+    - exact (GuardDirectedCompactIntBinaryTemplate.dispatch_matches_generic
+        extracted_template_instance s).
+    - apply extracted_source_generic_matches_generic.'''
+            conditional_proof = '''intros s.
+    exact (GuardDirectedCompactIntBinaryTemplate.conditional_contextual_refinement
+      extracted_template_instance s).'''
+        else:
+            if not generic_agreement:
+                raise CodegenError(
+                    "legacy compact-int renderer lacks compatibility-only "
+                    "generic agreement"
+                )
+            template_instance = f'''
   Definition extracted_template_instance :
       CompactIntBinaryTemplate.Instance :=
     {{| CompactIntBinaryTemplate.operation := {rocq_operation};
@@ -1924,17 +2091,21 @@ def _generate_int_binary(
        CompactIntBinaryTemplate.generic_agreement := {generic_agreement}
     |}}.
 '''
-        refinement_proof = '''intros s Hguard.
+            refinement_proof = '''intros s Hguard.
     exact (CompactIntBinaryTemplate.guarded_refinement
       extracted_template_instance s Hguard).'''
-        obligations_definition = '''Definition extracted_proof_obligations :
+            obligations_definition = '''Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics :=
-    CompactIntBinaryTemplate.proof_obligations
-      extracted_template_instance.'''
-        dispatch_proof = '''intros s.
+    CPythonEffectBridges.expose_selected_stage_obligations
+      __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+      __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+      __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+      (CompactIntBinaryTemplate.proof_obligations
+        extracted_template_instance).'''
+            dispatch_proof = '''intros s.
     exact (CompactIntBinaryTemplate.dispatch_matches_generic
       extracted_template_instance s).'''
-        conditional_proof = '''intros s.
+            conditional_proof = '''intros s.
     exact (CompactIntBinaryTemplate.conditional_contextual_refinement
       extracted_template_instance s).'''
 
@@ -1994,13 +2165,14 @@ Module {spec.generated_module}.
       | _ => raise_without_pop s EInternalInvariant
       end
     else Deoptimized (deopt s).
+{generic_path_block}
 
   (** Interpreter dispatch after the generated specialized opcode.  A guard
       miss transfers to the generic family member at the deoptimized state;
       successful and exceptional fast-path outcomes are returned directly. *)
   Definition extracted_dispatch (s : State) : Outcome :=
     match {extracted_specialized} s with
-    | Deoptimized s' => {spec.generic_name} s'
+    | Deoptimized s' => {generic_name} s'
     | out => out
     end.
 
@@ -2019,7 +2191,7 @@ Module {spec.generated_module}.
       extracted_guard s = true ->
       contextual_refinement
         ({extracted_specialized} s)
-        ({spec.generic_name} s).
+        ({generic_name} s).
   Proof.
     {refinement_proof}
   Qed.
@@ -2031,7 +2203,7 @@ Module {spec.generated_module}.
        CPythonSpecialization.fast_path_precondition :=
          {semantics_precondition};
        CPythonSpecialization.specialized := {extracted_specialized};
-       CPythonSpecialization.generic := {spec.generic_name};
+       CPythonSpecialization.generic := {generic_name};
        CPythonSpecialization.deopt := CPythonAddInt.deopt;
        CPythonSpecialization.contextual_refinement :=
          CPythonAddInt.contextual_refinement |}}.
@@ -2042,7 +2214,7 @@ Module {spec.generated_module}.
     forall s,
       contextual_refinement
         (CPythonSpecialization.dispatch extracted_semantics s)
-        ({spec.generic_name} s).
+        ({generic_name} s).
   Proof.
     {conditional_proof}
   Qed.
@@ -2064,7 +2236,10 @@ Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
 '''
 
 
-def _generate_float_binary(rule: SpecializationRule) -> str:
+def _generate_float_binary(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     try:
         operation = rule.fast_action.semantic_operation
         spec = FLOAT_BINARY_BACKENDS_BY_OPERATION[operation]
@@ -2156,6 +2331,66 @@ def _generate_float_binary(rule: SpecializationRule) -> str:
         "multiply": "generic_multiply_float_agrees",
         "subtract": "generic_subtract_float_agrees",
     }[operation]
+    generic_name = spec.generic_name
+    generic_path_block = ""
+    dispatch_proof = '''intros s.
+    exact (ExactFloatBinaryTemplate.dispatch_matches_generic
+      extracted_template_instance s).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.value_domain != "exact-float"
+            or generic_path_ir.semantic_operation != operation
+            or generic_path_ir.input_arity != 2
+            or generic_path_ir.output_arity != 1
+        ):
+            raise CodegenError(
+                "guard-directed exact-float path disagrees with the fast action"
+            )
+        generic_name = "extracted_source_generic"
+        generic_agreement = "extracted_source_generic_path_agreement"
+        generic_path_block = f'''
+  (** Only the generic branch reachable under the exact-float guard is
+      materialized.  The generic opcode's unrelated Python cases remain an
+      opaque compatibility fallback and are not proof authority. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_source_generic (s : State) : Outcome :=
+    if extracted_guard s then
+      match stack s with
+      | VFloat rhs :: VFloat lhs :: rest =>
+          finish s rest (VFloat ({operation_term} lhs rhs))
+      | _ => {spec.generic_name} s
+      end
+    else {spec.generic_name} s.
+
+  Theorem extracted_source_generic_path_agreement :
+    generic_float_agrees extracted_source_generic {operation_term}.
+  Proof.
+    intros s lhs rhs rest Hstack.
+    unfold extracted_source_generic, extracted_guard.
+    rewrite Hstack. reflexivity.
+  Qed.
+
+  Theorem extracted_source_generic_matches_generic :
+    forall s, extracted_source_generic s = {spec.generic_name} s.
+  Proof.
+    intros s.
+    unfold extracted_source_generic, extracted_guard, {spec.generic_name}.
+    destruct (stack s) as [|rhs [|lhs rest]]; try reflexivity.
+    destruct rhs; destruct lhs; reflexivity.
+  Qed.
+'''
+        dispatch_proof = '''intros s.
+    transitivity (extracted_source_generic s).
+    - exact (ExactFloatBinaryTemplate.dispatch_matches_generic
+        extracted_template_instance s).
+    - apply extracted_source_generic_matches_generic.'''
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
@@ -2200,6 +2435,8 @@ Module {spec.generated_module}.
     | _ => false
     end.
 
+{generic_path_block}
+
   Definition {extracted_specialized} (s : State) : Outcome :=
     if extracted_guard s then
       match stack s with
@@ -2211,7 +2448,7 @@ Module {spec.generated_module}.
 
   Definition extracted_dispatch (s : State) : Outcome :=
     match {extracted_specialized} s with
-    | Deoptimized s' => {spec.generic_name} s'
+    | Deoptimized s' => {generic_name} s'
     | out => out
     end.
 
@@ -2226,7 +2463,7 @@ Module {spec.generated_module}.
   Definition extracted_template_instance :
       ExactFloatBinaryTemplate.Instance :=
     {{| ExactFloatBinaryTemplate.operation := {operation_term};
-       ExactFloatBinaryTemplate.generic := {spec.generic_name};
+       ExactFloatBinaryTemplate.generic := {generic_name};
        ExactFloatBinaryTemplate.helper := {spec.trusted_action_name};
        ExactFloatBinaryTemplate.extracted_guard := extracted_guard;
        ExactFloatBinaryTemplate.extracted_specialized :=
@@ -2245,7 +2482,7 @@ Module {spec.generated_module}.
       extracted_guard s = true ->
       contextual_refinement
         ({extracted_specialized} s)
-        ({spec.generic_name} s).
+        ({generic_name} s).
   Proof.
     intros s Hguard.
     exact (ExactFloatBinaryTemplate.guarded_refinement
@@ -2259,21 +2496,25 @@ Module {spec.generated_module}.
        CPythonSpecialization.fast_path_precondition :=
          CPythonFloatBinary.{spec.precondition_name};
        CPythonSpecialization.specialized := {extracted_specialized};
-       CPythonSpecialization.generic := {spec.generic_name};
+       CPythonSpecialization.generic := {generic_name};
        CPythonSpecialization.deopt := CPythonAddInt.deopt;
        CPythonSpecialization.contextual_refinement :=
          CPythonAddInt.contextual_refinement |}}.
 
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics :=
-    ExactFloatBinaryTemplate.proof_obligations
-      extracted_template_instance.
+    CPythonEffectBridges.expose_selected_stage_obligations
+      __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+      __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+      __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+      (ExactFloatBinaryTemplate.proof_obligations
+        extracted_template_instance).
 
   Theorem extracted_conditional_contextual_refinement :
     forall s,
       contextual_refinement
         (CPythonSpecialization.dispatch extracted_semantics s)
-        ({spec.generic_name} s).
+        ({generic_name} s).
   Proof.
     intros s.
     exact (ExactFloatBinaryTemplate.conditional_contextual_refinement
@@ -2283,9 +2524,7 @@ Module {spec.generated_module}.
   Theorem extracted_dispatch_matches_generic :
     forall s, extracted_dispatch s = {spec.generic_name} s.
   Proof.
-    intros s.
-    exact (ExactFloatBinaryTemplate.dispatch_matches_generic
-      extracted_template_instance s).
+    {dispatch_proof}
   Qed.
 End {spec.generated_module}.
 
@@ -2296,7 +2535,10 @@ Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
 '''
 
 
-def _generate_unpack_tuple(rule: SpecializationRule) -> str:
+def _generate_unpack_tuple(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
         raise CodegenError("exact-tuple unpack changed family/deopt target")
     if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
@@ -2322,6 +2564,60 @@ def _generate_unpack_tuple(rule: SpecializationRule) -> str:
     )
     if type_guard is None or arity_guard is None:
         raise CodegenError("UNPACK_SEQUENCE_TUPLE guard shape changed")
+
+    generic_definition = '''  Definition extracted_generic
+      (oparg : nat) (s : State) : Outcome := generic_unpack oparg s.'''
+    dispatch_definition = '''  Definition extracted_dispatch (oparg : nat) (s : State) : Outcome :=
+    dispatch_unpack_tuple oparg s.'''
+    refinement_proof = '''intros oparg s Hguard.
+    unfold extracted_generic.
+    rewrite extracted_guard_matches_hand_model in Hguard.
+    rewrite extracted_specialized_matches_hand_model.
+    apply unpack_tuple_refinement. exact Hguard.'''
+    deopt_proof = '''unfold extracted_generic.
+      apply unpack_tuple_deopt_preservation.
+      rewrite <- extracted_guard_matches_hand_model.
+      exact Hguard.'''
+    dispatch_proof = '''intros oparg s. unfold extracted_generic.
+    apply dispatch_unpack_tuple_matches_generic.'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "unpack"
+            or generic_path_ir.value_domain != "unpack-source-slice"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError("guard-directed tuple unpack path disagrees")
+        generic_definition = f'''  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (oparg : nat) (s : State) : Outcome :=
+    if extracted_guard oparg s
+    then extracted_specialized_unpack oparg s
+    else generic_unpack oparg s.'''
+        dispatch_definition = '''  Definition extracted_dispatch (oparg : nat) (s : State) : Outcome :=
+    CPythonSpecialization.dispatch (extracted_semantics oparg) s.'''
+        refinement_proof = '''intros oparg s Hguard.
+    unfold contextual_refinement, extracted_generic.
+    rewrite Hguard. reflexivity.'''
+        deopt_proof = "reflexivity."
+        dispatch_proof = '''intros oparg s.
+    unfold extracted_dispatch.
+    rewrite extracted_framework_dispatch_matches_generic.
+    unfold extracted_generic.
+    destruct (extracted_guard oparg s) eqn:Hguard.
+    - rewrite extracted_specialized_matches_hand_model.
+      apply unpack_tuple_refinement.
+      rewrite <- extracted_guard_matches_hand_model.
+      exact Hguard.
+    - reflexivity.'''
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
@@ -2368,8 +2664,7 @@ Module UnpackSequenceTupleExtracted.
       end
     else Deoptimized (deopt s).
 
-  Definition extracted_dispatch (oparg : nat) (s : State) : Outcome :=
-    dispatch_unpack_tuple oparg s.
+{generic_definition}
 
   Theorem extracted_guard_matches_hand_model :
     forall oparg s,
@@ -2387,12 +2682,9 @@ Module UnpackSequenceTupleExtracted.
       extracted_guard oparg s = true ->
       contextual_refinement
         (extracted_specialized_unpack oparg s)
-        (generic_unpack oparg s).
+        (extracted_generic oparg s).
   Proof.
-    intros oparg s Hguard.
-    rewrite extracted_guard_matches_hand_model in Hguard.
-    rewrite extracted_specialized_matches_hand_model.
-    apply unpack_tuple_refinement. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Definition extracted_semantics (oparg : nat)
@@ -2403,7 +2695,7 @@ Module UnpackSequenceTupleExtracted.
        CPythonSpecialization.fast_path_precondition :=
          CPythonUnpackTuple.fast_path_precondition oparg;
        CPythonSpecialization.specialized := extracted_specialized_unpack oparg;
-       CPythonSpecialization.generic := generic_unpack oparg;
+       CPythonSpecialization.generic := extracted_generic oparg;
        CPythonSpecialization.deopt := CPythonUnpackTuple.deopt;
        CPythonSpecialization.contextual_refinement :=
          CPythonUnpackTuple.contextual_refinement |}}.
@@ -2411,7 +2703,7 @@ Module UnpackSequenceTupleExtracted.
   Definition extracted_proof_obligations (oparg : nat) :
       CPythonSpecialization.ProofObligations (extracted_semantics oparg).
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - intros s Hguard.
       change (extracted_guard oparg s = true) in Hguard.
       change (fast_path_precondition oparg s).
@@ -2420,22 +2712,20 @@ Module UnpackSequenceTupleExtracted.
     - intros s Hguard.
       change (extracted_guard oparg s = true) in Hguard.
       change (contextual_refinement
-        (extracted_specialized_unpack oparg s) (generic_unpack oparg s)).
+        (extracted_specialized_unpack oparg s) (extracted_generic oparg s)).
       apply extracted_unpack_tuple_refinement. exact Hguard.
     - intros s Hguard.
       change (extracted_guard oparg s = false) in Hguard.
       change (contextual_refinement
-        (generic_unpack oparg (deopt s)) (generic_unpack oparg s)).
-      apply unpack_tuple_deopt_preservation.
-      rewrite <- extracted_guard_matches_hand_model.
-      exact Hguard.
+        (extracted_generic oparg (deopt s)) (extracted_generic oparg s)).
+      {deopt_proof}
   Defined.
 
   Theorem extracted_conditional_contextual_refinement :
     forall oparg s,
       contextual_refinement
         (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
-        (generic_unpack oparg s).
+        (extracted_generic oparg s).
   Proof.
     intros oparg.
     apply CPythonSpecialization.conditional_contextual_refinement.
@@ -2445,20 +2735,22 @@ Module UnpackSequenceTupleExtracted.
   Theorem extracted_framework_dispatch_matches_generic :
     forall oparg s,
       CPythonSpecialization.dispatch (extracted_semantics oparg) s =
-      generic_unpack oparg s.
+      extracted_generic oparg s.
   Proof.
     intros oparg s.
     change (CPythonUnpackTuple.contextual_refinement
       (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
-      (generic_unpack oparg s)).
+      (extracted_generic oparg s)).
     apply extracted_conditional_contextual_refinement.
   Qed.
+
+{dispatch_definition}
 
   Theorem extracted_dispatch_matches_generic :
     forall oparg s,
       extracted_dispatch oparg s = generic_unpack oparg s.
   Proof.
-    apply dispatch_unpack_tuple_matches_generic.
+    {dispatch_proof}
   Qed.
 End UnpackSequenceTupleExtracted.
 
@@ -2471,7 +2763,10 @@ Print Assumptions
 '''
 
 
-def _generate_unpack_list(rule: SpecializationRule) -> str:
+def _generate_unpack_list(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
         raise CodegenError("UNPACK_SEQUENCE_LIST changed family/deopt target")
     if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
@@ -2502,6 +2797,59 @@ def _generate_unpack_list(rule: SpecializationRule) -> str:
         "specialization_guard", "specialization_guard", "specialization_guard"
     ):
         raise CodegenError("UNPACK_SEQUENCE_LIST gained unmodeled exit")
+
+    generic_definition = '''  Definition extracted_generic
+      (oparg : nat) (s : State) : Outcome := generic_unpack oparg s.'''
+    dispatch_definition = '''  Definition extracted_dispatch
+      (oparg : nat) (s : State) : Outcome := dispatch_unpack_list oparg s.'''
+    refinement_proof = '''intros oparg s Hguard. unfold extracted_generic.
+    rewrite extracted_guard_matches_model in Hguard.
+    rewrite extracted_specialized_matches_model.
+    apply unpack_list_refinement. exact Hguard.'''
+    deopt_proof = '''unfold extracted_generic.
+      apply unpack_list_deopt_preservation.
+      rewrite <- extracted_guard_matches_model. exact Hguard.'''
+    dispatch_proof = '''intros oparg s. unfold extracted_dispatch, extracted_generic.
+    apply dispatch_unpack_list_matches_generic.'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "unpack"
+            or generic_path_ir.value_domain != "unpack-source-slice"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError("guard-directed list unpack path disagrees")
+        generic_definition = f'''  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (oparg : nat) (s : State) : Outcome :=
+    if extracted_guard oparg s
+    then extracted_specialized_unpack oparg s
+    else generic_unpack oparg s.'''
+        dispatch_definition = '''  Definition extracted_dispatch
+      (oparg : nat) (s : State) : Outcome :=
+    CPythonSpecialization.dispatch (extracted_semantics oparg) s.'''
+        refinement_proof = '''intros oparg s Hguard.
+    unfold contextual_refinement, extracted_generic.
+    rewrite Hguard. reflexivity.'''
+        deopt_proof = "reflexivity."
+        dispatch_proof = '''intros oparg s.
+    unfold extracted_dispatch.
+    rewrite extracted_conditional_contextual_refinement.
+    unfold extracted_generic.
+    destruct (extracted_guard oparg s) eqn:Hguard.
+    - rewrite extracted_specialized_matches_model.
+      apply unpack_list_refinement.
+      rewrite <- extracted_guard_matches_model.
+      exact Hguard.
+    - reflexivity.'''
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
@@ -2550,6 +2898,8 @@ Module UnpackSequenceListExtracted.
       end
     else Deoptimized (deopt s).
 
+{generic_definition}
+
   Theorem extracted_guard_matches_model :
     forall oparg s, extracted_guard oparg s = guard_unpack_list oparg s.
   Proof. reflexivity. Qed.
@@ -2563,11 +2913,9 @@ Module UnpackSequenceListExtracted.
     forall oparg s,
       extracted_guard oparg s = true ->
       contextual_refinement
-        (extracted_specialized_unpack oparg s) (generic_unpack oparg s).
+        (extracted_specialized_unpack oparg s) (extracted_generic oparg s).
   Proof.
-    intros oparg s Hguard. rewrite extracted_guard_matches_model in Hguard.
-    rewrite extracted_specialized_matches_model.
-    apply unpack_list_refinement. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Definition extracted_semantics (oparg : nat)
@@ -2578,34 +2926,35 @@ Module UnpackSequenceListExtracted.
        CPythonSpecialization.fast_path_precondition :=
          list_fast_path_precondition oparg;
        CPythonSpecialization.specialized := extracted_specialized_unpack oparg;
-       CPythonSpecialization.generic := generic_unpack oparg;
+       CPythonSpecialization.generic := extracted_generic oparg;
        CPythonSpecialization.deopt := deopt;
        CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
 
   Definition extracted_proof_obligations (oparg : nat) :
       CPythonSpecialization.ProofObligations (extracted_semantics oparg).
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - intros s Hguard. change (extracted_guard oparg s = true) in Hguard.
       change (list_fast_path_precondition oparg s).
       rewrite extracted_guard_matches_model in Hguard.
       apply unpack_list_guard_sufficient. exact Hguard.
     - intros s Hguard. change (extracted_guard oparg s = true) in Hguard.
       change (contextual_refinement
-        (extracted_specialized_unpack oparg s) (generic_unpack oparg s)).
+        (extracted_specialized_unpack oparg s) (extracted_generic oparg s)).
       apply extracted_refinement. exact Hguard.
     - intros s Hguard. change (extracted_guard oparg s = false) in Hguard.
       change (contextual_refinement
-        (generic_unpack oparg (deopt s)) (generic_unpack oparg s)).
-      apply unpack_list_deopt_preservation.
-      rewrite <- extracted_guard_matches_model. exact Hguard.
+        (extracted_generic oparg (deopt s)) (extracted_generic oparg s)).
+      {deopt_proof}
   Defined.
+
+{dispatch_definition}
 
   Theorem extracted_conditional_contextual_refinement :
     forall oparg s,
       contextual_refinement
         (CPythonSpecialization.dispatch (extracted_semantics oparg) s)
-        (generic_unpack oparg s).
+        (extracted_generic oparg s).
   Proof.
     intros oparg. apply CPythonSpecialization.conditional_contextual_refinement.
     exact (extracted_proof_obligations oparg).
@@ -2613,10 +2962,9 @@ Module UnpackSequenceListExtracted.
 
   Theorem extracted_framework_dispatch_matches_generic :
     forall oparg s,
-      dispatch_unpack_list oparg s =
-      generic_unpack oparg s.
+      extracted_dispatch oparg s = generic_unpack oparg s.
   Proof.
-    apply dispatch_unpack_list_matches_generic.
+    {dispatch_proof}
   Qed.
 End UnpackSequenceListExtracted.
 
@@ -2628,7 +2976,10 @@ Print Assumptions
 '''
 
 
-def _generate_unpack_two_tuple(rule: SpecializationRule) -> str:
+def _generate_unpack_two_tuple(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
         raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE changed family/deopt target")
     if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
@@ -2656,6 +3007,54 @@ def _generate_unpack_two_tuple(rule: SpecializationRule) -> str:
             raise CodegenError(f"UNPACK_SEQUENCE_TWO_TUPLE lost action {fragment}")
     if any(item.classification != "specialization_guard" for item in rule.exits):
         raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE gained unmodeled exit")
+
+    generic_definition = '''  Definition extracted_generic (s : State) : Outcome :=
+    generic_unpack extracted_oparg s.'''
+    dispatch_definition = '''  Definition extracted_dispatch (s : State) : Outcome :=
+    dispatch_unpack_two_tuple s.'''
+    refinement_proof = '''intros s Hguard. unfold extracted_generic.
+    rewrite extracted_oparg_is_two.
+    apply unpack_two_tuple_refinement. exact Hguard.'''
+    deopt_proof = '''unfold extracted_generic. rewrite extracted_oparg_is_two.
+      apply unpack_two_tuple_deopt_preservation. exact Hguard.'''
+    dispatch_proof = '''intros s. unfold extracted_dispatch, extracted_generic.
+    apply dispatch_unpack_two_tuple_matches_generic.'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "unpack"
+            or generic_path_ir.value_domain != "unpack-source-slice"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError("guard-directed two-tuple unpack path disagrees")
+        generic_definition = f'''  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (s : State) : Outcome :=
+    if extracted_guard s
+    then extracted_specialized_unpack s
+    else generic_unpack extracted_oparg s.'''
+        dispatch_definition = '''  Definition extracted_dispatch (s : State) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics s.'''
+        refinement_proof = '''intros s Hguard.
+    unfold contextual_refinement, extracted_generic.
+    rewrite Hguard. reflexivity.'''
+        deopt_proof = "reflexivity."
+        dispatch_proof = '''intros s.
+    unfold extracted_dispatch.
+    rewrite extracted_conditional_contextual_refinement.
+    unfold extracted_generic.
+    rewrite extracted_oparg_is_two.
+    destruct (extracted_guard s) eqn:Hguard.
+    - apply unpack_two_tuple_refinement. exact Hguard.
+    - reflexivity.'''
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
@@ -2692,6 +3091,8 @@ Module UnpackSequenceTwoTupleExtracted.
   Definition extracted_specialized_unpack : State -> Outcome :=
     specialized_unpack_two_tuple.
 
+{generic_definition}
+
   Theorem extracted_oparg_is_two : extracted_oparg = 2.
   Proof. exact two_tuple_installed_oparg_is_two. Qed.
 
@@ -2699,10 +3100,9 @@ Module UnpackSequenceTwoTupleExtracted.
     forall s,
       extracted_guard s = true ->
       contextual_refinement
-        (extracted_specialized_unpack s) (generic_unpack extracted_oparg s).
+        (extracted_specialized_unpack s) (extracted_generic s).
   Proof.
-    intros s Hguard. rewrite extracted_oparg_is_two.
-    apply unpack_two_tuple_refinement. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
@@ -2712,28 +3112,30 @@ Module UnpackSequenceTwoTupleExtracted.
        CPythonSpecialization.fast_path_precondition :=
          two_tuple_fast_path_precondition;
        CPythonSpecialization.specialized := extracted_specialized_unpack;
-       CPythonSpecialization.generic := generic_unpack extracted_oparg;
+       CPythonSpecialization.generic := extracted_generic;
        CPythonSpecialization.deopt := deopt;
        CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
 
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact unpack_two_tuple_guard_sufficient.
     - exact extracted_refinement.
     - intros s Hguard.
       change (contextual_refinement
-                (generic_unpack 2 (deopt s))
-                (generic_unpack 2 s)).
-      apply unpack_two_tuple_deopt_preservation. exact Hguard.
+                (extracted_generic (deopt s))
+                (extracted_generic s)).
+      {deopt_proof}
   Defined.
+
+{dispatch_definition}
 
   Theorem extracted_conditional_contextual_refinement :
     forall s,
       contextual_refinement
         (CPythonSpecialization.dispatch extracted_semantics s)
-        (generic_unpack extracted_oparg s).
+        (extracted_generic s).
   Proof.
     apply CPythonSpecialization.conditional_contextual_refinement.
     exact extracted_proof_obligations.
@@ -2741,10 +3143,9 @@ Module UnpackSequenceTwoTupleExtracted.
 
   Theorem extracted_framework_dispatch_matches_generic :
     forall s,
-      dispatch_unpack_two_tuple s =
-      generic_unpack extracted_oparg s.
+      extracted_dispatch s = generic_unpack 2 s.
   Proof.
-    apply dispatch_unpack_two_tuple_matches_generic.
+    {dispatch_proof}
   Qed.
 End UnpackSequenceTwoTupleExtracted.
 
@@ -2757,11 +3158,195 @@ Print Assumptions
 '''
 
 
+def _load_attr_source_metadata(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR",
+    expected_operation: str,
+) -> str:
+    if (
+        not generic_path_ir.resolved
+        or generic_path_ir.extraction_kind
+        != "guard-directed-source-effect-slice"
+        or generic_path_ir.semantic_operation != expected_operation
+        or generic_path_ir.value_domain != "load-attr-source-slice"
+        or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+        or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+    ):
+        raise CodegenError(
+            "guard-directed LOAD_ATTR path disagrees with the extracted action"
+        )
+    return f'''  (** Only the generic branch reachable under the installed
+      context is source-extracted; no whole-opcode generic model is assumed. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+'''
+
+
+def _render_load_attr_callable_source(
+    rule: SpecializationRule,
+    spec: CallableAttrBackendSpec,
+    construction_module: str,
+    generic_path_ir: "GenericPathIR",
+    *,
+    property_code_shape: bool,
+) -> str:
+    module = spec.generated_module
+    kind = spec.kind_constructor
+    metadata = _load_attr_source_metadata(
+        rule,
+        generic_path_ir,
+        "attribute-lookup-with-observable-python-call",
+    )
+    if property_code_shape:
+        input_type = f"{construction_module}.Input"
+        state = f"{construction_module}.installed_state input"
+        cache_type = "PropertyCodeShapeCache"
+        cache = f"{construction_module}.installed_cache input"
+        guard = "guard_property_code_shape (extracted_cache input) (extracted_state input)"
+        specialized = (
+            "specialized_property_code_shape "
+            "(extracted_cache input) (extracted_state input)"
+        )
+        precondition = (
+            "property_code_shape_fast_path_precondition "
+            "(extracted_cache input) (extracted_state input)"
+        )
+        guard_proof = "intros input; apply property_code_shape_guard_sufficient."
+    else:
+        input_type = f"InstalledInput {kind}"
+        state = "installed_state input"
+        cache_type = "Cache"
+        cache = "installed_cache input"
+        guard = "guard_callable (extracted_cache input) (extracted_state input)"
+        specialized = (
+            f"specialized_callable {kind} "
+            "(extracted_cache input) (extracted_state input)"
+        )
+        precondition = (
+            "fast_path_precondition (extracted_cache input) (extracted_state input)"
+        )
+        guard_proof = "intros input; apply callable_guard_sufficient."
+    return f'''(** Generated from the installed callable LOAD_ATTR source
+    branch, not a handwritten whole generic opcode. Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
+From CRIS.cpython_load_attr_callable.generated Require Import
+  {construction_module}.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module}.
+  Import CPythonLoadAttrCallable {construction_module}.
+
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition extracted_kind : call_kind := {kind}.
+{metadata}
+  Definition Input : Type := {input_type}.
+  Definition extracted_state (input : Input) : State := {state}.
+  Definition extracted_cache (input : Input) : {cache_type} := {cache}.
+  Definition extracted_guard (input : Input) : bool := {guard}.
+  Definition extracted_specialized (input : Input) : Outcome :=
+    {specialized}.
+  Definition extracted_generic (input : Input) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_attr (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+
+  Theorem extracted_guard_sufficient :
+    forall input, extracted_guard input = true -> {precondition}.
+  Proof. {guard_proof} Qed.
+
+  Theorem extracted_{spec.operation_name}_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard. unfold extracted_generic. rewrite Hguard. reflexivity.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input => {precondition};
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    apply CPythonEffectBridges.assemble_stage_obligations.
+    - exact extracted_guard_sufficient.
+    - exact extracted_{spec.operation_name}_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_input_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+  Definition extracted_input_generic := extracted_generic.
+
+  Theorem extracted_input_dispatch_matches_generic :
+    forall input, extracted_input_dispatch input = extracted_input_generic input.
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_input_dispatch input = extracted_input_generic input.
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
+End {module}.
+
+Print Assumptions {module}.extracted_{spec.operation_name}_refinement.
+Print Assumptions {module}.extracted_conditional_contextual_refinement.
+Print Assumptions {module}.extracted_dispatch_matches_generic.
+Print Assumptions {module}.extracted_input_dispatch_matches_generic.
+'''
+
+
 def _render_load_attr_callable(
     rule: SpecializationRule,
     spec: CallableAttrBackendSpec,
     *,
     name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "LOAD_ATTR":
         raise CodegenError(f"{rule.name} has the wrong family")
@@ -2876,6 +3461,16 @@ def _render_load_attr_callable(
     }.get(kind)
     if construction_module is None:
         raise CodegenError(f"{rule.name} has no callable construction module")
+    if generic_path_ir is not None:
+        return _render_load_attr_callable_source(
+            rule,
+            spec,
+            construction_module,
+            generic_path_ir,
+            property_code_shape=(
+                protocol == "property-live-code-shape-tier1"
+            ),
+        )
     if protocol == "property-live-code-shape-tier1":
         return _render_load_attr_property_code_shape_tier1(
             rule,
@@ -3003,7 +3598,7 @@ Module {module}.
       : CPythonSpecialization.ProofObligations
           (extracted_semantics (install_callable_cache construction)).
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - intros s Hguard.
       apply extracted_guard_sufficient. exact Hguard.
     - intros s Hguard.
@@ -3194,7 +3789,7 @@ Module {module}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_property_refinement.
     - exact extracted_deopt_preservation.
@@ -3276,11 +3871,15 @@ def _generate_load_attr_callable(rule: SpecializationRule) -> str:
     return _render_load_attr_callable(rule, spec, name_independent=False)
 
 
-def _generate_load_attr_callable_template(rule: SpecializationRule) -> str:
+def _generate_load_attr_callable_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     return _render_load_attr_callable(
         rule,
         _callable_attr_spec_from_structure(rule),
         name_independent=True,
+        generic_path_ir=generic_path_ir,
     )
 
 
@@ -3362,7 +3961,63 @@ def _render_compare(
     installed_state: str,
     certify: str,
     state_preserved: str,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
+    generic_definition = '''  Definition extracted_generic
+      (input : CertifiedInput extracted_kind) : Outcome :=
+    generic_compare (input_state extracted_kind input).'''
+    refinement_proof = "apply compare_refinement."
+    deopt_proof = "apply compare_deopt_preservation."
+    installed_statement = '''      extracted_installed_dispatch input =
+        generic_compare (extracted_installed_state input).'''
+    installed_proof = f'''intros input.
+    unfold extracted_installed_dispatch, extracted_installed_state.
+    rewrite extracted_dispatch_matches_generic.
+    rewrite {state_preserved}.
+    reflexivity.'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "compare"
+            or generic_path_ir.value_domain != "comparison-source-slice"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed comparison path disagrees with the source action"
+            )
+        generic_definition = f'''  (** The exact-type [tp_richcompare] leaf,
+      same-type generic dispatch, and installed action are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : CertifiedInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_compare (input_state extracted_kind input).'''
+        refinement_proof = '''intros input Hguard.
+    unfold contextual_refinement, extracted_generic.
+    rewrite Hguard. reflexivity.'''
+        deopt_proof = "reflexivity."
+        installed_proof = f'''intros input.
+    unfold extracted_installed_dispatch, extracted_installed_state.
+    rewrite extracted_dispatch_matches_generic.
+    unfold extracted_generic.
+    destruct (extracted_guard ({certify} input)) eqn:Hguard.
+    - pose proof
+        (compare_refinement extracted_kind ({certify} input) Hguard) as Hrefinement.
+      unfold contextual_refinement in Hrefinement.
+      unfold extracted_specialized.
+      rewrite Hrefinement.
+      rewrite {state_preserved}. reflexivity.
+    - rewrite {state_preserved}. reflexivity.'''
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -3400,6 +4055,8 @@ Module {spec.generated_module}.
       (input : CertifiedInput extracted_kind) : Outcome :=
     specialized_compare extracted_kind input.
 
+{generic_definition}
+
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
     {{| CPythonSpecialization.State := CertifiedInput extracted_kind;
        CPythonSpecialization.Outcome := Outcome;
@@ -3407,8 +4064,7 @@ Module {spec.generated_module}.
        CPythonSpecialization.fast_path_precondition :=
          fast_path_precondition extracted_kind;
        CPythonSpecialization.specialized := extracted_specialized;
-       CPythonSpecialization.generic :=
-         fun input => generic_compare (input_state extracted_kind input);
+       CPythonSpecialization.generic := extracted_generic;
        CPythonSpecialization.deopt := @deopt extracted_kind;
        CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
 
@@ -3434,21 +4090,21 @@ Module {spec.generated_module}.
       extracted_guard input = true ->
       contextual_refinement
         (extracted_specialized input)
-        (generic_compare (input_state extracted_kind input)).
-  Proof. apply compare_refinement. Qed.
+        (extracted_generic input).
+  Proof. {refinement_proof} Qed.
 
   Theorem extracted_deopt_preservation :
     forall input,
       extracted_guard input = false ->
       contextual_refinement
-        (generic_compare (input_state extracted_kind (deopt input)))
-        (generic_compare (input_state extracted_kind input)).
-  Proof. apply compare_deopt_preservation. Qed.
+        (extracted_generic (deopt input))
+        (extracted_generic input).
+  Proof. {deopt_proof} Qed.
 
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -3458,7 +4114,7 @@ Module {spec.generated_module}.
     forall input,
       contextual_refinement
         (extracted_dispatch input)
-        (generic_compare (input_state extracted_kind input)).
+        (extracted_generic input).
   Proof.
     intros input.
     exact (CPythonSpecialization.conditional_contextual_refinement
@@ -3467,20 +4123,14 @@ Module {spec.generated_module}.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_compare (input_state extracted_kind input).
+      extracted_dispatch input = extracted_generic input.
   Proof. exact extracted_conditional_contextual_refinement. Qed.
 
   Theorem extracted_installed_dispatch_matches_generic :
     forall input,
-      extracted_installed_dispatch input =
-        generic_compare (extracted_installed_state input).
+{installed_statement}
   Proof.
-    intros input.
-    unfold extracted_installed_dispatch, extracted_installed_state.
-    rewrite extracted_dispatch_matches_generic.
-    rewrite {state_preserved}.
-    reflexivity.
+    {installed_proof}
   Qed.
 End {spec.generated_module}.
 
@@ -3493,7 +4143,10 @@ Print Assumptions
 '''
 
 
-def _generate_exact_comparison_template(rule: SpecializationRule) -> str:
+def _generate_exact_comparison_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Generate an exact COMPARE_OP proof without opcode-name dispatch."""
 
     if rule.family != "COMPARE_OP" or rule.deopt.target != "COMPARE_OP":
@@ -3565,6 +4218,7 @@ def _generate_exact_comparison_template(rule: SpecializationRule) -> str:
         installed_state,
         certify,
         state_preserved,
+        generic_path_ir,
     )
 
 
@@ -3585,6 +4239,7 @@ def _comparison_spec_from_action_structure(
 
 def _generate_consuming_exact_comparison_template(
     rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     """Generate an action-consuming COMPARE_OP proof without name dispatch."""
 
@@ -3687,6 +4342,7 @@ def _generate_consuming_exact_comparison_template(
         installed_state,
         certify,
         state_preserved,
+        generic_path_ir,
     )
 
 
@@ -3702,7 +4358,58 @@ def _render_to_bool(
     generated_module: str,
     kind_constructor: str,
     stack_protocol_constructor: str,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
+    generic_definition = '''  Definition extracted_generic (s : State) : Outcome :=
+    generic_to_bool s.'''
+    refinement_proof = '''intros s Hguard.
+    unfold extracted_specialized.
+    rewrite specialized_to_bool_with_stack_agrees.
+    apply to_bool_refinement. exact Hguard.'''
+    deopt_proof = "apply to_bool_deopt_preservation."
+    conditional_proof = '''apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.'''
+    dispatch_proof = (
+        "intros s. unfold extracted_generic. "
+        "apply dispatch_with_stack_matches_generic."
+    )
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "truth-test"
+            or generic_path_ir.value_domain != "truthiness-source-slice"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed truth path disagrees with the source action"
+            )
+        generic_definition = f'''  (** PyObject_IsTrue's selected singleton or
+      exact-type slot leaf and the installed action are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (s : State) : Outcome :=
+    if extracted_guard s
+    then extracted_specialized s
+    else generic_to_bool s.'''
+        refinement_proof = (
+            "intros s Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        deopt_proof = "reflexivity."
+        conditional_proof = '''intros s.
+    unfold CPythonSpecialization.dispatch. cbn.
+    unfold extracted_generic, extracted_guard, deopt.
+    destruct (guard_to_bool extracted_kind s); reflexivity.'''
+        dispatch_proof = '''intros s.
+    apply dispatch_with_stack_matches_generic.'''
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -3749,6 +4456,8 @@ Module {generated_module}.
   Definition extracted_dispatch (s : State) : Outcome :=
     dispatch_with_stack extracted_stack_protocol extracted_kind s.
 
+{generic_definition}
+
   Theorem extracted_guard_sufficient :
     forall s,
       extracted_guard s = true ->
@@ -3760,21 +4469,18 @@ Module {generated_module}.
       extracted_guard s = true ->
       contextual_refinement
         (extracted_specialized s)
-        (generic_to_bool s).
+        (extracted_generic s).
   Proof.
-    intros s Hguard.
-    unfold extracted_specialized.
-    rewrite specialized_to_bool_with_stack_agrees.
-    apply to_bool_refinement. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
     forall s,
       extracted_guard s = false ->
       contextual_refinement
-        (generic_to_bool (deopt s))
-        (generic_to_bool s).
-  Proof. apply to_bool_deopt_preservation. Qed.
+        (extracted_generic (deopt s))
+        (extracted_generic s).
+  Proof. {deopt_proof} Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
     {{| CPythonSpecialization.State := CPythonToBool.State;
@@ -3783,32 +4489,31 @@ Module {generated_module}.
        CPythonSpecialization.fast_path_precondition :=
          fast_path_precondition extracted_kind;
        CPythonSpecialization.specialized := extracted_specialized;
-       CPythonSpecialization.generic := generic_to_bool;
+       CPythonSpecialization.generic := extracted_generic;
        CPythonSpecialization.deopt := deopt;
        CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
 
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
-    - apply extracted_guard_sufficient.
-    - apply extracted_refinement.
-    - apply extracted_deopt_preservation.
+    apply CPythonEffectBridges.assemble_stage_obligations.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
   Defined.
 
   Theorem extracted_conditional_contextual_refinement :
     forall s,
       contextual_refinement
         (CPythonSpecialization.dispatch extracted_semantics s)
-        (generic_to_bool s).
+        (extracted_generic s).
   Proof.
-    apply CPythonSpecialization.conditional_contextual_refinement.
-    exact extracted_proof_obligations.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall s, extracted_dispatch s = generic_to_bool s.
-  Proof. apply dispatch_with_stack_matches_generic. Qed.
+  Proof. {dispatch_proof} Qed.
 End {generated_module}.
 
 Print Assumptions {generated_module}.extracted_stack_protocol_sound.
@@ -3819,7 +4524,10 @@ Print Assumptions {generated_module}.extracted_dispatch_matches_generic.
 '''
 
 
-def _generate_exact_truthiness_template(rule: SpecializationRule) -> str:
+def _generate_exact_truthiness_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Generate the shared exact-value TO_BOOL proof without name dispatch."""
 
     # Lazy imports avoid coupling the source parser to the template registry.
@@ -3852,11 +4560,15 @@ def _generate_exact_truthiness_template(rule: SpecializationRule) -> str:
         generated_module=generated_module,
         kind_constructor=composition.rocq_kind,
         stack_protocol_constructor=stack_constructor,
+        generic_path_ir=generic_path_ir,
     )
 
 
 def _generate_to_bool_always_true(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "TO_BOOL" or rule.deopt.target != "TO_BOOL":
         raise CodegenError("TO_BOOL_ALWAYS_TRUE changed family/deopt target")
@@ -3976,6 +4688,81 @@ def _generate_to_bool_always_true(
     if rule.runtime_effects:
         raise CodegenError("TO_BOOL_ALWAYS_TRUE gained an unmodeled runtime effect")
 
+    generic_definition = '''  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_to_bool (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply always_true_refinement.
+    - apply extracted_cache_sound.
+    - exact Hguard.'''
+    dispatch_definition = '''  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    dispatch_always_true (extracted_cache input) (extracted_state input).'''
+    conditional_proof = '''intros input.
+    apply dispatch_always_true_matches_generic.
+    apply extracted_cache_sound.'''
+    final_statement = '''    forall input,
+      extracted_dispatch input = generic_to_bool (installed_input_state input).'''
+    final_proof = '''intros input.
+    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
+    unfold contextual_refinement in Hrefine.
+    unfold extracted_generic, extracted_state, extracted_certified_input in Hrefine.
+    rewrite certified_state_preserved in Hrefine.
+    exact Hrefine.'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "truthiness-with-user-code-effects"
+            or generic_path_ir.value_domain
+            != "to-bool-always-true-construction"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed always-true path disagrees with the source action"
+            )
+        generic_definition = f'''  (** The installer-validated no-slot branch
+      of PyObject_IsTrue and the version-guarded action are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_to_bool (extracted_state input).'''
+        refinement_proof = '''intros input Hguard.
+    unfold contextual_refinement, extracted_generic.
+    rewrite Hguard. reflexivity.'''
+        dispatch_definition = '''  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.'''
+        conditional_proof = '''intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+        final_statement = '''    forall input,
+      extracted_dispatch input =
+      generic_to_bool (installed_input_state input).'''
+        final_proof = '''intros input.
+    assert (Hstate :
+      extracted_state input = installed_input_state input).
+    {
+      unfold extracted_state, extracted_certified_input.
+      apply certified_state_preserved.
+    }
+    rewrite <- Hstate.
+    rewrite extracted_conditional_contextual_refinement.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - unfold extracted_specialized.
+      apply always_true_refinement.
+      + apply extracted_cache_sound.
+      + exact Hguard.
+    - reflexivity.'''
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -4029,8 +4816,7 @@ Module ToBoolAlwaysTrueExtracted.
   Definition extracted_specialized (input : InstalledInput) : Outcome :=
     specialized_always_true (extracted_cache input) (extracted_state input).
 
-  Definition extracted_generic (input : InstalledInput) : Outcome :=
-    generic_to_bool (extracted_state input).
+{generic_definition}
 
   Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
 
@@ -4060,10 +4846,7 @@ Module ToBoolAlwaysTrueExtracted.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply always_true_refinement.
-    - apply extracted_cache_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -4088,14 +4871,13 @@ Module ToBoolAlwaysTrueExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
-    - apply extracted_guard_sufficient.
-    - apply extracted_refinement.
-    - apply extracted_deopt_preservation.
+    apply CPythonEffectBridges.assemble_stage_obligations.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
   Defined.
 
-  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    dispatch_always_true (extracted_cache input) (extracted_state input).
+{dispatch_definition}
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -4103,21 +4885,13 @@ Module ToBoolAlwaysTrueExtracted.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_always_true_matches_generic.
-    apply extracted_cache_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
-    forall input,
-      extracted_dispatch input = generic_to_bool (installed_input_state input).
+{final_statement}
   Proof.
-    intros input.
-    pose proof (extracted_conditional_contextual_refinement input) as Hrefine.
-    unfold contextual_refinement in Hrefine.
-    unfold extracted_generic, extracted_state, extracted_certified_input in Hrefine.
-    rewrite certified_state_preserved in Hrefine.
-    exact Hrefine.
+    {final_proof}
   Qed.
 End ToBoolAlwaysTrueExtracted.
 
@@ -4128,8 +4902,196 @@ Print Assumptions ToBoolAlwaysTrueExtracted.extracted_dispatch_matches_generic.
 '''
 
 
+def _render_load_attr_instance_value_source(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR",
+    excluded_exits: list,
+) -> str:
+    metadata = _load_attr_source_metadata(
+        rule,
+        generic_path_ir,
+        "attribute-lookup-with-descriptor-user-code",
+    )
+    return f'''(** Generated from a guard-directed CPython LOAD_ATTR source
+    branch; the whole generic opcode is not modeled. Do not edit. *)
+From Stdlib Require Import List String.
+From CRIS.cpython_load_attr Require Import
+  LoadAttrInstanceValue LoadAttrCacheInvariant.
+From CRIS.cpython_load_attr.generated Require Import
+  LoadAttrInstanceValueConstructionExtracted.
+From CRIS.cpython_common Require Import Specialization.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module LoadAttrInstanceValueExtracted.
+  Import CPythonLoadAttr CPythonLoadAttrCache
+    LoadAttrInstanceValueConstructionExtracted.
+
+  Definition Input : Type := InlineInstalledInput.
+  Definition source_version : string := {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition guard_uops : list string :=
+    {_string_list([guard.uop for guard in rule.guards])}.
+  Definition guard_conditions : list string :=
+    {_string_list([guard.condition for guard in rule.guards])}.
+  Definition excluded_exit_classes : list string :=
+    {_string_list([item.classification for item in excluded_exits])}.
+  Definition fast_uop : string := {_rocq_string(rule.fast_action.uop)}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+{metadata}
+  Definition extracted_state (input : Input) : State :=
+    inline_installed_state input.
+  Definition extracted_cache (input : Input) : Cache :=
+    inline_installed_cache input.
+
+  Definition extracted_guard (input : Input) : bool :=
+    match stack (extracted_state input) with
+    | VOwner object :: _ =>
+        Nat.eqb (owner_type_version object)
+          (expected_type_version (extracted_cache input)) &&
+        owner_inline_values_valid object &&
+        slot_present
+          (owner_slot object (cached_offset (extracted_cache input)))
+    | _ => false
+    end.
+
+  Definition extracted_specialized (input : Input) : Outcome :=
+    if extracted_guard input then
+      match stack (extracted_state input) with
+      | VOwner object :: rest =>
+          match trusted_load_instance_value (extracted_cache input) object with
+          | Some result => finish (extracted_state input) rest result
+          | None => raise_without_pop (extracted_state input) EInternalInvariant
+          end
+      | _ => raise_without_pop (extracted_state input) EInternalInvariant
+      end
+    else Deoptimized (deopt (extracted_state input)).
+
+  Definition extracted_generic (input : Input) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_attr (extracted_state input).
+  Definition extracted_deopt (input : Input) : Input := input.
+
+  Lemma extracted_guard_matches_model :
+    forall input,
+      extracted_guard input =
+      guard_load_attr (extracted_cache input) (extracted_state input).
+  Proof. reflexivity. Qed.
+
+  Lemma extracted_specialized_matches_model :
+    forall input,
+      extracted_specialized input =
+      specialized_load_attr (extracted_cache input) (extracted_state input).
+  Proof. reflexivity. Qed.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      fast_path_precondition (extracted_cache input) (extracted_state input).
+  Proof.
+    intros input Hguard. rewrite extracted_guard_matches_model in Hguard.
+    apply load_attr_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_load_attr_refinement :
+    forall input,
+      extracted_guard input = true ->
+      contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard. unfold extracted_generic. rewrite Hguard. reflexivity.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      contextual_refinement
+        (extracted_generic (extracted_deopt input)) (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {{| CPythonSpecialization.State := Input;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition := fun input =>
+         fast_path_precondition (extracted_cache input) (extracted_state input);
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement := contextual_refinement |}}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    apply CPythonEffectBridges.assemble_stage_obligations.
+    - exact extracted_guard_sufficient.
+    - exact extracted_load_attr_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input).
+  Proof.
+    apply CPythonSpecialization.conditional_contextual_refinement.
+    exact extracted_proof_obligations.
+  Qed.
+
+  Definition extracted_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.
+  Definition extracted_input_dispatch := extracted_dispatch.
+  Definition extracted_input_generic := extracted_generic.
+
+  Theorem extracted_state_dispatch_refinement :
+    forall input,
+      contextual_refinement (extracted_dispatch input) (extracted_generic input).
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
+
+  Theorem extracted_source_installed_conditional_refinement :
+    forall input,
+      contextual_refinement (extracted_dispatch input) (extracted_generic input).
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
+
+  Theorem extracted_input_dispatch_matches_generic :
+    forall input, extracted_input_dispatch input = extracted_input_generic input.
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
+
+  Theorem extracted_dispatch_matches_generic :
+    forall input, extracted_dispatch input = extracted_generic input.
+  Proof. exact extracted_conditional_contextual_refinement. Qed.
+End LoadAttrInstanceValueExtracted.
+
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_load_attr_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_conditional_contextual_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_state_dispatch_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_source_installed_conditional_refinement.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_input_dispatch_matches_generic.
+Print Assumptions
+  LoadAttrInstanceValueExtracted.extracted_dispatch_matches_generic.
+'''
+
+
 def _render_load_attr_instance_value(
-    rule: SpecializationRule, *, name_independent: bool
+    rule: SpecializationRule,
+    *,
+    name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "LOAD_ATTR":
         raise CodegenError("LOAD_ATTR_INSTANCE_VALUE has the wrong family")
@@ -4159,6 +5121,11 @@ def _render_load_attr_instance_value(
         for exit_condition in rule.exits
         if exit_condition.classification != "specialization_guard"
     ]
+
+    if generic_path_ir is not None:
+        return _render_load_attr_instance_value_source(
+            rule, generic_path_ir, excluded_exits
+        )
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
@@ -4299,7 +5266,7 @@ Module LoadAttrInstanceValueExtracted.
       (cache : Cache) (Hsound : forall s, cache_sound cache s) :
       CPythonSpecialization.ProofObligations (extracted_semantics cache).
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - intros s Hguard.
       change (extracted_guard cache s = true) in Hguard.
       change (fast_path_precondition cache s).
@@ -4434,7 +5401,10 @@ def _direct_load_attr_part_shape(rule: SpecializationRule) -> tuple[tuple, ...]:
 
 
 def _render_load_attr_slot(
-    rule: SpecializationRule, *, name_independent: bool
+    rule: SpecializationRule,
+    *,
+    name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
         raise CodegenError("LOAD_ATTR_SLOT changed family/deopt target")
@@ -4502,6 +5472,36 @@ def _render_load_attr_slot(
     if rule.runtime_effects:
         raise CodegenError("LOAD_ATTR_SLOT gained an unmodeled runtime effect")
 
+    generic_definition = '''  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_load_attr (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply guarded_refinement.
+    - apply installed_cache_sound.
+    - exact Hguard.'''
+    dispatch_definition = '''  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    dispatch (extracted_cache input) (extracted_state input).'''
+    dispatch_proof = '''intros input.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.'''
+    if generic_path_ir is not None:
+        metadata = _load_attr_source_metadata(
+            rule,
+            generic_path_ir,
+            "attribute-lookup-with-descriptor-user-code",
+        )
+        generic_definition = f'''{metadata}
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_attr (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        dispatch_definition = '''  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.'''
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -4544,8 +5544,7 @@ Module LoadAttrSlotExtracted.
     guard (extracted_cache input) (extracted_state input).
   Definition extracted_specialized (input : InstalledInput) : Outcome :=
     specialized (extracted_cache input) (extracted_state input).
-  Definition extracted_generic (input : InstalledInput) : Outcome :=
-    generic_load_attr (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
 
   Theorem extracted_guard_sufficient :
@@ -4559,10 +5558,7 @@ Module LoadAttrSlotExtracted.
       extracted_guard input = true ->
       contextual_refinement (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply guarded_refinement.
-    - apply installed_cache_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -4586,7 +5582,7 @@ Module LoadAttrSlotExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -4603,15 +5599,12 @@ Module LoadAttrSlotExtracted.
       extracted_semantics extracted_proof_obligations input).
   Qed.
 
-  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    dispatch (extracted_cache input) (extracted_state input).
+{dispatch_definition}
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
-    intros input.
-    apply dispatch_matches_generic.
-    apply installed_cache_sound.
+    {dispatch_proof}
   Qed.
 End LoadAttrSlotExtracted.
 
@@ -4629,7 +5622,10 @@ def _generate_load_attr_slot(rule: SpecializationRule) -> str:
 
 
 def _render_store_attr_slot(
-    rule: SpecializationRule, *, name_independent: bool
+    rule: SpecializationRule,
+    *,
+    name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "STORE_ATTR" or rule.deopt.target != "STORE_ATTR":
         raise CodegenError("STORE_ATTR_SLOT changed family/deopt target")
@@ -4692,6 +5688,73 @@ def _render_store_attr_slot(
     if rule.runtime_effects:
         raise CodegenError("STORE_ATTR_SLOT gained an unmodeled runtime effect")
 
+    generic_definition = '''  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_store_attr (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply guarded_refinement.
+    - apply installed_cache_sound.
+    - exact Hguard.'''
+    dispatch_definition = '''  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    dispatch (extracted_cache input) (extracted_state input).'''
+    dispatch_proof = '''intros input.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "attribute-store-with-descriptor-and-mutation-effects"
+            or generic_path_ir.value_domain
+            != "cache-version-store-mutation-routing"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed STORE_ATTR slot path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic assignment, slot-cache context,
+      and the selected write action are bound by this SourceEffectIR path. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_store_attr (extracted_state input).
+
+  Theorem extracted_generic_matches_generic :
+    forall input,
+      extracted_generic input = generic_store_attr (extracted_state input).
+  Proof.
+    intros input.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - apply guarded_refinement.
+      + apply installed_cache_sound.
+      + exact Hguard.
+    - reflexivity.
+  Qed.'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        # The conditional dispatch itself comes from RuleIR.  This avoids
+        # reintroducing the handwritten whole-opcode STORE_ATTR model merely
+        # to normalize the model's match-on-Deoptimized presentation.
+        dispatch_definition = '''  Definition extracted_dispatch
+      (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.'''
+        dispatch_proof = '''intros input.
+    transitivity (extracted_generic input).
+    - exact (extracted_conditional_contextual_refinement input).
+    - apply extracted_generic_matches_generic.'''
+
     return f'''(** The specialization installation path was checked against
     Python/specialize.c:_Py_Specialize_StoreAttr/OBJECT_SLOT. *)
 (** Generated by [tools.cpython_specialize] from
@@ -4735,8 +5798,7 @@ Module StoreAttrSlotExtracted.
     guard (extracted_cache input) (extracted_state input).
   Definition extracted_specialized (input : InstalledInput) : Outcome :=
     specialized (extracted_cache input) (extracted_state input).
-  Definition extracted_generic (input : InstalledInput) : Outcome :=
-    generic_store_attr (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
 
   Theorem extracted_guard_sufficient :
@@ -4751,10 +5813,7 @@ Module StoreAttrSlotExtracted.
       contextual_refinement
         (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply guarded_refinement.
-    - apply installed_cache_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -4778,7 +5837,7 @@ Module StoreAttrSlotExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -4794,15 +5853,13 @@ Module StoreAttrSlotExtracted.
     exact extracted_proof_obligations.
   Qed.
 
-  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    dispatch (extracted_cache input) (extracted_state input).
+{dispatch_definition}
 
   Theorem extracted_dispatch_matches_generic :
-    forall input, extracted_dispatch input = extracted_generic input.
+    forall input,
+      extracted_dispatch input = generic_store_attr (extracted_state input).
   Proof.
-    intros input.
-    apply dispatch_matches_generic.
-    apply installed_cache_sound.
+    {dispatch_proof}
   Qed.
 End StoreAttrSlotExtracted.
 
@@ -4822,6 +5879,7 @@ def _generate_store_attr_slot(rule: SpecializationRule) -> str:
 def _generate_store_attr_managed(
     rule: SpecializationRule,
     *,
+    generic_path_ir: "GenericPathIR | None" = None,
     target: str,
     generated_module: str,
     input_type: str,
@@ -4872,8 +5930,7 @@ def _generate_store_attr_managed(
         cleanup = tuple(
             part
             for part in rule.parts
-            if isinstance(part, UopPart)
-            and "POP_TOP" in part.name
+            if _is_structural_cleanup_uop(part)
             and part.name != rule.fast_action.uop
         )
         if (
@@ -4919,6 +5976,70 @@ def _generate_store_attr_managed(
         "specialized_with_hint": "dispatch_with_hint",
     }[specialized_name]
     dispatch_theorem = f"{dispatch_name}_matches_generic"
+
+    generic_definition = f'''  Definition extracted_generic (input : {input_type}) : Outcome :=
+    generic_store_attr (extracted_state input).'''
+    refinement_proof = f'''intros input Hguard.
+    apply {refinement_name}.
+    - apply {installed_cache_sound}.
+    - exact Hguard.'''
+    deopt_proof = f"intros input; apply {deopt_preservation_name}."
+    dispatch_proof = f'''intros input.
+    apply {dispatch_theorem}.
+    apply {installed_cache_sound}.'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "attribute-store-with-descriptor-and-mutation-effects"
+            or generic_path_ir.value_domain
+            != "cache-version-store-mutation-routing"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed STORE_ATTR path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic assignment, cache transport,
+      invalidation context, and the selected mutation are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : {input_type}) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_store_attr (extracted_state input).
+
+  Theorem extracted_generic_matches_generic :
+    forall input,
+      extracted_generic input = generic_store_attr (extracted_state input).
+  Proof.
+    intros input.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - apply {refinement_name}.
+      + apply {installed_cache_sound}.
+      + exact Hguard.
+    - reflexivity.
+  Qed.'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        deopt_proof = "reflexivity."
+        dispatch_proof = f'''intros input.
+    transitivity (extracted_generic input).
+    - unfold extracted_dispatch, {dispatch_name}, extracted_generic,
+        extracted_guard, extracted_specialized.
+      destruct ({guard_name} (extracted_cache input) (extracted_state input));
+        reflexivity.
+    - apply extracted_generic_matches_generic.'''
 
     return f'''(** The specialization installation path and its ABSENT descriptor
     provenance were checked through Python/specialize.c. *)
@@ -4967,8 +6088,7 @@ Module {generated_module}.
     {guard_name} (extracted_cache input) (extracted_state input).
   Definition extracted_specialized (input : {input_type}) : Outcome :=
     {specialized_name} (extracted_cache input) (extracted_state input).
-  Definition extracted_generic (input : {input_type}) : Outcome :=
-    generic_store_attr (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : {input_type}) : {input_type} := input.
 
   Theorem extracted_guard_sufficient :
@@ -4983,10 +6103,7 @@ Module {generated_module}.
       contextual_refinement
         (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply {refinement_name}.
-    - apply {installed_cache_sound}.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -4994,7 +6111,7 @@ Module {generated_module}.
       extracted_guard input = false ->
       contextual_refinement
         (extracted_generic (extracted_deopt input)) (extracted_generic input).
-  Proof. intros input; apply {deopt_preservation_name}. Qed.
+  Proof. {deopt_proof} Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
     {{| CPythonSpecialization.State := {input_type};
@@ -5010,7 +6127,7 @@ Module {generated_module}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -5030,11 +6147,10 @@ Module {generated_module}.
     {dispatch_name} (extracted_cache input) (extracted_state input).
 
   Theorem extracted_dispatch_matches_generic :
-    forall input, extracted_dispatch input = extracted_generic input.
+    forall input,
+      extracted_dispatch input = generic_store_attr (extracted_state input).
   Proof.
-    intros input.
-    apply {dispatch_theorem}.
-    apply {installed_cache_sound}.
+    {dispatch_proof}
   Qed.
 End {generated_module}.
 
@@ -5048,10 +6164,14 @@ Print Assumptions {generated_module}.extracted_dispatch_matches_generic.
 
 
 def _render_store_attr_instance_value(
-    rule: SpecializationRule, *, name_independent: bool
+    rule: SpecializationRule,
+    *,
+    name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     return _generate_store_attr_managed(
         rule,
+        generic_path_ir=generic_path_ir,
         target="STORE_ATTR_INSTANCE_VALUE",
         generated_module="StoreAttrInstanceValueExtracted",
         input_type="InstanceValueInstalledInput",
@@ -5104,10 +6224,14 @@ def _generate_store_attr_instance_value(rule: SpecializationRule) -> str:
 
 
 def _render_store_attr_with_hint(
-    rule: SpecializationRule, *, name_independent: bool
+    rule: SpecializationRule,
+    *,
+    name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     return _generate_store_attr_managed(
         rule,
+        generic_path_ir=generic_path_ir,
         target="STORE_ATTR_WITH_HINT",
         generated_module="StoreAttrWithHintExtracted",
         input_type="WithHintInstalledInput",
@@ -5169,7 +6293,10 @@ def _generate_store_attr_with_hint(rule: SpecializationRule) -> str:
     return _render_store_attr_with_hint(rule, name_independent=False)
 
 
-def _generate_store_attr_template(rule: SpecializationRule) -> str:
+def _generate_store_attr_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Select STORE_ATTR mutation semantics from extracted guard shape."""
 
     candidates = tuple(
@@ -5185,11 +6312,18 @@ def _generate_store_attr_template(rule: SpecializationRule) -> str:
         raise CodegenError(
             "STORE_ATTR structure does not select one Rocq variant"
         )
-    return candidates[0](rule, name_independent=True)
+    return candidates[0](
+        rule,
+        name_independent=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 def _render_load_attr_with_hint(
-    rule: SpecializationRule, *, name_independent: bool
+    rule: SpecializationRule,
+    *,
+    name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
         raise CodegenError("LOAD_ATTR_WITH_HINT changed family/deopt target")
@@ -5261,6 +6395,36 @@ def _render_load_attr_with_hint(
     if rule.runtime_effects:
         raise CodegenError("LOAD_ATTR_WITH_HINT gained an unmodeled runtime effect")
 
+    generic_definition = '''  Definition extracted_generic (input : HintInstalledInput) : Outcome :=
+    generic_load_attr (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply guarded_refinement.
+    - apply hint_installed_cache_sound.
+    - exact Hguard.'''
+    dispatch_definition = '''  Definition extracted_dispatch (input : HintInstalledInput) : Outcome :=
+    dispatch (extracted_cache input) (extracted_state input).'''
+    dispatch_proof = '''intros input.
+    apply dispatch_matches_generic.
+    apply hint_installed_cache_sound.'''
+    if generic_path_ir is not None:
+        metadata = _load_attr_source_metadata(
+            rule,
+            generic_path_ir,
+            "attribute-lookup-with-descriptor-user-code",
+        )
+        generic_definition = f'''{metadata}
+  Definition extracted_generic (input : HintInstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_attr (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        dispatch_definition = '''  Definition extracted_dispatch (input : HintInstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.'''
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -5305,8 +6469,7 @@ Module LoadAttrWithHintExtracted.
     guard (extracted_cache input) (extracted_state input).
   Definition extracted_specialized (input : HintInstalledInput) : Outcome :=
     specialized (extracted_cache input) (extracted_state input).
-  Definition extracted_generic (input : HintInstalledInput) : Outcome :=
-    generic_load_attr (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : HintInstalledInput) : HintInstalledInput := input.
 
   Theorem extracted_guard_sufficient :
@@ -5320,10 +6483,7 @@ Module LoadAttrWithHintExtracted.
       extracted_guard input = true ->
       contextual_refinement (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply guarded_refinement.
-    - apply hint_installed_cache_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -5347,7 +6507,7 @@ Module LoadAttrWithHintExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -5363,15 +6523,12 @@ Module LoadAttrWithHintExtracted.
     exact extracted_proof_obligations.
   Qed.
 
-  Definition extracted_dispatch (input : HintInstalledInput) : Outcome :=
-    dispatch (extracted_cache input) (extracted_state input).
+{dispatch_definition}
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
-    intros input.
-    apply dispatch_matches_generic.
-    apply hint_installed_cache_sound.
+    {dispatch_proof}
   Qed.
 End LoadAttrWithHintExtracted.
 
@@ -5389,7 +6546,10 @@ def _generate_load_attr_with_hint(rule: SpecializationRule) -> str:
 
 
 def _render_load_attr_module(
-    rule: SpecializationRule, *, name_independent: bool
+    rule: SpecializationRule,
+    *,
+    name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
         raise CodegenError("LOAD_ATTR_MODULE changed family/deopt target")
@@ -5454,6 +6614,36 @@ def _render_load_attr_module(
     if rule.runtime_effects:
         raise CodegenError("LOAD_ATTR_MODULE gained an unmodeled runtime effect")
 
+    generic_definition = '''  Definition extracted_generic (input : ModuleInstalledInput) : Outcome :=
+    generic_load_attr (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply guarded_refinement.
+    - apply module_installed_cache_sound.
+    - exact Hguard.'''
+    dispatch_definition = '''  Definition extracted_dispatch (input : ModuleInstalledInput) : Outcome :=
+    dispatch (extracted_cache input) (extracted_state input).'''
+    dispatch_proof = '''intros input.
+    apply dispatch_matches_generic.
+    apply module_installed_cache_sound.'''
+    if generic_path_ir is not None:
+        metadata = _load_attr_source_metadata(
+            rule,
+            generic_path_ir,
+            "attribute-lookup-with-descriptor-user-code",
+        )
+        generic_definition = f'''{metadata}
+  Definition extracted_generic (input : ModuleInstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_attr (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        dispatch_definition = '''  Definition extracted_dispatch (input : ModuleInstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.'''
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -5498,8 +6688,7 @@ Module LoadAttrModuleExtracted.
     guard (extracted_cache input) (extracted_state input).
   Definition extracted_specialized (input : ModuleInstalledInput) : Outcome :=
     specialized (extracted_cache input) (extracted_state input).
-  Definition extracted_generic (input : ModuleInstalledInput) : Outcome :=
-    generic_load_attr (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : ModuleInstalledInput) : ModuleInstalledInput :=
     input.
 
@@ -5514,10 +6703,7 @@ Module LoadAttrModuleExtracted.
       extracted_guard input = true ->
       contextual_refinement (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply guarded_refinement.
-    - apply module_installed_cache_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -5541,7 +6727,7 @@ Module LoadAttrModuleExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -5557,15 +6743,12 @@ Module LoadAttrModuleExtracted.
     exact extracted_proof_obligations.
   Qed.
 
-  Definition extracted_dispatch (input : ModuleInstalledInput) : Outcome :=
-    dispatch (extracted_cache input) (extracted_state input).
+{dispatch_definition}
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
-    intros input.
-    apply dispatch_matches_generic.
-    apply module_installed_cache_sound.
+    {dispatch_proof}
   Qed.
 End LoadAttrModuleExtracted.
 
@@ -5582,7 +6765,10 @@ def _generate_load_attr_module(rule: SpecializationRule) -> str:
     return _render_load_attr_module(rule, name_independent=False)
 
 
-def _generate_load_attr_template(rule: SpecializationRule) -> str:
+def _generate_load_attr_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Select a logical LOAD_ATTR proof solely from extracted structure."""
 
     guard_count = len(rule.guards)
@@ -5598,7 +6784,11 @@ def _generate_load_attr_template(rule: SpecializationRule) -> str:
         renderer = _render_load_attr_module
     else:
         raise CodegenError("LOAD_ATTR structure does not select one Rocq variant")
-    return renderer(rule, name_independent=True)
+    return renderer(
+        rule,
+        name_independent=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 @dataclass(frozen=True)
@@ -5747,6 +6937,7 @@ def _render_load_attr_method(
     spec: LoadAttrMethodBackendSpec,
     *,
     name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
         raise CodegenError(f"{rule.name} changed family/deopt target")
@@ -5806,6 +6997,36 @@ def _render_load_attr_method(
     if rule.runtime_effects:
         raise CodegenError(f"{rule.name} gained an unmodeled runtime effect")
 
+    generic_definition = f'''  Definition extracted_generic (input : Input) : Outcome :=
+    generic_load_attr {spec.kind_constructor} (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply guarded_refinement.
+    - apply installed_cache_sound.
+    - exact Hguard.'''
+    dispatch_definition = '''  Definition extracted_dispatch (input : Input) : Outcome :=
+    dispatch (extracted_cache input) (extracted_state input).'''
+    dispatch_proof = '''intros input.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.'''
+    if generic_path_ir is not None:
+        metadata = _load_attr_source_metadata(
+            rule,
+            generic_path_ir,
+            "attribute-lookup-with-descriptor-routing-effects",
+        )
+        generic_definition = f'''{metadata}
+  Definition extracted_generic (input : Input) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_attr {spec.kind_constructor} (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        dispatch_definition = '''  Definition extracted_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.'''
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String.
@@ -5846,8 +7067,7 @@ Module {spec.generated_module}.
     guard (extracted_cache input) (extracted_state input).
   Definition extracted_specialized (input : Input) : Outcome :=
     specialized (extracted_cache input) (extracted_state input).
-  Definition extracted_generic (input : Input) : Outcome :=
-    generic_load_attr {spec.kind_constructor} (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : Input) : Input := input.
 
   Theorem extracted_guard_sufficient :
@@ -5861,10 +7081,7 @@ Module {spec.generated_module}.
       extracted_guard input = true ->
       contextual_refinement (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply guarded_refinement.
-    - apply installed_cache_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -5888,7 +7105,7 @@ Module {spec.generated_module}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -5904,15 +7121,12 @@ Module {spec.generated_module}.
     exact extracted_proof_obligations.
   Qed.
 
-  Definition extracted_dispatch (input : Input) : Outcome :=
-    dispatch (extracted_cache input) (extracted_state input).
+{dispatch_definition}
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
-    intros input.
-    apply dispatch_matches_generic.
-    apply installed_cache_sound.
+    {dispatch_proof}
   Qed.
 End {spec.generated_module}.
 
@@ -5941,7 +7155,10 @@ def _generate_load_attr_method(rule: SpecializationRule) -> str:
     return _render_load_attr_method(rule, spec, name_independent=False)
 
 
-def _generate_load_attr_method_template(rule: SpecializationRule) -> str:
+def _generate_load_attr_method_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Select method/nondescriptor LOAD_ATTR solely from frame shape."""
 
     outputs = rule.fast_action.outputs
@@ -5966,7 +7183,10 @@ def _generate_load_attr_method_template(rule: SpecializationRule) -> str:
             "LOAD_ATTR method structure does not select one Rocq variant"
         )
     return _render_load_attr_method(
-        rule, candidates[0], name_independent=True
+        rule,
+        candidates[0],
+        name_independent=True,
+        generic_path_ir=generic_path_ir,
     )
 
 
@@ -6016,6 +7236,7 @@ def _render_load_attr_class(
     spec: LoadAttrClassBackendSpec,
     *,
     name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "LOAD_ATTR" or rule.deopt.target != "LOAD_ATTR":
         raise CodegenError(f"{rule.name} changed family/deopt target")
@@ -6049,6 +7270,35 @@ def _render_load_attr_class(
         if spec.metaclass_check
         else "LoadAttrClassImmutableConstructionExtracted"
     )
+
+    generic_definition = '''  Definition extracted_generic (input : Input) : Outcome :=
+    generic_load_attr (extracted_state input).'''
+    refinement_proof = '''intros input Hguard. apply guarded_refinement.
+    - apply installed_cache_sound.
+    - exact Hguard.'''
+    dispatch_definition = '''  Definition extracted_dispatch (input : Input) : Outcome :=
+    dispatch (extracted_cache input) (extracted_state input).'''
+    dispatch_proof = '''intros input.
+    apply dispatch_matches_generic.
+    apply installed_cache_sound.'''
+    if generic_path_ir is not None:
+        metadata = _load_attr_source_metadata(
+            rule,
+            generic_path_ir,
+            "class-attribute-lookup-with-metaclass-effects",
+        )
+        generic_definition = f'''{metadata}
+  Definition extracted_generic (input : Input) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_attr (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        dispatch_definition = '''  Definition extracted_dispatch (input : Input) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.'''
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
@@ -6088,8 +7338,7 @@ Module {spec.generated_module}.
     guard (extracted_cache input) (extracted_state input).
   Definition extracted_specialized (input : Input) : Outcome :=
     specialized (extracted_cache input) (extracted_state input).
-  Definition extracted_generic (input : Input) : Outcome :=
-    generic_load_attr (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : Input) : Input := input.
 
   Theorem extracted_guard_sufficient :
@@ -6103,9 +7352,7 @@ Module {spec.generated_module}.
       extracted_guard input = true ->
       contextual_refinement (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard. apply guarded_refinement.
-    - apply installed_cache_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -6129,7 +7376,7 @@ Module {spec.generated_module}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -6145,15 +7392,12 @@ Module {spec.generated_module}.
     exact extracted_proof_obligations.
   Qed.
 
-  Definition extracted_dispatch (input : Input) : Outcome :=
-    dispatch (extracted_cache input) (extracted_state input).
+{dispatch_definition}
 
   Theorem extracted_dispatch_matches_generic :
     forall input, extracted_dispatch input = extracted_generic input.
   Proof.
-    intros input.
-    apply dispatch_matches_generic.
-    apply installed_cache_sound.
+    {dispatch_proof}
   Qed.
 End {spec.generated_module}.
 
@@ -6174,7 +7418,10 @@ def _generate_load_attr_class(rule: SpecializationRule) -> str:
     return _render_load_attr_class(rule, spec, name_independent=False)
 
 
-def _generate_load_attr_class_template(rule: SpecializationRule) -> str:
+def _generate_load_attr_class_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Select the class/metaclass proof from extracted guard/action shape."""
 
     candidates = tuple(
@@ -6188,7 +7435,10 @@ def _generate_load_attr_class_template(rule: SpecializationRule) -> str:
             "LOAD_ATTR class structure does not select one Rocq variant"
         )
     return _render_load_attr_class(
-        rule, candidates[0], name_independent=True
+        rule,
+        candidates[0],
+        name_independent=True,
+        generic_path_ir=generic_path_ir,
     )
 
 
@@ -6264,7 +7514,53 @@ def _render_binary_subscript(
     spec: SubscriptBackendSpec,
     part_names: tuple[str, ...],
     modeled_effects: list[str],
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
+    generic_definition = (
+        "  Definition extracted_generic : State -> Outcome := "
+        "generic_binary_subscr."
+    )
+    refinement_proof = "apply subscript_refinement."
+    deopt_proof = "apply subscript_deopt_preservation."
+    dispatch_definition = '''  Definition extracted_dispatch (s : State) : Outcome :=
+    dispatch extracted_kind s.'''
+    dispatch_proof = '''intros s.
+    exact (dispatch_matches_generic extracted_kind s).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "subscript"
+            or generic_path_ir.value_domain != "subscript-source-slice"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError("guard-directed subscript path disagrees")
+        generic_definition = f'''  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (s : State) : Outcome :=
+    if extracted_guard s
+    then extracted_specialized s
+    else generic_binary_subscr s.'''
+        refinement_proof = '''intros s Hguard.
+    unfold contextual_refinement, extracted_generic.
+    rewrite Hguard. reflexivity.'''
+        deopt_proof = "reflexivity."
+        dispatch_definition = '''  Definition extracted_dispatch (s : State) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics s.'''
+        dispatch_proof = '''intros s.
+    rewrite extracted_conditional_contextual_refinement.
+    unfold extracted_generic.
+    destruct (extracted_guard s) eqn:Hguard.
+    - unfold extracted_specialized.
+      apply subscript_refinement. exact Hguard.
+    - reflexivity.'''
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -6312,7 +7608,7 @@ Module {spec.generated_module}.
     guard_subscript extracted_kind.
   Definition extracted_specialized : State -> Outcome :=
     specialized_subscript extracted_kind.
-  Definition extracted_generic : State -> Outcome := generic_binary_subscr.
+{generic_definition}
   Definition extracted_deopt : State -> State := deopt.
 
   Theorem extracted_guard_sufficient :
@@ -6325,14 +7621,14 @@ Module {spec.generated_module}.
     forall s,
       extracted_guard s = true ->
       contextual_refinement (extracted_specialized s) (extracted_generic s).
-  Proof. apply subscript_refinement. Qed.
+  Proof. {refinement_proof} Qed.
 
   Theorem extracted_deopt_preservation :
     forall s,
       extracted_guard s = false ->
       contextual_refinement
         (extracted_generic (extracted_deopt s)) (extracted_generic s).
-  Proof. apply subscript_deopt_preservation. Qed.
+  Proof. {deopt_proof} Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
     {{| CPythonSpecialization.State := State;
@@ -6348,7 +7644,7 @@ Module {spec.generated_module}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -6364,14 +7660,12 @@ Module {spec.generated_module}.
     exact extracted_proof_obligations.
   Qed.
 
-  Definition extracted_dispatch (s : State) : Outcome :=
-    dispatch extracted_kind s.
+{dispatch_definition}
 
   Theorem extracted_dispatch_matches_generic :
-    forall s, extracted_dispatch s = extracted_generic s.
+    forall s, extracted_dispatch s = generic_binary_subscr s.
   Proof.
-    intros s.
-    exact (dispatch_matches_generic extracted_kind s).
+    {dispatch_proof}
   Qed.
 End {spec.generated_module}.
 
@@ -6384,7 +7678,10 @@ Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
 '''
 
 
-def _generate_direct_subscript_template(rule: SpecializationRule) -> str:
+def _generate_direct_subscript_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Generate a direct NB_SUBSCR proof without opcode-name dispatch."""
 
     if rule.family != "BINARY_OP" or rule.deopt.target != "BINARY_OP":
@@ -6446,11 +7743,14 @@ def _generate_direct_subscript_template(rule: SpecializationRule) -> str:
         f"{effect.classification}:{effect.primitive}" for effect in fast_effects
     ]
     return _render_binary_subscript(
-        rule, spec, part_names, modeled_effects
+        rule, spec, part_names, modeled_effects, generic_path_ir
     )
 
 
-def _render_binary_subscr_getitem(rule: SpecializationRule) -> str:
+def _render_binary_subscr_getitem(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     if rule.family != "BINARY_OP" or rule.deopt.target != "BINARY_OP":
         raise CodegenError("BINARY_OP_SUBSCR_GETITEM changed family/deopt target")
     retained_parts = (
@@ -6557,6 +7857,65 @@ def _render_binary_subscr_getitem(rule: SpecializationRule) -> str:
     if rule.runtime_effects:
         raise CodegenError("BINARY_OP_SUBSCR_GETITEM gained a runtime effect")
 
+    generic_definition = '''  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_binary_subscr_getitem (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply getitem_refinement.
+    - apply source_runtime_cache_sound.
+    - exact Hguard.'''
+    dispatch_definition = '''  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    dispatch_getitem (extracted_state input).'''
+    conditional_proof = '''intros input.
+    apply dispatch_getitem_matches_generic.
+    apply source_runtime_cache_sound.'''
+    final_statement = '''    forall input,
+      extracted_dispatch input =
+      generic_binary_subscr_getitem (installed_state input).'''
+    final_proof = '''intros input.
+    exact (extracted_conditional_contextual_refinement input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "subscript"
+            or generic_path_ir.value_domain != "cache-version-frame-entry"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError("guard-directed hybrid getitem path disagrees")
+        generic_definition = f'''  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_binary_subscr_getitem (extracted_state input).'''
+        refinement_proof = '''intros input Hguard.
+    unfold contextual_refinement, extracted_generic.
+    rewrite Hguard. reflexivity.'''
+        dispatch_definition = '''  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
+    CPythonSpecialization.dispatch extracted_semantics input.'''
+        conditional_proof = '''intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+        final_statement = '''    forall input,
+      extracted_dispatch input =
+      generic_binary_subscr_getitem (installed_state input).'''
+        final_proof = '''intros input.
+    rewrite extracted_conditional_contextual_refinement.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - unfold extracted_specialized.
+      apply getitem_refinement.
+      + apply source_runtime_cache_sound.
+      + exact Hguard.
+    - reflexivity.'''
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -6603,8 +7962,7 @@ Module BinaryOpSubscrGetitemExtracted.
     guard_getitem (extracted_state input).
   Definition extracted_specialized (input : InstalledInput) : Outcome :=
     specialized_getitem (extracted_state input).
-  Definition extracted_generic (input : InstalledInput) : Outcome :=
-    generic_binary_subscr_getitem (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
   Definition extracted_fast_path_precondition (input : InstalledInput) : Prop :=
     fast_path_precondition (extracted_state input).
@@ -6626,10 +7984,7 @@ Module BinaryOpSubscrGetitemExtracted.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply getitem_refinement.
-    - apply source_runtime_cache_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -6654,14 +8009,13 @@ Module BinaryOpSubscrGetitemExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
   Defined.
 
-  Definition extracted_dispatch (input : InstalledInput) : Outcome :=
-    dispatch_getitem (extracted_state input).
+{dispatch_definition}
 
   Theorem extracted_conditional_contextual_refinement :
     forall input,
@@ -6669,18 +8023,13 @@ Module BinaryOpSubscrGetitemExtracted.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_getitem_matches_generic.
-    apply source_runtime_cache_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
-    forall input,
-      extracted_dispatch input =
-      generic_binary_subscr_getitem (installed_state input).
+{final_statement}
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {final_proof}
   Qed.
 End BinaryOpSubscrGetitemExtracted.
 
@@ -6700,8 +8049,11 @@ def _generate_binary_subscr_getitem(rule: SpecializationRule) -> str:
     return _render_binary_subscr_getitem(rule)
 
 
-def _generate_hybrid_getitem_template(rule: SpecializationRule) -> str:
-    return _render_binary_subscr_getitem(rule)
+def _generate_hybrid_getitem_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _render_binary_subscr_getitem(rule, generic_path_ir)
 
 
 @dataclass(frozen=True)
@@ -7051,7 +8403,7 @@ Module {proof_module}.
     unfold Generic.run, Specialized.run.
     destruct Any.downcast; cStepsS; des_ifs.
     cStepsS. cStepsT.
-    rewrite {adapter_module}.extracted_dispatch_matches_generic.
+    rewrite {adapter_module}.extracted_conditional_contextual_refinement.
     cStep. iSplit; et.
   Qed.
 
@@ -7078,6 +8430,7 @@ def _render_python_call(
     spec: ExactCallBackendSpec,
     *,
     name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     target = rule.name
     if rule.family != "CALL" or rule.deopt.target != "CALL":
@@ -7180,6 +8533,64 @@ def _render_python_call(
     dispatch_name = spec.specialized_name.replace("specialized_", "dispatch_")
     dispatch_theorem = f"{dispatch_name}_matches_generic"
 
+    generic_definition = '''  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    generic_call (extracted_state input).'''
+    refinement_proof = f'''intros input Hguard.
+    apply {spec.refinement_theorem}.
+    - apply source_runtime_call_sound.
+    - exact Hguard.'''
+    conditional_proof = f'''intros input.
+    apply {dispatch_theorem}.
+    apply source_runtime_call_sound.'''
+    dispatch_rhs = "generic_call (installed_state input)"
+    dispatch_proof = '''intros input.
+    exact (extracted_conditional_contextual_refinement input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "python-call-with-frame-and-exception-effects"
+            or generic_path_ir.value_domain
+            != "python-function-version-frame-entry"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed Python CALL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic CALL, function-version
+      invalidation, installer/cache joins, and frame action are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : InstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_call (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = f'''intros input.
+    unfold extracted_dispatch, {dispatch_name}, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct ({spec.guard_name} (extracted_state input)); reflexivity.'''
+        dispatch_proof = f'''intros input.
+    rewrite extracted_conditional_contextual_refinement.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - unfold extracted_specialized.
+      apply {spec.refinement_theorem}.
+      + apply source_runtime_call_sound.
+      + exact Hguard.
+    - reflexivity.'''
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -7230,8 +8641,7 @@ Module {spec.module_name}.
     {spec.guard_name} (extracted_state input).
   Definition extracted_specialized (input : InstalledInput) : Outcome :=
     {spec.specialized_name} (extracted_state input).
-  Definition extracted_generic (input : InstalledInput) : Outcome :=
-    generic_call (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : InstalledInput) : InstalledInput := input.
   Definition extracted_fast_path_precondition
       (input : InstalledInput) : Prop :=
@@ -7254,10 +8664,7 @@ Module {spec.module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply {spec.refinement_theorem}.
-    - apply source_runtime_call_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -7282,7 +8689,7 @@ Module {spec.module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -7297,17 +8704,14 @@ Module {spec.module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply {dispatch_theorem}.
-    apply source_runtime_call_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input = generic_call (installed_state input).
+      extracted_dispatch input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {spec.module_name}.
 
@@ -7330,7 +8734,10 @@ def _generate_python_call(rule: SpecializationRule) -> str:
     return _render_python_call(rule, spec, name_independent=False)
 
 
-def _generate_python_call_template(rule: SpecializationRule) -> str:
+def _generate_python_call_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Select Python function frame semantics from extracted structure."""
 
     candidates = tuple(
@@ -7352,12 +8759,18 @@ def _generate_python_call_template(rule: SpecializationRule) -> str:
             "Python-call structure does not select one Rocq variant"
         )
     return _render_python_call(
-        rule, candidates[0], name_independent=True
+        rule,
+        candidates[0],
+        name_independent=True,
+        generic_path_ir=generic_path_ir,
     )
 
 
 def _generate_call_builtin_fast(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "CALL_BUILTIN_FAST": (
@@ -7614,6 +9027,56 @@ def _generate_call_builtin_fast(
         if fragment not in action.body:
             raise CodegenError(f"{target} lost action evidence: {fragment}")
 
+    generic_definition = '''  Definition extracted_generic (input : BuiltinInstalledInput) : Outcome :=
+    generic_builtin_call (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply builtin_refinement.
+    - apply source_builtin_runtime_sound.
+    - exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_builtin_matches_generic.
+    apply source_builtin_runtime_sound.'''
+    dispatch_rhs = "generic_builtin_call (installed_builtin_state input)"
+    dispatch_proof = '''intros input.
+    exact (extracted_conditional_contextual_refinement input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "exact-cfunction-direct-call-with-periodic-effects"
+            or generic_path_ir.value_domain != "exact-cfunction-direct-call"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed builtin CALL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic call, C-function selector,
+      periodic boundary, and direct action are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : BuiltinInstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_builtin_call (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_builtin, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_builtin extracted_kind (extracted_state input)); reflexivity.'''
+        dispatch_rhs = "extracted_generic input"
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -7665,8 +9128,7 @@ Module {module_name}.
     guard_builtin extracted_kind (extracted_state input).
   Definition extracted_specialized (input : BuiltinInstalledInput) : Outcome :=
     specialized_builtin extracted_kind (extracted_state input).
-  Definition extracted_generic (input : BuiltinInstalledInput) : Outcome :=
-    generic_builtin_call (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : BuiltinInstalledInput) :
       BuiltinInstalledInput := input.
   Definition extracted_fast_path_precondition
@@ -7690,10 +9152,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply builtin_refinement.
-    - apply source_builtin_runtime_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -7718,7 +9177,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -7733,18 +9192,14 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_builtin_matches_generic.
-    apply source_builtin_runtime_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_builtin_call (installed_builtin_state input).
+      extracted_dispatch input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -7757,12 +9212,22 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 ''' + _render_call_rule_cris_bridge(module_name)
 
 
-def _generate_call_builtin_fast_template(rule: SpecializationRule) -> str:
-    return _generate_call_builtin_fast(rule, structural=True)
+def _generate_call_builtin_fast_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_call_builtin_fast(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 def _generate_call_fixed_purpose(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "CALL_BUILTIN_O": (
@@ -7994,6 +9459,59 @@ def _generate_call_fixed_purpose(
         if fragment not in action.body:
             raise CodegenError(f"{target} lost action evidence: {fragment}")
 
+    generic_definition = '''  Definition extracted_generic (input : ExtractedInput) : Outcome :=
+    generic_fixed_call (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply fixed_refinement.
+    - apply source_fixed_precondition_sound.
+    - apply source_fixed_runtime_sound.
+    - exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_fixed_matches_generic.
+    - apply source_fixed_precondition_sound.
+    - apply source_fixed_runtime_sound.'''
+    dispatch_rhs = "generic_fixed_call (installed_fixed_state input)"
+    dispatch_proof = '''intros input.
+    exact (extracted_conditional_contextual_refinement input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "fixed-purpose-native-one-arg-call"
+            or generic_path_ir.value_domain != "fixed-purpose-native-call"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed fixed-purpose CALL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic call routing, selected native
+      action, and observable effects are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : ExtractedInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_fixed_call (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_fixed, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_fixed_purpose extracted_kind (extracted_state input));
+      reflexivity.'''
+        dispatch_rhs = "extracted_generic input"
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -8047,8 +9565,7 @@ Module {module_name}.
     guard_fixed_purpose extracted_kind (extracted_state input).
   Definition extracted_specialized (input : ExtractedInput) : Outcome :=
     specialized_fixed_call extracted_kind (extracted_state input).
-  Definition extracted_generic (input : ExtractedInput) : Outcome :=
-    generic_fixed_call (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : ExtractedInput) : ExtractedInput := input.
   Definition extracted_fast_path_precondition
       (input : ExtractedInput) : Prop :=
@@ -8072,11 +9589,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply fixed_refinement.
-    - apply source_fixed_precondition_sound.
-    - apply source_fixed_runtime_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -8101,7 +9614,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -8116,19 +9629,14 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_fixed_matches_generic.
-    - apply source_fixed_precondition_sound.
-    - apply source_fixed_runtime_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_fixed_call (installed_fixed_state input).
+      extracted_dispatch input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -8142,7 +9650,10 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 
 
 def _generate_call_one_arg(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "CALL_TYPE_1": (
@@ -8347,6 +9858,57 @@ def _generate_call_one_arg(
         if fragment not in action.body:
             raise CodegenError(f"{target} lost action evidence: {fragment}")
 
+    generic_definition = '''  Definition extracted_generic (input : ExtractedInput) : Outcome :=
+    generic_one_arg_call (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply one_arg_refinement.
+    - apply source_one_arg_runtime_sound.
+    - exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_one_arg_matches_generic.
+    apply source_one_arg_runtime_sound.'''
+    dispatch_rhs = "generic_one_arg_call (installed_one_arg_state input)"
+    dispatch_proof = '''intros input.
+    exact (extracted_conditional_contextual_refinement input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "exact-builtin-class-one-arg-direct-call"
+            or generic_path_ir.value_domain != "exact-builtin-class-one-arg"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed one-argument CALL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic callable routing, selected
+      builtin-class action, and observable effects are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : ExtractedInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_one_arg_call (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_one_arg, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_one_arg extracted_kind (extracted_state input));
+      reflexivity.'''
+        dispatch_rhs = "extracted_generic input"
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -8399,8 +9961,7 @@ Module {module_name}.
     guard_one_arg extracted_kind (extracted_state input).
   Definition extracted_specialized (input : ExtractedInput) : Outcome :=
     specialized_one_arg extracted_kind (extracted_state input).
-  Definition extracted_generic (input : ExtractedInput) : Outcome :=
-    generic_one_arg_call (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : ExtractedInput) : ExtractedInput := input.
   Definition extracted_fast_path_precondition
       (input : ExtractedInput) : Prop :=
@@ -8424,10 +9985,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply one_arg_refinement.
-    - apply source_one_arg_runtime_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -8452,7 +10010,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -8467,18 +10025,14 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_one_arg_matches_generic.
-    apply source_one_arg_runtime_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_one_arg_call (installed_one_arg_state input).
+      extracted_dispatch input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -8491,16 +10045,33 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 ''' + _render_call_rule_cris_bridge(module_name)
 
 
-def _generate_call_one_arg_template(rule: SpecializationRule) -> str:
-    return _generate_call_one_arg(rule, structural=True)
+def _generate_call_one_arg_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_call_one_arg(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
-def _generate_call_fixed_purpose_template(rule: SpecializationRule) -> str:
-    return _generate_call_fixed_purpose(rule, structural=True)
+def _generate_call_fixed_purpose_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_call_fixed_purpose(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 def _generate_call_method_descriptor(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "CALL_METHOD_DESCRIPTOR_FAST": (
@@ -8936,6 +10507,63 @@ def _generate_call_method_descriptor(
         if fragment not in action.body:
             raise CodegenError(f"{target} lost action evidence: {fragment}")
 
+    generic_definition = '''  Definition extracted_generic
+      (input : MethodDescriptorInstalledInput) : Outcome :=
+    generic_method_descriptor_call (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply method_descriptor_refinement.
+    - apply source_method_descriptor_runtime_sound.
+    - exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_method_descriptor_matches_generic.
+    apply source_method_descriptor_runtime_sound.'''
+    dispatch_rhs = (
+        "generic_method_descriptor_call\n"
+        "          (installed_method_descriptor_state input)"
+    )
+    dispatch_proof = '''intros input.
+    exact (extracted_conditional_contextual_refinement input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "exact-method-descriptor-direct-call-with-periodic-effects"
+            or generic_path_ir.value_domain
+            != "exact-method-descriptor-direct-call"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed method-descriptor CALL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic call, descriptor selector,
+      receiver/recursion context, and direct action are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : MethodDescriptorInstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_method_descriptor_call (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_method_descriptor,
+      extracted_generic, extracted_guard, extracted_specialized.
+    destruct (descriptor_guard extracted_kind (extracted_state input));
+      reflexivity.'''
+        dispatch_rhs = "extracted_generic input"
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -8990,9 +10618,7 @@ Module {module_name}.
   Definition extracted_specialized
       (input : MethodDescriptorInstalledInput) : Outcome :=
     specialized_method_descriptor extracted_kind (extracted_state input).
-  Definition extracted_generic
-      (input : MethodDescriptorInstalledInput) : Outcome :=
-    generic_method_descriptor_call (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : MethodDescriptorInstalledInput) :
       MethodDescriptorInstalledInput := input.
   Definition extracted_fast_path_precondition
@@ -9016,10 +10642,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply method_descriptor_refinement.
-    - apply source_method_descriptor_runtime_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -9044,7 +10667,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -9060,19 +10683,14 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_method_descriptor_matches_generic.
-    apply source_method_descriptor_runtime_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_method_descriptor_call
-          (installed_method_descriptor_state input).
+      extracted_dispatch input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -9085,12 +10703,22 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 ''' + _render_call_rule_cris_bridge(module_name)
 
 
-def _generate_call_method_descriptor_template(rule: SpecializationRule) -> str:
-    return _generate_call_method_descriptor(rule, structural=True)
+def _generate_call_method_descriptor_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_call_method_descriptor(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 def _generate_call_non_py_general(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     target = "CALL_NON_PY_GENERAL"
     if (
@@ -9284,6 +10912,56 @@ def _generate_call_non_py_general(
         if fragment not in action.body:
             raise CodegenError(f"{target} lost action evidence: {fragment}")
 
+    generic_definition = '''  Definition extracted_generic (input : NonPyInstalledInput) : Outcome :=
+    generic_non_py_call (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply call_non_py_general_refinement.
+    - apply source_non_py_runtime_sound.
+    - exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_call_non_py_general_matches_generic.
+    apply source_non_py_runtime_sound.'''
+    dispatch_rhs = "generic_non_py_call (installed_non_py_state input)"
+    dispatch_proof = '''intros input.
+    exact (extracted_conditional_contextual_refinement input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "non-python-call-with-vectorcall-and-periodic-effects"
+            or generic_path_ir.value_domain != "non-python-general-vectorcall"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed non-Python CALL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic vectorcall, fallback routes,
+      periodic effects, and the selected action are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : NonPyInstalledInput) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_non_py_call (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_call_non_py_general,
+      extracted_generic, extracted_guard, extracted_specialized.
+    destruct (guard_call_non_py_general (extracted_state input)); reflexivity.'''
+        dispatch_rhs = "extracted_generic input"
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -9333,8 +11011,7 @@ Module CallNonPyGeneralExtracted.
     guard_call_non_py_general (extracted_state input).
   Definition extracted_specialized (input : NonPyInstalledInput) : Outcome :=
     specialized_call_non_py_general (extracted_state input).
-  Definition extracted_generic (input : NonPyInstalledInput) : Outcome :=
-    generic_non_py_call (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : NonPyInstalledInput) :
       NonPyInstalledInput := input.
   Definition extracted_fast_path_precondition
@@ -9358,10 +11035,7 @@ Module CallNonPyGeneralExtracted.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply call_non_py_general_refinement.
-    - apply source_non_py_runtime_sound.
-    - exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -9386,7 +11060,7 @@ Module CallNonPyGeneralExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -9401,18 +11075,14 @@ Module CallNonPyGeneralExtracted.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_call_non_py_general_matches_generic.
-    apply source_non_py_runtime_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_non_py_call (installed_non_py_state input).
+      extracted_dispatch input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End CallNonPyGeneralExtracted.
 
@@ -9425,12 +11095,22 @@ Print Assumptions CallNonPyGeneralExtracted.extracted_dispatch_matches_generic.
 ''' + _render_call_rule_cris_bridge("CallNonPyGeneralExtracted")
 
 
-def _generate_call_non_py_general_template(rule: SpecializationRule) -> str:
-    return _generate_call_non_py_general(rule, structural=True)
+def _generate_call_non_py_general_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_call_non_py_general(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 def _generate_get_iter(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "GET_ITER_SELF": (
@@ -9545,6 +11225,80 @@ def _generate_get_iter(
     ):
         raise CodegenError(f"{rule.name} fast action changed")
 
+    generic_definition = '''  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_get_iter (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply source_generic_branch_order_sound.
+    exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_get_iter_matches_generic.
+    apply source_installation_sound.'''
+    dispatch_rhs = "generic_get_iter (extracted_state input)"
+    dispatch_proof = '''intros input.
+    change (contextual_refinement
+      (CPythonSpecialization.dispatch extracted_semantics input)
+      (extracted_generic input)).
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "ordered-get-iter-dispatch"
+            or generic_path_ir.value_domain
+            != "ordered-get-iter-construction"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed GET_ITER path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic branch order/marker, installer,
+      and selected action are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_get_iter (extracted_state input).
+
+  Theorem extracted_generic_matches_generic :
+    forall input,
+      extracted_generic input = generic_get_iter (extracted_state input).
+  Proof.
+    intros input.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - apply source_generic_branch_order_sound. exact Hguard.
+    - reflexivity.
+  Qed.'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_get_iter, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_get_iter extracted_kind (extracted_state input));
+      reflexivity.'''
+        dispatch_rhs = "generic_get_iter (extracted_state input)"
+        dispatch_proof = '''intros input.
+    transitivity (extracted_generic input).
+    - change (contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input)).
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations input).
+    - apply extracted_generic_matches_generic.'''
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String.
@@ -9591,9 +11345,7 @@ Module {module_name}.
   Definition extracted_specialized
       (input : InstalledInput extracted_kind) : Outcome :=
     specialized_get_iter extracted_kind (extracted_state input).
-  Definition extracted_generic
-      (input : InstalledInput extracted_kind) : Outcome :=
-    generic_get_iter (extracted_state input).
+{generic_definition}
   Definition extracted_deopt
       (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
     input.
@@ -9619,9 +11371,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply source_generic_branch_order_sound.
-    exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -9646,7 +11396,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -9662,17 +11412,14 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_get_iter_matches_generic.
-    apply source_installation_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input = generic_get_iter (extracted_state input).
+      CPythonSpecialization.dispatch extracted_semantics input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -9688,6 +11435,7 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 def _generate_for_iter(
     rule: SpecializationRule, *, structural: bool = False,
     normalized_rule: "NormalizedRule | None" = None,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "FOR_ITER_LIST": {
@@ -9869,23 +11617,23 @@ def _generate_for_iter(
         },
     }
     if structural:
-        from .templates.families.iterator import (
-            FOR_ITER_ORDERED,
-            match_iterator,
-            resolve_iterator_variant,
-        )
+        from .templates.typed_renderer_bindings import typed_renderer_bindings
+
         if normalized_rule is None:
             raise CodegenError(
                 "structural backend requires the matched normalized rule"
             )
         normalized = normalized_rule
-        matched, diagnostic = match_iterator(FOR_ITER_ORDERED, normalized)
-        if not matched:
-            raise CodegenError(diagnostic)
-        variant = resolve_iterator_variant(FOR_ITER_ORDERED, normalized)
+        try:
+            bindings = dict(typed_renderer_bindings(
+                "iterator.for-iter-tagged-dispatch.v1", normalized
+            ))
+        except ValueError as error:
+            raise CodegenError(str(error)) from error
+        kind = bindings.get("iterator_kind")
         candidates = tuple(
             candidate for candidate in specs.values()
-            if candidate["kind"] == variant.rocq_kind
+            if candidate["kind"] == kind
         )
         if len(candidates) != 1:
             raise CodegenError(
@@ -9953,6 +11701,82 @@ def _generate_for_iter(
 
     module_name = spec["module"]
     kind = spec["kind"]
+    generic_definition = '''  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_for_iter (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply source_generic_step_sound.
+    exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_for_iter_matches_generic.
+    apply source_installation_sound.'''
+    dispatch_rhs = "generic_for_iter (extracted_state input)"
+    dispatch_proof = '''intros input.
+    change (contextual_refinement
+      (CPythonSpecialization.dispatch extracted_semantics input)
+      (extracted_generic input)).
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            not in {
+                "tagged-marker-iteration-dispatch",
+                "iterator-object-tp-iternext-dispatch",
+            }
+            or generic_path_ir.value_domain
+            != "ordered-for-iter-construction"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed FOR_ITER path disagrees with the source action"
+            )
+        generic_definition = f'''  (** The SourceEffectIR certificate binds
+      the generic iterator protocol, marker producer, installer route, and
+      selected fast action in one content-addressed relational slice. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_for_iter (extracted_state input).
+
+  Theorem extracted_generic_matches_generic :
+    forall input,
+      extracted_generic input = generic_for_iter (extracted_state input).
+  Proof.
+    intros input.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - apply source_generic_step_sound. exact Hguard.
+    - reflexivity.
+  Qed.'''
+        refinement_proof = '''intros input Hguard.
+    unfold extracted_generic. rewrite Hguard. reflexivity.'''
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_for_iter, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_for_iter extracted_kind (extracted_state input));
+      reflexivity.'''
+        dispatch_rhs = "generic_for_iter (extracted_state input)"
+        dispatch_proof = '''intros input.
+    transitivity (extracted_generic input).
+    - change (contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input)).
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations input).
+    - apply extracted_generic_matches_generic.'''
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String.
@@ -10001,9 +11825,7 @@ Module {module_name}.
   Definition extracted_specialized
       (input : InstalledInput extracted_kind) : Outcome :=
     specialized_for_iter extracted_kind (extracted_state input).
-  Definition extracted_generic
-      (input : InstalledInput extracted_kind) : Outcome :=
-    generic_for_iter (extracted_state input).
+{generic_definition}
   Definition extracted_deopt
       (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
     input.
@@ -10029,9 +11851,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply source_generic_step_sound.
-    exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -10056,7 +11876,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -10072,17 +11892,14 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_for_iter_matches_generic.
-    apply source_installation_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input = generic_for_iter (extracted_state input).
+      CPythonSpecialization.dispatch extracted_semantics input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -10095,7 +11912,12 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 '''
 
 
-def _generate_send(rule: SpecializationRule, *, structural: bool = False) -> str:
+def _generate_send(
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     specs = {
         "SEND_GEN": {
             "module": "SendGenExtracted",
@@ -10351,6 +12173,77 @@ def _generate_send(rule: SpecializationRule, *, structural: bool = False) -> str
 
     module_name = spec["module"]
     kind = spec["kind"]
+    generic_definition = '''  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_send (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply source_generic_step_sound.
+    exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_send_matches_generic.
+    apply source_installation_sound.'''
+    dispatch_rhs = "generic_send (extracted_state input)"
+    dispatch_proof = '''intros input.
+    change (contextual_refinement
+      (CPythonSpecialization.dispatch extracted_semantics input)
+      (extracted_generic input)).
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "ordered-send-dispatch"
+            or generic_path_ir.value_domain != "ordered-send-construction"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed SEND path disagrees with the source action"
+            )
+        generic_definition = f'''  (** The SourceEffectIR certificate binds
+      the generic SEND dispatch, marker producer, installer route, and
+      selected fast action by source content. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_send (extracted_state input).
+
+  Theorem extracted_generic_matches_generic :
+    forall input,
+      extracted_generic input = generic_send (extracted_state input).
+  Proof.
+    intros input.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - apply source_generic_step_sound. exact Hguard.
+    - reflexivity.
+  Qed.'''
+        refinement_proof = '''intros input Hguard.
+    unfold extracted_generic. rewrite Hguard. reflexivity.'''
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_send, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_send extracted_kind (extracted_state input));
+      reflexivity.'''
+        dispatch_rhs = "generic_send (extracted_state input)"
+        dispatch_proof = '''intros input.
+    transitivity (extracted_generic input).
+    - change (contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input)).
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations input).
+    - apply extracted_generic_matches_generic.'''
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String.
@@ -10398,9 +12291,7 @@ Module {module_name}.
   Definition extracted_specialized
       (input : InstalledInput extracted_kind) : Outcome :=
     specialized_send extracted_kind (extracted_state input).
-  Definition extracted_generic
-      (input : InstalledInput extracted_kind) : Outcome :=
-    generic_send (extracted_state input).
+{generic_definition}
   Definition extracted_deopt
       (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
     input.
@@ -10426,9 +12317,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply source_generic_step_sound.
-    exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -10453,7 +12342,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -10469,17 +12358,14 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_send_matches_generic.
-    apply source_installation_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input = generic_send (extracted_state input).
+      CPythonSpecialization.dispatch extracted_semantics input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -10494,6 +12380,7 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 def _generate_load_super_attr(
     rule: SpecializationRule, *, structural: bool = False,
     normalized_rule: "NormalizedRule | None" = None,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "LOAD_SUPER_ATTR_ATTR": {
@@ -10545,27 +12432,23 @@ def _generate_load_super_attr(
         },
     }
     if structural:
-        from .templates.families.load_super_attr import (
-            LOAD_SUPER_ATTR,
-            match_load_super_attr,
-            resolve_load_super_attr_variant,
-        )
+        from .templates.typed_renderer_bindings import typed_renderer_bindings
+
         if normalized_rule is None:
             raise CodegenError(
                 "structural backend requires the matched normalized rule"
             )
         normalized = normalized_rule
-        matched, diagnostic = match_load_super_attr(
-            LOAD_SUPER_ATTR, normalized
-        )
-        if not matched:
-            raise CodegenError(diagnostic)
-        variant = resolve_load_super_attr_variant(
-            LOAD_SUPER_ATTR, normalized
-        )
+        try:
+            bindings = dict(typed_renderer_bindings(
+                "load-super-attr.compiler-certified-context.v1", normalized
+            ))
+        except ValueError as error:
+            raise CodegenError(str(error)) from error
+        kind = bindings.get("load_super_attr_kind")
         candidates = tuple(
             candidate for candidate in specs.values()
-            if candidate["kind"] == variant.rocq_kind
+            if candidate["kind"] == kind
         )
         if len(candidates) != 1:
             raise CodegenError(
@@ -10722,6 +12605,51 @@ def _generate_load_super_attr(
     else:
         observation_statement = """observe_method (extracted_dispatch input) =
       observe_method (extracted_generic input)"""
+    generic_definition = '''  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_load_super_attr extracted_kind (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply source_generic_context_sound. exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_matches_generic.
+    apply source_installation_sound.'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "super-attribute-lookup-with-descriptor-and-call-effects"
+            or generic_path_ir.value_domain
+            != "load-super-attr-construction"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed LOAD_SUPER_ATTR path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Compiler context, generic lookup,
+      installer selection, and the direct super action are bound by this
+      SourceEffectIR path. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_super_attr extracted_kind (extracted_state input).'''
+        refinement_proof = '''intros input Hguard.
+    unfold extracted_generic. rewrite Hguard. reflexivity.'''
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, CPythonLoadSuperAttr.dispatch,
+      extracted_generic, extracted_guard, extracted_specialized.
+    destruct (guard_super_attr extracted_kind (extracted_state input));
+      reflexivity.'''
     return f'''(** Generated from [{rule.name}] in CPython
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String Bool.
@@ -10766,9 +12694,7 @@ Module {module_name}.
   Definition extracted_specialized
       (input : InstalledInput extracted_kind) : Outcome :=
     specialized_super_attr extracted_kind (extracted_state input).
-  Definition extracted_generic
-      (input : InstalledInput extracted_kind) : Outcome :=
-    generic_load_super_attr extracted_kind (extracted_state input).
+{generic_definition}
   Definition extracted_deopt
       (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
     input.
@@ -10793,8 +12719,7 @@ Module {module_name}.
       extracted_contextual_refinement
         (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply source_generic_context_sound. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -10820,7 +12745,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -10835,9 +12760,7 @@ Module {module_name}.
       extracted_contextual_refinement
         (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_matches_generic.
-    apply source_installation_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_observation_matches_generic :
@@ -10862,7 +12785,10 @@ Print Assumptions
 
 
 def _generate_unicode_add(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "BINARY_OP_ADD_UNICODE": {
@@ -11080,6 +13006,78 @@ def _generate_unicode_add(
 
     module_name = spec["module"]
     kind = spec["kind"]
+    generic_definition = '''  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_binary_add extracted_kind (extracted_state input).'''
+    refinement_proof = (
+        "intros input Hguard. apply source_generic_step_sound. exact Hguard."
+    )
+    conditional_proof = '''intros input.
+    apply dispatch_unicode_add_matches_generic.
+    exact (installed_precondition extracted_kind input).'''
+    dispatch_rhs = (
+        "generic_binary_add extracted_kind (extracted_state input)"
+    )
+    dispatch_proof = '''intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+    if generic_path_ir is not None:
+        expected_operation = (
+            "unicode-add-value-observation"
+            if kind == "UnicodeAddPlain"
+            else "unicode-inplace-add-store-observation"
+        )
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != expected_operation
+            or generic_path_ir.value_domain != "unicode-add-construction"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed Unicode-add path disagrees with the "
+                "source action"
+            )
+        generic_definition = f'''  (** The generic number/sequence slot path,
+      Unicode action, and installer route are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_binary_add extracted_kind (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_unicode_add, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (runtime_guard extracted_kind (extracted_state input));
+      reflexivity.'''
+        dispatch_rhs = (
+            "generic_binary_add extracted_kind (extracted_state input)"
+        )
+        dispatch_proof = '''intros input.
+    change ((if extracted_guard input
+      then extracted_specialized input
+      else extracted_generic (extracted_deopt input)) =
+      generic_binary_add extracted_kind (extracted_state input)).
+    destruct (extracted_guard input) eqn:Hguard.
+    - unfold extracted_specialized.
+      apply unicode_add_refinement.
+      + exact (installed_precondition extracted_kind input).
+      + exact Hguard.
+    - unfold extracted_deopt, extracted_generic.
+      rewrite Hguard. reflexivity.'''
     return f'''(** Generated from [{rule.name}] in CPython
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String Bool.
@@ -11122,9 +13120,7 @@ Module {module_name}.
   Definition extracted_specialized
       (input : InstalledInput extracted_kind) : Outcome :=
     specialized_unicode_add extracted_kind (extracted_state input).
-  Definition extracted_generic
-      (input : InstalledInput extracted_kind) : Outcome :=
-    generic_binary_add extracted_kind (extracted_state input).
+{generic_definition}
   Definition extracted_deopt
       (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
     input.
@@ -11149,7 +13145,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard. apply source_generic_step_sound. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -11174,7 +13170,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -11190,18 +13186,15 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_unicode_add_matches_generic.
-    exact (installed_precondition extracted_kind input).
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_binary_add extracted_kind (extracted_state input).
+      CPythonSpecialization.dispatch extracted_semantics input =
+        {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -11250,27 +13243,23 @@ def _generate_contains_op(
         },
     }
     if structural:
-        from .templates.families.contains_op import (
-            EXACT_CONTAINER_CONTAINS,
-            match_contains_op,
-            resolve_contains_op_variant,
-        )
+        from .templates.typed_renderer_bindings import typed_renderer_bindings
+
         if normalized_rule is None:
             raise CodegenError(
                 "structural backend requires the matched normalized rule"
             )
         normalized = normalized_rule
-        matched, diagnostic = match_contains_op(
-            EXACT_CONTAINER_CONTAINS, normalized
-        )
-        if not matched:
-            raise CodegenError(diagnostic)
-        variant = resolve_contains_op_variant(
-            EXACT_CONTAINER_CONTAINS, normalized
-        )
+        try:
+            bindings = dict(typed_renderer_bindings(
+                "membership.exact-container-direct.v1", normalized
+            ))
+        except ValueError as error:
+            raise CodegenError(str(error)) from error
+        kind = bindings.get("contains_op_kind")
         candidates = tuple(
             candidate for candidate in specs.values()
-            if candidate["kind"] == variant.rocq_kind
+            if candidate["kind"] == kind
         )
         if len(candidates) != 1:
             raise CodegenError(
@@ -11463,7 +13452,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -11656,6 +13645,7 @@ def _render_load_global(
     spec: dict[str, object],
     *,
     name_independent: bool,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if rule.family != "LOAD_GLOBAL" or rule.deopt.target != "LOAD_GLOBAL":
         raise CodegenError(f"{rule.name} family/deopt changed")
@@ -11716,6 +13706,68 @@ def _render_load_global(
 
     module_name = spec["module"]
     kind = spec["kind"]
+    generic_definition = '''  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_load_global (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply source_generic_step_sound. exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_load_global_matches_generic.
+    apply source_installation_sound.'''
+    dispatch_rhs = "generic_load_global (extracted_state input)"
+    dispatch_lhs = (
+        "CPythonSpecialization.dispatch extracted_semantics input"
+    )
+    dispatch_proof = '''intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != "ordered-global-lookup"
+            or generic_path_ir.value_domain
+            != "cache-version-ordered-lookup"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed LOAD_GLOBAL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** SourceEffectIR independently binds the
+      generic lookup, installer/cache relation, and selected fast action. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_global (extracted_state input).'''
+        refinement_proof = '''intros input Hguard.
+    unfold extracted_generic. rewrite Hguard. reflexivity.'''
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_load_global, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_load_global extracted_kind
+      (extracted_cache input) (extracted_state input)); reflexivity.'''
+        dispatch_proof = '''intros input.
+    change ((if extracted_guard input
+      then extracted_specialized input
+      else extracted_generic (extracted_deopt input)) =
+      generic_load_global (extracted_state input)).
+    destruct (extracted_guard input) eqn:Hguard.
+    - unfold extracted_specialized.
+      apply load_global_refinement.
+      + apply source_installation_sound.
+      + exact Hguard.
+    - unfold extracted_deopt, extracted_generic.
+      rewrite Hguard. reflexivity.'''
     return f'''(** Generated from [{rule.name}] in CPython
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String Bool.
@@ -11765,9 +13817,7 @@ Module {module_name}.
       (input : InstalledInput extracted_kind) : Outcome :=
     specialized_load_global extracted_kind
       (extracted_cache input) (extracted_state input).
-  Definition extracted_generic
-      (input : InstalledInput extracted_kind) : Outcome :=
-    generic_load_global (extracted_state input).
+{generic_definition}
   Definition extracted_deopt
       (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
     input.
@@ -11791,7 +13841,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard. apply source_generic_step_sound. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -11816,7 +13866,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -11833,16 +13883,13 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_load_global_matches_generic.
-    apply source_installation_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
-    forall input,
-      extracted_dispatch input = generic_load_global (extracted_state input).
+    forall input, {dispatch_lhs} = {dispatch_rhs}.
   Proof.
-    intros input. exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -11865,7 +13912,10 @@ def _generate_load_global(rule: SpecializationRule) -> str:
     return _render_load_global(rule, spec, name_independent=False)
 
 
-def _generate_load_global_template(rule: SpecializationRule) -> str:
+def _generate_load_global_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     candidates = tuple(
         spec
         for spec in _load_global_specs().values()
@@ -11876,12 +13926,18 @@ def _generate_load_global_template(rule: SpecializationRule) -> str:
     if len(candidates) != 1:
         raise CodegenError("LOAD_GLOBAL structure does not select one Rocq variant")
     return _render_load_global(
-        rule, candidates[0], name_independent=True
+        rule,
+        candidates[0],
+        name_independent=True,
+        generic_path_ir=generic_path_ir,
     )
 
 
 def _generate_store_subscr(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         "STORE_SUBSCR_LIST_INT": {
@@ -12049,8 +14105,7 @@ def _generate_store_subscr(
         cleanup = tuple(
             part
             for part in rule.parts
-            if isinstance(part, UopPart)
-            and "POP_TOP" in part.name
+            if _is_structural_cleanup_uop(part)
             and part.name != rule.fast_action.uop
         )
         structural_parts_ok = (
@@ -12237,6 +14292,78 @@ def _generate_store_subscr(
 
     module_name = spec["module"]
     kind = spec["kind"]
+    generic_definition = '''  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    generic_store_subscr (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply source_generic_step_sound.
+    exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_store_subscr_matches_generic.
+    apply source_installation_sound.'''
+    dispatch_rhs = "generic_store_subscr (extracted_state input)"
+    dispatch_proof = '''intros input.
+    change (contextual_refinement
+      (CPythonSpecialization.dispatch extracted_semantics input)
+      (extracted_generic input)).
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "alias-visible-item-assignment"
+            or generic_path_ir.value_domain != "store-subscr-construction"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed STORE_SUBSCR path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic item assignment, installer
+      routing, and the selected mutation action are independently bound by
+      the SourceEffectIR certificate below. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_store_subscr (extracted_state input).
+
+  Theorem extracted_generic_matches_generic :
+    forall input,
+      extracted_generic input = generic_store_subscr (extracted_state input).
+  Proof.
+    intros input.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - apply source_generic_step_sound. exact Hguard.
+    - reflexivity.
+  Qed.'''
+        refinement_proof = '''intros input Hguard.
+    unfold extracted_generic. rewrite Hguard. reflexivity.'''
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_store_subscr, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_store_subscr extracted_kind (extracted_state input));
+      reflexivity.'''
+        dispatch_rhs = "generic_store_subscr (extracted_state input)"
+        dispatch_proof = '''intros input.
+    transitivity (extracted_generic input).
+    - change (contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input)).
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations input).
+    - apply extracted_generic_matches_generic.'''
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}). Do not edit. *)
 From Stdlib Require Import List String.
@@ -12285,9 +14412,7 @@ Module {module_name}.
   Definition extracted_specialized
       (input : InstalledInput extracted_kind) : Outcome :=
     specialized_store_subscr extracted_kind (extracted_state input).
-  Definition extracted_generic
-      (input : InstalledInput extracted_kind) : Outcome :=
-    generic_store_subscr (extracted_state input).
+{generic_definition}
   Definition extracted_deopt
       (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
     input.
@@ -12313,9 +14438,7 @@ Module {module_name}.
         (extracted_specialized input)
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply source_generic_step_sound.
-    exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -12340,7 +14463,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -12356,18 +14479,14 @@ Module {module_name}.
         (extracted_dispatch input)
         (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_store_subscr_matches_generic.
-    apply source_installation_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_store_subscr (extracted_state input).
+      CPythonSpecialization.dispatch extracted_semantics input = {dispatch_rhs}.
   Proof.
-    intros input.
-    exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End {module_name}.
 
@@ -12386,7 +14505,82 @@ def _generate_call_ex_non_py(rule: SpecializationRule) -> str:
     return _render_call_ex_non_py(rule)
 
 
-def _render_call_ex_non_py(rule: SpecializationRule) -> str:
+def _render_call_ex_non_py(
+    rule: SpecializationRule,
+    *,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+
+    generic_definition = '''  Definition extracted_generic (input : Input) : ExOutcome :=
+    generic_call_ex (extracted_state input).'''
+    refinement_proof = '''intros input Hguard. apply source_call_ex_non_py_refinement.
+    exact Hguard.'''
+    deopt_proof = '''intros input Hguard.
+    apply source_call_ex_non_py_deopt_preservation. exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_call_ex_non_py_matches_generic.
+    apply non_py_installed_external_contract.'''
+    dispatch_rhs = "generic_call_ex (extracted_state input)"
+    dispatch_proof = (
+        "intros input. exact (extracted_conditional_contextual_refinement input)."
+    )
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "non-python-extended-call-with-tuple-and-periodic-effects"
+            or generic_path_ir.value_domain != "non-python-extended-direct-call"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed non-Python CALL_FUNCTION_EX path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic tuple normalization/call,
+      selected action, route, and periodic effects are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : Input) : ExOutcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_call_ex (extracted_state input).
+
+  Theorem extracted_generic_matches_generic :
+    forall input,
+      extracted_generic input = generic_call_ex (extracted_state input).
+  Proof.
+    intros input.
+    unfold extracted_generic.
+    destruct (extracted_guard input) eqn:Hguard.
+    - unfold extracted_specialized, extracted_guard in *.
+      apply source_call_ex_non_py_refinement. exact Hguard.
+    - reflexivity.
+  Qed.'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        deopt_proof = "reflexivity."
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_call_ex_non_py, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_call_ex_non_py (extracted_state input)); reflexivity.'''
+        dispatch_rhs = "generic_call_ex (extracted_state input)"
+        dispatch_proof = '''intros input.
+    transitivity (extracted_generic input).
+    - change (contextual_refinement
+        (CPythonSpecialization.dispatch extracted_semantics input)
+        (extracted_generic input)).
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations input).
+    - apply extracted_generic_matches_generic.'''
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
@@ -12436,8 +14630,7 @@ Module CallExNonPyGeneralExtracted.
     guard_call_ex_non_py (extracted_state input).
   Definition extracted_specialized (input : Input) : ExOutcome :=
     specialized_call_ex_non_py (extracted_state input).
-  Definition extracted_generic (input : Input) : ExOutcome :=
-    generic_call_ex (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : Input) : Input := input.
   Definition extracted_fast_path_precondition (input : Input) : Prop :=
     ex_non_py_fast_path_precondition (extracted_state input).
@@ -12457,8 +14650,7 @@ Module CallExNonPyGeneralExtracted.
       contextual_refinement
         (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard. apply source_call_ex_non_py_refinement.
-    exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -12468,8 +14660,7 @@ Module CallExNonPyGeneralExtracted.
         (extracted_generic (extracted_deopt input))
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply source_call_ex_non_py_deopt_preservation. exact Hguard.
+    {deopt_proof}
   Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
@@ -12486,7 +14677,7 @@ Module CallExNonPyGeneralExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -12500,15 +14691,13 @@ Module CallExNonPyGeneralExtracted.
       contextual_refinement
         (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_call_ex_non_py_matches_generic.
-    apply non_py_installed_external_contract.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input = generic_call_ex (extracted_state input).
-  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+      CPythonSpecialization.dispatch extracted_semantics input = {dispatch_rhs}.
+  Proof. {dispatch_proof} Qed.
 End CallExNonPyGeneralExtracted.
 
 Print Assumptions CallExNonPyGeneralExtracted.extracted_guard_sufficient.
@@ -12520,7 +14709,10 @@ Print Assumptions
 
 
 def _generate_final_rule(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     if structural:
         from .final_rules_construction import RuleEvidence
@@ -12792,6 +14984,7 @@ def _generate_final_rule(
             "    apply installed_init_cache_contract."
         )
     elif module == "BinaryOpExtendExtracted":
+        dispatch_name = "dispatch_extend"
         dispatch_expression = "dispatch_extend (extracted_state input)"
         dispatch_proof = (
             "apply dispatch_extend_matches_generic.\n"
@@ -12804,6 +14997,60 @@ def _generate_final_rule(
         dispatch_proof = (
             "exact (CPythonSpecialization.conditional_contextual_refinement\n"
             "      extracted_semantics extracted_proof_obligations input)."
+        )
+
+    generic_definition = f'''  Definition extracted_generic (input : Input) :=
+    {generic} (extracted_state input).'''
+    guard_proof = f"apply {source_guard}."
+    refinement_proof = f"apply {source_refine}."
+    deopt_proof = f"apply {source_deopt}."
+    conditional_proof = dispatch_proof
+    if generic_path_ir is not None:
+        expected_path = (
+            (
+                "class-call-with-init-frame-and-cleanup-effects",
+                "call-alloc-init-construction",
+            )
+            if module == "CallAllocAndEnterInitExtracted"
+            else (
+                "descriptor-dispatched-binary-operation",
+                "binary-extend-construction",
+            )
+        )
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != expected_path[0]
+            or generic_path_ir.value_domain != expected_path[1]
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed final-rule path disagrees with the source action"
+            )
+        generic_definition = f'''  (** The guarded generic transition and its
+      action/context relation are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : Input) :=
+    if extracted_guard input
+    then extracted_specialized input
+    else {generic} (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        deopt_proof = "reflexivity."
+        conditional_proof = (
+            f"unfold extracted_dispatch, {dispatch_name}, extracted_generic, "
+            "extracted_guard, extracted_specialized.\n"
+            f"    destruct ({guard} (extracted_state input)); reflexivity."
         )
 
     return f'''(** Generated by [tools.cpython_specialize] from
@@ -12838,21 +15085,21 @@ Module {module}.
   Definition extracted_guard (input : Input) := {guard} (extracted_state input).
   Definition extracted_specialized (input : Input) :=
     {specialized} (extracted_state input).
-  Definition extracted_generic (input : Input) := {generic} (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : Input) := input.
   Definition extracted_fast_path_precondition (input : Input) :=
     {precondition} (extracted_state input).
 
   Theorem extracted_guard_sufficient : forall input,
     extracted_guard input = true -> extracted_fast_path_precondition input.
-  Proof. apply {source_guard}. Qed.
+  Proof. {guard_proof} Qed.
   Theorem extracted_refinement : forall input, extracted_guard input = true ->
     {refinement} (extracted_specialized input) (extracted_generic input).
-  Proof. apply {source_refine}. Qed.
+  Proof. {refinement_proof} Qed.
   Theorem extracted_deopt_preservation : forall input,
     extracted_guard input = false ->
     {refinement} (extracted_generic (extracted_deopt input)) (extracted_generic input).
-  Proof. apply {source_deopt}. Qed.
+  Proof. {deopt_proof} Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
     {{| CPythonSpecialization.State := Input;
@@ -12865,13 +15112,18 @@ Module {module}.
        CPythonSpecialization.contextual_refinement := {refinement} |}}.
   Definition extracted_proof_obligations :
     CPythonSpecialization.ProofObligations extracted_semantics.
-  Proof. constructor; [exact extracted_guard_sufficient|exact extracted_refinement|exact extracted_deopt_preservation]. Defined.
+  Proof.
+    apply CPythonEffectBridges.assemble_stage_obligations.
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
   Definition extracted_dispatch (input : Input) : {outcome} :=
     {dispatch_expression}.
   Theorem extracted_conditional_contextual_refinement : forall input,
     {refinement} (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input. {dispatch_proof}
+    intros input. {conditional_proof}
   Qed.
   Theorem extracted_dispatch_matches_generic : forall input,
     extracted_dispatch input = extracted_generic input.
@@ -12885,7 +15137,11 @@ Print Assumptions {module}.extracted_dispatch_matches_generic.
 
 
 def _render_call_kw(
-    rule: SpecializationRule, *, is_python: bool, is_bound: bool = False
+    rule: SpecializationRule,
+    *,
+    is_python: bool,
+    is_bound: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     module_name = (
         "CallKwBoundMethodExtracted"
@@ -12980,6 +15236,68 @@ def _render_call_kw(
         family_dispatch = "dispatch_call_kw_non_py"
         family_dispatch_theorem = "dispatch_call_kw_non_py_matches_generic"
         family_contract = "non_py_installed_vectorcall_contract"
+
+    generic_definition = f'''  Definition extracted_generic (input : {input_type}) : KwOutcome :=
+    generic_call_kw (extracted_state input).'''
+    refinement_proof = (
+        f"intros input Hguard. apply {source_refinement}. exact Hguard."
+    )
+    deopt_proof = (
+        f"intros input Hguard. apply {deopt_theorem}. exact Hguard."
+    )
+    conditional_proof = f'''intros input.
+    apply {family_dispatch_theorem}.
+    apply {family_contract}.'''
+    dispatch_rhs = f"generic_call_kw ({state_projection} input)"
+    dispatch_proof = (
+        "intros input. exact (extracted_conditional_contextual_refinement input)."
+    )
+    if generic_path_ir is not None:
+        expected_operation = (
+            "python-keyword-call-with-frame-and-exception-effects"
+            if is_python
+            else "non-python-keyword-call-with-vectorcall-and-periodic-effects"
+        )
+        expected_domain = (
+            "python-keyword-frame-entry"
+            if is_python else "non-python-keyword-vectorcall"
+        )
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation != expected_operation
+            or generic_path_ir.value_domain != expected_domain
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed keyword CALL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Keyword-call action, installer, frame/cache
+      context, and observable effects are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : {input_type}) : KwOutcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_call_kw (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        deopt_proof = "reflexivity."
+        conditional_proof = f'''intros input.
+    unfold extracted_dispatch, {family_dispatch}, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct ({guard} (extracted_state input)); reflexivity.'''
+        dispatch_rhs = "extracted_generic input"
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -13029,8 +15347,7 @@ Module {module_name}.
     {guard} (extracted_state input).
   Definition extracted_specialized (input : {input_type}) : KwOutcome :=
     {specialized} (extracted_state input).
-  Definition extracted_generic (input : {input_type}) : KwOutcome :=
-    generic_call_kw (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : {input_type}) : {input_type} := input.
   Definition extracted_fast_path_precondition
       (input : {input_type}) : Prop :=
@@ -13050,7 +15367,7 @@ Module {module_name}.
       contextual_refinement
         (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard. apply {source_refinement}. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -13060,7 +15377,7 @@ Module {module_name}.
         (extracted_generic (extracted_deopt input))
         (extracted_generic input).
   Proof.
-    intros input Hguard. apply {deopt_theorem}. exact Hguard.
+    {deopt_proof}
   Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
@@ -13077,7 +15394,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -13091,15 +15408,13 @@ Module {module_name}.
       contextual_refinement
         (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input.
-    apply {family_dispatch_theorem}.
-    apply {family_contract}.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input = generic_call_kw ({state_projection} input).
-  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+      extracted_dispatch input = {dispatch_rhs}.
+  Proof. {dispatch_proof} Qed.
 End {module_name}.
 
 Print Assumptions {module_name}.extracted_guard_sufficient.
@@ -13117,7 +15432,10 @@ def _generate_call_kw(rule: SpecializationRule) -> str:
     return _render_call_kw(rule, is_python=rule.name == CALL_KW_PY_TARGET)
 
 
-def _generate_call_kw_template(rule: SpecializationRule) -> str:
+def _generate_call_kw_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Render the guarded Python-keyword frame variant from structure."""
 
     if rule.family != "CALL_KW" or rule.deopt.target != "CALL_KW":
@@ -13167,10 +15485,18 @@ def _generate_call_kw_template(rule: SpecializationRule) -> str:
         or rule.runtime_effects[0].classification != "python_exception"
     ):
         raise CodegenError("keyword-call template structure changed")
-    return _render_call_kw(rule, is_python=True, is_bound=bound)
+    return _render_call_kw(
+        rule,
+        is_python=True,
+        is_bound=bound,
+        generic_path_ir=generic_path_ir,
+    )
 
 
-def _generate_call_kw_non_py_template(rule: SpecializationRule) -> str:
+def _generate_call_kw_non_py_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Render raw keyword vectorcall from its extracted structure."""
 
     body = rule.fast_action.body
@@ -13226,10 +15552,17 @@ def _generate_call_kw_non_py_template(rule: SpecializationRule) -> str:
     )
     if any(fragment not in body for fragment in required_fragments):
         raise CodegenError("non-Python keyword vectorcall evidence changed")
-    return _render_call_kw(rule, is_python=False)
+    return _render_call_kw(
+        rule,
+        is_python=False,
+        generic_path_ir=generic_path_ir,
+    )
 
 
-def _generate_call_ex_non_py_template(rule: SpecializationRule) -> str:
+def _generate_call_ex_non_py_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Render direct non-Python CALL_FUNCTION_EX from structure."""
 
     if (
@@ -13244,10 +15577,16 @@ def _generate_call_ex_non_py_template(rule: SpecializationRule) -> str:
         )
     ):
         raise CodegenError("non-Python extended-call structure changed")
-    return _render_call_ex_non_py(rule)
+    return _render_call_ex_non_py(
+        rule,
+        generic_path_ir=generic_path_ir,
+    )
 
 
-def _generate_call_ex_py_template(rule: SpecializationRule) -> str:
+def _generate_call_ex_py_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
     """Render guarded Python CALL_FUNCTION_EX from source structure."""
 
     if (
@@ -13260,6 +15599,59 @@ def _generate_call_ex_py_template(rule: SpecializationRule) -> str:
         )
     ):
         raise CodegenError("guarded Python extended-call structure changed")
+
+    generic_definition = '''  Definition extracted_generic (input : Input) : ExOutcome :=
+    generic_call_ex (extracted_state input).'''
+    refinement_proof = '''intros input Hguard.
+    apply source_call_ex_py_refinement. exact Hguard.'''
+    deopt_proof = '''intros input Hguard.
+    apply call_ex_py_guarded_deopt_preservation. exact Hguard.'''
+    conditional_proof = '''intros input.
+    apply dispatch_call_ex_py_guarded_matches_generic.
+    apply py_installed_frame_contract.'''
+    dispatch_rhs = "generic_call_ex (extracted_state input)"
+    dispatch_proof = (
+        "intros input. exact (extracted_conditional_contextual_refinement input)."
+    )
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "python-extended-call-with-frame-and-exception-effects"
+            or generic_path_ir.value_domain != "python-extended-frame-entry"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed Python CALL_FUNCTION_EX path disagrees "
+                "with the source action"
+            )
+        generic_definition = f'''  (** Extended-call normalization, frame
+      entry, installer routing, and observable effects are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : Input) : ExOutcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_call_ex (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        deopt_proof = "reflexivity."
+        conditional_proof = '''intros input.
+    unfold extracted_dispatch, dispatch_call_ex_py_guarded,
+      extracted_generic, extracted_guard, extracted_specialized.
+    destruct (guard_call_ex_py_guarded (extracted_state input)); reflexivity.'''
+        dispatch_rhs = "extracted_generic input"
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
 
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
@@ -13307,8 +15699,7 @@ Module CallExPyExtracted.
     guard_call_ex_py_guarded (extracted_state input).
   Definition extracted_specialized (input : Input) : ExOutcome :=
     specialized_call_ex_py (extracted_state input).
-  Definition extracted_generic (input : Input) : ExOutcome :=
-    generic_call_ex (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : Input) : Input := input.
   Definition extracted_fast_path_precondition (input : Input) : Prop :=
     ex_py_guarded_fast_path_precondition (extracted_state input).
@@ -13328,8 +15719,7 @@ Module CallExPyExtracted.
       contextual_refinement
         (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply source_call_ex_py_refinement. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -13339,8 +15729,7 @@ Module CallExPyExtracted.
         (extracted_generic (extracted_deopt input))
         (extracted_generic input).
   Proof.
-    intros input Hguard.
-    apply call_ex_py_guarded_deopt_preservation. exact Hguard.
+    {deopt_proof}
   Qed.
 
   Definition extracted_semantics : CPythonSpecialization.Semantics :=
@@ -13357,7 +15746,7 @@ Module CallExPyExtracted.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -13371,16 +15760,14 @@ Module CallExPyExtracted.
       contextual_refinement
         (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_call_ex_py_guarded_matches_generic.
-    apply py_installed_frame_contract.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input = generic_call_ex (extracted_state input).
+      extracted_dispatch input = {dispatch_rhs}.
   Proof.
-    intros input. exact (extracted_conditional_contextual_refinement input).
+    {dispatch_proof}
   Qed.
 End CallExPyExtracted.
 
@@ -13522,6 +15909,8 @@ Print Assumptions {module_name}.extracted_failure_region.
 def _generate_control_flow(
     rule: SpecializationRule, *, structural: bool = False,
     normalized_rule: "NormalizedRule | None" = None,
+    generic_path_ir: "GenericPathIR | None" = None,
+    renderer_terminal_id: str | None = None,
 ) -> str:
     specs = {
         "JumpBackwardNoJit": (
@@ -13542,27 +15931,30 @@ def _generate_control_flow(
         ),
     }
     if structural:
-        from .templates.families.control_transfer import (
-            BACKWARD_TRANSFER,
-            RESUME_MAINTENANCE,
-            match_control_transfer,
-            resolve_control_transfer_variant,
-        )
+        from .templates.typed_renderer_bindings import typed_renderer_bindings
+
         if normalized_rule is None:
             raise CodegenError(
                 "structural backend requires the matched normalized rule"
             )
+        if renderer_terminal_id is None:
+            raise CodegenError(
+                "structural control renderer lacks its typed terminal"
+            )
         normalized = normalized_rule
-        template = (
-            BACKWARD_TRANSFER
-            if rule.family == "JUMP_BACKWARD"
-            else RESUME_MAINTENANCE
-        )
-        matched, diagnostic = match_control_transfer(template, normalized)
-        if not matched:
-            raise CodegenError(diagnostic)
-        variant = resolve_control_transfer_variant(template, normalized)
-        module_name, kind = specs[variant.rocq_kind]
+        try:
+            bindings = dict(typed_renderer_bindings(
+                renderer_terminal_id, normalized
+            ))
+        except ValueError as error:
+            raise CodegenError(str(error)) from error
+        kind = bindings.get("control_transfer_kind")
+        try:
+            module_name, kind = specs[kind]
+        except KeyError as error:
+            raise CodegenError(
+                "control-transfer semantic kind has no Rocq backend"
+            ) from error
         expected_contract = (
             f"trusted:macro:{rule.fast_action.uop.removeprefix('macro:')}"
             if rule.fast_action.kind == "macro"
@@ -13637,6 +16029,69 @@ def _generate_control_flow(
             getattr(part, "name", "flush") for part in rule.parts
         )
 
+    generic_definition = f'''  Definition extracted_generic (input : Input) : Outcome :=
+    generic_control {kind} (extracted_state input).'''
+    refinement_proof = (
+        "intros input Hguard. apply source_control_refinement. exact Hguard."
+    )
+    conditional_proof = '''intros input.
+    apply dispatch_control_matches_generic.
+    apply source_installation_sound.'''
+    dispatch_rhs = f"generic_control {kind} (extracted_state input)"
+    dispatch_proof = '''intros input.
+    exact (CPythonSpecialization.conditional_contextual_refinement
+      extracted_semantics extracted_proof_obligations input).'''
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            not in {
+                "backward-control-transfer",
+                "resume-maintenance-check",
+            }
+            or generic_path_ir.value_domain
+            != "control-transfer-construction"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed control-flow path disagrees with the source action"
+            )
+        generic_definition = f'''  (** The source-derived relational slice
+      covers the generic control component and the selected tier action. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : Input) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_control {kind} (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = f'''intros input.
+    unfold extracted_dispatch, dispatch_control, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_control {kind} (extracted_state input)); reflexivity.'''
+        dispatch_proof = '''intros input.
+    transitivity (extracted_generic input).
+    - exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations input).
+    - unfold extracted_generic.
+      destruct (extracted_guard input) eqn:Hguard.
+      + unfold extracted_specialized.
+        apply control_refinement.
+        * apply source_installation_sound.
+        * exact Hguard.
+      + reflexivity.'''
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -13683,8 +16138,7 @@ Module {module_name}.
     guard_control {kind} (extracted_state input).
   Definition extracted_specialized (input : Input) : Outcome :=
     specialized_control {kind} (extracted_jit input) (extracted_state input).
-  Definition extracted_generic (input : Input) : Outcome :=
-    generic_control {kind} (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : Input) : Input := input.
   Definition extracted_fast_path_precondition (input : Input) : Prop :=
     fast_path_precondition {kind} (extracted_state input).
@@ -13706,7 +16160,7 @@ Module {module_name}.
       contextual_refinement
         (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard. apply source_control_refinement. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -13731,7 +16185,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -13745,15 +16199,13 @@ Module {module_name}.
       contextual_refinement
         (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_control_matches_generic.
-    apply source_installation_sound.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input = generic_control {kind} (extracted_state input).
-  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+      CPythonSpecialization.dispatch extracted_semantics input = {dispatch_rhs}.
+  Proof. {dispatch_proof} Qed.
 End {module_name}.
 
 Print Assumptions {module_name}.extracted_guard_sufficient.
@@ -13766,7 +16218,10 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 
 
 def _generate_call_purpose(
-    rule: SpecializationRule, *, structural: bool = False
+    rule: SpecializationRule,
+    *,
+    structural: bool = False,
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     specs = {
         CALL_PURPOSE_BUILTIN_CLASS: (
@@ -13876,6 +16331,57 @@ def _generate_call_purpose(
             getattr(part, "name", "flush") for part in rule.parts
         )
 
+    generic_definition = f'''  Definition extracted_generic (input : Input) : PurposeOutcome :=
+    generic_purpose_call {kind} (extracted_state input).'''
+    refinement_proof = (
+        "intros input Hguard. apply source_purpose_refinement. exact Hguard."
+    )
+    conditional_proof = f'''intros input.
+    apply dispatch_purpose_matches_generic.
+    - apply source_precondition_sound.
+    - apply source_contract_explicit.'''
+    dispatch_rhs = f"generic_purpose_call {kind} (extracted_state input)"
+    dispatch_proof = (
+        "intros input. exact (extracted_conditional_contextual_refinement input)."
+    )
+    if generic_path_ir is not None:
+        if (
+            not generic_path_ir.resolved
+            or generic_path_ir.extraction_kind
+            != "guard-directed-source-effect-slice"
+            or generic_path_ir.semantic_operation
+            != "fixed-purpose-call-with-heap-and-periodic-effects"
+            or generic_path_ir.value_domain != "fixed-purpose-observable-call"
+            or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+            or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        ):
+            raise CodegenError(
+                "guard-directed observable CALL path disagrees with the source action"
+            )
+        generic_definition = f'''  (** Generic CALL observation, installer
+      context, selected action, heap, and periodic effects are SourceEffect-bound. *)
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition generic_path_source_content_sha256 : string :=
+    {_rocq_string(generic_path_ir.source_content_hash)}.
+
+  Definition extracted_generic (input : Input) : PurposeOutcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_purpose_call {kind} (extracted_state input).'''
+        refinement_proof = (
+            "intros input Hguard. unfold extracted_generic. "
+            "rewrite Hguard. reflexivity."
+        )
+        conditional_proof = f'''intros input.
+    unfold extracted_dispatch, dispatch_purpose, extracted_generic,
+      extracted_guard, extracted_specialized.
+    destruct (guard_purpose {kind} (extracted_state input)); reflexivity.'''
+        dispatch_rhs = "extracted_generic input"
+        dispatch_proof = "exact extracted_conditional_contextual_refinement."
+
     return f'''(** Generated by [tools.cpython_specialize] from
     {rule.source.cpython_version} ({rule.source.commit}).  Do not edit. *)
 From Stdlib Require Import List String.
@@ -13922,8 +16428,7 @@ Module {module_name}.
     guard_purpose {kind} (extracted_state input).
   Definition extracted_specialized (input : Input) : PurposeOutcome :=
     specialized_purpose_call {kind} (extracted_state input).
-  Definition extracted_generic (input : Input) : PurposeOutcome :=
-    generic_purpose_call {kind} (extracted_state input).
+{generic_definition}
   Definition extracted_deopt (input : Input) : Input := input.
   Definition extracted_fast_path_precondition (input : Input) : Prop :=
     purpose_fast_path_precondition {kind} (extracted_state input).
@@ -13944,7 +16449,7 @@ Module {module_name}.
       contextual_refinement
         (extracted_specialized input) (extracted_generic input).
   Proof.
-    intros input Hguard. apply source_purpose_refinement. exact Hguard.
+    {refinement_proof}
   Qed.
 
   Theorem extracted_deopt_preservation :
@@ -13969,7 +16474,7 @@ Module {module_name}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_refinement.
     - exact extracted_deopt_preservation.
@@ -13983,17 +16488,13 @@ Module {module_name}.
       contextual_refinement
         (extracted_dispatch input) (extracted_generic input).
   Proof.
-    intros input.
-    apply dispatch_purpose_matches_generic.
-    - apply source_precondition_sound.
-    - apply source_contract_explicit.
+    {conditional_proof}
   Qed.
 
   Theorem extracted_dispatch_matches_generic :
     forall input,
-      extracted_dispatch input =
-        generic_purpose_call {kind} (extracted_state input).
-  Proof. intros input. exact (extracted_conditional_contextual_refinement input). Qed.
+      extracted_dispatch input = {dispatch_rhs}.
+  Proof. {dispatch_proof} Qed.
 End {module_name}.
 
 Print Assumptions {module_name}.extracted_guard_sufficient.
@@ -14007,36 +16508,84 @@ Print Assumptions {module_name}.extracted_dispatch_matches_generic.
 
 RocqBackend = Callable[..., str]
 
-def _generate_control_flow_template(
-    rule: SpecializationRule, normalized_rule: "NormalizedRule"
+def _generate_control_backward_template(
+    rule: SpecializationRule,
+    normalized_rule: "NormalizedRule",
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     return _generate_control_flow(
-        rule, structural=True, normalized_rule=normalized_rule
+        rule,
+        structural=True,
+        normalized_rule=normalized_rule,
+        generic_path_ir=generic_path_ir,
+        renderer_terminal_id="control-flow.backward-transfer.v1",
     )
 
 
-def _generate_send_template(rule: SpecializationRule) -> str:
-    return _generate_send(rule, structural=True)
+def _generate_control_resume_template(
+    rule: SpecializationRule,
+    normalized_rule: "NormalizedRule",
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_control_flow(
+        rule,
+        structural=True,
+        normalized_rule=normalized_rule,
+        generic_path_ir=generic_path_ir,
+        renderer_terminal_id="control-flow.resume-maintenance.v1",
+    )
 
 
-def _generate_get_iter_template(rule: SpecializationRule) -> str:
-    return _generate_get_iter(rule, structural=True)
+def _generate_send_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_send(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
+
+
+def _generate_get_iter_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_get_iter(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 def _generate_for_iter_template(
-    rule: SpecializationRule, normalized_rule: "NormalizedRule"
+    rule: SpecializationRule,
+    normalized_rule: "NormalizedRule",
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     return _generate_for_iter(
-        rule, structural=True, normalized_rule=normalized_rule
+        rule,
+        structural=True,
+        normalized_rule=normalized_rule,
+        generic_path_ir=generic_path_ir,
     )
 
 
-def _generate_store_subscr_template(rule: SpecializationRule) -> str:
-    return _generate_store_subscr(rule, structural=True)
+def _generate_store_subscr_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_store_subscr(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 def _generate_contains_op_template(
-    rule: SpecializationRule, normalized_rule: "NormalizedRule"
+    rule: SpecializationRule,
+    normalized_rule: "NormalizedRule",
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     from .contains_op_rule_rocq_codegen import (
         ContainsOpRuleCodegenError,
@@ -14044,36 +16593,80 @@ def _generate_contains_op_template(
     )
 
     try:
-        return generate_contains_op_rule_rocq(rule, normalized_rule)
+        return generate_contains_op_rule_rocq(
+            rule,
+            normalized_rule,
+            generic_path_ir=generic_path_ir,
+        )
     except ContainsOpRuleCodegenError as error:
         raise CodegenError(str(error)) from error
 
 
-def _generate_unicode_add_template(rule: SpecializationRule) -> str:
-    return _generate_unicode_add(rule, structural=True)
+def _generate_unicode_add_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_unicode_add(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
-def _generate_binary_extend_template(rule: SpecializationRule) -> str:
-    return _generate_final_rule(rule, structural=True)
+def _generate_binary_extend_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_final_rule(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
-def _generate_call_alloc_init_template(rule: SpecializationRule) -> str:
-    return _generate_final_rule(rule, structural=True)
+def _generate_call_alloc_init_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_final_rule(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
-def _generate_call_purpose_template(rule: SpecializationRule) -> str:
-    return _generate_call_purpose(rule, structural=True)
+def _generate_call_purpose_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_call_purpose(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
-def _generate_to_bool_always_true_template(rule: SpecializationRule) -> str:
-    return _generate_to_bool_always_true(rule, structural=True)
+def _generate_to_bool_always_true_template(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    return _generate_to_bool_always_true(
+        rule,
+        structural=True,
+        generic_path_ir=generic_path_ir,
+    )
 
 
 def _generate_load_super_attr_template(
-    rule: SpecializationRule, normalized_rule: "NormalizedRule"
+    rule: SpecializationRule,
+    normalized_rule: "NormalizedRule",
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     return _generate_load_super_attr(
-        rule, structural=True, normalized_rule=normalized_rule
+        rule,
+        structural=True,
+        normalized_rule=normalized_rule,
+        generic_path_ir=generic_path_ir,
     )
 
 
@@ -14208,7 +16801,7 @@ Module {module}.
   Definition extracted_proof_obligations :
       CPythonSpecialization.ProofObligations extracted_semantics.
   Proof.
-    constructor.
+    apply CPythonEffectBridges.assemble_stage_obligations.
     - exact extracted_guard_sufficient.
     - exact extracted_guarded_refinement.
     - exact extracted_deopt_preservation.
@@ -14278,8 +16871,8 @@ EXTRACTION_ADAPTER_RENDERERS: dict[str, RocqBackend] = {
     "call-fixed-purpose-native-one-arg": _generate_call_fixed_purpose_template,
     "call-fixed-purpose-observable": _generate_call_purpose_template,
     "call-alloc-init-frame-entry": _generate_call_alloc_init_template,
-    "control-backward-transfer": _generate_control_flow_template,
-    "control-resume-check": _generate_control_flow_template,
+    "control-backward-transfer": _generate_control_backward_template,
+    "control-resume-check": _generate_control_resume_template,
     "send-ordered-dispatch": _generate_send_template,
     "iterator-get-iter-ordered-marker": _generate_get_iter_template,
     "iterator-for-iter-tagged-dispatch": _generate_for_iter_template,
@@ -14300,6 +16893,178 @@ NSIR_AWARE_EXTRACTION_ADAPTERS = frozenset({
 })
 
 
+_BRIDGE_REQUIRED_LIST_NAMES = {
+    "guard-sufficiency": "proof_binding_required_guard_obligations",
+    "fast-generic-agreement": "proof_binding_required_fast_obligations",
+    "effect-free-deopt": "proof_binding_required_deopt_obligations",
+}
+_BRIDGE_REQUIRED_LIST_TYPES = {
+    "guard-sufficiency": "CPythonEffectBridges.GuardStage",
+    "fast-generic-agreement": "CPythonEffectBridges.FastStage",
+    "effect-free-deopt": "CPythonEffectBridges.DeoptStage",
+}
+_BRIDGE_LIST_PLACEHOLDERS = {
+    "guard-sufficiency": "__CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__",
+    "fast-generic-agreement": "__CAPABILITY_BRIDGE_FAST_OBLIGATIONS__",
+    "effect-free-deopt": "__CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__",
+}
+
+
+def _canonical_capability_bridge_plan(
+    proof_goal: "GoalDirectedProof",
+) -> object:
+    from .templates.proof_bridges import (
+        CapabilityBridgeError,
+        synthesize_capability_bridge_plan,
+        validate_capability_bridge_plan,
+    )
+
+    try:
+        plan = synthesize_capability_bridge_plan(proof_goal)
+    except CapabilityBridgeError as error:
+        raise CodegenError(f"cannot synthesize capability bridge: {error}") from error
+    errors = validate_capability_bridge_plan(proof_goal, plan)
+    if errors:
+        raise CodegenError(
+            "invalid capability bridge plan: " + "; ".join(errors)
+        )
+    return plan
+
+
+def _capability_bridge_required_lists(
+    proof_goal: "GoalDirectedProof",
+) -> tuple[object, dict[str, tuple[str, ...]], dict[str, str]]:
+    from .templates.proof_bridges import (
+        bridge_component_kinds,
+        rocq_obligation_list,
+    )
+
+    plan = _canonical_capability_bridge_plan(proof_goal)
+    kinds = {
+        target: bridge_component_kinds(plan, target)  # type: ignore[arg-type]
+        for target in _BRIDGE_REQUIRED_LIST_NAMES
+    }
+    rendered = {
+        target: rocq_obligation_list(items)
+        for target, items in kinds.items()
+    }
+    return plan, kinds, rendered
+
+
+def _capability_bridge_prelude(
+    proof_goal: "GoalDirectedProof",
+) -> str:
+    """Emit the EffectIR-selected lower-obligation lists as Rocq values."""
+
+    _plan, _kinds, rendered = _capability_bridge_required_lists(proof_goal)
+    lines = ["(** Kernel-visible lower obligations selected from EffectIR. *)"]
+    for target in _BRIDGE_REQUIRED_LIST_NAMES:
+        lines.extend(
+            (
+                f"Definition {_BRIDGE_REQUIRED_LIST_NAMES[target]} :",
+                "    list (CPythonEffectBridges.LowerObligationKind",
+                f"      {_BRIDGE_REQUIRED_LIST_TYPES[target]}) :=",
+                f"  {rendered[target]}.",
+            )
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _bind_kernel_visible_capability_bridge(
+    source: str,
+    proof_goal: "GoalDirectedProof",
+) -> str:
+    """Index the generated bridge by the exact selected lower obligations."""
+
+    from .templates.schema import ProofClaimKind
+
+    if proof_goal.claim_kind is not ProofClaimKind.REFINEMENT:
+        return source
+    if any(name in source for name in _BRIDGE_REQUIRED_LIST_NAMES.values()):
+        raise CodegenError("generated source already defines bridge obligation lists")
+
+    module_marker = "\nModule "
+    insertion = source.find(module_marker)
+    if insertion < 0:
+        raise CodegenError("positive generated source lacks a Rocq module")
+    source = (
+        source[: insertion + 1]
+        + _capability_bridge_prelude(proof_goal)
+        + source[insertion + 1 :]
+    )
+
+    legacy_apply = "apply CPythonEffectBridges.assemble_stage_obligations."
+    selected_apply = (
+        "apply (CPythonEffectBridges.assemble_selected_stage_obligations\n"
+        "      proof_binding_required_guard_obligations\n"
+        "      proof_binding_required_fast_obligations\n"
+        "      proof_binding_required_deopt_obligations)."
+    )
+    legacy_count = source.count(legacy_apply)
+    source = source.replace(legacy_apply, selected_apply)
+
+    placeholder_count = 0
+    for target, placeholder in _BRIDGE_LIST_PLACEHOLDERS.items():
+        count = source.count(placeholder)
+        placeholder_count += count
+        source = source.replace(placeholder, _BRIDGE_REQUIRED_LIST_NAMES[target])
+
+    # A direct assembly has one legacy call.  A renderer that reuses an
+    # existing kernel-checked ProofObligations value has all three placeholders.
+    if not (
+        (legacy_count == 1 and placeholder_count == 0)
+        or (legacy_count == 0 and placeholder_count == 3)
+    ):
+        raise CodegenError(
+            "positive renderer lacks a unique typed capability-bridge route"
+        )
+    if "CPythonEffectBridges.assemble_stage_obligations" in source:
+        raise CodegenError("legacy untyped capability bridge remains in source")
+    if "__CAPABILITY_BRIDGE_" in source:
+        raise CodegenError("unresolved typed capability-bridge placeholder")
+    return source
+
+
+def _capability_bridge_metadata(proof_goal: "GoalDirectedProof") -> str:
+    """Render the name-erased intermediate bridge identity into the certificate.
+
+    The exact lower-obligation roles are also emitted as indexed Rocq lists by
+    ``_bind_kernel_visible_capability_bridge``.  These hashes bind those
+    kernel-visible lists back to the canonical EffectIR-derived bridge DAG.
+    """
+
+    from .templates.schema import ProofClaimKind
+
+    if proof_goal.claim_kind is not ProofClaimKind.REFINEMENT:
+        return ""
+    plan = _canonical_capability_bridge_plan(proof_goal)
+    lines = [
+        "(** Capability-parameterized intermediate proof bridges. *)",
+        f"(** capability-bridge-plan-sha256: {plan.semantic_sha256} *)",
+        "Definition proof_binding_capability_bridge_plan_sha256 : string :=",
+        f'  "{plan.semantic_sha256}".',
+        "Definition proof_binding_capability_bridge_sha256s : list string :=",
+        "  ["
+        + "; ".join(f'"{bridge.semantic_sha256}"' for bridge in plan.bridges)
+        + "].",
+    ]
+    for bridge in plan.bridges:
+        components = ",".join(bridge.component_kinds) or "direct"
+        lines.append(
+            "(** capability-bridge: "
+            f"{bridge.target_obligation} <- {components}; "
+            f"schema={bridge.bridge_schema_id}; "
+            f"sha256={bridge.semantic_sha256} *)"
+        )
+    lines.extend(
+        (
+            "Definition extracted_capability_bridge_composition :=",
+            f"  @{plan.composition_theorem}.",
+        )
+    )
+    return "\n".join(lines) + "\n"
+
+
 def generate_template_rocq(
     rule: SpecializationRule,
     extraction_adapter: str,
@@ -14309,6 +17074,7 @@ def generate_template_rocq(
     normalized_rule: "NormalizedRule | None" = None,
     *,
     proof_goal: "GoalDirectedProof",
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     """Render evidence for an already synthesized goal-directed proof.
 
@@ -14358,7 +17124,65 @@ def generate_template_rocq(
                 installation_report, rule.name
             )
         )
-    if extraction_adapter in NSIR_AWARE_EXTRACTION_ADAPTERS:
+    if generic_path_ir is not None:
+        if extraction_adapter not in {
+            "pure-binary-float",
+            "pure-binary-float-consuming",
+            "load-global-ordered-cache",
+            "load-attr-versioned-cache",
+            "load-attr-callable-frame",
+            "load-attr-method-descriptor-cache",
+            "load-attr-class-descriptor-cache",
+            "store-subscr-direct-mutation",
+            "contains-op-exact-container",
+            "call-python-function-frame",
+            "call-non-python-general-vectorcall",
+            "call-exact-cfunction-fastcall",
+            "call-exact-method-descriptor",
+            "call-exact-builtin-class-one-arg",
+            "call-fixed-purpose-native-one-arg",
+            "call-fixed-purpose-observable",
+            "call-alloc-init-frame-entry",
+            "binary-extend-descriptor-dispatch",
+            "call-keyword-python-frame",
+            "call-keyword-non-python-vectorcall",
+            "call-extended-python-frame",
+            "call-extended-non-python-direct",
+            "control-backward-transfer",
+            "control-resume-check",
+            "comparison-exact-value",
+            "comparison-exact-value-consuming",
+            "iterator-for-iter-tagged-dispatch",
+            "iterator-get-iter-ordered-marker",
+            "load-super-attr-compiler-context",
+            "send-ordered-dispatch",
+            "store-attr-versioned-mutation",
+            "subscript-direct",
+            "subscript-hybrid-getitem",
+            "truthiness-exact-value",
+            "truthiness-type-version-always-true",
+            "unpack-exact-list",
+            "unpack-exact-tuple",
+            "unpack-exact-two-tuple",
+            "unicode-add-exact",
+        }:
+            raise CodegenError(
+                "selected extraction adapter cannot consume a "
+                "guard-directed generic path"
+            )
+        if extraction_adapter in NSIR_AWARE_EXTRACTION_ADAPTERS:
+            if normalized_rule is None:
+                raise CodegenError(
+                    "NSIR-aware generic-path adapter lacks normalized rule"
+                )
+            rendered = backend(
+                rule,
+                normalized_rule,
+                generic_path_ir=generic_path_ir,
+            )
+        else:
+            rendered = backend(rule, generic_path_ir=generic_path_ir)
+    elif extraction_adapter in NSIR_AWARE_EXTRACTION_ADAPTERS:
         if normalized_rule is None:
             raise CodegenError(
                 "NSIR-aware extraction adapter lacks matched normalized rule"
@@ -14366,6 +17190,7 @@ def generate_template_rocq(
         rendered = backend(rule, normalized_rule)
     else:
         rendered = backend(rule)
+    rendered = _bind_kernel_visible_capability_bridge(rendered, proof_goal)
     generated = _proof_binding_metadata(
         rule,
         rendered,
@@ -14383,6 +17208,8 @@ def generate_template_rocq(
     generated = (
         composition_import
         + generated
+        + "\n"
+        + _capability_bridge_metadata(proof_goal)
         + "\n(** Goal-directed proof binding.  The hash is computed after "
         "erasing opcode, family, uop, helper, and provenance names. *)\n"
         + f"(** proof-schema: {proof_goal.proof_schema_id} *)\n"
@@ -14409,6 +17236,7 @@ def generate_automatic_adapter_rocq(
     fact_provenance_sha256: str | None = None,
     *,
     proof_goal: "GoalDirectedProof",
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
     """Render a leaf-free adapter synthesized from typed Effect IR."""
 
@@ -14451,6 +17279,9 @@ def generate_automatic_adapter_rocq(
         or adapter.effect_ir.semantic_contract_sha256
         != helper_contract.semantic_sha256
         or adapter.effect_ir.semantic_sha256 == ""
+        or not adapter.semantic_binding_ir.semantic_sha256
+        or adapter.semantic_binding_ir.proof_effect_ir_sha256
+        != adapter.effect_ir.proof_effect_ir_sha256
     ):
         raise CodegenError("automatic adapter/helper contract identity drift")
 
@@ -14461,7 +17292,12 @@ def generate_automatic_adapter_rocq(
                 installation_report, rule.name
             )
         )
-    rendered = _generate_int_binary(rule, helper_contract)
+    rendered = _generate_int_binary(
+        rule,
+        helper_contract,
+        generic_path_ir=generic_path_ir,
+    )
+    rendered = _bind_kernel_visible_capability_bridge(rendered, proof_goal)
     generated = _proof_binding_metadata(
         rule,
         rendered,
@@ -14471,6 +17307,8 @@ def generate_automatic_adapter_rocq(
     generated = (
         "From CRIS.cpython_common Require Import Specialization.\n"
         + generated
+        + "\n"
+        + _capability_bridge_metadata(proof_goal)
         + "\n(** Goal-directed proof binding.  The hash is computed after "
         "erasing opcode, family, uop, helper, and provenance names. *)\n"
         + "(** Automatically synthesized extraction adapter. *)\n"
@@ -14479,6 +17317,10 @@ def generate_automatic_adapter_rocq(
         + (
             "(** adapter-effect-ir-sha256: "
             f"{adapter.effect_ir.semantic_sha256} *)\n"
+        )
+        + (
+            "(** semantic-binding-ir-sha256: "
+            f"{adapter.semantic_binding_ir.semantic_sha256} *)\n"
         )
         + f"(** helper-semantic-id: {adapter.helper_semantic_id} *)\n"
         + (
@@ -14500,47 +17342,51 @@ def generate_automatic_adapter_rocq(
     return _installation_comment(sites) + generated
 
 
-def generate_structural_automatic_adapter_rocq(
+def generate_direct_automatic_adapter_rocq(
     rule: SpecializationRule,
-    adapter: "StructuralAutomaticAdapterSpec",
-    contract: "StructuralAdapterContract",
+    adapter: "DirectAutomaticAdapterSpec",
+    contract: "DirectAdapterContract",
     installation_report: InstallationReport | None = None,
     installation_provenance: tuple[str, ...] | None = None,
     fact_provenance_sha256: str | None = None,
-    normalized_rule: "NormalizedRule | None" = None,
     *,
     proof_goal: "GoalDirectedProof",
+    generic_path_ir: "GenericPathIR | None" = None,
 ) -> str:
-    """Render a CALL/cache adapter selected from typed semantic protocols."""
+    """Render a direct adapter selected by exact semantic-atom coverage."""
 
-    from .templates.structural_adapter_semantics import (
-        StructuralAdapterContractError,
-        validate_structural_adapter_contract,
+    from .templates.direct_adapter_semantics import (
+        DirectAdapterContractError,
+        validate_direct_adapter_contract,
     )
-    from .templates.structural_adapter_synthesis import (
-        STRUCTURAL_ADAPTER_SCHEMA_ID,
+    from .templates.direct_adapter_synthesis import (
+        DIRECT_ADAPTER_SCHEMA_ID,
+        DIRECT_AUTOMATIC_ADAPTER_SCHEMA_VERSION,
     )
 
     try:
-        validate_structural_adapter_contract(contract)
-    except StructuralAdapterContractError as error:
-        raise CodegenError(
-            f"invalid structural adapter contract: {error}"
-        ) from error
-    if adapter.adapter_schema_id != STRUCTURAL_ADAPTER_SCHEMA_ID:
-        raise CodegenError("unsupported structural automatic adapter schema")
+        validate_direct_adapter_contract(contract)
+    except DirectAdapterContractError as error:
+        raise CodegenError(f"invalid direct adapter contract: {error}") from error
+    if (
+        adapter.schema_version != DIRECT_AUTOMATIC_ADAPTER_SCHEMA_VERSION
+        or adapter.adapter_schema_id != DIRECT_ADAPTER_SCHEMA_ID
+    ):
+        raise CodegenError("unsupported direct automatic adapter schema")
     if (
         adapter.semantic_contract_id != contract.semantic_id
         or adapter.semantic_contract_sha256 != contract.semantic_sha256
         or adapter.binding_sha256 != contract.binding_sha256
-        or adapter.soundness_template_id != contract.soundness_template_id
+        or adapter.soundness_adapter_id != contract.soundness_adapter_id
         or adapter.rocq_backend != contract.rocq_backend
         or adapter.effect_ir.semantic_contract_id != contract.semantic_id
-        or adapter.effect_ir.semantic_contract_sha256
-        != contract.semantic_sha256
+        or adapter.effect_ir.semantic_contract_sha256 != contract.semantic_sha256
         or not adapter.effect_ir.semantic_sha256
+        or not adapter.semantic_binding_ir.semantic_sha256
+        or adapter.semantic_binding_ir.proof_effect_ir_sha256
+        != adapter.effect_ir.proof_effect_ir_sha256
     ):
-        raise CodegenError("structural adapter/contract identity drift")
+        raise CodegenError("direct adapter/contract identity drift")
 
     generated = generate_template_rocq(
         rule,
@@ -14548,15 +17394,118 @@ def generate_structural_automatic_adapter_rocq(
         installation_report,
         installation_provenance=installation_provenance,
         fact_provenance_sha256=fact_provenance_sha256,
-        normalized_rule=normalized_rule,
         proof_goal=proof_goal,
+        generic_path_ir=generic_path_ir,
     )
     marker = "(** proof-schema:"
     metadata = (
-        "(** Automatically synthesized CALL/cache extraction adapter. *)\n"
+        "(** Automatically synthesized atomic extraction adapter. *)\n"
         f"(** automatic-adapter-schema: {adapter.adapter_schema_id} *)\n"
         f"(** automatic-adapter-sha256: {adapter.semantic_sha256} *)\n"
         f"(** adapter-effect-ir-sha256: {adapter.effect_ir.semantic_sha256} *)\n"
+        f"(** semantic-binding-ir-sha256: {adapter.semantic_binding_ir.semantic_sha256} *)\n"
+        f"(** semantic-contract-id: {adapter.semantic_contract_id} *)\n"
+        f"(** semantic-contract-sha256: {adapter.semantic_contract_sha256} *)\n"
+    )
+    if generated.count(marker) != 1:
+        raise CodegenError("goal-directed proof marker is missing/ambiguous")
+    return generated.replace(marker, metadata + marker, 1)
+
+
+def generate_structural_automatic_adapter_rocq(
+    rule: SpecializationRule,
+    adapter: "StructuralAutomaticAdapterSpec",
+    blueprint: "StructuralProofBlueprint",
+    installation_report: InstallationReport | None = None,
+    installation_provenance: tuple[str, ...] | None = None,
+    fact_provenance_sha256: str | None = None,
+    normalized_rule: "NormalizedRule | None" = None,
+    *,
+    proof_goal: "GoalDirectedProof",
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> str:
+    """Render a source-assembled stateful proof blueprint."""
+
+    from .templates.structural_adapter_semantics import (
+        DEFAULT_STRUCTURAL_RENDERER_CAPABILITIES,
+        StructuralAdapterContractError,
+        validate_structural_proof_blueprint,
+    )
+    from .templates.structural_adapter_synthesis import (
+        STRUCTURAL_AUTOMATIC_ADAPTER_SCHEMA_VERSION,
+        STRUCTURAL_ADAPTER_SCHEMA_ID,
+    )
+    from .templates.typed_layout_grammar import parse_typed_layout
+
+    try:
+        capabilities = tuple(
+            capability
+            for capability in DEFAULT_STRUCTURAL_RENDERER_CAPABILITIES
+            if capability.capability_id == blueprint.renderer_capability_id
+        )
+        if len(capabilities) != 1:
+            raise StructuralAdapterContractError(
+                "structural blueprint renderer capability is unavailable"
+            )
+        validate_structural_proof_blueprint(blueprint, capabilities[0])
+        if normalized_rule is None:
+            raise StructuralAdapterContractError(
+                "structural renderer lacks normalized layout evidence"
+            )
+        layout = parse_typed_layout(normalized_rule)
+        if (
+            layout.status != "ready"
+            or layout.layout is None
+            or layout.layout.semantic_sha256
+            != blueprint.layout_semantic_sha256
+        ):
+            raise StructuralAdapterContractError(
+                "structural blueprint typed layout binding drift"
+            )
+    except StructuralAdapterContractError as error:
+        raise CodegenError(
+            f"invalid structural proof blueprint: {error}"
+        ) from error
+    if (
+        adapter.schema_version
+        != STRUCTURAL_AUTOMATIC_ADAPTER_SCHEMA_VERSION
+        or adapter.adapter_schema_id != STRUCTURAL_ADAPTER_SCHEMA_ID
+    ):
+        raise CodegenError("unsupported structural automatic adapter schema")
+    if (
+        adapter.semantic_contract_id != blueprint.semantic_id
+        or adapter.semantic_contract_sha256 != blueprint.semantic_sha256
+        or adapter.binding_sha256 != blueprint.binding_sha256
+        or adapter.soundness_template_id != blueprint.soundness_template_id
+        or adapter.rocq_backend != blueprint.rocq_backend
+        or adapter.effect_ir.semantic_contract_id != blueprint.semantic_id
+        or adapter.effect_ir.semantic_contract_sha256
+        != blueprint.semantic_sha256
+        or not adapter.effect_ir.semantic_sha256
+        or not adapter.semantic_binding_ir.semantic_sha256
+        or adapter.semantic_binding_ir.proof_effect_ir_sha256
+        != adapter.effect_ir.proof_effect_ir_sha256
+    ):
+        raise CodegenError("structural adapter/contract identity drift")
+
+    generated = generate_template_rocq(
+        rule,
+        blueprint.rocq_backend,
+        installation_report,
+        installation_provenance=installation_provenance,
+        fact_provenance_sha256=fact_provenance_sha256,
+        normalized_rule=normalized_rule,
+        proof_goal=proof_goal,
+        generic_path_ir=generic_path_ir,
+    )
+    marker = "(** proof-schema:"
+    metadata = (
+        "(** Automatically synthesized stateful extraction adapter. *)\n"
+        f"(** automatic-adapter-schema: {adapter.adapter_schema_id} *)\n"
+        f"(** automatic-adapter-sha256: {adapter.semantic_sha256} *)\n"
+        f"(** adapter-effect-ir-sha256: {adapter.effect_ir.semantic_sha256} *)\n"
+        f"(** semantic-binding-ir-sha256: {adapter.semantic_binding_ir.semantic_sha256} *)\n"
+        f"(** typed-layout-ir-sha256: {blueprint.layout_semantic_sha256} *)\n"
         f"(** semantic-contract-id: {adapter.semantic_contract_id} *)\n"
         "(** semantic-contract-sha256: "
         f"{adapter.semantic_contract_sha256} *)\n"

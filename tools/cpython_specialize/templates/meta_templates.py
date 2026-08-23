@@ -1,4 +1,4 @@
-"""Historical TODO3 meta-template analysis, no longer production dispatch.
+"""Historical meta-template analysis, no longer production dispatch.
 
 The Effect-IR goal synthesis pipeline supersedes these four manually grouped
 schemas.  This module remains only to preserve the before-refactor report and
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .manifest import canonical_json, sha256_file, sha256_text
-from .registry import registered_templates
+from .registry import registered_extraction_adapters
 
 
 META_TEMPLATE_SCHEMA_VERSION = 2
@@ -113,7 +113,7 @@ ORDERED_TAGGED_PROTOCOL = MetaTemplateSpec(
     "OrderedTaggedProtocolDispatch.conditional_refinement",
 )
 
-META_TEMPLATES = (
+META_EXTRACTION_ADAPTERS = (
     PURE_GUARDED_OPERATION,
     VERSIONED_CACHE_SPECIALIZATION,
     FRAME_ENTRY_SPECIALIZATION,
@@ -212,7 +212,7 @@ def build_meta_template_report(
     lifting_path = project_root / COMMON_LIFTING_SOURCE
     if not lifting_path.is_file():
         raise ValueError("common conditional-refinement theorem is missing")
-    templates = {item.template_id: item for item in registered_templates()}
+    templates = {item.template_id: item for item in registered_extraction_adapters()}
     plans = inventory.get("plans")
     if not isinstance(plans, list):
         raise ValueError("inventory plan list is malformed")
@@ -225,7 +225,7 @@ def build_meta_template_report(
                 "template_id": template_id,
                 "reason": (
                     "requires a distinct vectorcall/control/mutation/producer "
-                    "schema; not forced into the four TODO3 meta-templates"
+                    "schema; not forced into the four historical meta-templates"
                 ),
             })
             continue
@@ -265,7 +265,7 @@ def build_meta_template_report(
             "proof_consumption": proof_consumers,
         })
     meta_entries = []
-    for meta in META_TEMPLATES:
+    for meta in META_EXTRACTION_ADAPTERS:
         instances = grouped.get(meta.meta_template_id, [])
         consumers = [
             proof
@@ -318,7 +318,7 @@ def build_meta_template_report(
             "unique_meta_contract_schema_count": len({
                 item["contract_schema_sha256"] for item in meta_entries
             }),
-            "unique_shared_proof_body_count": len(META_TEMPLATES),
+            "unique_shared_proof_body_count": len(META_EXTRACTION_ADAPTERS),
             "direct_shared_body_consumer_count": sum(
                 item["direct_shared_body_consumer_count"]
                 for item in meta_entries
@@ -359,7 +359,7 @@ def render_meta_template_markdown(report: Mapping[str, Any]) -> str:
         )
     lines.extend((
         "",
-        "These four TODO3 groupings are retained as the pre-refactor baseline. "
+        "These four groupings are retained as the pre-refactor baseline. "
         "They are no longer production proof selectors or generated-proof "
         "dependencies; Effect-IR goal synthesis now selects the common theorem.",
         "",

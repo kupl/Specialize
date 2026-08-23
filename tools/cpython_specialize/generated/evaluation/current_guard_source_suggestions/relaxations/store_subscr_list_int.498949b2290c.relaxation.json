@@ -1,0 +1,75 @@
+{
+  "adapter_id": "rule-local-int-guard-variant.v2:store-list-subscript-int-subclass",
+  "atomic_predicate_contract_ids": [
+    "guard-atom.long-exact-compact.v1"
+  ],
+  "evaluation_implementation_sha256": "5b5d66db4c035a67f7cc70ba97697db6be00291ee6d891b2c3a24804e980ffd3",
+  "extraction_postcondition": {
+    "fast_action_uop": "_STORE_SUBSCR_LIST_INT",
+    "guard_condition": "! PyLong_Check ( value_o ) || ! _PyLong_IsCompact ( ( PyLongObject * ) value_o )",
+    "guard_uop": "_GUARD_TOS_COMPACT_INT",
+    "macro_parts": [
+      "_GUARD_TOS_COMPACT_INT",
+      "_GUARD_NOS_LIST",
+      "unused/1",
+      "_STORE_SUBSCR_LIST_INT",
+      "_POP_TOP",
+      "_POP_TOP"
+    ],
+    "preserved_non_target_guards_sha256": "ec06f87f9ca4a4d99078bf3ef3bf4841f15a410ad7578a03c4c351d55b04e6b9",
+    "protected_original_guards": {}
+  },
+  "guard_ir_relaxation_id": "d92b341fc81fe53c9e7efdf4c1ed5a2e311b4b222018e58f46d8647681cb257d",
+  "guard_ir_schema_version": 1,
+  "guard_report_id": "1044d4d50b3bb642dc8843bcae67ecd6911c16a1d57475042afd5bf7d33db0a1",
+  "materialization_id": "77f73e26e60493f994c88a184ee60d2db97872584b8f1e697d03dcd62994b83d",
+  "mutation_id": "498949b2290c1294732f62141ae942cae344453801cd7e80cd3a621630e10bec",
+  "mutation_kind": "exact-type-to-subclass",
+  "opcode": "STORE_SUBSCR_LIST_INT",
+  "patch_scope": "rule-local-new-guard-variant-and-safe-consumers",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "10e939415fcbe183b52bb86fe23078e51d1c2de72df82ca23b1d8b64fb06c841",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_498949b2290c1294732f.vo",
+    "kernel_artifact_sha256": "d46e0eee6f3e7364ebffe5972759719500f6ab7c4309d3e363e860456037921c",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_498949b2290c1294732f.safe_relaxation"
+  },
+  "proof_source_contract": null,
+  "realized_predicate": {
+    "mutated": "! PyLong_Check && compact-payload ( value_o )",
+    "original": "! _PyLong_CheckExactAndCompact ( value_o )"
+  },
+  "reviewed_source_contract": null,
+  "runtime_evaluation_required": true,
+  "schema_version": 4,
+  "source": {
+    "after_sha256": "4265975e21598fb7ec58f88a5706441bd8ae3cb4972c57e862670c8e6f298322",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "be60f05be64feb372ae30ad61c963172414e5b02ad1906f3f55ff6777965f2f3",
+    "source_rule_sha256": "34196c53f3fa5684ce8232ad1ee9e957e9a23442b02d386c5028d7e06c279275",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "! PyLong_Check ( value_o ) || ! _PyLong_IsCompact ( ( PyLongObject * ) value_o )",
+    "consumer_adaptations": [
+      "fast-action-assert:PyLong_CheckExact-to-PyLong_Check",
+      "stack-close:_POP_TOP_INT-to-generic-POP_TOP"
+    ],
+    "proof_mutated_predicate": "! PyLong_Check && compact-payload ( value_o )"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

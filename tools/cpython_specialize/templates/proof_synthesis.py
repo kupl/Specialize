@@ -142,6 +142,20 @@ def _capabilities(ir: ProofEffectIR) -> tuple[SemanticCapability, ...]:
                 evidence_paths=("effects[GenericTransition]",),
             )
         )
+    generic_paths = _effects(ir, EffectKind.GUARD_DIRECTED_GENERIC_PATH)
+    if len(generic_paths) == 1:
+        path = generic_paths[0]
+        result.append(
+            _capability(
+                "source-derived-generic-path",
+                parameters=(
+                    ("extraction-kind", str(path.relation)),
+                    ("semantic-operation", str(path.value)),
+                    ("path-shape", repr(path.operands)),
+                ),
+                evidence_paths=("effects[GuardDirectedGenericPath]",),
+            )
+        )
 
     guards = _effects(ir, EffectKind.GUARD_PREDICATE)
     if guards:
@@ -402,7 +416,15 @@ def _obligations(
         _obligation(
             "fast-generic-agreement",
             ordinal=0,
-            required_capabilities=("specialized-transition", "generic-transition"),
+            required_capabilities=(
+                "specialized-transition",
+                "generic-transition",
+                *(
+                    ("source-derived-generic-path",)
+                    if "source-derived-generic-path" in kinds
+                    else ()
+                ),
+            ),
             contract_schema_ids=contract_schema_ids,
             conclusion="guarded-contextual-refinement",
         ),
@@ -873,6 +895,22 @@ def validate_goal(goal: GoalDirectedProof) -> tuple[str, ...]:
                 f"{obligation.obligation_id}: missing capabilities "
                 + ", ".join(sorted(missing))
             )
+    if (
+        goal.status is GoalSynthesisStatus.READY
+        and goal.claim_kind is ProofClaimKind.REFINEMENT
+    ):
+        # Local import keeps goal synthesis independent of the bridge layer,
+        # while validation ensures an emitted lower obligation cannot bypass
+        # the common parent-stage DAG.
+        from .proof_bridges import (
+            CapabilityBridgeError,
+            synthesize_capability_bridge_plan,
+        )
+
+        try:
+            synthesize_capability_bridge_plan(goal)
+        except CapabilityBridgeError as error:
+            errors.append(str(error))
     if goal.status is GoalSynthesisStatus.READY and errors:
         errors.append("ready goal has unresolved consistency errors")
     return tuple(errors)

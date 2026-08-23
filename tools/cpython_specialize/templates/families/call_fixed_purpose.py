@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     CallFixedPurposeVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -615,68 +617,13 @@ _PARTS = {
 }
 
 
-CALL_EXACT_BUILTIN_CLASS_ONE_ARG = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.exact-builtin-class-one-arg.v1",
-    family="CALL",
-    value_domain="exact-builtin-class-one-arg-call",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$exact-builtin-class-one-arg",
-    operations=("exact-builtin-class-one-arg-direct-call",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-exact-builtin-class-one-arg",
-    specificity=205,
-    requires_installation_evidence=True,
-    call_fixed_purpose_variants=(TYPE_ONE, STR_ONE, TUPLE_ONE),
-)
+CALL_EXACT_BUILTIN_CLASS_ONE_ARG = renderer_terminal_by_id('call.exact-builtin-class-one-arg.v1').materialize_renderer_witness()
 
-CALL_FIXED_PURPOSE_NATIVE = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.fixed-purpose-native-one-arg.v1",
-    family="CALL",
-    value_domain="fixed-purpose-native-one-arg-call",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$fixed-purpose-native",
-    operations=("fixed-purpose-native-one-arg-call",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-fixed-purpose-native-one-arg",
-    specificity=205,
-    requires_installation_evidence=True,
-    call_fixed_purpose_variants=(BUILTIN_O, LEN_ONE),
-)
+CALL_FIXED_PURPOSE_NATIVE = renderer_terminal_by_id('call.fixed-purpose-native-one-arg.v1').materialize_renderer_witness()
 
-CALL_FIXED_PURPOSE_OBSERVABLE = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.fixed-purpose-observable-completion.v1",
-    family="CALL",
-    value_domain="result+heap+external-call+periodic-exception",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$fixed-purpose-observable",
-    operations=("fixed-purpose-call-with-heap-and-periodic-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-fixed-purpose-observable",
-    specificity=225,
-    requires_installation_evidence=True,
-    call_fixed_purpose_variants=(
-        PURPOSE_BUILTIN_CLASS,
-        PURPOSE_ISINSTANCE,
-        PURPOSE_LIST_APPEND,
-        PURPOSE_BUILTIN_CLASS_CONSUMING,
-        PURPOSE_ISINSTANCE_CONSUMING,
-        PURPOSE_LIST_APPEND_CONSUMING,
-    ),
-)
+CALL_FIXED_PURPOSE_OBSERVABLE = renderer_terminal_by_id('call.fixed-purpose-observable-completion.v1').materialize_renderer_witness()
 
-CALL_FIXED_PURPOSE_TEMPLATES = (
+CALL_FIXED_PURPOSE_EXTRACTION_ADAPTERS = (
     CALL_EXACT_BUILTIN_CLASS_ONE_ARG,
     CALL_FIXED_PURPOSE_NATIVE,
     CALL_FIXED_PURPOSE_OBSERVABLE,
@@ -684,7 +631,7 @@ CALL_FIXED_PURPOSE_TEMPLATES = (
 
 
 def resolve_call_fixed_purpose_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> CallFixedPurposeVariantSpec | None:
     matches = tuple(
         variant
@@ -695,7 +642,7 @@ def resolve_call_fixed_purpose_variant(
 
 
 def match_call_fixed_purpose(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "CALL" or rule.deopt_target != "CALL":
         return False, "family/deopt target differs from CALL"

@@ -14,7 +14,7 @@ import re
 from typing import Iterable
 
 
-HELPER_SEMANTIC_CONTRACT_SCHEMA_VERSION = 1
+HELPER_SEMANTIC_CONTRACT_SCHEMA_VERSION = 3
 
 
 class HelperSemanticContractError(ValueError):
@@ -23,7 +23,12 @@ class HelperSemanticContractError(ValueError):
 
 @dataclass(frozen=True)
 class RocqPureBinaryBinding:
-    """Reviewed bridge from one semantic primitive to the Rocq model."""
+    """Reviewed bridge from one *action* primitive to the Rocq model.
+
+    Generic-opcode facts deliberately do not live in this record.  A helper
+    contract says what the fast action does; it cannot also be proof authority
+    for the generic path that the action is being compared with.
+    """
 
     soundness_template_id: str
     generated_module: str
@@ -32,11 +37,22 @@ class RocqPureBinaryBinding:
     operation_term: str
     helper_term: str
     helper_contract_theorem: str
-    generic_name: str
-    generic_agreement_theorem: str
     guard_name: str
     precondition_name: str
     model_specialized_name: str
+
+
+@dataclass(frozen=True)
+class RocqLegacyGenericBinding:
+    """Compatibility-only renderer data for pre-GenericPathIR proofs.
+
+    This record is intentionally excluded from both helper semantic identity
+    and helper binding identity.  New source-directed proofs must not consult
+    it; it exists only while older renderers are migrated.
+    """
+
+    generic_name: str
+    generic_agreement_theorem: str
 
 
 @dataclass(frozen=True)
@@ -55,6 +71,8 @@ class HelperSemanticContract:
     operation: str
     value_domain: str
     semantic_boundary: str
+    macro_input_extent: tuple[int, int, int]
+    macro_output_extent: tuple[int, int, int]
     input_arity: int
     output_arity: int
     guard_semantic_kind: str
@@ -66,6 +84,7 @@ class HelperSemanticContract:
     action_exits: tuple[tuple[str, str], ...]
     contract_id: str
     rocq: RocqPureBinaryBinding
+    legacy_generic_rocq: RocqLegacyGenericBinding | None = None
     semantic_sha256: str = ""
     binding_sha256: str = ""
 
@@ -75,23 +94,30 @@ class HelperSemanticContract:
             "semantic_id": self.semantic_id,
             "operation": self.operation,
             "value_domain": self.value_domain,
-            "semantic_boundary": self.semantic_boundary,
-            "input_arity": self.input_arity,
-            "output_arity": self.output_arity,
+            "macro_input_extent": self.macro_input_extent,
+            "macro_output_extent": self.macro_output_extent,
             "guard_semantic_kind": self.guard_semantic_kind,
             "guard_offsets": self.guard_offsets,
             "action_preconditions": self.action_preconditions,
-            "stack_protocol": self.stack_protocol,
             "required_action_features": self.required_action_features,
             "runtime_effects": self.runtime_effects,
             "action_exits": self.action_exits,
             "contract_id": self.contract_id,
         }
         semantic_sha256 = _digest(semantic_payload)
+        # Only the concrete helper and the action-side Rocq bridge belong to
+        # helper binding identity.  Legacy generic agreement is a different
+        # source fact and must never contaminate this contract's authority.
         binding_payload = {
             "source_helper": self.source_helper,
             "source_contract": self.source_contract,
             "semantic_sha256": semantic_sha256,
+            "source_action_abi": {
+                "semantic_boundary": self.semantic_boundary,
+                "input_arity": self.input_arity,
+                "output_arity": self.output_arity,
+                "stack_protocol": self.stack_protocol,
+            },
             "rocq": asdict(self.rocq),
         }
         return replace(
@@ -132,6 +158,13 @@ def validate_helper_semantic_contract(
         )
     if contract.input_arity != 2 or contract.output_arity not in {1, 3}:
         raise HelperSemanticContractError("unsupported pure-binary arity")
+    if (
+        contract.macro_input_extent != (2, 0, 0)
+        or contract.macro_output_extent != (1, 0, 0)
+    ):
+        raise HelperSemanticContractError(
+            "pure-binary helper must denote a whole-macro 2-to-1 transition"
+        )
     if contract.guard_offsets != (0, 1):
         raise HelperSemanticContractError(
             "pure-binary helper must guard TOS and NOS"
@@ -144,6 +177,9 @@ def validate_helper_semantic_contract(
         raise HelperSemanticContractError("helper contract identity drift")
     for field, term in asdict(contract.rocq).items():
         _validate_rocq_term(str(term), field=field)
+    if contract.legacy_generic_rocq is not None:
+        for field, term in asdict(contract.legacy_generic_rocq).items():
+            _validate_rocq_term(str(term), field=f"legacy_generic.{field}")
 
 
 def resolve_helper_semantic_contract(
@@ -249,6 +285,8 @@ def _int_contract(
         operation=operation,
         value_domain=value_domain,
         semantic_boundary="helper-call",
+        macro_input_extent=(2, 0, 0),
+        macro_output_extent=(1, 0, 0),
         input_arity=2,
         output_arity=output_arity,
         guard_semantic_kind=value_domain,
@@ -271,13 +309,15 @@ def _int_contract(
                 else f"trusted_PyLong_{capitalized}"
             ),
             helper_contract_theorem=helper_contract,
+            guard_name=guard_name,
+            precondition_name=precondition_name,
+            model_specialized_name=model_specialized_name,
+        ),
+        legacy_generic_rocq=RocqLegacyGenericBinding(
             generic_name=f"generic_binary_{operation}",
             generic_agreement_theorem=(
                 f"generic_{operation}_exact_int_agrees"
             ),
-            guard_name=guard_name,
-            precondition_name=precondition_name,
-            model_specialized_name=model_specialized_name,
         ),
     )
     return contract.with_identity()

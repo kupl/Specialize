@@ -69,7 +69,7 @@ class HeldoutCallAllocInit314Tests(unittest.TestCase):
 
             for changed in (
                 replace(report, protocol="unknown-protocol"),
-                replace(report, type_cache_fragments=()),
+                replace(report, source_effect_bindings=()),
             ):
                 try:
                     call_alloc_init_construction_evidence(rule, changed)

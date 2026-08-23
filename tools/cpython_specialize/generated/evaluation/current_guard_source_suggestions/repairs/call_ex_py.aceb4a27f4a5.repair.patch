@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -5793,6 +5793,7 @@
+         macro(CALL_EX_PY) =
+             _RECORD_4OS +
+             unused/1 +
++            _CHECK_RECURSION_REMAINING +
+             _CHECK_PEP_523 +
+             _MAKE_CALLARGS_A_TUPLE +
+             _CHECK_IS_PY_CALLABLE_EX +

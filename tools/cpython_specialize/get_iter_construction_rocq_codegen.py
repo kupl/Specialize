@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from .get_iter_construction import GetIterConstructionReport
+from .get_iter_construction import (
+    GET_ITER_CONSTRUCTION_SCHEMA_VERSION,
+    GetIterConstructionReport,
+)
 
 
 class GetIterConstructionCodegenError(RuntimeError):
@@ -22,7 +25,7 @@ def _bool_list(values: list[bool]) -> str:
 def generate_get_iter_construction_rocq(
     report: GetIterConstructionReport,
 ) -> str:
-    if report.schema_version != 1:
+    if report.schema_version != GET_ITER_CONSTRUCTION_SCHEMA_VERSION:
         raise GetIterConstructionCodegenError(
             "GET_ITER construction schema changed"
         )
@@ -42,6 +45,29 @@ def generate_get_iter_construction_rocq(
         raise GetIterConstructionCodegenError(
             "GET_ITER source selector paths changed"
         )
+    binding_by_capability = {}
+    for binding in report.source_effect_bindings:
+        binding_by_capability.setdefault(binding.capability, []).append(binding)
+    for path in (
+        report.virtual_installation,
+        report.self_installation,
+    ):
+        capabilities = (
+            path.generic_binding_capability,
+            path.action_binding_capability,
+            path.route_binding_capability,
+        )
+        if (
+            not path.atomic_contract_ids
+            or any(not capability for capability in capabilities)
+            or any(
+                len(binding_by_capability.get(capability, ())) != 1
+                for capability in capabilities
+            )
+        ):
+            raise GetIterConstructionCodegenError(
+                "GET_ITER typed source bindings are incomplete"
+            )
     helper = report.generic_helper
     if (
         helper.function != "_PyEval_GetIter"

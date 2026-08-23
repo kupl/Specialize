@@ -61,6 +61,26 @@ Theorem multiply_denotes_mathematical_operation : True. Proof. exact I. Qed.
 Theorem multiply_fits_stwodigits : True. Proof. exact I. Qed.
 """
 
+LEGACY_ADD = """
+static PyLongObject *
+long_add(PyLongObject *a, PyLongObject *b)
+{
+    if (_PyLong_BothAreCompact(a, b)) {
+        return _PyLong_FromSTwoDigits(medium_value(a) + medium_value(b));
+    }
+    if (_PyLong_IsNegative(a)) {
+        return x_sub(b, a);
+    }
+    return x_add(a, b);
+}
+
+PyObject *
+_PyLong_Add(PyLongObject *a, PyLongObject *b)
+{
+    return (PyObject *)long_add(a, b);
+}
+"""
+
 
 @unittest.skipUnless(
     shutil.which("clang") or shutil.which("gcc"),
@@ -151,6 +171,57 @@ class CompactLongCVerificationTests(unittest.TestCase):
             ):
                 validate_compact_long_c_verification_report(
                     tampered, cpython_root=cpython, project_root=project
+                )
+
+    def test_real_314_legacy_dispatches_are_source_bound(self) -> None:
+        repository = Path(__file__).resolve().parents[4]
+        cpython = repository / "cpython-fresh-3.14-8ece4da"
+        project = repository / "CRIS-examples"
+        if not cpython.is_dir():
+            self.skipTest("clean CPython 3.14 source is unavailable")
+        helpers = ("_PyLong_Add", "_PyLong_Multiply", "_PyLong_Subtract")
+        report = build_compact_long_c_verification_report(
+            cpython, project, helpers
+        )
+        self.assertEqual(report.requested_helpers, tuple(sorted(helpers)))
+        self.assertTrue(
+            all(
+                receipt.verification_mode
+                == "source-dispatch+kernel-compact-subpath"
+                and receipt.source_dependencies
+                and receipt.frontier_contracts
+                for receipt in report.receipts
+            )
+        )
+        validate_compact_long_c_verification_report(
+            report, cpython_root=cpython, project_root=project
+        )
+
+    def test_legacy_dispatch_operator_change_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            cpython, project = self._fixture(Path(temporary))
+            source = cpython / "Objects/longobject.c"
+            source.write_text(source.read_text() + LEGACY_ADD)
+            report = build_compact_long_c_verification_report(
+                cpython, project, ("_PyLong_Add",)
+            )
+            self.assertEqual(
+                report.receipts[0].verification_mode,
+                "source-dispatch+kernel-compact-subpath",
+            )
+            source.write_text(
+                source.read_text().replace(
+                    "medium_value(a) + medium_value(b)",
+                    "medium_value(a) - medium_value(b)",
+                    2,
+                )
+            )
+            with self.assertRaisesRegex(
+                CompactLongCVerificationError,
+                "legacy arithmetic dispatch changed",
+            ):
+                build_compact_long_c_verification_report(
+                    cpython, project, ("_PyLong_Add",)
                 )
 
 

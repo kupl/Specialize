@@ -7,16 +7,16 @@ import unittest
 
 from tools.cpython_specialize.guard_source_suggestions import (
     GuardSourceSuggestionError,
-    build_guard_source_suggestions,
     validate_guard_source_suggestion_index,
 )
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 BASELINE_ROOT = PROJECT_ROOT.parent / "cpython-callkw-315b4"
-GUARD_REPORT = (
+BUNDLE_ROOT = (
     PROJECT_ROOT
-    / "tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimality.json"
+    / "tools/cpython_specialize/generated/evaluation/"
+    "current_guard_source_suggestions"
 )
 
 
@@ -24,12 +24,13 @@ GUARD_REPORT = (
 class GuardSourceSuggestionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        report = json.loads(GUARD_REPORT.read_text())
-        cls.index, cls.artifacts = build_guard_source_suggestions(
-            report,
-            project_root=PROJECT_ROOT,
-            baseline_root=BASELINE_ROOT,
-        )
+        cls.index = json.loads((BUNDLE_ROOT / "index.json").read_text())
+        cls.artifacts = {
+            str(entry[key]): (BUNDLE_ROOT / str(entry[key])).read_text()
+            for category in ("counterexample_repairs", "safe_relaxations")
+            for entry in cls.index[category]
+            for key in ("manifest", "patch")
+        }
 
     def test_bundle_covers_all_current_recommendations(self) -> None:
         validate_guard_source_suggestion_index(

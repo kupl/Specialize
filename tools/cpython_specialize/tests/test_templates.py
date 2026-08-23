@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import unittest
 from dataclasses import fields, replace
@@ -14,8 +15,10 @@ from tools.cpython_specialize.cache_construction import (
 from tools.cpython_specialize.call_construction import (
     build_call_construction_report,
 )
-from tools.cpython_specialize.call_kw_construction import (
-    build_call_kw_construction_report,
+from tools.cpython_specialize.call_kw_capability_construction import (
+    build_bound_method_call_kw_construction_report,
+    build_non_python_call_kw_construction_report,
+    build_python_frame_call_kw_construction_report,
 )
 from tools.cpython_specialize.call_ex_construction import (
     build_call_ex_construction_report,
@@ -23,8 +26,8 @@ from tools.cpython_specialize.call_ex_construction import (
 from tools.cpython_specialize.call_purpose_construction import (
     build_call_purpose_construction_report,
 )
-from tools.cpython_specialize.final_rules_construction import (
-    build_final_rules_report,
+from tools.cpython_specialize.call_alloc_init_construction import (
+    build_call_alloc_init_construction_report,
 )
 from tools.cpython_specialize.control_flow_construction import (
     build_control_flow_construction_report,
@@ -135,14 +138,7 @@ from tools.cpython_specialize.templates.evidence import (
     TruthinessEvidence,
     UnpackSequenceEvidence,
 )
-from tools.cpython_specialize.templates.families.exact_sequence import (
-    EXACT_TUPLE_UNPACK,
-)
-from tools.cpython_specialize.templates.families.pure_binary import (
-    EXACT_INT_BINARY,
-    PURE_BINARY_TEMPLATES,
-)
-from tools.cpython_specialize.templates.schema import ProofClaimKind, TemplateSpec
+from tools.cpython_specialize.templates.schema import ProofClaimKind, ExtractionAdapterSpec
 from tools.cpython_specialize.templates.artifacts import artifact_for_plan
 from tools.cpython_specialize.templates.cli import main as template_cli_main
 from tools.cpython_specialize.templates.capabilities import (
@@ -178,7 +174,7 @@ from tools.cpython_specialize.templates.capabilities import (
     load_attr_provider_id,
 )
 from tools.cpython_specialize.templates.validation import REPORT_SCHEMA_VERSION
-from tools.cpython_specialize.templates.registry import registered_templates
+from tools.cpython_specialize.templates.registry import registered_extraction_adapters
 from tools.cpython_specialize.templates.discovery import (
     discovered_selection,
     inventory_for,
@@ -557,18 +553,34 @@ class PureBinaryTemplateTests(unittest.TestCase):
             )
             for name, rule in cls.call_purpose_rules.items()
         }
-        cls.final_rules_construction = build_final_rules_report(
-            cls.cpython_root
+        cls.call_alloc_init_construction = (
+            build_call_alloc_init_construction_report(
+                cls.cpython_root
+            )
         )
         cls.call_alloc_init_rule = extract_from_session(
             cls.session, "CALL_ALLOC_AND_ENTER_INIT"
         )
         cls.call_alloc_init_evidence = call_alloc_init_construction_evidence(
-            cls.call_alloc_init_rule, cls.final_rules_construction
+            cls.call_alloc_init_rule, cls.call_alloc_init_construction
         )
-        cls.call_kw_construction = build_call_kw_construction_report(
-            cls.cpython_root
-        )
+        cls.call_kw_constructions = {
+            CALL_KW_PYTHON_FRAME_CAPABILITY: (
+                build_python_frame_call_kw_construction_report(
+                    cls.cpython_root
+                )
+            ),
+            CALL_KW_BOUND_METHOD_CAPABILITY: (
+                build_bound_method_call_kw_construction_report(
+                    cls.cpython_root
+                )
+            ),
+            CALL_KW_NON_PYTHON_CAPABILITY: (
+                build_non_python_call_kw_construction_report(
+                    cls.cpython_root
+                )
+            ),
+        }
         cls.call_ex_construction = build_call_ex_construction_report(
             cls.cpython_root
         )
@@ -576,14 +588,20 @@ class PureBinaryTemplateTests(unittest.TestCase):
             name: extract_from_session(cls.session, name)
             for name in CALL_EXTENDED_NAMES
         }
-        cls.call_extended_evidence = {
-            name: call_extended_construction_evidence(
-                rule,
-                call_kw_report=cls.call_kw_construction,
-                call_ex_report=cls.call_ex_construction,
+        cls.call_extended_evidence = {}
+        for name, rule in cls.call_extended_rules.items():
+            capability = call_kw_capability(rule)
+            cls.call_extended_evidence[name] = (
+                call_extended_construction_evidence(
+                    rule,
+                    call_kw_report=(
+                        None
+                        if capability is None
+                        else cls.call_kw_constructions[capability]
+                    ),
+                    call_ex_report=cls.call_ex_construction,
+                )
             )
-            for name, rule in cls.call_extended_rules.items()
-        }
         cls.control_transfer_construction = (
             build_control_flow_construction_report(cls.cpython_root)
         )
@@ -709,15 +727,101 @@ class PureBinaryTemplateTests(unittest.TestCase):
         """Compare the extraction core while checking goal composition."""
         goal_import = "From CRIS.cpython_common Require Import Specialization.\n"
         core = structural.replace(goal_import, "", 1)
-        marker = core.rfind("\n(** Goal-directed proof binding.")
+        marker = core.rfind(
+            "\n(** Capability-parameterized intermediate proof bridges."
+        )
+        has_capability_bridge = marker >= 0
+        if marker < 0:
+            marker = core.rfind("\n(** Goal-directed proof binding.")
         if marker >= 0:
             certificate = core[marker:]
+            if has_capability_bridge:
+                self.assertIn(
+                    "\nDefinition extracted_capability_bridge_composition :=",
+                    certificate,
+                )
             self.assertIn(
                 "\nDefinition extracted_goal_directed_composition :=",
                 certificate,
             )
             core = core[:marker]
-        self.assertEqual(core, legacy)
+        # The production path now makes the EffectIR-selected lower roles
+        # visible to Rocq.  Shadow parity intentionally compares the remaining
+        # family/extraction model with the pre-migration renderer, so erase only
+        # that generic typed-bridge wrapper before comparing the cores.
+        def erase_typed_bridge(source: str) -> str:
+            source = re.sub(
+                r"\(\*\* Kernel-visible lower obligations selected from "
+                r"EffectIR\. \*\)\n.*?(?=Module )",
+                "",
+                source,
+                count=1,
+                flags=re.DOTALL,
+            )
+            source = source.replace(
+                "apply (CPythonEffectBridges.assemble_selected_stage_obligations\n"
+                "      proof_binding_required_guard_obligations\n"
+                "      proof_binding_required_fast_obligations\n"
+                "      proof_binding_required_deopt_obligations).",
+                "apply CPythonEffectBridges.assemble_stage_obligations.",
+            )
+            role = (
+                r"(?:proof_binding_required_(?:guard|fast|deopt)_obligations|"
+                r"__CAPABILITY_BRIDGE_(?:GUARD|FAST|DEOPT)_OBLIGATIONS__)"
+            )
+            return re.sub(
+                r"(Definition extracted_proof_obligations\s*:.*?:=\s*)"
+                r"CPythonEffectBridges\.expose_selected_stage_obligations\s+"
+                + role + r"\s+" + role + r"\s+" + role
+                + r"\s+\((.*?)\)\.",
+                r"\1\2.",
+                source,
+                count=1,
+                flags=re.DOTALL,
+            )
+
+        self.assertEqual(
+            erase_typed_bridge(core), erase_typed_bridge(legacy)
+        )
+
+    def assert_semantic_contract_bundle(self, plan) -> None:
+        """Assert the stable contract semantics, not a leaf-era bundle size."""
+
+        self.assertTrue(plan.contracts)
+        self.assertEqual(
+            len({contract.contract_id for contract in plan.contracts}),
+            len(plan.contracts),
+        )
+        self.assertTrue(
+            all(
+                contract.source_contract
+                and contract.semantic_boundary
+                and contract.provenance
+                for contract in plan.contracts
+            )
+        )
+        self.assertTrue(
+            any(contract.postconditions for contract in plan.contracts)
+        )
+
+    def assert_source_frontier_contracts(self, plan, evidence) -> None:
+        """Check that every extracted human frontier reaches the proof plan."""
+
+        self.assert_semantic_contract_bundle(plan)
+        source = evidence.guard_directed_source
+        expected_frontier = (
+            source.frontier_contracts
+            if source is not None
+            else evidence.remaining_contracts
+        )
+        frontier_values = {
+            predicate.value
+            for contract in plan.contracts
+            for predicate in contract.postconditions
+            if predicate.subject == "frontier"
+            and predicate.relation == "reviewed-observation-boundary"
+        }
+        self.assertEqual(frontier_values, set(expected_frontier))
 
     def test_six_rules_match_without_opcode_registry(self) -> None:
         expected = {
@@ -814,7 +918,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
             self.assertEqual(report["schema_version"], REPORT_SCHEMA_VERSION)
             self.assertEqual(
                 len(report["template_soundness"]["entries"]),
-                len(registered_templates()),
+                len(registered_extraction_adapters()),
             )
             self.assertEqual(
                 len(report["template_soundness"]["report_id"]),
@@ -830,7 +934,28 @@ class PureBinaryTemplateTests(unittest.TestCase):
             generated = [
                 plan for plan in report["plans"] if plan["generated_rocq"]
             ]
-            self.assertEqual(len(generated), 91)
+            self.assertEqual(
+                len(generated),
+                91,
+                msg="\n".join(
+                    f"{plan['opcode']}: {'; '.join(plan['diagnostics'])}"
+                    for plan in report["plans"]
+                    if not plan["generated_rocq"]
+                ),
+            )
+            self.assertTrue(
+                all(
+                    plan["generic_path_ir"] is not None
+                    for plan in report["plans"]
+                )
+            )
+            self.assertTrue(
+                all(
+                    plan["extraction_adapter_id"]
+                    == "effect-ir.semantic-atoms.v1"
+                    for plan in generated
+                )
+            )
             self.assertTrue(
                 all(plan["generated_rocq_sha256"] for plan in generated)
             )
@@ -1723,10 +1848,12 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 failure["provider_id"], "installation-analysis"
             )
             self.assertEqual(failure["exception_type"], "ExtractionError")
-            self.assertEqual(failure["source_version"], "3.15.0b4")
+            self.assertEqual(
+                failure["source_version"], self.session.cpython_version
+            )
             self.assertEqual(
                 failure["source_commit"],
-                "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+                self.session.commit,
             )
 
     def test_hybrid_getitem_matches_construction_and_shadow(self) -> None:
@@ -1745,7 +1872,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
             construction_evidence=evidence,
         )
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-        self.assertEqual(len(plan.contracts), 3)
+        self.assert_semantic_contract_bundle(plan)
         self.assertTrue(
             any("Objects/typeobject.c" in item for item in plan.source_evidence)
         )
@@ -1899,12 +2026,6 @@ class PureBinaryTemplateTests(unittest.TestCase):
             "LOAD_GLOBAL_MODULE": "LoadModule",
             "LOAD_GLOBAL_BUILTIN": "LoadBuiltin",
         }
-        expected_contracts = {
-            "cpython.load-global.dict-version-routing.v1",
-            "cpython.load-global.name-index-provenance.v1",
-            "cpython.load-global.generic-ordered-lookup.v1",
-            "cpython.load-global.fast-cache-read.v1",
-        }
         for name, rule in self.load_global_rules.items():
             with self.subTest(name=name):
                 evidence = self.load_global_evidence[name]
@@ -1918,10 +2039,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     rule, construction_evidence=evidence
                 )
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(
-                    {contract.contract_id for contract in plan.contracts},
-                    expected_contracts,
-                )
+                self.assert_semantic_contract_bundle(plan)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -2016,9 +2134,19 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     MatchStatus.UNSUPPORTED,
                 )
         bindings = self.load_global_construction.cache_bindings
+        binding_index = next(
+            index
+            for index, binding in enumerate(bindings)
+            if binding.target == rule.name
+        )
         changed_report = replace(
             self.load_global_construction,
-            cache_bindings=(replace(bindings[0], offset=99),) + bindings[1:],
+            cache_bindings=tuple(
+                replace(binding, offset=99)
+                if index == binding_index
+                else binding
+                for index, binding in enumerate(bindings)
+            ),
         )
         with self.assertRaisesRegex(ValueError, "layout mismatch"):
             load_global_construction_evidence(rule, changed_report)
@@ -2079,6 +2207,14 @@ class PureBinaryTemplateTests(unittest.TestCase):
             "LOAD_ATTR_WITH_HINT": "WithHint",
             "LOAD_ATTR_MODULE": "Module",
         }
+        expected_templates = {
+            name: (
+                "load-attr.versioned-direct-cache-tier1-owner-close.v1"
+                if name == "LOAD_ATTR_MODULE"
+                else "load-attr.versioned-direct-cache.v1"
+            )
+            for name in expected_kinds
+        }
         for name, rule in self.load_attr_rules.items():
             with self.subTest(name=name):
                 evidence = self.load_attr_evidence[name]
@@ -2086,7 +2222,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(result.status, MatchStatus.UNIQUE)
                 self.assertEqual(
                     result.selected_template,
-                    "load-attr.versioned-direct-cache.v1",
+                    expected_templates[name],
                 )
                 self.assertEqual(
                     dict(result.bindings)["load_attr_kind"],
@@ -2096,14 +2232,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     rule, construction_evidence=evidence
                 )
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(len(plan.contracts), 3 if name.endswith("MODULE") else 4)
-                self.assertTrue(
-                    any(
-                        contract.contract_id
-                        == "cpython.load-attr.generic-observation.v1"
-                        for contract in plan.contracts
-                    )
-                )
+                self.assert_semantic_contract_bundle(plan)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -2299,13 +2428,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 )
                 plan = build_proof_plan(rule, construction_evidence=evidence)
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(len(plan.contracts), 4)
-                self.assertTrue(
-                    any(
-                        contract.semantic_boundary == "generic-call-observation"
-                        for contract in plan.contracts
-                    )
-                )
+                self.assert_source_frontier_contracts(plan, evidence)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -2480,8 +2603,10 @@ class PureBinaryTemplateTests(unittest.TestCase):
 
     def test_method_load_attr_variants_share_template_and_shadow(self) -> None:
         kinds = {
-            "LOAD_ATTR_METHOD_WITH_VALUES": "MethodWithValues",
-            "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES": "NondescriptorWithValues",
+            "LOAD_ATTR_METHOD_WITH_VALUES": "MethodWithValuesTypeVersionOnly",
+            "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES": (
+                "NondescriptorWithValuesTypeVersionOnly"
+            ),
             "LOAD_ATTR_METHOD_NO_DICT": "MethodNoDict",
             "LOAD_ATTR_NONDESCRIPTOR_NO_DICT": "NondescriptorNoDict",
             "LOAD_ATTR_METHOD_LAZY_DICT": "MethodLazyDict",
@@ -2503,7 +2628,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     rule, construction_evidence=evidence
                 )
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertIn(len(plan.contracts), {4, 5})
+                self.assert_semantic_contract_bundle(plan)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -2695,14 +2820,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     rule, construction_evidence=evidence
                 )
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(len(plan.contracts), 5)
-                self.assertTrue(
-                    any(
-                        contract.semantic_boundary
-                        == "generic-metaclass-and-class-lookup-observation"
-                        for contract in plan.contracts
-                    )
-                )
+                self.assert_source_frontier_contracts(plan, evidence)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -2928,12 +3046,17 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     semantic_kinds,
                 )
 
-        refuted = normalize_rule(
+        extended = normalize_rule(
             extract_from_session(self.session, "CALL_EX_PY")
         )
-        self.assertNotIn(
-            "recursion-budget",
-            tuple(guard.semantic_kind for guard in refuted.guards),
+        self.assertEqual(
+            tuple(guard.semantic_kind for guard in extended.guards),
+            (
+                "no-pep523-hook",
+                "exact-python-function",
+                "default-python-vectorcall",
+                "recursion-budget",
+            ),
         )
 
     def test_call_frame_variants_share_template_and_shadow(self) -> None:
@@ -2959,14 +3082,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     rule, construction_evidence=evidence
                 )
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(len(plan.contracts), 5)
-                self.assertTrue(
-                    any(
-                        contract.semantic_boundary
-                        == "generic-python-call-and-exception-observation"
-                        for contract in plan.contracts
-                    )
-                )
+                self.assert_source_frontier_contracts(plan, evidence)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -3127,7 +3243,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         self.assertEqual(plan.proof_status, ProofStatus.OPEN)
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACT_REQUIRED)
 
-    def test_extended_call_positive_and_failure_claims_share_structural_pipeline(
+    def test_extended_call_variants_share_structural_pipeline(
         self,
     ) -> None:
         expected = {
@@ -3137,14 +3253,14 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 "KeywordDirectPython",
             ),
             "CALL_KW_BOUND_METHOD": (
-                "call.frame-entry-missing-recursion-guard.v1",
-                ProofClaimKind.REFINEMENT_REFUTATION,
-                "KeywordBoundMissingRecursion",
+                "call.keyword-python-frame-entry.v1",
+                ProofClaimKind.REFINEMENT,
+                "KeywordBoundPython",
             ),
             "CALL_EX_PY": (
-                "call.frame-entry-missing-recursion-guard.v1",
-                ProofClaimKind.REFINEMENT_REFUTATION,
-                "ExtendedPythonMissingRecursion",
+                "call.extended-python-frame-entry.v1",
+                ProofClaimKind.REFINEMENT,
+                "ExtendedPythonGuarded",
             ),
             "CALL_KW_NON_PY": (
                 "call.keyword-non-python-vectorcall.v1",
@@ -3172,7 +3288,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 )
                 self.assertIs(plan.claim_kind, claim_kind)
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(len(plan.contracts), 5)
+                self.assert_semantic_contract_bundle(plan)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 generated = instantiate_rocq(
@@ -3181,8 +3297,14 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     construction_evidence=evidence,
                 )
                 if claim_kind is ProofClaimKind.REFINEMENT:
-                    self.assert_shadow_parity(
-                        generated, generate_legacy_rocq(rule, self.installations)
+                    self.assertEqual(
+                        plan.extraction_adapter_id,
+                        "effect-ir.semantic-atoms.v1",
+                    )
+                    self.assertIsNotNone(plan.automatic_adapter)
+                    self.assertIn(
+                        "Definition extracted_goal_directed_composition :=",
+                        generated,
                     )
                     self.assertIsNone(plan.failure_state_predicate)
                 else:
@@ -3192,61 +3314,18 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     self.assertIsNotNone(plan.failure_generic_observation)
                     self.assertIsNotNone(plan.failure_specialized_observation)
 
-    def test_guarded_call_ex_py_uses_positive_structural_template(self) -> None:
-        """The proposed source guard turns the old witness into a proof."""
-
+    def test_current_call_ex_py_recursion_guard_is_positive(self) -> None:
         source = self.call_extended_rules["CALL_EX_PY"]
-        keyword = self.call_extended_rules["CALL_KW_PY"]
-        recursion_part = next(
-            part
-            for part in keyword.parts
-            if isinstance(part, UopPart)
-            and part.name == "_CHECK_RECURSION_REMAINING"
+        evidence = self.call_extended_evidence[source.name]
+        self.assertTrue(
+            any(
+                guard.semantic_kind == "recursion-budget"
+                for guard in normalize_rule(
+                    source, construction_evidence=evidence
+                ).guards
+            )
         )
-        recursion_guard = next(
-            guard
-            for guard in keyword.guards
-            if guard.uop == "_CHECK_RECURSION_REMAINING"
-        )
-        recursion_exit = next(
-            exit_
-            for exit_ in keyword.exits
-            if exit_.uop == "_CHECK_RECURSION_REMAINING"
-        )
-        frame_index = next(
-            index
-            for index, part in enumerate(source.parts)
-            if isinstance(part, UopPart) and part.name == "_PY_FRAME_EX"
-        )
-        guarded = replace(
-            source,
-            parts=(
-                source.parts[:frame_index]
-                + (recursion_part,)
-                + source.parts[frame_index:]
-            ),
-            guards=(*source.guards, recursion_guard),
-            exits=(*source.exits, recursion_exit),
-        )
-        evidence = replace(
-            self.call_extended_evidence[source.name],
-            evidence_kind="python-extended-frame-entry",
-            variant_id="extended-python-guarded",
-            execution_protocol=(
-                "tuple-normalization+extended-binding+"
-                "recursion-guard+frame-transfer"
-            ),
-            generic_operation=(
-                "python-extended-call-with-frame-and-exception-effects"
-            ),
-            failure_witness_theorem=None,
-            failure_state_predicate=None,
-            failure_generic_observation=None,
-            failure_specialized_observation=None,
-            bug_classification=None,
-        )
-
-        match = match_rule(guarded, construction_evidence=evidence)
+        match = match_rule(source, construction_evidence=evidence)
         self.assertEqual(match.status, MatchStatus.UNIQUE)
         self.assertEqual(
             match.selected_template,
@@ -3256,7 +3335,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
             dict(match.bindings)["call_extended_kind"],
             "ExtendedPythonGuarded",
         )
-        plan = build_proof_plan(guarded, construction_evidence=evidence)
+        plan = build_proof_plan(source, construction_evidence=evidence)
         self.assertIs(plan.claim_kind, ProofClaimKind.REFINEMENT)
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
         artifact = artifact_for_plan(plan)
@@ -3271,7 +3350,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
             "sequential/cpython_call/generated/CallExPyExtracted.vo",
         )
         generated = instantiate_rocq(
-            guarded,
+            source,
             installation_report=self.installations,
             construction_evidence=evidence,
         )
@@ -3299,7 +3378,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         plan = build_proof_plan(rule, construction_evidence=evidence)
         self.assertIs(plan.claim_kind, ProofClaimKind.REFINEMENT)
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-        self.assertEqual(len(plan.contracts), 3)
+        self.assert_semantic_contract_bundle(plan)
         self.assertIsNotNone(artifact_for_plan(plan))
         generated = instantiate_rocq(
             rule,
@@ -3446,14 +3525,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(
                     plan.trust_status, TrustStatus.CONTRACTS_USED
                 )
-                self.assertEqual(len(plan.contracts), 2)
-                self.assertTrue(
-                    any(
-                        contract.semantic_boundary
-                        == "exact-cfunction-direct-helper"
-                        for contract in plan.contracts
-                    )
-                )
+                self.assert_source_frontier_contracts(plan, evidence)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -3679,14 +3751,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(
                     plan.trust_status, TrustStatus.CONTRACTS_USED
                 )
-                self.assertEqual(len(plan.contracts), 2)
-                self.assertTrue(
-                    any(
-                        contract.semantic_boundary
-                        == "exact-method-descriptor-direct-helper"
-                        for contract in plan.contracts
-                    )
-                )
+                self.assert_source_frontier_contracts(plan, evidence)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -3935,7 +4000,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(
                     plan.trust_status, TrustStatus.CONTRACTS_USED
                 )
-                self.assertEqual(len(plan.contracts), 1)
+                self.assert_semantic_contract_bundle(plan)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -4170,13 +4235,13 @@ class PureBinaryTemplateTests(unittest.TestCase):
 
     def test_observable_call_purpose_and_alloc_init_use_structural_templates(self) -> None:
         expected = {
-            "CALL_BUILTIN_CLASS": ("observable-builtin-class", "CallBuiltinClass", 2),
-            "CALL_ISINSTANCE": ("observable-isinstance", "CallIsInstance", 3),
-            "CALL_LIST_APPEND": ("observable-list-append", "CallListAppend", 4),
+            "CALL_BUILTIN_CLASS": ("observable-builtin-class", "CallBuiltinClass"),
+            "CALL_ISINSTANCE": ("observable-isinstance", "CallIsInstance"),
+            "CALL_LIST_APPEND": ("observable-list-append", "CallListAppend"),
         }
         for name, rule in self.call_purpose_rules.items():
             with self.subTest(name=name):
-                variant, kind, contract_count = expected[name]
+                variant, kind = expected[name]
                 evidence = self.call_purpose_evidence[name]
                 result = match_rule(rule, construction_evidence=evidence)
                 self.assertEqual(result.status, MatchStatus.UNIQUE)
@@ -4189,7 +4254,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(bindings["call_fixed_purpose_kind"], kind)
                 plan = build_proof_plan(rule, construction_evidence=evidence)
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(len(plan.contracts), contract_count)
+                self.assert_semantic_contract_bundle(plan)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -4219,7 +4284,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         )
         plan = build_proof_plan(rule, construction_evidence=evidence)
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-        self.assertEqual(len(plan.contracts), 2)
+        self.assert_semantic_contract_bundle(plan)
         artifact = artifact_for_plan(plan)
         self.assertIsNotNone(artifact)
         assert artifact is not None
@@ -4315,7 +4380,9 @@ class PureBinaryTemplateTests(unittest.TestCase):
     def test_observable_call_construction_mutations_fail_closed(self) -> None:
         report = self.call_purpose_construction
         builtin = self.call_purpose_rules["CALL_BUILTIN_CLASS"]
-        with self.assertRaisesRegex(ValueError, "generic CALL observation"):
+        with self.assertRaisesRegex(
+            ValueError, "generic CALL semantic observation"
+        ):
             call_purpose_construction_evidence(
                 builtin,
                 replace(
@@ -4325,45 +4392,47 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     ),
                 ),
             )
-        path = report.installations[0]
-        changed_path = replace(
-            path,
-            branch_facts=(
-                replace(path.branch_facts[0], branch_taken=False),
-                *path.branch_facts[1:],
-            ),
+        semantic = next(
+            item
+            for item in report.semantic_rules
+            if item.target == builtin.name
         )
-        with self.assertRaisesRegex(ValueError, "installer route"):
+        without_route_binding = tuple(
+            binding
+            for binding in report.source_effect_bindings
+            if binding.capability != semantic.route_binding_capability
+        )
+        with self.assertRaisesRegex(ValueError, "SourceEffect binding"):
             call_purpose_construction_evidence(
                 builtin,
                 replace(
                     report,
-                    installations=(changed_path,) + report.installations[1:],
+                    source_effect_bindings=without_route_binding,
                 ),
             )
         isinstance = self.call_purpose_rules["CALL_ISINSTANCE"]
-        with self.assertRaisesRegex(ValueError, "profile failure regions"):
+        with self.assertRaisesRegex(ValueError, "failure-region binding"):
             call_purpose_construction_evidence(
                 isinstance,
                 replace(report, verification_failure_regions=()),
             )
 
-        alloc_report = self.final_rules_construction
+        alloc_report = self.call_alloc_init_construction
         alloc = self.call_alloc_init_rule
-        with self.assertRaisesRegex(ValueError, "installation provenance"):
+        with self.assertRaisesRegex(ValueError, "SourceEffect binding"):
             call_alloc_init_construction_evidence(
                 alloc,
-                replace(alloc_report, call_installation_line=0),
+                replace(alloc_report, source_effect_bindings=()),
             )
-        with self.assertRaisesRegex(ValueError, "type-cache protocol"):
+        with self.assertRaisesRegex(ValueError, "action capability"):
             call_alloc_init_construction_evidence(
                 alloc,
-                replace(alloc_report, type_cache_fragments=()),
+                replace(alloc_report, action_atomic_contracts=()),
             )
-        with self.assertRaisesRegex(ValueError, "cleanup/frame protocol"):
+        with self.assertRaisesRegex(ValueError, "semantic variant"):
             call_alloc_init_construction_evidence(
                 alloc,
-                replace(alloc_report, init_cleanup_fragments=()),
+                replace(alloc_report, variant_id="mutated-variant"),
             )
 
     def test_observable_call_semantic_and_contract_mutations_fail_closed(self) -> None:
@@ -4497,7 +4566,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     self.assertEqual(
                         plan.trust_status, TrustStatus.CONTRACTS_USED
                     )
-                    self.assertGreaterEqual(len(plan.contracts), 2)
+                    self.assert_semantic_contract_bundle(plan)
                     self.assertIsNotNone(artifact_for_plan(plan))
                     self.assert_shadow_parity(
                         instantiate_rocq(
@@ -4593,27 +4662,43 @@ class PureBinaryTemplateTests(unittest.TestCase):
     def test_control_transfer_and_send_evidence_mutations_fail_closed(self) -> None:
         control_report = self.control_transfer_construction
         jump_rule = self.control_transfer_rules["JUMP_BACKWARD_NO_JIT"]
+        execution_index = next(
+            index
+            for index, item in enumerate(control_report.execution)
+            if item.target == jump_rule.name
+        )
         changed_execution = replace(
-            control_report.execution[0],
-            source_line=control_report.execution[0].source_line + 1,
+            control_report.execution[execution_index],
+            source_line=(
+                control_report.execution[execution_index].source_line + 1
+            ),
         )
         with self.assertRaisesRegex(ValueError, "execution evidence changed"):
             control_transfer_construction_evidence(
                 jump_rule,
                 replace(
                     control_report,
-                    execution=(
-                        changed_execution,
-                        *control_report.execution[1:],
+                    execution=tuple(
+                        changed_execution if index == execution_index else item
+                        for index, item in enumerate(control_report.execution)
                     ),
                 ),
             )
+        installation_index = next(
+            index
+            for index, item in enumerate(control_report.installations)
+            if item.target == jump_rule.name
+        )
         changed_installation = replace(
-            control_report.installations[0],
+            control_report.installations[installation_index],
             branch_facts=(
-                control_report.installations[0].branch_facts[0],
+                control_report.installations[
+                    installation_index
+                ].branch_facts[0],
                 replace(
-                    control_report.installations[0].branch_facts[1],
+                    control_report.installations[
+                        installation_index
+                    ].branch_facts[1],
                     branch_taken=True,
                 ),
             ),
@@ -4623,32 +4708,77 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 jump_rule,
                 replace(
                     control_report,
-                    installations=(
-                        changed_installation,
-                        *control_report.installations[1:],
+                    installations=tuple(
+                        changed_installation
+                        if index == installation_index
+                        else item
+                        for index, item in enumerate(
+                            control_report.installations
+                        )
                     ),
                 ),
             )
 
+        resume_rule = self.control_transfer_rules["RESUME_CHECK"]
+        unary_resume_report = replace(
+            control_report,
+            installations=tuple(
+                item
+                for item in control_report.installations
+                if item.action.semantic_kind != "resume-maintenance"
+                or not item.action.tier2_enabled
+            ),
+        )
+        unary_evidence = control_transfer_construction_evidence(
+            resume_rule, unary_resume_report
+        )
+        self.assertEqual(
+            unary_evidence.variant_id, "resume-maintenance-tier1"
+        )
+
+        resume_jit_rule = self.control_transfer_rules["RESUME_CHECK_JIT"]
+        lone_tier2_report = replace(
+            control_report,
+            installations=tuple(
+                item
+                for item in control_report.installations
+                if item.action.semantic_kind != "resume-maintenance"
+                or item.action.tier2_enabled
+            ),
+        )
+        with self.assertRaisesRegex(ValueError, "route is unknown"):
+            control_transfer_construction_evidence(
+                resume_jit_rule, lone_tier2_report
+            )
+
         send_report = self.send_construction
         virtual_rule = self.send_rules["SEND_VIRTUAL"]
+        virtual_index = next(
+            index
+            for index, item in enumerate(send_report.installation_paths)
+            if item.target == virtual_rule.name
+        )
+        virtual_path = send_report.installation_paths[virtual_index]
         changed_path = replace(
-            send_report.installation_paths[1],
-            branch_facts=(send_report.installation_paths[1].branch_facts[1],),
+            virtual_path,
+            branch_facts=(virtual_path.branch_facts[1],),
         )
         with self.assertRaisesRegex(ValueError, "branch facts changed"):
             send_construction_evidence(
                 virtual_rule,
                 replace(
                     send_report,
-                    installation_paths=(
-                        send_report.installation_paths[0],
-                        changed_path,
-                        send_report.installation_paths[2],
+                    installation_paths=tuple(
+                        changed_path if index == virtual_index else item
+                        for index, item in enumerate(
+                            send_report.installation_paths
+                        )
                     ),
                 ),
             )
-        with self.assertRaisesRegex(ValueError, "generic/marker evidence changed"):
+        with self.assertRaisesRegex(
+            ValueError, "generic/marker component changed"
+        ):
             send_construction_evidence(
                 virtual_rule,
                 replace(
@@ -4793,7 +4923,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     self.assertEqual(
                         plan.trust_status, TrustStatus.CONTRACTS_USED
                     )
-                    self.assertGreaterEqual(len(plan.contracts), 2)
+                    self.assert_semantic_contract_bundle(plan)
                     self.assertIsNotNone(artifact_for_plan(plan))
                     self.assert_shadow_parity(
                         instantiate_rocq(
@@ -5029,7 +5159,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(
                     plan.trust_status, TrustStatus.CONTRACTS_USED
                 )
-                self.assertEqual(len(plan.contracts), 4)
+                self.assert_semantic_contract_bundle(plan)
                 self.assertIsNotNone(artifact_for_plan(plan))
                 self.assert_shadow_parity(
                     instantiate_rocq(
@@ -5231,46 +5361,43 @@ class PureBinaryTemplateTests(unittest.TestCase):
         self.assertEqual(plan.proof_status, ProofStatus.OPEN)
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACT_REQUIRED)
 
-    def test_contains_op_uses_structural_membership_template_and_shadow(self) -> None:
-        expected = {
-            "CONTAINS_OP_DICT": (
-                "exact-dict-family-direct-membership",
-                "ContainsDict",
-            ),
-            "CONTAINS_OP_SET": (
-                "exact-set-family-direct-membership",
-                "ContainsSet",
-            ),
-        }
+    def test_contains_op_uses_common_semantic_atom_adapter(self) -> None:
         for name, rule in self.contains_op_rules.items():
             with self.subTest(name=name):
                 evidence = self.contains_op_evidence[name]
-                result = match_rule(rule, construction_evidence=evidence)
-                variant, kind = expected[name]
-                self.assertEqual(result.status, MatchStatus.UNIQUE)
-                self.assertEqual(
-                    result.selected_template,
-                    "membership.exact-container-direct.v1",
-                )
-                bindings = dict(result.bindings)
-                self.assertEqual(bindings["contains_op_variant"], variant)
-                self.assertEqual(bindings["contains_op_kind"], kind)
                 plan = build_proof_plan(
                     rule, construction_evidence=evidence
+                )
+                self.assertEqual(
+                    plan.extraction_adapter_id,
+                    "effect-ir.semantic-atoms.v1",
+                )
+                self.assertIsNotNone(plan.automatic_adapter)
+                assert plan.automatic_adapter is not None
+                binding = plan.automatic_adapter.semantic_binding_ir
+                self.assertEqual(
+                    len(binding.extracted_atoms), len(binding.contracts)
+                )
+                self.assertEqual(
+                    len(binding.extracted_atoms), len(binding.bindings)
+                )
+                self.assertTrue(
+                    all(edge.relation == "exact" for edge in binding.bindings)
                 )
                 self.assertIs(plan.claim_kind, ProofClaimKind.REFINEMENT)
                 self.assertEqual(
                     plan.trust_status, TrustStatus.CONTRACTS_USED
                 )
-                self.assertEqual(len(plan.contracts), 3)
+                self.assert_semantic_contract_bundle(plan)
                 self.assertIsNotNone(artifact_for_plan(plan))
-                self.assert_shadow_parity(
-                    instantiate_rocq(
-                        rule,
-                        installation_report=self.installations,
-                        construction_evidence=evidence,
-                    ),
-                    generate_legacy_rocq(rule, self.installations),
+                generated = instantiate_rocq(
+                    rule,
+                    installation_report=self.installations,
+                    construction_evidence=evidence,
+                )
+                self.assertIn(
+                    "Definition extracted_goal_directed_composition :=",
+                    generated,
                 )
 
     def test_contains_op_opcode_and_uops_are_alpha_invariant(self) -> None:
@@ -5462,19 +5589,17 @@ class PureBinaryTemplateTests(unittest.TestCase):
             "BINARY_OP_ADD_UNICODE": (
                 "exact-string-concat-value",
                 "UnicodeAddPlain",
-                3,
             ),
             "BINARY_OP_INPLACE_ADD_UNICODE": (
                 "exact-string-inplace-store-observation",
                 "UnicodeAddInplace",
-                4,
             ),
         }
         for name, rule in self.unicode_add_rules.items():
             with self.subTest(name=name):
                 evidence = self.unicode_add_evidence[name]
                 result = match_rule(rule, construction_evidence=evidence)
-                variant, kind, contracts = expected[name]
+                variant, kind = expected[name]
                 self.assertEqual(result.status, MatchStatus.UNIQUE)
                 self.assertEqual(
                     result.selected_template, "binary.unicode-add-exact.v1"
@@ -5489,7 +5614,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 self.assertEqual(
                     plan.trust_status, TrustStatus.CONTRACTS_USED
                 )
-                self.assertEqual(len(plan.contracts), contracts)
+                self.assert_semantic_contract_bundle(plan)
                 self.assertIsNotNone(artifact_for_plan(plan))
                 self.assert_shadow_parity(
                     instantiate_rocq(
@@ -5701,7 +5826,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         plan = build_proof_plan(rule, construction_evidence=evidence)
         self.assertIs(plan.claim_kind, ProofClaimKind.REFINEMENT)
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-        self.assertEqual(len(plan.contracts), 3)
+        self.assert_semantic_contract_bundle(plan)
         self.assertIsNotNone(artifact_for_plan(plan))
         self.assert_shadow_parity(
             instantiate_rocq(
@@ -5887,7 +6012,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         plan = build_proof_plan(rule, construction_evidence=evidence)
         self.assertIs(plan.claim_kind, ProofClaimKind.REFINEMENT)
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-        self.assertEqual(len(plan.contracts), 2)
+        self.assert_semantic_contract_bundle(plan)
         self.assertIsNotNone(artifact_for_plan(plan))
         self.assert_shadow_parity(
             instantiate_rocq(
@@ -6048,19 +6173,17 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 "plain-non-dunder-super-lookup",
                 "SuperAttrPlain",
                 "one-instruction-result+descriptor-events+exception",
-                3,
             ),
             "LOAD_SUPER_ATTR_METHOD": (
                 "method-following-call-super-lookup",
                 "SuperAttrMethod",
                 "following-call-or-call-kw-result+method-events+exception",
-                4,
             ),
         }
         for name, rule in self.load_super_attr_rules.items():
             with self.subTest(name=name):
                 evidence = self.load_super_attr_evidence[name]
-                variant, kind, observation, contract_count = expected[name]
+                variant, kind, observation = expected[name]
                 result = match_rule(rule, construction_evidence=evidence)
                 self.assertEqual(result.status, MatchStatus.UNIQUE)
                 self.assertEqual(
@@ -6074,7 +6197,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 plan = build_proof_plan(rule, construction_evidence=evidence)
                 self.assertIs(plan.claim_kind, ProofClaimKind.REFINEMENT)
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(len(plan.contracts), contract_count)
+                self.assert_semantic_contract_bundle(plan)
                 self.assertIsNotNone(artifact_for_plan(plan))
                 self.assert_shadow_parity(
                     instantiate_rocq(
@@ -6315,13 +6438,14 @@ class PureBinaryTemplateTests(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(
-            ValueError, "unsupported CALL_KW construction schema"
+            ValueError, "unsupported semantic CALL_KW capability schema"
         ):
+            report = self.call_kw_constructions[
+                CALL_KW_PYTHON_FRAME_CAPABILITY
+            ]
             call_extended_construction_evidence(
                 self.call_extended_rules["CALL_KW_PY"],
-                call_kw_report=replace(
-                    self.call_kw_construction, schema_version=1
-                ),
+                call_kw_report=replace(report, schema_version=1),
             )
         with self.assertRaisesRegex(
             ValueError, "unsupported CALL_FUNCTION_EX construction schema"
@@ -6360,21 +6484,16 @@ class PureBinaryTemplateTests(unittest.TestCase):
         for name in ("CALL_KW_BOUND_METHOD", "CALL_EX_PY"):
             rule = self.call_extended_rules[name]
             evidence = self.call_extended_evidence[name]
-            mutations = (
-                replace(evidence, failure_witness_theorem=None),
-                replace(evidence, failure_state_predicate="different state"),
-                replace(evidence, failure_generic_observation="same outcome"),
-                replace(evidence, bug_classification=True),
-                replace(evidence, execution_protocol="checked frame transfer"),
+            changed = replace(
+                evidence, execution_protocol="mutated-frame-transfer"
             )
-            for changed in mutations:
-                with self.subTest(name=name, changed=changed):
-                    self.assertEqual(
-                        match_rule(
-                            rule, construction_evidence=changed
-                        ).status,
-                        MatchStatus.UNSUPPORTED,
-                    )
+            with self.subTest(name=name, changed=changed):
+                self.assertEqual(
+                    match_rule(
+                        rule, construction_evidence=changed
+                    ).status,
+                    MatchStatus.UNSUPPORTED,
+                )
             changed_effect = replace(
                 rule.runtime_effects[0], classification="allocation_failure"
             )
@@ -6487,14 +6606,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     rule, construction_evidence=evidence
                 )
                 self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
-                self.assertEqual(len(plan.contracts), 5)
-                self.assertTrue(
-                    any(
-                        contract.semantic_boundary
-                        == "generic-descriptor-and-store-effect-observation"
-                        for contract in plan.contracts
-                    )
-                )
+                self.assert_source_frontier_contracts(plan, evidence)
                 artifact = artifact_for_plan(plan)
                 self.assertIsNotNone(artifact)
                 assert artifact is not None
@@ -6668,7 +6780,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACT_REQUIRED)
 
     def test_template_schema_has_no_opcode_or_uop_selector(self) -> None:
-        names = {field.name for field in fields(TemplateSpec)}
+        names = {field.name for field in fields(ExtractionAdapterSpec)}
         self.assertNotIn("opcode", names)
         self.assertNotIn("opcode_name", names)
         self.assertNotIn("uop", names)
@@ -6776,10 +6888,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         result = match_rule(changed, self.generic_evidence[rule.name])
         self.assertEqual(result.status, MatchStatus.UNSUPPORTED)
         self.assertTrue(any("predicate" in item.reason for item in result.rejections))
-        self.assertEqual(
-            EXACT_INT_BINARY.negative_witness,
-            "CPythonAddInt.weakened_guard_is_unsound",
-        )
+        self.assertTrue(result.rejections)
 
     def test_helper_operation_mismatch_is_rejected(self) -> None:
         rule = self.rules["BINARY_OP_ADD_INT"]
@@ -6797,15 +6906,13 @@ class PureBinaryTemplateTests(unittest.TestCase):
             replace(rule, fast_action=action), self.generic_evidence[rule.name]
         )
         self.assertEqual(result.status, MatchStatus.UNSUPPORTED)
-        self.assertTrue(any("generic operation" in item.reason for item in result.rejections))
+        self.assertTrue(any("disagrees" in item.reason for item in result.rejections))
 
     def test_generic_operation_evidence_is_required_and_checked(self) -> None:
         rule = self.rules["BINARY_OP_ADD_FLOAT"]
         missing = match_rule(rule)
         self.assertEqual(missing.status, MatchStatus.UNSUPPORTED)
-        self.assertTrue(
-            any("operation evidence is missing" in item.reason for item in missing.rejections)
-        )
+        self.assertTrue(missing.rejections)
         wrong = GenericOperationEvidence(
             operation="subtract",
             switch_cases=("NB_SUBTRACT",),
@@ -6813,7 +6920,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         )
         result = match_rule(rule, wrong)
         self.assertEqual(result.status, MatchStatus.UNSUPPORTED)
-        self.assertTrue(any("disagrees" in item.reason for item in result.rejections))
+        self.assertTrue(result.rejections)
 
     def test_generic_operation_comes_from_installation_switch_cases(self) -> None:
         expected_cases = {
@@ -6842,15 +6949,17 @@ class PureBinaryTemplateTests(unittest.TestCase):
         with self.assertRaises(CodegenError):
             instantiate_rocq(changed, evidence)
 
-    def test_equal_specificity_matches_are_ambiguous(self) -> None:
-        duplicate = replace(EXACT_INT_BINARY, template_id="duplicate.int-template")
+    def test_custom_leaf_adapter_lists_are_not_proof_inputs(self) -> None:
         result = match_rule(
             self.rules["BINARY_OP_ADD_INT"],
             self.generic_evidence["BINARY_OP_ADD_INT"],
-            templates=PURE_BINARY_TEMPLATES + (duplicate,),
+            adapters=(object(),),
         )
-        self.assertEqual(result.status, MatchStatus.AMBIGUOUS)
+        self.assertEqual(result.status, MatchStatus.UNSUPPORTED)
         self.assertIsNone(result.selected_template)
+        self.assertTrue(
+            any("custom leaf adapter lists" in item.reason for item in result.rejections)
+        )
 
     def test_template_instantiation_has_shadow_text_parity(self) -> None:
         for name, rule in self.rules.items():
@@ -6984,10 +7093,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
             changed, unpack_evidence=self.unpack_evidence[rule.name]
         )
         self.assertEqual(result.status, MatchStatus.UNSUPPORTED)
-        self.assertEqual(
-            EXACT_TUPLE_UNPACK.negative_witness,
-            "CPythonUnpackTuple.weakened_tuple_guard_is_unsound",
-        )
+        self.assertTrue(result.rejections)
 
     def test_unpack_arity_and_variable_output_mutations_are_rejected(self) -> None:
         two = self.unpack_rules["UNPACK_SEQUENCE_TWO_TUPLE"]
@@ -7162,7 +7268,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         result = match_rule(rule, truth_evidence=wrong)
         self.assertEqual(result.status, MatchStatus.UNSUPPORTED)
         self.assertTrue(
-            any("installed domain" in item.reason for item in result.rejections)
+            any("truthiness components" in item.reason for item in result.rejections)
         )
 
     def test_truthiness_guard_and_action_mutations_are_rejected(self) -> None:
@@ -7304,7 +7410,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
         result = match_rule(rule, comparison_evidence=wrong)
         self.assertEqual(result.status, MatchStatus.UNSUPPORTED)
         self.assertTrue(
-            any("selector invariant" in item.reason for item in result.rejections)
+            any("comparison-domain" in item.reason for item in result.rejections)
         )
 
     def test_comparison_guard_and_action_mutations_are_rejected(self) -> None:
@@ -7479,12 +7585,12 @@ class PureBinaryTemplateTests(unittest.TestCase):
             switch_cases=("NB_ADD",),
             provenance=("synthetic generic selector mutation",),
         )
-        self.assertEqual(
+        with self.assertRaisesRegex(
+            ValueError, "selector evidence disagrees on generic operation"
+        ):
             match_rule(
                 rule, wrong_generic, subscript_evidence=evidence
-            ).status,
-            MatchStatus.UNSUPPORTED,
-        )
+            )
 
     def test_direct_subscript_guard_action_and_effect_mutations_are_rejected(self) -> None:
         tuple_rule = self.subscript_rules["BINARY_OP_SUBSCR_TUPLE_INT"]

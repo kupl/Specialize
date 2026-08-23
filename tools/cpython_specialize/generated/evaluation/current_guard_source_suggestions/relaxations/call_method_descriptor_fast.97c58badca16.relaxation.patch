@@ -1,0 +1,11 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -5347,7 +5347,7 @@
+             EXIT_IF(total_args == 0);
+             PyObject *self = PyStackRef_AsPyObjectBorrow(
+                 PyStackRef_IsNull(self_or_null) ? args[0] : self_or_null);
+-            EXIT_IF(!Py_IS_TYPE(self, method->d_common.d_type));
++            EXIT_IF(!PyObject_TypeCheck(self, method->d_common.d_type));
+         }
+ 
+         op(_CALL_METHOD_DESCRIPTOR_FAST, (callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg])) {

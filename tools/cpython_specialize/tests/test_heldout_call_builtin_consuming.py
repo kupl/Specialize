@@ -55,8 +55,10 @@ class HeldoutConsumingBuiltinCallTests(unittest.TestCase):
             root = Path(sys.argv[1])
             session = analyze_cpython(root)
             report = build_builtin_fast_call_construction_report(root)
-            assert report.schema_version == 1
-            assert "consumed stackrefs" in report.remaining_trusted_contracts[1]
+            assert report.schema_version == 2
+            assert report.remaining_trusted_contracts[1] == (
+                "exact-builtin-fastcall-agrees-with-generic-vectorcall"
+            )
 
             expected = {
                 "CALL_BUILTIN_FAST": (
@@ -200,19 +202,21 @@ class HeldoutConsumingBuiltinCallTests(unittest.TestCase):
 
             changed_report = replace(
                 report,
-                builtin_execution=replace(
-                    report.builtin_execution,
-                    fast=replace(
-                        report.builtin_execution.fast,
+                rules=tuple(
+                    replace(
+                        item,
                         fast_outputs=("callable", "self_or_null", "args"),
-                    ),
+                    )
+                    if item.target == "CALL_BUILTIN_FAST"
+                    else item
+                    for item in report.rules
                 ),
             )
             rule = extract_from_session(session, "CALL_BUILTIN_FAST")
             try:
                 call_builtin_construction_evidence(rule, changed_report)
             except ValueError as error:
-                assert "execution evidence changed" in str(error)
+                assert "semantic component changed" in str(error)
             else:
                 raise AssertionError("mutated execution report accepted")
 

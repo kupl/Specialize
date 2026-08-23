@@ -33,9 +33,10 @@ class AutomaticAdapterTests(unittest.TestCase):
             raise unittest.SkipTest(
                 f"CPython checkout not found: {cls.cpython_root}"
             )
-        session = analyze_cpython(cls.cpython_root)
-        cls.rule = extract_from_session(session, "BINARY_OP_ADD_INT")
+        cls.session = analyze_cpython(cls.cpython_root)
+        cls.rule = extract_from_session(cls.session, "BINARY_OP_ADD_INT")
         installations = build_installation_report(cls.cpython_root)
+        cls.installations = installations
         cls.evidence = generic_operation_evidence(cls.rule, installations)
         cls.base_contract = next(
             contract
@@ -78,7 +79,7 @@ class AutomaticAdapterTests(unittest.TestCase):
         self.assertEqual(plan.match_status, MatchStatus.UNIQUE)
         self.assertEqual(
             plan.extraction_adapter_id,
-            "effect-ir.pure-binary-helper.v1",
+            "effect-ir.semantic-atoms.v1",
         )
         self.assertIsNotNone(plan.automatic_adapter)
         assert plan.automatic_adapter is not None
@@ -88,10 +89,145 @@ class AutomaticAdapterTests(unittest.TestCase):
         )
         generated = instantiate_rocq(self.rule, self.evidence)
         self.assertIn(
-            "automatic-adapter-schema: effect-ir.pure-binary-helper.v1",
+            "automatic-adapter-schema: effect-ir.semantic-atoms.v1",
             generated,
         )
         self.assertIn("CompactIntBinaryTemplate.Instance", generated)
+
+    def test_source_root_uses_guard_directed_generic_path_not_hand_agreement(self) -> None:
+        plan = build_proof_plan(
+            self.rule,
+            generic_evidence=self.evidence,
+            source_root=self.cpython_root,
+            installation_report=self.installations,
+        )
+        self.assertIsNotNone(plan.generic_path_ir)
+        assert plan.generic_path_ir is not None
+        self.assertEqual(plan.generic_path_ir.semantic_operation, "add")
+        agreement = next(
+            item
+            for item in plan.goal_directed_proof.obligations
+            if item.kind == "fast-generic-agreement"
+        )
+        self.assertIn(
+            "source-derived-generic-path",
+            agreement.required_capabilities,
+        )
+        generated = instantiate_rocq(
+            self.rule,
+            self.evidence,
+            self.installations,
+            generic_path_ir=plan.generic_path_ir,
+        )
+        self.assertIn(
+            "GuardDirectedCompactIntBinaryTemplate.Instance",
+            generated,
+        )
+        self.assertIn("extracted_source_generic_path_agreement", generated)
+        self.assertNotIn("generic_add_exact_int_agrees", generated)
+
+    def test_source_path_is_independent_of_legacy_generic_theorem(self) -> None:
+        base_plan = build_proof_plan(
+            self.rule,
+            generic_evidence=self.evidence,
+            source_root=self.cpython_root,
+            installation_report=self.installations,
+        )
+        assert base_plan.generic_path_ir is not None
+        legacy = self.base_contract.legacy_generic_rocq
+        assert legacy is not None
+        changed = replace(
+            self.base_contract,
+            legacy_generic_rocq=replace(
+                legacy,
+                generic_agreement_theorem="deliberately_unavailable_theorem",
+            ),
+        )
+        self.assertEqual(
+            changed.binding_sha256,
+            self.base_contract.binding_sha256,
+            "legacy generic data must not affect helper binding identity",
+        )
+        contracts = tuple(
+            changed if item is self.base_contract else item
+            for item in DEFAULT_HELPER_SEMANTIC_CONTRACTS
+        )
+        changed_plan = build_proof_plan(
+            self.rule,
+            generic_evidence=self.evidence,
+            source_root=self.cpython_root,
+            installation_report=self.installations,
+            helper_contracts=contracts,
+        )
+        self.assertEqual(changed_plan.match_status, MatchStatus.UNIQUE)
+        assert changed_plan.generic_path_ir is not None
+        base_generated = instantiate_rocq(
+            self.rule,
+            self.evidence,
+            self.installations,
+            generic_path_ir=base_plan.generic_path_ir,
+        )
+        changed_generated = instantiate_rocq(
+            self.rule,
+            self.evidence,
+            self.installations,
+            helper_contracts=contracts,
+            generic_path_ir=changed_plan.generic_path_ir,
+        )
+        self.assertEqual(changed_generated, base_generated)
+        self.assertNotIn("deliberately_unavailable_theorem", changed_generated)
+
+    def test_exact_float_uses_source_derived_generic_path(self) -> None:
+        rule = extract_from_session(self.session, "BINARY_OP_ADD_FLOAT")
+        evidence = generic_operation_evidence(rule, self.installations)
+        plan = build_proof_plan(
+            rule,
+            generic_evidence=evidence,
+            source_root=self.cpython_root,
+            installation_report=self.installations,
+        )
+        self.assertEqual(plan.match_status, MatchStatus.UNIQUE)
+        self.assertIsNotNone(plan.generic_path_ir)
+        assert plan.generic_path_ir is not None
+        self.assertEqual(plan.generic_path_ir.value_domain, "exact-float")
+        generated = instantiate_rocq(
+            rule,
+            evidence,
+            self.installations,
+            generic_path_ir=plan.generic_path_ir,
+        )
+        self.assertIn("extracted_source_generic_path_agreement", generated)
+        self.assertNotIn("generic_add_float_agrees", generated)
+
+        rocq = self.repository / "_opam" / "bin" / "rocq"
+        dependencies = (
+            self.repository / "sequential/cpython_common/FloatBinaryTemplate.vo",
+            self.repository / "sequential/cpython_float_binary/BinaryOpFloat.vo",
+        )
+        if not rocq.is_file() or not all(path.is_file() for path in dependencies):
+            self.skipTest("local Rocq kernel dependencies are not built")
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "GuardDirectedFloat.v"
+            source.write_text(generated)
+            subprocess.run(
+                [
+                    str(rocq),
+                    "compile",
+                    "-Q", "CRIS/itreeS", "ITreeS",
+                    "-Q", "CRIS/theories", "CRIS",
+                    "-Q", "CRIS/library", "CRIS",
+                    "-Q", "CRIS/extract", "CRIS",
+                    "-Q", "sequential/cpython_add_int", "CRIS.cpython_add_int",
+                    "-Q", "sequential/cpython_float_binary", "CRIS.cpython_float_binary",
+                    "-Q", "sequential/cpython_common", "CRIS.cpython_common",
+                    str(source),
+                ],
+                cwd=self.repository,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
 
     def test_human_helper_contract_enables_leafless_kernel_proof(self) -> None:
         rule, _contract, contracts = self._leafless_rule_and_contract()
@@ -107,7 +243,7 @@ class AutomaticAdapterTests(unittest.TestCase):
         self.assertEqual(plan.match_status, MatchStatus.UNIQUE)
         self.assertEqual(
             plan.extraction_adapter_id,
-            "effect-ir.pure-binary-helper.v1",
+            "effect-ir.semantic-atoms.v1",
         )
         self.assertEqual(plan.trust_status, TrustStatus.CONTRACTS_USED)
         generated = instantiate_rocq(
@@ -170,7 +306,10 @@ class AutomaticAdapterTests(unittest.TestCase):
         plan = build_proof_plan(drifted, generic_evidence=self.evidence)
         self.assertEqual(plan.match_status, MatchStatus.UNSUPPORTED)
         self.assertTrue(
-            any("stack/cleanup protocol" in item for item in plan.diagnostics)
+            any(
+                "semantic atom" in item and "macro-effect/" in item
+                for item in plan.diagnostics
+            )
         )
         with self.assertRaisesRegex(CodegenError, "automatic adapter rejected"):
             instantiate_rocq(drifted, self.evidence)

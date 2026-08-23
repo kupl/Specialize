@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     GetitemVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -47,6 +49,10 @@ GETITEM_RETAINED_EXIT_VARIANT = GetitemVariantSpec(
         "frame-switch-current",
         "new-stackrefs",
     ),
+    exit_protocol=tuple(
+        ("guard", kind, "specialization_guard")
+        for kind in ("DEOPT_IF", "EXIT_IF", "EXIT_IF", "EXIT_IF", "EXIT_IF")
+    ),
 )
 
 
@@ -77,29 +83,14 @@ GETITEM_DEOPT_VARIANT = GetitemVariantSpec(
     action_input_arity=0,
     action_output_arity=0,
     action_features=GETITEM_RETAINED_EXIT_VARIANT.action_features,
+    exit_protocol=(("guard", "DEOPT_IF", "specialization_guard"),) * 5,
 )
 
 
-HYBRID_GETITEM = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="subscript.python-getitem-frame.v1",
-    family="BINARY_OP",
-    value_domain="heap-type × arbitrary-subscript",
-    semantic_boundary="expanded-macro",
-    action_kind="macro",
-    guard_predicate="$hybrid-getitem",
-    operations=("subscript",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="subscript-hybrid-getitem",
-    specificity=160,
-    requires_installation_evidence=True,
-    getitem_variants=(GETITEM_RETAINED_EXIT_VARIANT, GETITEM_DEOPT_VARIANT),
-)
+HYBRID_GETITEM = renderer_terminal_by_id('subscript.python-getitem-frame.v1').materialize_renderer_witness()
 
 
-HYBRID_GETITEM_TEMPLATES = (HYBRID_GETITEM,)
+HYBRID_GETITEM_EXTRACTION_ADAPTERS = (HYBRID_GETITEM,)
 
 
 def _slot(*, peek: bool, used: bool) -> NormalizedSlot:
@@ -168,7 +159,7 @@ def _expected_parts(protocol: str) -> tuple[NormalizedPart, ...]:
 
 
 def resolve_getitem_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> GetitemVariantSpec | None:
     matches = tuple(
         variant
@@ -179,7 +170,7 @@ def resolve_getitem_variant(
 
 
 def match_hybrid_getitem(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "BINARY_OP" or rule.deopt_target != "BINARY_OP":
         return False, "family/deopt target differs from BINARY_OP"

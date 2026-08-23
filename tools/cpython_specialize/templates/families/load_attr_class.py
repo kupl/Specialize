@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     LoadAttrClassVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -178,64 +180,16 @@ VERSIONED_METACLASS_CLASS_FIRST_TIER1_NO_RECORD = _variant(
 )
 
 
-LOAD_ATTR_CLASS_DESCRIPTOR = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-attr.class-descriptor-cache.v1",
-    family="LOAD_ATTR",
-    value_domain="class-attribute-lookup-with-metaclass-effects",
-    semantic_boundary="cache-version-class-descriptor-routing",
-    action_kind="hybrid",
-    guard_predicate="$load-attr-class-cache",
-    operations=("class-attribute-lookup-with-metaclass-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-attr-class-descriptor-cache",
-    specificity=195,
-    requires_installation_evidence=True,
-    load_attr_class_variants=(IMMUTABLE_METACLASS, VERSIONED_METACLASS),
-)
+LOAD_ATTR_CLASS_DESCRIPTOR = renderer_terminal_by_id('load-attr.class-descriptor-cache.v1').materialize_renderer_witness()
 
 
-LOAD_ATTR_CLASS_DESCRIPTOR_TIER1_NO_RECORD = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-attr.class-descriptor-cache-tier1-no-record.v1",
-    family="LOAD_ATTR",
-    value_domain="class-attribute-lookup-with-metaclass-effects",
-    semantic_boundary="cache-version-class-descriptor-routing",
-    action_kind="hybrid",
-    guard_predicate="$load-attr-class-cache",
-    operations=("class-attribute-lookup-with-metaclass-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-attr-class-descriptor-cache",
-    specificity=195,
-    requires_installation_evidence=True,
-    load_attr_class_variants=(IMMUTABLE_METACLASS_TIER1_NO_RECORD,),
-)
+LOAD_ATTR_CLASS_DESCRIPTOR_TIER1_NO_RECORD = renderer_terminal_by_id('load-attr.class-descriptor-cache-tier1-no-record.v1').materialize_renderer_witness()
 
 
-LOAD_ATTR_CLASS_DESCRIPTOR_TIER1_CLASS_FIRST = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-attr.class-descriptor-cache-tier1-class-first.v1",
-    family="LOAD_ATTR",
-    value_domain="class-attribute-lookup-with-metaclass-effects",
-    semantic_boundary="cache-version-class-descriptor-routing",
-    action_kind="hybrid",
-    guard_predicate="$load-attr-class-cache",
-    operations=("class-attribute-lookup-with-metaclass-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-attr-class-descriptor-cache",
-    specificity=195,
-    requires_installation_evidence=True,
-    load_attr_class_variants=(VERSIONED_METACLASS_CLASS_FIRST_TIER1_NO_RECORD,),
-)
+LOAD_ATTR_CLASS_DESCRIPTOR_TIER1_CLASS_FIRST = renderer_terminal_by_id('load-attr.class-descriptor-cache-tier1-class-first.v1').materialize_renderer_witness()
 
 
-LOAD_ATTR_CLASS_TEMPLATES = (
+LOAD_ATTR_CLASS_EXTRACTION_ADAPTERS = (
     LOAD_ATTR_CLASS_DESCRIPTOR,
     LOAD_ATTR_CLASS_DESCRIPTOR_TIER1_NO_RECORD,
     LOAD_ATTR_CLASS_DESCRIPTOR_TIER1_CLASS_FIRST,
@@ -243,7 +197,7 @@ LOAD_ATTR_CLASS_TEMPLATES = (
 
 
 def resolve_load_attr_class_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> LoadAttrClassVariantSpec | None:
     matches = tuple(
         variant
@@ -254,7 +208,7 @@ def resolve_load_attr_class_variant(
 
 
 def match_load_attr_class(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "LOAD_ATTR" or rule.deopt_target != "LOAD_ATTR":
         return False, "family/deopt target differs from LOAD_ATTR"

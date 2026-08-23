@@ -7,7 +7,11 @@ Module BinaryExtendSpecialized. Section S.
   Definition scopes : list string := [].
   Definition run (input : InstalledInput) : itree crisE Outcome := Ret (BinaryOpExtendExtracted.extracted_dispatch input).
   Lemma run_matches input : BinaryOpExtendExtracted.extracted_dispatch input = generic_binary_op (installed_state input).
-  Proof. apply BinaryOpExtendExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof.
+    unfold BinaryOpExtendExtracted.extracted_dispatch.
+    apply dispatch_extend_matches_generic.
+    apply installed_action_contract.
+  Qed.
   Definition fnsems : fnsemmap := {[fid BinaryExtendHdr.run # (msk_scp scopes msk_true, (None, cfunU BinaryExtendHdr.run run))]}.
   Program Definition smod : SMod.t := {| SMod.scopes := scopes; SMod.fnsems := fnsems; SMod.initial_st := ∅ |}.
   Solve All Obligations with mod_tac.

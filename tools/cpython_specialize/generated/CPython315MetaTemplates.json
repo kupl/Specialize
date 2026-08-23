@@ -60,28 +60,28 @@
         "--all-discovered",
         "--kernel-check"
       ],
-      "contract_registry_sha256": "e6dd4b7dd72810099020cc46c3b5cdfee20a78800b3788e4cb72cec653f254c5",
+      "contract_registry_sha256": "5dd39d938ba4c8287e12de690b751ef2ee6b0dd9123246d3319e1f578cb077cc",
       "cris_revision": "adcc126604a37dd70e7f29ac3ce083242bc059d2",
       "cris_tracked_dirty": false,
       "kernel_check_requested": true,
       "observation_boundary_id": "cris-conditional-contextual-refinement.v1",
-      "project_revision": "1ecaf4c1a4e4933ddafee73f221e0491308aa4e3",
+      "project_revision": "fc2d3ac6c0ae24f21b0aafbba783686ef808d31f",
       "project_tracked_dirty": true,
-      "proof_implementation_sha256": "855046d0f112702b2652276e63ba72702e36df085480dee5891be8fbe46c2e00",
+      "proof_implementation_sha256": "e6073bc3efdac0960b5ca7b3ff9e9e078d971c69317a2e09ce656077aad13746",
       "proof_profile_id": "cpython-specialization-initial-exclusions.v1",
       "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
       "python_version": "3.12.3",
       "rocq_version": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
-      "run_id": "0fb1999f677389fae62a375e4e95cd036588dce54f2b544e81a41bcbdb15aacc",
+      "run_id": "c8568646cb1bc675248062c30244588f772222b0ecc67bfba3a329be62a18213",
       "schema_version": 2,
-      "selected_contracts_sha256": "6f82d2fb68d597732ff1a1f785be0b2f604b72c39ba744df3bef611c40e9baa6",
+      "selected_contracts_sha256": "eef38bbb457ccf429bfd45f161a2d399651424e323303bd05a8ba8f140684ed5",
       "selection_mode": "all-discovered",
-      "semantic_backend_sha256": "db8c9090522ce11833f371db1f08f339a45e234cad86ba99093fba15fd7ec823",
+      "semantic_backend_sha256": "68f3fedc025f3bfcc95fbc3844b9d08b0c9ed45adb8951f11caa0d6cef57f29a",
       "source_analyzer_sha256": "ce9d8c0df47a154a5339011e361693d45588505300ab443fb5f20e1df197b888",
       "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
       "source_tracked_dirty": false,
       "source_version": "3.15.0b4",
-      "template_registry_sha256": "940768c995ace277d4918adff2434b1b4573b9f4431aa75ecd9387a7dff176aa"
+      "template_registry_sha256": "344af3ec707e21a1c1941111c6585814686c124c8904b790affd624cda5b4f6d"
     },
     "registry_template_ids": [
       "binary.descriptor-table-dispatch.v1",
@@ -158,23 +158,23 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-string-value+alias-visible-local+python-exception"
           },
           "proof_backend": "unicode-add-exact",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_unicode_add/generated/BinaryOpAddUnicodeExtracted__artifact_bad0ec7e103cbfc85c34.v",
-              "generated_source_sha256": "b6d9942e1b12bcb7432f17f951a9e23d3e7d834a8f2977c650d84c08948e5b8f",
+              "generated_source": "sequential/cpython_unicode_add/generated/BinaryOpAddUnicodeExtracted__artifact_72a6cf08f9bcd26cd439.v",
+              "generated_source_sha256": "eb31aba3ae2053af3f17f1e93a4f151d8a38d97fc0b77bbcc12144f0d0e8ed79",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_unicode_add/generated/BinaryOpInplaceAddUnicodeExtracted__artifact_bc07628a2bfc2794d7a0.v",
-              "generated_source_sha256": "247f7f61a50777b419af5e7fda42c8e1a1b52b5aa986bd91aa08429621bcf74a",
+              "generated_source": "sequential/cpython_unicode_add/generated/BinaryOpInplaceAddUnicodeExtracted__artifact_d481cf32bc85f1c58eb6.v",
+              "generated_source_sha256": "e963066c36a56bcee5a690473af1a233d2387d8e689ec779f194343c8b038ee2",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -186,9 +186,9 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-value"
           },
           "proof_backend": "comparison-exact-value-consuming",
@@ -203,29 +203,29 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-value"
           },
           "proof_backend": "comparison-exact-value",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_compare_op/generated/CompareOpFloatExtracted__artifact_edba4248611bc8bc6b50.v",
-              "generated_source_sha256": "333fa3c6d6809ddf0a70f7cbe5fba790f9142f5fd8c0b3b5563ebba4baaa25d9",
+              "generated_source": "sequential/cpython_compare_op/generated/CompareOpFloatExtracted__artifact_080c84e77438760c6721.v",
+              "generated_source_sha256": "74907fa5d87bf6db36966edd871abfd6f0ee87d05a48ff5a307205209995c5de",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_compare_op/generated/CompareOpIntExtracted__artifact_eb2ebfbc08b4ca77e0e2.v",
-              "generated_source_sha256": "a5b5d874caf03e3b69b2702aa854dab5e238b7c9652dac19181d8e3f562e7489",
+              "generated_source": "sequential/cpython_compare_op/generated/CompareOpIntExtracted__artifact_8028d1d7ea4d9969abd9.v",
+              "generated_source_sha256": "d07de6354c247dc1403641d23aaaece3c323d6c7d0b8b6832b13877652aefab9",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_compare_op/generated/CompareOpStrExtracted__artifact_ee4d4251665077c7b857.v",
-              "generated_source_sha256": "f109e95b5096174210299e7bdd44ac44e3c8ca7aafe1a9985ed233d45457a09c",
+              "generated_source": "sequential/cpython_compare_op/generated/CompareOpStrExtracted__artifact_592a3b6aab7d664759ed.v",
+              "generated_source_sha256": "4ea64cb5300d9499922f7dd48c8a274f4b1ecab92cc4ce282d3cee6dc981158f",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -241,23 +241,23 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "membership-result+python-exception"
           },
           "proof_backend": "contains-op-exact-container",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_contains_op/generated/ContainsOpDictExtracted__artifact_06a78c8deff8a0daecdf.v",
-              "generated_source_sha256": "1b93584888dff1e3d1b0e77758821c8e39e0c800009eb193d2040ed102b2f2a1",
+              "generated_source": "sequential/cpython_contains_op/generated/ContainsOpDictExtracted__artifact_95b99657438f7401bc7c.v",
+              "generated_source_sha256": "7f90c73e867891da9b5d9dedb88e2c596c1a48981b800a64511c814c05476e80",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_contains_op/generated/ContainsOpSetExtracted__artifact_1b628ac452a3bd5d1218.v",
-              "generated_source_sha256": "a42a51130261f09aabee361f49179e89830aaf85f23efa7cc8a80ba745c4285d",
+              "generated_source": "sequential/cpython_contains_op/generated/ContainsOpSetExtracted__artifact_bfdd46c4aa24598725a8.v",
+              "generated_source_sha256": "31c6d89cc99fd6282323716bba083930ca9c407cfbd9b404bb442e0a626d2b31",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -265,37 +265,37 @@
         },
         {
           "concrete_contract_schema_ids": [
-            "0555bf5e57f3a842c9e72b61648f8aa5516f29d5e659a24dc927e649c4fa6863",
-            "1a92d95b335d9ba9d0ab3e8c2b7fd072de3c4f381aa7b013257c7d1faff7c5f9",
-            "4e9f97bc08728a0cfe69680d6bd029dfe1d940ea15c987d93b8c4ccd7aab52ae"
+            "04534fe08af28064a30057495098828bc3d3fdc8d25fc227fc2a37ebcf71d475",
+            "451d0affded5a9814b6bccc7d647bbf23d3422a53c43458ace0aa043df0021fb",
+            "f6ace443835c1d2a96922a9cfa0313038924b60dd5809c91136ad938e5020611"
           ],
           "member_count": 3,
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
+            "action_kind": "typed-layout",
             "requires_installation_evidence": false,
-            "semantic_boundary": "helper-call",
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-compact-int"
           },
           "proof_backend": "pure-binary-int",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_add_int/generated/BinaryOpAddIntExtracted__artifact_fa82bb86f5fa3c44e47f.v",
-              "generated_source_sha256": "6d00a0ab38113844ef691c3372bc916cdeeb17219f4fcf760eb54f4bd04670aa",
+              "generated_source": "sequential/cpython_add_int/generated/BinaryOpAddIntExtracted__artifact_c9512556f66b614cf012.v",
+              "generated_source_sha256": "bd67417b7da80233fbc19efbdfac77a923e9598a2ca6a47a8055d21ffae827b6",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_multiply_int/generated/BinaryOpMultiplyIntExtracted__artifact_55c0f95a92f92022f83f.v",
-              "generated_source_sha256": "d208ca586df4e0ed6cabb14855e4b0d4f579c8350f4266a2aeff93f539ab9f30",
+              "generated_source": "sequential/cpython_multiply_int/generated/BinaryOpMultiplyIntExtracted__artifact_ca0197e56eccef544f56.v",
+              "generated_source_sha256": "7fd9e8194182c1b5c260ba85708642cd0299466405a42e18354f698a44f1e60b",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_subtract_int/generated/BinaryOpSubtractIntExtracted__artifact_2e551e9e54e760c44d29.v",
-              "generated_source_sha256": "936d6fa8dd2515ac95853ebfb78ae7a3fb29af17436a2b543f283e10d23c3360",
+              "generated_source": "sequential/cpython_subtract_int/generated/BinaryOpSubtractIntExtracted__artifact_621e511dcc77eac45bb7.v",
+              "generated_source_sha256": "adbba131345459e28f4ea95ebb1a44b6f509a867a9b0a38670477d1fd593220d",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -311,29 +311,29 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
+            "action_kind": "typed-layout",
             "requires_installation_evidence": false,
-            "semantic_boundary": "direct-uop",
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-float"
           },
           "proof_backend": "pure-binary-float",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpAddFloatExtracted__artifact_a91aa356b249a31f9d71.v",
-              "generated_source_sha256": "600bd00e52c06d2debb086bcf3dba349fe7e88ed42c190082e0ac5312f72e976",
+              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpAddFloatExtracted__artifact_c63da7812cc4995dce94.v",
+              "generated_source_sha256": "bceda0c37aec3870f07bf2ce803f77ff04e7fb893d99bb0fbb5a32826b70d97d",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpMultiplyFloatExtracted__artifact_f95e7cd6e960e16f34a3.v",
-              "generated_source_sha256": "e647b05180053daf9884399cc51542f9282e316c1b69f888d3fb5f2135d22289",
+              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpMultiplyFloatExtracted__artifact_125714b2e7252d4a8ee0.v",
+              "generated_source_sha256": "c27f83b5c768ce41f05323805a64dc96fe3c656b48c260079021f61188cbecf5",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpSubtractFloatExtracted__artifact_60f4d18a1cfff7a0f031.v",
-              "generated_source_sha256": "be94f3f47f30a4f8dac54bdab372051a810d71f7380946a4dd0634b8834eaa20",
+              "generated_source": "sequential/cpython_float_binary/generated/BinaryOpSubtractFloatExtracted__artifact_b9a4cf0ba2b46a3f983c.v",
+              "generated_source_sha256": "f17eeed47538af2c76bb515b331207501c61a1e5b6a0c589b08ab429329cd9d0",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -345,9 +345,9 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
+            "action_kind": "typed-layout",
             "requires_installation_evidence": false,
-            "semantic_boundary": "helper-call",
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-float"
           },
           "proof_backend": "pure-binary-float-consuming",
@@ -360,9 +360,9 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
+            "action_kind": "typed-layout",
             "requires_installation_evidence": false,
-            "semantic_boundary": "helper-call",
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-int"
           },
           "proof_backend": "pure-binary-exact-int-consuming",
@@ -377,17 +377,17 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-list"
           },
           "proof_backend": "unpack-exact-list",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceListExtracted__artifact_f50aa887b1742875a476.v",
-              "generated_source_sha256": "35c36f15f7623fe43732ae8ad6495d83eacc917595af638b3bd04c9ce219bccb",
+              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceListExtracted__artifact_9714fd3de0b254f3ad80.v",
+              "generated_source_sha256": "37fcb1cb38e2f86ea6e4b0b5a6885c1497e2d959183f97facb88ccf556d56973",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -399,9 +399,9 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-tuple"
           },
           "proof_backend": "unpack-exact-tuple",
@@ -416,17 +416,17 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-tuple"
           },
           "proof_backend": "unpack-exact-tuple",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceTupleExtracted__artifact_c75636d57b2dd3e14530.v",
-              "generated_source_sha256": "6192953cee560134e3272954474b8ffeb2e3694374d276dba4ee0525d17d7841",
+              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceTupleExtracted__artifact_ec56fd2c61ac7241274f.v",
+              "generated_source_sha256": "cbdc8a020084537f47242311caf850d6dacf7479c96e0c5cb19d6df9adbf8f62",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -438,9 +438,9 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-tuple"
           },
           "proof_backend": "unpack-exact-two-tuple",
@@ -455,17 +455,17 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-tuple"
           },
           "proof_backend": "unpack-exact-two-tuple",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceTwoTupleExtracted__artifact_8cb30219fa93cdb83f28.v",
-              "generated_source_sha256": "2b421a80c78767050707cb8d3c02f1b7daf4a854a205ad96abc188320e0fca3b",
+              "generated_source": "sequential/cpython_unpack_tuple/generated/UnpackSequenceTwoTupleExtracted__artifact_464703f0ca420c069f3a.v",
+              "generated_source_sha256": "a399ba7709ac578ad739a935e3adf6c844a88bcd99c59d4e4bb30873ebb883bd",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -479,47 +479,47 @@
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "subscript-variant"
           },
           "proof_backend": "subscript-direct",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrDictExtracted__artifact_a22cf1e6bbe49ac96599.v",
-              "generated_source_sha256": "235b1e1fc164464e5cb55879447e00e7452431688961be06d64e89f6f06e58a4",
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrDictExtracted__artifact_9a5d926ac24f6ff708a4.v",
+              "generated_source_sha256": "197e73eed1ce5bb7c8e0577695e359388a5f9befb4e5dc0d231a3fc2f4d2a387",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrListIntExtracted__artifact_d67b65939af3069b9adb.v",
-              "generated_source_sha256": "682af448c3953bcf6c41f43658a6f1af564b481735f2b4597e12bd1c10b90c44",
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrListIntExtracted__artifact_fa5ad090f38c44978214.v",
+              "generated_source_sha256": "a8d08cb2c74c7217a534a7ea7686e9219f2089adf2bc9a369d0f56ed8d5db0a0",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrListSliceExtracted__artifact_9652bcb7ab9b2a98af4b.v",
-              "generated_source_sha256": "2eac60af49122a089068293061266ad610dc9639dfec9adc73138d8cbf7d2d0b",
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrListSliceExtracted__artifact_455f00345bbe481a523f.v",
+              "generated_source_sha256": "10aa44bb1dbdc3479d7166d898f9af4e19aec2b9d90d4dbbb638c9ca6369e7af",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrStrIntExtracted__artifact_b575969beacfc3104efa.v",
-              "generated_source_sha256": "32f37fc92d39dc4d3fd9caa803948265b9534924485f08af8824fc77f352c30b",
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrStrIntExtracted__artifact_f49f0da5ed2ceef8def2.v",
+              "generated_source_sha256": "56141796116a2a097a86893b4c7f13c2d5bb6c3354c4deb6c7f1f083c6405cf5",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrTupleIntExtracted__artifact_b541072284479e1c93a7.v",
-              "generated_source_sha256": "34399ce39b4610154ea99a2aee49c4d5f4a9d616dd545d981c5f3628d6ccc64d",
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrTupleIntExtracted__artifact_6cdac4e211edc3875259.v",
+              "generated_source_sha256": "43bea41e678fc75d70883e7ae63231f4755cc0eb72a35bb13361949f56c9621d",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrUstrIntExtracted__artifact_420d3bf49e50ecb70167.v",
-              "generated_source_sha256": "60c146ba7bae6712073f40bf0f397e41ebd02d9e9a5d9db8fce5df07092d402d",
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrUstrIntExtracted__artifact_902aae2f57a8ce8732e0.v",
+              "generated_source_sha256": "2c1c4b1ddf86326bdf30cc293bb25f7649e90e8357d1e1babc46f13ecda380d6",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -527,47 +527,51 @@
         },
         {
           "concrete_contract_schema_ids": [
-            "8814f30954e4f77956308b144ef264b86c1b73e0d5b8fcfd8bbf323ce2c6d39e"
+            "5574b7ff9f0f82e0d35a095ad63076e0c372df4679ed5f865d6a3fead4e37fb5",
+            "5f4f2ec124108a3cc0076d98b18ce09ee5af2a3b6dffbcb2e69e0b33578f385d",
+            "ae419772d2f5ab203134d8da61a585c9a12d4b1fb8e6253060c6a66a2ad1d844",
+            "d025eae64c219217984627160a33f1d2b150f6a7c55098d1e07a8e55949fde8d",
+            "e6bf85000426f422e5e107b9648712b94a27fddad2c2b908aa48a336aeab6d7a"
           ],
           "member_count": 5,
           "meta_contract_schema_sha256": "95a190796ce367afcadd2f03d37d53f09ad6134e1fd7fac685b1157278a27c6a",
           "meta_obligation_schema_sha256": "8f29b7124f0369f84663734e2f05ff28de8fd788134ca234a932a5a836e59a0f",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "variant",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-value"
           },
           "proof_backend": "truthiness-exact-value",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_to_bool/generated/ToBoolBoolExtracted__artifact_015aa222452afed5c92a.v",
-              "generated_source_sha256": "21653864260dc44059119c8039f621d245e4bba45602cd0bb52149b7b3612dc3",
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolBoolExtracted__artifact_f9d7cf1719033196ab31.v",
+              "generated_source_sha256": "6e8e65437223bbd7c09f4c990d7d39a0bd3c6e854860f1c686c6ca17cf04bdbb",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_to_bool/generated/ToBoolIntExtracted__artifact_eefe3c6b1326e6d33e24.v",
-              "generated_source_sha256": "f21d9d15925e85b8ec259b0c4b4e58d2602f199c93d0f5c0259237ed6c9243d2",
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolIntExtracted__artifact_22f9af59848d4d8b7beb.v",
+              "generated_source_sha256": "529bf0876870cf347b85be7ec51dbdcf983b6eb3ed45c4f1edbc17e087e2e959",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_to_bool/generated/ToBoolListExtracted__artifact_a40fc412b7c3e5439b04.v",
-              "generated_source_sha256": "9aff0e4a9b7db546cd5225836f55a5ba548c49065b1df7fa18eb076a3420325f",
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolListExtracted__artifact_26d7fe96b153dc03af3f.v",
+              "generated_source_sha256": "48d10719bb9495b472763ba1c1d2ee0289554304ed1ce0099627975878325f94",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_to_bool/generated/ToBoolNoneExtracted__artifact_26c0e9187f9d237e7864.v",
-              "generated_source_sha256": "8bddcd3d2c2affa98f0a35aff3b8be9cf356df66a89a85dc47f5e9aff7cc883d",
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolNoneExtracted__artifact_11f0ea198ffde9ef8e1b.v",
+              "generated_source_sha256": "ab5798a356f292811c5228976caca6594a33736689998c8279ab4df6609886ad",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_to_bool/generated/ToBoolStrExtracted__artifact_3ba9e993e7fdc2d03a7b.v",
-              "generated_source_sha256": "0c2956b6a3dcda0feef998359ee3eb9f2f1d8dd36c13491cda9e4f77fc2479a6",
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolStrExtracted__artifact_bad61f4fa54f66ee731c.v",
+              "generated_source_sha256": "ab3113a08f29065e23244d9547465266c9f03b942a99b958f52849d243d4d87f",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -609,9 +613,9 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "hybrid",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-class-descriptor-routing",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "class-attribute-lookup-with-metaclass-effects"
           },
           "proof_backend": "load-attr-class-descriptor-cache",
@@ -624,9 +628,9 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "hybrid",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-class-descriptor-routing",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "class-attribute-lookup-with-metaclass-effects"
           },
           "proof_backend": "load-attr-class-descriptor-cache",
@@ -645,23 +649,23 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "hybrid",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-class-descriptor-routing",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "class-attribute-lookup-with-metaclass-effects"
           },
           "proof_backend": "load-attr-class-descriptor-cache",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrClassExtracted__artifact_3348e0f4fa580d80ba07.v",
-              "generated_source_sha256": "b2512cb5423459650b1829efc22a03a5b2e24d9f353b7dcc1847afea707769e6",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrClassExtracted__artifact_f87b13d5694563a1d13b.v",
+              "generated_source_sha256": "d40661c6c7161aa77696fd01173c88ea88a96612245b982165dd7872630f4a34",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrClassWithMetaclassCheckExtracted__artifact_c05742d1bc75f34c028f.v",
-              "generated_source_sha256": "61232400abadfc8148987a400636b1b9fdc87af36b4fe587dc93e0f9f17a50b7",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrClassWithMetaclassCheckExtracted__artifact_17afb89283bf71527274.v",
+              "generated_source_sha256": "785deae52ffe1e768f6747f4334709e1ec8ca0807f270fb2a0393928c3ed8a07",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -679,41 +683,41 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-method-descriptor-routing",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "attribute-lookup-with-descriptor-routing-effects"
           },
           "proof_backend": "load-attr-method-descriptor-cache",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodLazyDictExtracted__artifact_1ab36c25579dcaf358a4.v",
-              "generated_source_sha256": "45ea538c1896bebd1ada16efc1b204b0e17c3e5159d58cada177e65ec8824f82",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodLazyDictExtracted__artifact_c61be451b0b30e5eb748.v",
+              "generated_source_sha256": "432eff7b89317240a86319deb6aeb8ec75ff1be7737792e7ca757bf616322c93",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodNoDictExtracted__artifact_d38b04cae19e652b3c9f.v",
-              "generated_source_sha256": "6ba65f5cce7b352b9f9c0788a207206a5c16f5bd49845194bdbe0fcac5846ec1",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodNoDictExtracted__artifact_73e06bd0adc98e7efe2a.v",
+              "generated_source_sha256": "ab4a922124afdf437cca73d77ad1f369bc34181969118c6ed5d0c769222d4147",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodWithValuesExtracted__artifact_b47fe7aba7fcef936dff.v",
-              "generated_source_sha256": "e721375db35fd2bad9354f46c03eede39eda0afece422264216290ceee70047b",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrMethodWithValuesExtracted__artifact_3b26d75fd1bd7b89bb55.v",
+              "generated_source_sha256": "d9af53b9d38e2133401857e2a55740a8dc19f84d22b7afa73a309cb8cd464501",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrNondescriptorNoDictExtracted__artifact_62a667d997b3129aa5f5.v",
-              "generated_source_sha256": "6a6d135ef47659e0f93fe951430e034aa7a5c143af4e612ea9db7f885dda5925",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrNondescriptorNoDictExtracted__artifact_fc4236f1e2525e6e9dda.v",
+              "generated_source_sha256": "132487bc636d4c0aaaec90fb357fa762ce5ea529d42a78a79fe97083052750b4",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrNondescriptorWithValuesExtracted__artifact_79bf2c6203d9eca46170.v",
-              "generated_source_sha256": "6c4339008a64dd70445504f7cdae401b3bdce5389a872ebf1e18c92ab78d473e",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrNondescriptorWithValuesExtracted__artifact_7a52edb1beab7b0b68f3.v",
+              "generated_source_sha256": "37694e42b404f4b2badfc42760063cdef6cdde06f791394a80b2716a54985753",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -725,9 +729,9 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-attribute-lookup",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "attribute-lookup-with-user-code-fallback"
           },
           "proof_backend": "load-attr-versioned-cache",
@@ -748,35 +752,35 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-attribute-lookup",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "attribute-lookup-with-user-code-fallback"
           },
           "proof_backend": "load-attr-versioned-cache",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrInstanceValueExtracted__artifact_ec0657c0639fb9825e76.v",
-              "generated_source_sha256": "c8488308bdd3cfabe598fd60a5a20856adbc4176d1cee32fa96642905d5ea5be",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrInstanceValueExtracted__artifact_d158101783380bff0830.v",
+              "generated_source_sha256": "fc65ae7e329af8a7e9cc5d925d24626eab22c454efdd1d8218da2a0075ee99fe",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrModuleExtracted__artifact_3bcafcb4fded575e1e12.v",
-              "generated_source_sha256": "3b45ee25e9f758ab7c08e1830049671d14fca666676c35716c9e72abf0755004",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrModuleExtracted__artifact_863830cc89bb0b7df97d.v",
+              "generated_source_sha256": "e7db855d0fb9451752638868de333c4d99b5f99634173c877fd9086f09cf84e6",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrSlotExtracted__artifact_845f93e4a3f528cfefa4.v",
-              "generated_source_sha256": "b19a5aa8a4c2b9b6abff06487c051a701a186d631f53b346f0e8153da24205c3",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrSlotExtracted__artifact_ec03985d5ab1d7f8d752.v",
+              "generated_source_sha256": "faa5ec7f82f3166406b27775552d4874d061872bdf1f8856c9581c48e068338b",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrWithHintExtracted__artifact_39157c2f5c685b3eba57.v",
-              "generated_source_sha256": "150998a1f98f3e56f9a132e024004155ac495afa2ad5a0ae6f8a9741d7142442",
+              "generated_source": "sequential/cpython_load_attr/generated/LoadAttrWithHintExtracted__artifact_2d0ee4c188cfbf7f587e.v",
+              "generated_source_sha256": "4e199d6fc3a6677ec22bdc6220cbdb44aff887de632ef291ef08d71cc3baf008",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -793,23 +797,23 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "$variant",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-ordered-lookup",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "exact-global-and-builtins-dicts"
           },
           "proof_backend": "load-global-ordered-cache",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_global/generated/LoadGlobalBuiltinExtracted__artifact_d0b16719e93f82c571ff.v",
-              "generated_source_sha256": "6d28be75a90bf5ce338853f4e4057fac8e95e20aae47153d3fcf66a9ce669a5f",
+              "generated_source": "sequential/cpython_load_global/generated/LoadGlobalBuiltinExtracted__artifact_5b5270040886423a312e.v",
+              "generated_source_sha256": "420f34a172e7a45aaa69716a4bee7441d39fa1b0a61fe7f0081cd97cdecb3ab5",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_global/generated/LoadGlobalModuleExtracted__artifact_6e9461484247eb24c8b1.v",
-              "generated_source_sha256": "182cd49652f876b0e9e291e27bdb2a79b0d1378af98ecfe7a46c30cae2446203",
+              "generated_source": "sequential/cpython_load_global/generated/LoadGlobalModuleExtracted__artifact_b66863b5cdca30c65865.v",
+              "generated_source_sha256": "00794e76cbc4c8280ac66ea33940c5483ebc9f7c4fe65adb4fb6bd6ed2599a71",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -827,29 +831,29 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-store-mutation-routing",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "attribute-store-with-descriptor-and-mutation-effects"
           },
           "proof_backend": "store-attr-versioned-mutation",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrInstanceValueExtracted__artifact_c2ebc33b6f7e893eb9b0.v",
-              "generated_source_sha256": "5916e199fed939c96b0bc2b2e18a9829b12d435bd3537a119441620caf951a25",
+              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrInstanceValueExtracted__artifact_472a61c2d51afcecd496.v",
+              "generated_source_sha256": "a3e42eea9ab421afb7040b1333529fbe7053bbeae3434382bf4cf168e1481877",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrSlotExtracted__artifact_37350292919c79d14ddb.v",
-              "generated_source_sha256": "ba10bd566c6f085810274762eaa4c93c9d8c5e36aeaadc852e0c1439e4d2a79f",
+              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrSlotExtracted__artifact_a05006b9a81ee813d265.v",
+              "generated_source_sha256": "423e82b3985940f76379c631d3f88eace351fabca191788eb423b5ee63e3f7f0",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrWithHintExtracted__artifact_4ed3793b4ba85ffa9143.v",
-              "generated_source_sha256": "3ca68ecc8c4e549f7c8988d6890cdea4dac288cf9327c54d953d79b37631f734",
+              "generated_source": "sequential/cpython_store_attr/generated/StoreAttrWithHintExtracted__artifact_151e602cef399296bdc7.v",
+              "generated_source_sha256": "d0cd00765dec27974aa0064571f6ef43a9fce7b7957f408a528236736f0730d9",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -864,17 +868,17 @@
           "meta_contract_schema_sha256": "6f1483c4f6f0c4be8560411ce602416d34d44e80f5c598e62adab5260f4a5529",
           "meta_obligation_schema_sha256": "a0276b5e9ed13a7ceef881b36a2cd92e2185c0888ed3a1987c65937a3d81bf74",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "expanded-macro",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "validated-heap-type"
           },
           "proof_backend": "truthiness-type-version-always-true",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_to_bool/generated/ToBoolAlwaysTrueExtracted__artifact_2d25d96a76c991d7817d.v",
-              "generated_source_sha256": "67d0f80bf93e9e2d85af6838de2169578d1289da50f33e40476043470c9f10be",
+              "generated_source": "sequential/cpython_to_bool/generated/ToBoolAlwaysTrueExtracted__artifact_69f061b7a2a0fb008074.v",
+              "generated_source_sha256": "171835ddcdf3ffa98a75932206e467e900341f18002527a9fad4d85296ac0bf9",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -921,17 +925,17 @@
           "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
           "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "expanded-macro",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "class-call-result+init-frame+exception"
           },
           "proof_backend": "call-alloc-init-frame-entry",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_call/generated/CallAllocAndEnterInitExtracted__artifact_f1c0c3aec2a11046b50b.v",
-              "generated_source_sha256": "4ef6b2931f0112d7f354aa08c369ac1411ca1a20adef32ce82301403d6590b1d",
+              "generated_source": "sequential/cpython_call/generated/CallAllocAndEnterInitExtracted__artifact_3004c591d23a2dad3a56.v",
+              "generated_source_sha256": "53b1f706ad7c7274204147370f58c7c515ad07b8a231a5f1b571ce8d08785ca3",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -943,9 +947,9 @@
           "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
           "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "expanded-macro",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "python-extended-call-with-frame-and-exception-effects"
           },
           "proof_backend": "call-extended-python-frame",
@@ -964,9 +968,9 @@
           "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
           "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "generic-recursion-check-vs-unchecked-frame-entry",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "python-frame-entry-recursion-observation"
           },
           "proof_backend": "call-missing-recursion-witness",
@@ -985,17 +989,17 @@
           "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
           "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "keyword-python-frame-entry",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "python-keyword-call-with-frame-and-exception-effects"
           },
           "proof_backend": "call-keyword-python-frame",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_call/generated/CallKwPyExtracted__artifact_9156e8b50cfed3dfd3f1.v",
-              "generated_source_sha256": "5a1be35e5d8b1291a27efc61800baf145d6ac911fe7bd95d50885ab56a8d9270",
+              "generated_source": "sequential/cpython_call/generated/CallKwPyExtracted__artifact_38cb00a8a0d7667d8cd2.v",
+              "generated_source_sha256": "f4d77da7803d8ea2f42db90e0f88a3095258e4e813991f4679e44a4f8ec9fe5f",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1013,35 +1017,35 @@
           "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
           "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "python-function-version-frame-entry",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "python-call-with-frame-and-exception-effects"
           },
           "proof_backend": "call-python-function-frame",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_call/generated/CallBoundMethodExactArgsExtracted__artifact_5f216ea774da3ba0fb42.v",
-              "generated_source_sha256": "51c0d98de47ab86590156f43c2a617803da45b2429a352f05025aa2c519dd83d",
+              "generated_source": "sequential/cpython_call/generated/CallBoundMethodExactArgsExtracted__artifact_3f2b0d5c538470a161bc.v",
+              "generated_source_sha256": "c47685941181a5f582e4a3bab87b148f4e15a316e8928c97f6f72fb07d4e4abf",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_call/generated/CallBoundMethodGeneralExtracted__artifact_6468f587dc261c92c58f.v",
-              "generated_source_sha256": "5d4bed4659f77e6437fdaa6dd6a79414700bee243d7552de38f6ea3b2c02cae3",
+              "generated_source": "sequential/cpython_call/generated/CallBoundMethodGeneralExtracted__artifact_77464727f71c7d727c80.v",
+              "generated_source_sha256": "aa065f612f78abb979939aaa5d62e3d7bcb48c047744631999c1e04eb1914d4c",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_call/generated/CallPyExactArgsExtracted__artifact_7d508834b97b6ff2484b.v",
-              "generated_source_sha256": "016463b3e2c1a9a593c6d8ee5deac7fd9311804bc9683743a4470bf9644de0a6",
+              "generated_source": "sequential/cpython_call/generated/CallPyExactArgsExtracted__artifact_120bcf723c0dfd550141.v",
+              "generated_source_sha256": "cfae77586f24d7d2a488ac791351a7783aa60c3642cf55968433fe245f8e9532",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_call/generated/CallPyGeneralExtracted__artifact_2a3988214efcafb63ddc.v",
-              "generated_source_sha256": "ae53c50ed93d546db159f0bff423a5551250ef4639e3a3cd4430e39ecd3f599b",
+              "generated_source": "sequential/cpython_call/generated/CallPyGeneralExtracted__artifact_e6afaf34eeadd9a76730.v",
+              "generated_source_sha256": "6813039d196fa4351b873a9fc2b727214bc96fff2cf1fe1b9f1e87f3bcb65fa9",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1053,9 +1057,9 @@
           "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
           "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
           "parameter_bindings": {
-            "action_kind": "hybrid",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-callable-attribute-frame",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "attribute-lookup-with-observable-python-call"
           },
           "proof_backend": "load-attr-callable-frame",
@@ -1073,23 +1077,23 @@
           "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
           "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "cache-version-callable-attribute-frame",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "attribute-lookup-with-observable-python-call"
           },
           "proof_backend": "load-attr-callable-frame",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr_callable/generated/LoadAttrGetAttributeOverriddenExtracted__artifact_1024681f311c9e2c9d18.v",
-              "generated_source_sha256": "a2963e0d5eafa6a38661ff9c656d240e9809f6e2d03df550e2f01c99ea00dd08",
+              "generated_source": "sequential/cpython_load_attr_callable/generated/LoadAttrGetAttributeOverriddenExtracted__artifact_90f82f6c413aa75a4e9f.v",
+              "generated_source_sha256": "a3b7619c2f2c24fcc80dc76a62d4267c12fa331b347a6b7f991185b49dc6f195",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_attr_callable/generated/LoadAttrPropertyExtracted__artifact_dff4425e010fce97a4cb.v",
-              "generated_source_sha256": "239ce00f9833eab7aeaada0bacf0fb37ed7df719d5e4ee0cffee0e1d716d1df4",
+              "generated_source": "sequential/cpython_load_attr_callable/generated/LoadAttrPropertyExtracted__artifact_d83960f6a93e72f2fe15.v",
+              "generated_source_sha256": "e2044e437ba8b710f45297399b795918df557e46f2758901b8bafddd2b409c39",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1105,17 +1109,17 @@
           "meta_contract_schema_sha256": "3aa2c8c0f1b93d601addb575c2236befa2bee00df59836bf2c54cf117433aa8c",
           "meta_obligation_schema_sha256": "c0581259ae5cc0c9ff85a516f8e6b99ccedffa75941271356290ae5e9ad8d801",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "expanded-macro",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "heap-type \u00d7 arbitrary-subscript"
           },
           "proof_backend": "subscript-hybrid-getitem",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrGetitemExtracted__artifact_d8671e62b4298183ee7e.v",
-              "generated_source_sha256": "fffd9bfa2a320c7978eef2466fa669aecc313ae4421b93e9641a90dc9a0b7ef4",
+              "generated_source": "sequential/cpython_subscr/generated/BinaryOpSubscrGetitemExtracted__artifact_ebbe37863a45ad7d5159.v",
+              "generated_source_sha256": "303d811c0c7a3a82b69a577119e86d818251c8fcecf884745074372f6048c77b",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1162,17 +1166,17 @@
           "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
           "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "binary-result+python-exception"
           },
           "proof_backend": "binary-extend-descriptor-dispatch",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_binary_extend/generated/BinaryOpExtendExtracted__artifact_d260900cf36da074ff6f.v",
-              "generated_source_sha256": "d04d0ebc5c425fa1800a7ff81326f45992f38650453802b802822c08e82df9a6",
+              "generated_source": "sequential/cpython_binary_extend/generated/BinaryOpExtendExtracted__artifact_d6ee98ce4c46f96bb294.v",
+              "generated_source_sha256": "93de35bdd472fc0b9fbb0789a442fec6d4f449a148b5f03b3302d79c73192626",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1189,41 +1193,41 @@
           "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
           "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
           "parameter_bindings": {
-            "action_kind": "$direct-or-expanded",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "$direct-or-expanded",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "iterator-marker-index-and-control-state"
           },
           "proof_backend": "iterator-for-iter-tagged-dispatch",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_for_iter/generated/ForIterGenExtracted__artifact_3d92f9ffd360bb3f87da.v",
-              "generated_source_sha256": "262e50821ac5f8f2da005f4e3064b39ba59ecd3bfb6087d43900fa2b27cdd613",
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterGenExtracted__artifact_5507eb0f44c9a38d00eb.v",
+              "generated_source_sha256": "7d4177b9f892ec62f07e9a058a6dddb8c65a57238d752908d153b400221ab076",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_for_iter/generated/ForIterListExtracted__artifact_91945f93c091e355e3a5.v",
-              "generated_source_sha256": "fa6f38c23c7adca68ac957da60eefe41e791cc9427e8f117904ccf048362871e",
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterListExtracted__artifact_0b46c68b94a4cac080f5.v",
+              "generated_source_sha256": "e03a5e8b517bf7f6f9166a58b45732b534a8c97e7d16f48e9eaf682908bc9931",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_for_iter/generated/ForIterRangeExtracted__artifact_e48ada0fe2ae9a0d1355.v",
-              "generated_source_sha256": "22cd3e25f6b58e418972f87a53b51633105828d5a10d15024b007441a7d958c4",
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterRangeExtracted__artifact_1303b2c3a576807f3971.v",
+              "generated_source_sha256": "277bde12d510a4dda62fdb2b79567a00b649f9535151156faab333201e8cb2cf",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_for_iter/generated/ForIterTupleExtracted__artifact_4cc00500b55bfcdbb083.v",
-              "generated_source_sha256": "31d9d46f502b0d2c2a9ea55dc22181fddcd15bb3df88a21efa27df463fe5d57b",
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterTupleExtracted__artifact_a1e741b28a1f29a93676.v",
+              "generated_source_sha256": "7d9aca2d19b690ff901f76250e93a16ddcba6f86a3ed9fd516cda7d7ae556813",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_for_iter/generated/ForIterVirtualExtracted__artifact_a2e84964ba4d310cb7e0.v",
-              "generated_source_sha256": "ca20a1ba1c6f4f86b40ac54197a7279f306d5ee996078e0c22a0bee601e68830",
+              "generated_source": "sequential/cpython_for_iter/generated/ForIterVirtualExtracted__artifact_7a238db15d202f351e90.v",
+              "generated_source_sha256": "4082df50e400eec63cfa98fcfed6e9bce688b5072a9fa2e9224f99b3469fcdd1",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1238,23 +1242,23 @@
           "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
           "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
           "parameter_bindings": {
-            "action_kind": "macro",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "expanded-macro",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "iterable-type-slots-and-marker"
           },
           "proof_backend": "iterator-get-iter-ordered-marker",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_get_iter/generated/GetIterSelfExtracted__artifact_09dcf88c2ab422c5855f.v",
-              "generated_source_sha256": "925e4f90b135dedad4a9ed14499b962a47cdf40694041b06c9264cbbb0726c1a",
+              "generated_source": "sequential/cpython_get_iter/generated/GetIterSelfExtracted__artifact_616b94be70d56ede30c6.v",
+              "generated_source_sha256": "de7b93b5042bbb83f4481afdbfef0e82271c2b4523b67b185c565d0fb3127797",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_get_iter/generated/GetIterVirtualExtracted__artifact_68a17ce9595a98d48c45.v",
-              "generated_source_sha256": "03c4475af7de47e03ba1e23afe18ccb3d6d9dcc0b9cf04ee072bcb63a7d034bf",
+              "generated_source": "sequential/cpython_get_iter/generated/GetIterVirtualExtracted__artifact_a0535dea293654935ed3.v",
+              "generated_source_sha256": "fb76c42bb766a0d3762a714caf8aa378904d7f40f09cef9f236632a4df92001d",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1271,23 +1275,23 @@
           "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
           "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
           "parameter_bindings": {
-            "action_kind": "uop",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "direct-uop",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "super-lookup-result+descriptor/call-events+python-exception"
           },
           "proof_backend": "load-super-attr-compiler-context",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_super_attr/generated/LoadSuperAttrAttrExtracted__artifact_02690e05d7aae9c55aa8.v",
-              "generated_source_sha256": "94f910003bd52f8eacb790cf5634b0d688d0057dc918e6755cd54e52e73c6cb2",
+              "generated_source": "sequential/cpython_load_super_attr/generated/LoadSuperAttrAttrExtracted__artifact_8b9c294002c461b16a21.v",
+              "generated_source_sha256": "46eb704513c27b7a8ab4c6e59679a8c9b0a9fbf652ad65987c22649c4d8d3080",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_load_super_attr/generated/LoadSuperAttrMethodExtracted__artifact_61b63eef04b6fb628aaf.v",
-              "generated_source_sha256": "de6332a61a5b9bf0f5cab940a8a2287b1807458384a43d69e57d1d903f626212",
+              "generated_source": "sequential/cpython_load_super_attr/generated/LoadSuperAttrMethodExtracted__artifact_d26e6d1cbef8b81264d3.v",
+              "generated_source_sha256": "1ef86b4ac1c5c08625e4120b146328018b1f8ac8b6b11e4c39353f76f02a50ac",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1304,29 +1308,29 @@
           "meta_contract_schema_sha256": "e2ddeca798c0e296f7a6aa5508f59fd8bac443030144c26d49a14cf03df69ce2",
           "meta_obligation_schema_sha256": "f8b3a22a4cc245f66d32709a8a176aa2aff0ded3e4b7f5e245196cb8bfc2e517",
           "parameter_bindings": {
-            "action_kind": "$direct-or-expanded",
-            "requires_installation_evidence": true,
-            "semantic_boundary": "$direct-or-expanded",
+            "action_kind": "typed-layout",
+            "requires_installation_evidence": false,
+            "semantic_boundary": "typed-effect-grammar",
             "value_domain": "send-stack-and-resumption-state"
           },
           "proof_backend": "send-ordered-dispatch",
           "proof_consumption": [
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_send/generated/SendAsyncGenExtracted__artifact_39a8dff50b0db840d2ae.v",
-              "generated_source_sha256": "8b57133900ff7fa89c982469b65bea6d0a0f1f93fcdba030145fff3b2b114e9d",
+              "generated_source": "sequential/cpython_send/generated/SendAsyncGenExtracted__artifact_475d280a9d87054b3de6.v",
+              "generated_source_sha256": "cba4856fc1920ee3f93e5860ac648390debff007f050d6de9b06f913df93b61a",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_send/generated/SendGenExtracted__artifact_5f6226dfedfaf0dc75da.v",
-              "generated_source_sha256": "fdefa3a446425efed3afaa94db0eb6bf02661298ffd3e0e27896871875fd71b7",
+              "generated_source": "sequential/cpython_send/generated/SendGenExtracted__artifact_c17711c0640ca36fef54.v",
+              "generated_source_sha256": "539c97144f2aa261682238ed78e3200d808e8d03ec53ec8eee333c595cedfcf6",
               "status": "family-specific-lifting-body"
             },
             {
               "direct_common_lifting_consumer": false,
-              "generated_source": "sequential/cpython_send/generated/SendVirtualExtracted__artifact_e172a7d03373f5b7b77e.v",
-              "generated_source_sha256": "bf398298b6537c88f6f2a218ca2c7e540350fcbf670d0ad8163d06e32198ce31",
+              "generated_source": "sequential/cpython_send/generated/SendVirtualExtracted__artifact_f355c44b4040f42fad0e.v",
+              "generated_source_sha256": "217ff3cb47e7cf8d10fd1cf2eb8e9cd3f42eac2cb9bc73c6d10c6cf908762499",
               "status": "family-specific-lifting-body"
             }
           ],
@@ -1364,6 +1368,6 @@
     "unique_shared_proof_body_count": 4
   },
   "production_status": "superseded-by-effect-ir-goal-synthesis",
-  "report_id": "880ff6dfea17e182968ebcf3ee82d65b0ba0e3358d1226ad44180abc65b8beff",
+  "report_id": "6c8a917eaef359ebbc4a877378bd1523b177c50c26d85ffc56dacc44f99eb4f4",
   "schema_version": 2
 }

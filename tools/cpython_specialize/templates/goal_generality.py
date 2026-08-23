@@ -221,16 +221,14 @@ def _production_order_audit(project_root: Path) -> dict[str, Any]:
     )[1].split("check-cpython-template-inventory:", 1)[0]
     checks = {
         "pipeline_effect_ir_before_goal": (
-            pipeline.index("lower_proof_effect_ir(nsir)")
+            pipeline.index("proof_effect_ir = lower_proof_effect_ir(")
             < pipeline.index("synthesize_proof_goal(proof_effect_ir)")
         ),
-        "pipeline_goal_before_leaf_match": (
-            pipeline.index("synthesize_proof_goal(proof_effect_ir)")
-            < pipeline.index("match_normalized_rule(nsir)")
+        "pipeline_has_no_leaf_proof_authority": (
+            "match_normalized_rule(nsir)" not in pipeline
         ),
-        "instantiate_goal_before_leaf_match": (
-            instantiate.index("synthesize_proof_goal(proof_effect_ir)")
-            < instantiate.index("result = match_rule(")
+        "instantiate_has_no_leaf_proof_authority": (
+            "result = match_rule(" not in instantiate
         ),
         "codegen_requires_proof_goal": "proof_goal: \"GoalDirectedProof\"" in codegen,
         "codegen_has_no_meta_template_dispatch": "meta_template_for_backend" not in codegen,

@@ -32,36 +32,147 @@ generalization. Generic/helper agreement, some cache-location stability facts,
 allocation, and free-threaded behavior remain trusted or profile-excluded as
 recorded in each plan and assumption ledger.
 
-For reviewed pure-binary helpers, the extraction adapter is now synthesized
-before the legacy leaf matcher. A human supplies a versioned helper semantic
-contract: the exact C helper binding, semantic operation and value domain,
-expected guards/assertions and stack protocol, plus the Rocq helper and generic-
-agreement witnesses. The system then lowers the extracted rule to name-erased
-`ProofEffectIR`, builds typed `AdapterEffectIR`, checks guard, action, cleanup,
-exit and deopt compatibility, creates the proof obligations, renders the Rocq
-instance, and submits it to the kernel. It never infers semantics from a helper
-name. Missing contracts remain open; a known contract whose source effects have
-drifted is rejected without falling back to a leaf adapter.
+Production selection is now performed by one family-neutral typed layout
+grammar and three typed-effect productions: reviewed-helper, direct, and
+stateful transition.  The old family leaf matcher has no production authority.
+After a production has established complete typed evidence, 49 compact
+renderer terminals (2 helper, 11 direct, 36 structural) project only the small
+constructor parameters needed by an existing Rocq backend.  They contain no
+copied guard, action, runtime-effect, stack/cache-layout, or proof-schema
+profile.
 
-The pinned inventory currently uses automatically synthesized extraction
-adapters for 49 rules. Three are the reviewed pure-helper paths
-`BINARY_OP_{ADD,MULTIPLY,SUBTRACT}_INT`; the other 46 are all 25 CALL rules and
-21 cache/construction-backed rules (attribute/global/store caches, hybrid
-getitem, descriptor extension, and always-true type-version caching). A
-synthetic renamed family/helper test has no matching leaf template and still
-kernel-checks from the supplied helper contract, demonstrating that
-opcode/family spelling is not the selection key.
+All direct and stateful source facts bind through one reviewed atomic catalog.
+Its 1,185 materialized entries are instances of 27 parameterized semantic
+schemas, so repeated scope, protocol, offset, role, and effect values are
+arguments rather than duplicated semantic records.  The pipeline lowers a
+rule to `TypedLayoutIR`, canonical whole-macro `MacroEffectIR`, and name-erased
+`ProofEffectIR`, creates typed proof
+obligations, checks exact atomic coverage, assembles the helper/direct contract
+or stateful `StructuralProofBlueprint`, renders the Rocq instance, and submits
+it to the kernel. Unknown atoms and source drift fail closed without falling
+back to a leaf adapter.
 
-CALL/cache synthesis consumes a content-addressed `StructuralAdapterContract`.
-Selection uses the extracted construction kind, generic operation,
-installation invariant, producer/consumer protocol, stability protocol, and
-execution protocol. The selected human-reviewed semantic profile is then used
-as a fail-closed source-shape validator and Rocq model binding; the production
-pipeline does not search the legacy leaf matcher. Known protocol or source
-drift is rejected rather than falling back. This automates adapter selection,
-Effect-IR construction, binding, rendering, and kernel submission—not the
-invention of CPython frame/cache semantics. Those semantic profiles and their
-Rocq soundness models remain explicit TCB inputs.
+`MacroEffectIR` composes action, cleanup, guard, and auxiliary members into one
+symbolic stack transition and typed cache-read footprint.  A consuming action
+and a retained action followed by cleanup therefore share one semantic effect,
+while their source layouts remain separate content-addressed witnesses.  The
+46 direct/stateful renderer capabilities refer to 44 typed semantic scopes;
+no atomic contract is scoped by a renderer name.
+
+### How a CPython rule becomes a proof
+
+The proof pipeline separates facts extracted from CPython from semantic facts
+that require review:
+
+```text
+CPython source
+  -> RuleIR                  macro members, guards, exits, calls, stack/cache
+  -> MacroEffectIR           whole-macro stack/cache composition
+  -> ProofEffectIR           typed G/F/Gen/D/ActionDomain and stateful effects
+  -> proof obligations       only the obligations required by those effects
+  -> GoalDirectedProof       selected schema + concrete obligations
+  -> CapabilityBridgePlan    group any selected lower-effect conjunction
+  -> semantic binding        source evidence + contracts + reviewed Rocq lemmas
+  -> generated Rocq + kernel check
+```
+
+For a positive specialization, the common logical shape is:
+
+```text
+conditional-dispatch-refinement
+|-- guard-sufficiency
+|   `-- selected action-domain/installer obligations
+|-- fast-generic-agreement
+|   `-- selected action/stack/cache/counter/frame/exception/selector obligations
+`-- effect-free-deopt
+    `-- no observable un-restored effect before the failing guard
+```
+
+`EffectIR` is not itself a proof.  It determines the concrete guard `G`, fast
+transition `F`, relevant generic path `Gen`, deoptimization transition `D`, and
+the lower obligations required for this rule.  Generated code fills a
+pre-proved Rocq schema with source-derived facts and reviewed semantic lemmas.
+Every selected obligation must be discharged; a missing predicate meaning,
+helper/state contract, generic-model lemma, or renderer/model bridge leaves the
+plan `open` or `unsupported` rather than inserting an admitted proof.
+
+The bridge step has no CALL/cache/iterator combination table.  Known lower
+obligations are parameters of one conjunction bridge, are grouped under
+`guard-sufficiency`, `fast-generic-agreement`, or `effect-free-deopt`, and are
+then assembled by `CPythonEffectBridges`.  The exact selected roles are emitted
+as stage-indexed Rocq lists (`GuardStage`, `FastStage`, or `DeoptStage`), and a
+dependent `StageEvidence` value contains one kernel-checked proof node for each
+list entry.  A cache obligation cannot be moved into the guard bundle, and a
+required evidence node cannot be deleted, without a Rocq type error.  The
+bridge-plan hashes additionally bind those kernel-visible lists back to the
+canonical EffectIR goal, so adding, removing, or changing a role also fails
+source/report validation.
+
+This typed witness records which lower roles contributed to each middle-stage
+proof; it does not replace the substantive family/model lemma used to prove
+that stage.  Cache, counter, frame, exception, selector, action, and stack
+meaning is still established by the corresponding reviewed semantic model and
+its generated source binding.
+
+The shared top-level Rocq theorem performs a case split on `G`: a guard hit
+uses guarded fast/generic refinement, and a guard miss uses deoptimization
+preservation.  Intermediate model lemmas do the substantive work of turning
+helper, stack, cache, call, iterator, exception, and selector facts into those
+three premises.  A new opcode composed only of known atoms reuses these lemmas
+automatically.  Human review is required only for genuinely new primitive
+meaning (for example a native helper or predicate), a new observable effect
+and Rocq state/model bridge, or source syntax that the extractor cannot yet
+lower.  The active, unresolved work is tracked in [`TODO.md`](TODO.md).
+
+### Proof-gated C source suggestions
+
+The same evidence can drive bounded C-source repair.  A verification-failure
+witness is classified against the extracted rule, candidate guards are drawn
+from the existing source guard catalog, and only a candidate with matching
+Rocq kernel evidence is materialized.  Guard weakening uses the finite
+`GuardIR` lattice and a common CEGIS search; only maximal safe candidates from
+a complete frontier become patches.  An `open` candidate is never treated as
+safe.
+
+The current CPython 3.15.0b4 run regenerated the 91-rule inventory with the
+current extractor, reproduced 89 refinements and two failure regions, ran 205
+guard-lattice searches, and emitted a proof-bound bundle containing two
+counterexample repairs and 21 maximal safe relaxations.  The review artifacts
+are in
+[`current_guard_source_suggestions`](tools/cpython_specialize/generated/evaluation/current_guard_source_suggestions/README.md).
+The two repairs insert `_CHECK_RECURSION_REMAINING` before Python frame entry in
+`CALL_EX_PY` and `CALL_KW_BOUND_METHOD`.  Relaxations include exact-to-subtype,
+compactness removal, selector-conjunct deletion, and the one-frame recursion
+threshold change `<= 1` to `<= 0`.
+
+No patch is automatically applied.  Each manifest remains
+`materialized-not-runtime-validated`, requires runtime evaluation, and is not
+marked upstream-ready.  A frozen report whose source-rule/IR binding predates
+the current extractor fails closed and must be regenerated before it can emit
+new C patches.
+
+The same pipeline was audited against three independent source revisions.
+CPython 3.14 commit `8ece4da730f21e7fb1bf1f14fb0c66ba7f7cec9d`
+completed 84/84 extraction, unique typed matching, and Rocq kernel checks (83
+refinements plus one refutation). CPython 3.15 commit
+`10c48a93598883bc8882909f9d5f56f99f9d2c38` completed 91/91 (89
+refinements plus two refutations). CPython 3.16 commit
+`cd98657f0a8767e44c1db40dadedb5e278f7bdac` completed 91/91 (89
+refinements plus two refutations). These results establish reuse across those
+revisions, while new helper meanings, observable stateful effects, or Rocq
+state spaces remain explicit human-reviewed extension points.
+
+For a new native helper, a human still supplies a versioned semantic contract:
+the exact source binding, operation and value domain, guard/assertion and stack
+requirements, plus its Rocq meaning and generic-agreement witness. Stateful
+CALL/cache/iterator/control behavior similarly needs reviewed atomic meanings,
+an observation model, and Rocq soundness lemmas when it introduces genuinely
+new semantics. Extracted generic-path evidence binds the source route to these
+lemmas; it does not synthesize the Rocq family/model meaning itself. The system
+does not guess those meanings from C names. A new
+source spelling or composition made only from known atoms inside an existing
+renderer capability is assembled automatically; it does not require a new
+opcode/family profile.
 
 The covered slice currently includes pure binary operations, exact-sequence
 unpacking, exact-value truthiness and comparison, direct and hybrid subscripting,
@@ -142,8 +253,8 @@ make replay-cpython-template-inventory \
 
 ### Generality and template-independent effect pilot
 
-TODO3 adds manifest-bound generality, frozen-mode, typed-effect, meta-template,
-cache-contract, and minimality artifacts. Recompute their internal bindings and
+The historical generality work added manifest-bound frozen-mode, typed-effect,
+meta-template, cache-contract, and minimality artifacts. Recompute their internal bindings and
 kernel artifact hashes with:
 
 ```sh
@@ -151,14 +262,14 @@ make check-cpython-todo3-artifacts \
   CPYTHON_ROOT=/path/to/cpython-3.15.0b4
 ```
 
-The current inventory has 38 instantiated family templates, including 11
-singletons, and 51 provenance-free normalized contract bundles. Contract IDs
-are split into exact provenance identities and reusable semantic schema
-identities. Four family-neutral Rocq meta-templates cover 37 registered
-templates and 68 inventory rules; all 66 positive instances in that covered
-slice kernel-link the selected shared lifting theorem. The two remaining
-covered instances are negative witnesses, so they do not consume a positive
-lifting theorem.
+The pre-refactor analysis counted 38 instantiated family templates, including
+11 singletons, and 51 provenance-free normalized contract bundles. Those
+counts are retained as historical minimality measurements, not as production
+proof-selection units. The current production grammar has three semantic
+productions; its 49 renderer terminals only route an already selected and
+atomically bound transition to a concrete Rocq model. Four family-neutral Rocq
+meta-templates remain useful historical composition measurements, but they do
+not select the current `GoalDirectedProof`.
 
 The sealed typed-effect solver has no CALL/LOAD opcode identities, known
 negative-template ID, fixed recursion witness, or known-failure table. From
@@ -193,3 +304,15 @@ The generated reports are:
 
 The post-development RQ3/held-out experiments are intentionally not rerun by
 these targets and support no new transfer or false-acceptance claim.
+
+### Common atomic-contract catalog
+
+Stateful, direct, and SourceEffect primitive meanings now come from one
+content-addressed `AtomicContractCatalog` in
+`tools/cpython_specialize/reviewed_atomic_catalog.json`.  Stateful and direct
+atoms share entries inside typed semantic capability scopes; source call patterns,
+non-call effects, and def-use classifications are entries in the same object.
+The production proof-plan and Rocq APIs accept one `atomic_contract_catalog`
+argument and expose no stateful/direct leaf-contract collection.  Family
+modules retain only source-layout/model renderer capabilities.  Missing,
+duplicate, or identity-drifted entries fail closed.

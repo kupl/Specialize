@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import CallAllocInitVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import CallAllocInitVariantSpec, TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 def _slot(
@@ -200,30 +202,14 @@ CACHED_INIT_FRAME_CONSUMING = CallAllocInitVariantSpec(
 )
 
 
-CALL_ALLOC_INIT = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.cached-init-frame-entry.v1",
-    family="CALL",
-    value_domain="class-call-result+init-frame+exception",
-    semantic_boundary="expanded-macro",
-    action_kind="macro",
-    guard_predicate="$cached-init-frame-entry",
-    operations=("class-call-with-init-frame-and-cleanup-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-alloc-init-frame-entry",
-    specificity=245,
-    requires_installation_evidence=True,
-    call_alloc_init_variants=(CACHED_INIT_FRAME, CACHED_INIT_FRAME_CONSUMING),
-)
+CALL_ALLOC_INIT = renderer_terminal_by_id('call.cached-init-frame-entry.v1').materialize_renderer_witness()
 
 
-CALL_ALLOC_INIT_TEMPLATES = (CALL_ALLOC_INIT,)
+CALL_ALLOC_INIT_EXTRACTION_ADAPTERS = (CALL_ALLOC_INIT,)
 
 
 def resolve_call_alloc_init_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> CallAllocInitVariantSpec | None:
     matches = tuple(
         variant
@@ -234,7 +220,7 @@ def resolve_call_alloc_init_variant(
 
 
 def match_call_alloc_init(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "CALL" or rule.deopt_target != "CALL":
         return False, "family/deopt target differs from CALL"

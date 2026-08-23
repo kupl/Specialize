@@ -37,6 +37,7 @@ class HeldoutCallPurpose314Tests(unittest.TestCase):
             )
             from tools.cpython_specialize.templates import (
                 MatchStatus,
+                build_proof_plan,
                 call_purpose_construction_evidence,
                 instantiate_rocq,
                 match_rule,
@@ -49,11 +50,11 @@ class HeldoutCallPurpose314Tests(unittest.TestCase):
             root = Path(sys.argv[1])
             session = analyze_cpython(root)
             report = build_call_purpose_construction_report(root)
-            assert report.schema_version == 3
-            assert report.generic_call.protocol == (
-                "consuming-vectorcall-with-instrumentation-events"
+            assert report.schema_version == 4
+            assert report.generic_call.protocol == "source-effect-generic-call"
+            assert report.generic_call.periodic_helper == (
+                "semantic-periodic-boundary"
             )
-            assert report.generic_call.periodic_helper == "inline-handle-pending"
             assert report.generic_call.periodic_definition_source_file == (
                 "Python/bytecodes.c"
             )
@@ -81,22 +82,19 @@ class HeldoutCallPurpose314Tests(unittest.TestCase):
                 assert "Theorem extracted_refinement" in generated
 
                 first_guard = rule.guards[0]
-                changed_guard = (
-                    replace(
-                        first_guard,
-                        condition=(first_guard.condition or "condition")
-                        + " MUTATED",
-                    )
-                    if first_guard.predicate is None
-                    else replace(
-                        first_guard,
-                        predicate=first_guard.predicate + "_MUTATED",
-                    )
+                changed_guard = replace(
+                    first_guard,
+                    exit_kind=(
+                        "DEOPT_IF"
+                        if first_guard.exit_kind == "EXIT_IF"
+                        else "EXIT_IF"
+                    ),
                 )
-                assert match_rule(
+                changed_plan = build_proof_plan(
                     replace(rule, guards=(changed_guard,) + rule.guards[1:]),
                     construction_evidence=evidence,
-                ).status is MatchStatus.UNSUPPORTED
+                )
+                assert changed_plan.match_status is MatchStatus.UNSUPPORTED
                 assert match_rule(
                     rule,
                     construction_evidence=replace(
@@ -118,7 +116,7 @@ class HeldoutCallPurpose314Tests(unittest.TestCase):
                     ),
                 )
             except ValueError as error:
-                assert "generic CALL observation" in str(error)
+                assert "generic CALL semantic observation" in str(error)
             else:
                 raise AssertionError("mutated generic CALL protocol accepted")
 

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     LoadSuperAttrVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -124,30 +126,14 @@ METHOD = LoadSuperAttrVariantSpec(
 )
 
 
-LOAD_SUPER_ATTR = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-super-attr.compiler-certified-context.v1",
-    family="LOAD_SUPER_ATTR",
-    value_domain="super-lookup-result+descriptor/call-events+python-exception",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$exact-super-and-type",
-    operations=("super-attribute-lookup-with-descriptor-and-call-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-super-attr-compiler-context",
-    specificity=250,
-    requires_installation_evidence=True,
-    load_super_attr_variants=(PLAIN, METHOD),
-)
+LOAD_SUPER_ATTR = renderer_terminal_by_id('load-super-attr.compiler-certified-context.v1').materialize_renderer_witness()
 
 
-LOAD_SUPER_ATTR_TEMPLATES = (LOAD_SUPER_ATTR,)
+LOAD_SUPER_ATTR_EXTRACTION_ADAPTERS = (LOAD_SUPER_ATTR,)
 
 
 def resolve_load_super_attr_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> LoadSuperAttrVariantSpec | None:
     matches = tuple(
         variant
@@ -158,7 +144,7 @@ def resolve_load_super_attr_variant(
 
 
 def match_load_super_attr(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "LOAD_SUPER_ATTR" or rule.deopt_target != "LOAD_SUPER_ATTR":
         return False, "family/deopt target differs from LOAD_SUPER_ATTR"

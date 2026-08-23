@@ -123,16 +123,18 @@ def validate_fresh_report(
 def validate_compact_long_c_verification_inventory(
     report: dict[str, Any],
 ) -> dict[str, object]:
-    """Require source-bound C receipts and the narrowed representation trust."""
+    """Require source-bound integer-helper receipts and narrowed frontier trust."""
 
     verification = report.get("c_helper_verification")
     if not isinstance(verification, dict):
         raise FreshPipelineError("fresh report lacks compact-long C verification")
     receipts = verification.get("receipts")
     if (
-        verification.get("schema_version") != 1
+        verification.get("schema_version") != 2
         or verification.get("status") != "passed"
         or verification.get("verified_helper_count") != 3
+        or verification.get("requested_helpers")
+        != sorted(values[1] for values in _COMPACT_LONG_RULES.values())
         or verification.get("remaining_trusted_boundaries")
         != [COMPACT_LONG_REMAINING_BOUNDARY]
         or not isinstance(receipts, list)
@@ -167,13 +169,15 @@ def validate_compact_long_c_verification_inventory(
         if (
             expected is None
             or helper in receipts_by_helper
-            or receipt.get("schema_version") != 1
+            or receipt.get("schema_version") != 2
             or receipt.get("operation") != expected[0]
             or receipt.get("rocq_arithmetic_theorem") != expected[1]
             or receipt.get("rocq_no_overflow_theorem") != expected[2]
             or receipt.get("source_file") != "Objects/longobject.c"
             or receipt.get("representation_file")
             != "Include/cpython/longintrepr.h"
+            or receipt.get("configuration_file")
+            not in {"pyconfig.h", "pyconfig.h.in"}
             or receipt.get("digit_bits") != 30
             or receipt.get("stwodigits_c_type") != "int64_t"
             or receipt.get("c_syntax_check_status") != "passed"
@@ -182,6 +186,12 @@ def validate_compact_long_c_verification_inventory(
             != "sequential/cpython_common/CompactLongCArithmetic.v"
             or receipt.get("remaining_trusted_boundary")
             != COMPACT_LONG_REMAINING_BOUNDARY
+            or receipt.get("verification_mode")
+            != "complete-compact-arithmetic-fragment"
+            or receipt.get("verified_domain") != "exact-compact-int"
+            or receipt.get("source_dependencies") != []
+            or receipt.get("frontier_contracts")
+            != ["medium_value", "medium_from_stwodigits"]
             or receipt_id != expected_receipt_id
             or any(
                 not isinstance(receipt.get(field), str)
@@ -200,7 +210,7 @@ def validate_compact_long_c_verification_inventory(
             item
             for item in providers or []
             if isinstance(item, dict)
-            and item.get("provider_id") == "compact-long-c-verification"
+            and item.get("provider_id") == "integer-helper-c-verification"
         ),
         None,
     )
@@ -216,7 +226,7 @@ def validate_compact_long_c_verification_inventory(
             for item in components or []
             if isinstance(item, dict)
             and item.get("component_id")
-            == "compact-long-c-translation-validator"
+            == "integer-helper-c-translation-validator"
         ),
         None,
     )
@@ -264,11 +274,11 @@ def validate_compact_long_c_verification_inventory(
         if (
             not isinstance(contract, dict)
             or contract.get("contract_id")
-            != f"cpython.compact-long-representation.{operation}.v1"
+            != f"cpython.integer-helper-source-boundary.{operation}.v1"
             or contract.get("source_contract")
             != COMPACT_LONG_REMAINING_BOUNDARY
             or contract.get("semantic_boundary")
-            != "compact-long-object-representation-allocation-and-null-exit"
+            != "integer-helper-complete-compact-arithmetic-fragment"
             or expected_receipt["receipt_id"]
             not in str(contract.get("provenance", ""))
         ):

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from hashlib import sha256
 import json
 from pathlib import Path
 import unittest
@@ -8,10 +9,10 @@ import unittest
 from tools.cpython_specialize.guard_ab_evaluation import (
     GuardABEvaluationError,
     materialize_guard_patch,
+    validate_guard_patch_manifest,
 )
 from tools.cpython_specialize.guard_relaxation_cli import (
     recommended_mutation_ids,
-    verify_relaxation_proof_artifacts,
 )
 
 
@@ -20,6 +21,11 @@ BASELINE_ROOT = PROJECT_ROOT.parent / "cpython-callkw-315b4"
 GUARD_REPORT = (
     PROJECT_ROOT
     / "tools/cpython_specialize/generated/evaluation/CPython315GuardAdequacyMinimality.json"
+)
+CURRENT_BUNDLE = (
+    PROJECT_ROOT
+    / "tools/cpython_specialize/generated/evaluation/"
+    "current_guard_source_suggestions"
 )
 
 
@@ -105,44 +111,55 @@ class GuardRelaxationIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.report = json.loads(GUARD_REPORT.read_text())
+        cls.bundle = json.loads((CURRENT_BUNDLE / "index.json").read_text())
 
-    def test_all_current_recommendations_materialize_and_bind_proofs(self) -> None:
-        mutation_ids = recommended_mutation_ids(self.report)
-        self.assertEqual(len(mutation_ids), 21)
+    def test_current_extractor_bundle_has_21_proof_bound_relaxations(self) -> None:
+        relaxations = self.bundle["safe_relaxations"]
+        self.assertEqual(len(relaxations), 21)
         patches: set[str] = set()
-        for mutation_id in mutation_ids:
-            manifest, patch = materialize_guard_patch(
-                self.report, mutation_id, BASELINE_ROOT
+        for entry in relaxations:
+            manifest = json.loads(
+                (CURRENT_BUNDLE / entry["manifest"]).read_text()
             )
-            verify_relaxation_proof_artifacts(
-                PROJECT_ROOT, self.report, mutation_id, manifest
-            )
+            patch = (CURRENT_BUNDLE / entry["patch"]).read_text()
+            validate_guard_patch_manifest(manifest, patch=patch)
             self.assertTrue(patch.startswith("--- a/"))
             self.assertEqual(
                 manifest["status"], "materialized-not-runtime-validated"
             )
             self.assertFalse(manifest["upstream_ready"])
+            kernel = PROJECT_ROOT / manifest["proof"]["kernel_artifact"]
+            self.assertTrue(kernel.is_file())
+            self.assertEqual(
+                sha256(kernel.read_bytes()).hexdigest(),
+                manifest["proof"]["kernel_artifact_sha256"],
+            )
             patches.add(patch)
         self.assertEqual(len(patches), 21)
 
-    def test_proof_source_tampering_fails_closed(self) -> None:
+    def test_archived_pre_effectir_report_fails_closed(self) -> None:
+        """A frozen report is evidence, not a current materialization input."""
         mutation_id = recommended_mutation_ids(self.report)[0]
-        manifest, _ = materialize_guard_patch(
-            self.report, mutation_id, BASELINE_ROOT
-        )
-        changed = deepcopy(self.report)
-        mutation = next(
-            item
-            for item in changed["mutations"]
-            if item["mutation_id"] == mutation_id
-        )
-        mutation["evidence"]["source_sha256"] = "0" * 64
         with self.assertRaisesRegex(
-            GuardABEvaluationError, "proof source hash mismatch"
+            GuardABEvaluationError,
+            "regenerate the proof inventory and guard analysis",
         ):
-            verify_relaxation_proof_artifacts(
-                PROJECT_ROOT, changed, mutation_id, manifest
+            materialize_guard_patch(
+                self.report, mutation_id, BASELINE_ROOT
             )
+
+    def test_current_manifest_tampering_fails_closed(self) -> None:
+        entry = self.bundle["safe_relaxations"][0]
+        manifest = json.loads(
+            (CURRENT_BUNDLE / entry["manifest"]).read_text()
+        )
+        patch = (CURRENT_BUNDLE / entry["patch"]).read_text()
+        changed = deepcopy(manifest)
+        changed["proof"]["kernel_artifact_sha256"] = "0" * 64
+        with self.assertRaisesRegex(
+            GuardABEvaluationError, "identity mismatch"
+        ):
+            validate_guard_patch_manifest(changed, patch=patch)
 
 
 if __name__ == "__main__":

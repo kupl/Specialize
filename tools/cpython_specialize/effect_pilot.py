@@ -1,4 +1,4 @@
-"""End-to-end typed-effect pilot for the TODO3 CALL and LOAD scope."""
+"""End-to-end typed-effect pilot for the historical CALL and LOAD scope."""
 
 from __future__ import annotations
 
@@ -47,9 +47,9 @@ from .templates.manifest import canonical_json
 EFFECT_PILOT_SCHEMA_VERSION = 1
 EFFECT_PILOT_ID = "negative-template-free-multifamily.v1"
 
-# These labels define the experiment scope stated in TODO3.  They live in the
-# orchestration envelope and are never passed to ``effect_solver``.  Selection
-# is independently checked against the required typed effects below.
+# These labels define the pre-refactor generality experiment scope. They live
+# in the orchestration envelope and are never passed to ``effect_solver``.
+# Selection is independently checked against the required typed effects below.
 FRAME_SCOPE = (
     "CALL_EX_PY",
     "CALL_KW_BOUND_METHOD",
@@ -562,4 +562,3 @@ def validate_report(path: Path) -> tuple[str, ...]:
     if not isinstance(audit, dict) or audit.get("status") != "passed":
         errors.append("sealed engine audit is absent")
     return tuple(errors)
-

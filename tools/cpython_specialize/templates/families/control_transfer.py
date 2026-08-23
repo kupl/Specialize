@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule
 from ..schema import (
     ControlTransferVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -136,47 +138,15 @@ _PARTS = {
 }
 
 
-BACKWARD_TRANSFER = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="control-flow.backward-transfer.v1",
-    family="JUMP_BACKWARD",
-    value_domain="bytecode-control-state",
-    semantic_boundary="expanded-macro",
-    action_kind="macro",
-    guard_predicate="$verified-backward-offset",
-    operations=("backward-control-transfer",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="control-backward-transfer",
-    specificity=210,
-    requires_installation_evidence=True,
-    control_transfer_variants=(JUMP_NO_JIT, JUMP_JIT),
-)
+BACKWARD_TRANSFER = renderer_terminal_by_id('control-flow.backward-transfer.v1').materialize_renderer_witness()
 
-RESUME_MAINTENANCE = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="control-flow.resume-maintenance.v1",
-    family="RESUME",
-    value_domain="bytecode-control-state",
-    semantic_boundary="$direct-or-expanded",
-    action_kind="$direct-or-expanded",
-    guard_predicate="$resume-maintenance",
-    operations=("resume-maintenance-check",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="control-resume-check",
-    specificity=210,
-    requires_installation_evidence=True,
-    control_transfer_variants=(RESUME_TIER1, RESUME_JIT),
-)
+RESUME_MAINTENANCE = renderer_terminal_by_id('control-flow.resume-maintenance.v1').materialize_renderer_witness()
 
-CONTROL_TRANSFER_TEMPLATES = (BACKWARD_TRANSFER, RESUME_MAINTENANCE)
+CONTROL_TRANSFER_EXTRACTION_ADAPTERS = (BACKWARD_TRANSFER, RESUME_MAINTENANCE)
 
 
 def resolve_control_transfer_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> ControlTransferVariantSpec | None:
     matches = tuple(
         variant
@@ -187,7 +157,7 @@ def resolve_control_transfer_variant(
 
 
 def match_control_transfer(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != template.family or rule.deopt_target != template.family:
         return False, "control family/deopt target changed"

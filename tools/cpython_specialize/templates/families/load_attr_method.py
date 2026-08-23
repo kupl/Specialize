@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from dataclasses import replace
 
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     LoadAttrMethodVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -281,39 +283,14 @@ EXPECTED_PARTS.update(
 )
 
 
-LOAD_ATTR_METHOD_DESCRIPTOR = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-attr.method-descriptor-cache.v1",
-    family="LOAD_ATTR",
-    value_domain="attribute-lookup-with-descriptor-routing-effects",
-    semantic_boundary="cache-version-method-descriptor-routing",
-    action_kind="uop",
-    guard_predicate="$load-attr-method-cache",
-    operations=("attribute-lookup-with-descriptor-routing-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-attr-method-descriptor-cache",
-    specificity=190,
-    requires_installation_evidence=True,
-    load_attr_method_variants=(
-        METHOD_WITH_VALUES,
-        NONDESCRIPTOR_WITH_VALUES,
-        METHOD_WITH_VALUES_TYPE_VERSION_ONLY,
-        NONDESCRIPTOR_WITH_VALUES_TYPE_VERSION_ONLY,
-        METHOD_NO_DICT,
-        NONDESCRIPTOR_NO_DICT,
-        METHOD_LAZY_DICT,
-        *TIER1_DEOPT_VARIANTS,
-    ),
-)
+LOAD_ATTR_METHOD_DESCRIPTOR = renderer_terminal_by_id('load-attr.method-descriptor-cache.v1').materialize_renderer_witness()
 
 
-LOAD_ATTR_METHOD_TEMPLATES = (LOAD_ATTR_METHOD_DESCRIPTOR,)
+LOAD_ATTR_METHOD_EXTRACTION_ADAPTERS = (LOAD_ATTR_METHOD_DESCRIPTOR,)
 
 
 def resolve_load_attr_method_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> LoadAttrMethodVariantSpec | None:
     matches = tuple(
         variant
@@ -324,7 +301,7 @@ def resolve_load_attr_method_variant(
 
 
 def match_load_attr_method(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "LOAD_ATTR" or rule.deopt_target != "LOAD_ATTR":
         return False, "family/deopt target differs from LOAD_ATTR"

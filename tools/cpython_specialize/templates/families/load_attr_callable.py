@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     LoadAttrCallableVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -245,55 +247,20 @@ GETATTRIBUTE_MONOLITHIC_TIER1 = LoadAttrCallableVariantSpec(
 )
 
 
-LOAD_ATTR_CALLABLE_FRAME = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-attr.callable-frame-entry.v1",
-    family="LOAD_ATTR",
-    value_domain="attribute-lookup-with-observable-python-call",
-    semantic_boundary="cache-version-callable-attribute-frame",
-    action_kind="macro",
-    guard_predicate="$load-attr-callable-frame",
-    operations=("attribute-lookup-with-observable-python-call",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-attr-callable-frame",
-    specificity=200,
-    requires_installation_evidence=True,
-    load_attr_callable_variants=(PROPERTY_FRAME, GETATTRIBUTE_FRAME),
-)
+LOAD_ATTR_CALLABLE_FRAME = renderer_terminal_by_id('load-attr.callable-frame-entry.v1').materialize_renderer_witness()
 
 
-LOAD_ATTR_CALLABLE_FRAME_TIER1 = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-attr.callable-frame-entry-tier1.v1",
-    family="LOAD_ATTR",
-    value_domain="attribute-lookup-with-observable-python-call",
-    semantic_boundary="cache-version-callable-attribute-frame",
-    action_kind="hybrid",
-    guard_predicate="$load-attr-callable-frame",
-    operations=("attribute-lookup-with-observable-python-call",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-attr-callable-frame",
-    specificity=200,
-    requires_installation_evidence=True,
-    load_attr_callable_variants=(
-        PROPERTY_LIVE_CODE_SHAPE_TIER1,
-        GETATTRIBUTE_MONOLITHIC_TIER1,
-    ),
-)
+LOAD_ATTR_CALLABLE_FRAME_TIER1 = renderer_terminal_by_id('load-attr.callable-frame-entry-tier1.v1').materialize_renderer_witness()
 
 
-LOAD_ATTR_CALLABLE_TEMPLATES = (
+LOAD_ATTR_CALLABLE_EXTRACTION_ADAPTERS = (
     LOAD_ATTR_CALLABLE_FRAME,
     LOAD_ATTR_CALLABLE_FRAME_TIER1,
 )
 
 
 def resolve_load_attr_callable_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> LoadAttrCallableVariantSpec | None:
     matches = tuple(
         variant
@@ -304,7 +271,7 @@ def resolve_load_attr_callable_variant(
 
 
 def match_load_attr_callable(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "LOAD_ATTR" or rule.deopt_target != "LOAD_ATTR":
         return False, "family/deopt target differs from LOAD_ATTR"

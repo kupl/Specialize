@@ -1,0 +1,11 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -4573,7 +4573,7 @@
+ 
+         op(_CHECK_IS_NOT_PY_CALLABLE, (callable, unused, unused[oparg] -- callable, unused, unused[oparg])) {
+             PyObject *callable_o = PyStackRef_AsPyObjectBorrow(callable);
+-            EXIT_IF(PyFunction_Check(callable_o));
++            EXIT_IF(false);
+             EXIT_IF(Py_TYPE(callable_o) == &PyMethod_Type);
+         }
+ 

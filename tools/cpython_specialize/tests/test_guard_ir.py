@@ -21,20 +21,16 @@ from tools.cpython_specialize.guard_ir import (
     guard_and,
     guard_or,
     implies,
-    join,
-    meet,
     parse_exit_admission,
 )
 
 
 class GuardIRTests(unittest.TestCase):
-    def test_and_or_meet_join_are_canonical_and_order_independent(self) -> None:
+    def test_and_or_are_canonical_and_order_independent(self) -> None:
         exact = atom(GuardAtom(GuardAtomKind.TYPE_EXACT, "x", value="int"))
         compact = atom(GuardAtom(GuardAtomKind.COMPACTNESS, "x"))
         self.assertEqual(guard_and(exact, compact), guard_and(compact, exact))
         self.assertEqual(guard_or(exact, compact), guard_or(compact, exact))
-        self.assertEqual(meet(exact, compact), guard_and(exact, compact))
-        self.assertEqual(join(exact, compact), guard_or(exact, compact))
 
     def test_type_and_threshold_implication(self) -> None:
         exact = atom(GuardAtom(GuardAtomKind.TYPE_EXACT, "x", value="int"))

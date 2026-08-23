@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from dataclasses import replace
 
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
@@ -7,7 +9,7 @@ from ..schema import (
     CallExtendedVariantSpec,
     ProofClaimKind,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -623,116 +625,22 @@ EX_NON_PY = _variant(
 )
 
 
-CALL_KEYWORD_FRAME = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.keyword-python-frame-entry.v1",
-    family="CALL_KW",
-    value_domain="python-keyword-call-with-frame-and-exception-effects",
-    semantic_boundary="keyword-python-frame-entry",
-    action_kind="macro",
-    guard_predicate="$keyword-python-frame-entry",
-    operations=("python-keyword-call-with-frame-and-exception-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-keyword-python-frame",
-    specificity=195,
-    requires_installation_evidence=True,
-    call_extended_variants=(
-        KW_DIRECT,
-        KW_BOUND,
-        KW_DIRECT_IMPLICIT,
-        KW_BOUND_IMPLICIT,
-    ),
-)
+CALL_KEYWORD_FRAME = renderer_terminal_by_id('call.keyword-python-frame-entry.v1').materialize_renderer_witness()
 
 
-CALL_MISSING_RECURSION = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.frame-entry-missing-recursion-guard.v1",
-    family="CALL_FRAME",
-    value_domain="python-frame-entry-recursion-observation",
-    semantic_boundary="generic-recursion-check-vs-unchecked-frame-entry",
-    action_kind="macro",
-    guard_predicate="$missing-recursion-guard",
-    operations=("python-frame-entry-recursion-observation",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-missing-recursion-witness",
-    specificity=205,
-    requires_installation_evidence=True,
-    call_extended_variants=(
-        KW_BOUND_MISSING_RECURSION,
-        KW_BOUND_MISSING_RECURSION_IMPLICIT,
-        EX_PY_MISSING_RECURSION,
-    ),
-    claim_kind=ProofClaimKind.REFINEMENT_REFUTATION,
-)
+CALL_MISSING_RECURSION = renderer_terminal_by_id('call.frame-entry-missing-recursion-guard.v1').materialize_renderer_witness()
 
 
-CALL_KEYWORD_NON_PY = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.keyword-non-python-vectorcall.v1",
-    family="CALL_KW",
-    value_domain="non-python-keyword-call-with-vectorcall-and-periodic-effects",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$non-python-keyword-vectorcall",
-    operations=(
-        "non-python-keyword-call-with-vectorcall-and-periodic-effects",
-    ),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-keyword-non-python-vectorcall",
-    specificity=190,
-    requires_installation_evidence=True,
-    call_extended_variants=(KW_NON_PY, KW_NON_PY_CONSUMING),
-)
+CALL_KEYWORD_NON_PY = renderer_terminal_by_id('call.keyword-non-python-vectorcall.v1').materialize_renderer_witness()
 
 
-CALL_EXTENDED_NON_PY = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.extended-non-python-direct.v1",
-    family="CALL_FUNCTION_EX",
-    value_domain="non-python-extended-call-with-tuple-and-periodic-effects",
-    semantic_boundary="expanded-macro",
-    action_kind="macro",
-    guard_predicate="$non-python-extended-direct",
-    operations=(
-        "non-python-extended-call-with-tuple-and-periodic-effects",
-    ),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-extended-non-python-direct",
-    specificity=190,
-    requires_installation_evidence=True,
-    call_extended_variants=(EX_NON_PY,),
-)
+CALL_EXTENDED_NON_PY = renderer_terminal_by_id('call.extended-non-python-direct.v1').materialize_renderer_witness()
 
 
-CALL_EXTENDED_PYTHON_FRAME = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.extended-python-frame-entry.v1",
-    family="CALL_FUNCTION_EX",
-    value_domain="python-extended-call-with-frame-and-exception-effects",
-    semantic_boundary="expanded-macro",
-    action_kind="macro",
-    guard_predicate="$python-extended-frame-entry",
-    operations=("python-extended-call-with-frame-and-exception-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-extended-python-frame",
-    specificity=200,
-    requires_installation_evidence=True,
-    call_extended_variants=(EX_PY_GUARDED,),
-)
+CALL_EXTENDED_PYTHON_FRAME = renderer_terminal_by_id('call.extended-python-frame-entry.v1').materialize_renderer_witness()
 
 
-CALL_EXTENDED_TEMPLATES = (
+CALL_EXTENDED_EXTRACTION_ADAPTERS = (
     CALL_KEYWORD_FRAME,
     CALL_EXTENDED_PYTHON_FRAME,
     CALL_MISSING_RECURSION,
@@ -742,7 +650,7 @@ CALL_EXTENDED_TEMPLATES = (
 
 
 def resolve_call_extended_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> CallExtendedVariantSpec | None:
     matches = tuple(
         variant
@@ -753,7 +661,7 @@ def resolve_call_extended_variant(
 
 
 def match_call_extended(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     variant = resolve_call_extended_variant(template, rule)
     if variant is None:

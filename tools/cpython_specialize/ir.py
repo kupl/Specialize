@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,10 @@ class UopPart:
     caches: tuple[CacheEntry, ...]
     body_sha256: str = ""
     state_counter_accesses: tuple[StateCounterAccess, ...] = ()
+    # Token-normalized source is retained alongside the digest so downstream
+    # consistency checks can distinguish harmless local alpha-renaming from a
+    # changed helper, field, operator, exit, or runtime effect.
+    body_text: str = ""
 
 
 @dataclass(frozen=True)

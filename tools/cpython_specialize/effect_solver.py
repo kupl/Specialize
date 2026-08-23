@@ -60,10 +60,6 @@ class SolverResult:
         return value
 
 
-class EffectSolverError(RuntimeError):
-    pass
-
-
 def _effects(problem: EffectProblem, kind: EffectKind) -> tuple[Effect, ...]:
     return tuple(
         effect

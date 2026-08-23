@@ -7,7 +7,14 @@ Module CallAllocInitSpecialized. Section S.
   Definition scopes : list string := [].
   Definition run (input : InstalledInput) : itree crisE Outcome := Ret (CallAllocAndEnterInitExtracted.extracted_dispatch input).
   Lemma run_matches input : CallAllocAndEnterInitExtracted.extracted_dispatch input = generic_call (installed_state input).
-  Proof. apply CallAllocAndEnterInitExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof.
+    rewrite CallAllocAndEnterInitExtracted.extracted_dispatch_matches_generic.
+    unfold CallAllocAndEnterInitExtracted.extracted_generic.
+    destruct (CallAllocAndEnterInitExtracted.extracted_guard input)
+      eqn:Hguard.
+    - apply source_refinement. exact Hguard.
+    - reflexivity.
+  Qed.
   Definition fnsems : fnsemmap := {[fid CallAllocInitHdr.run # (msk_scp scopes msk_true, (None, cfunU CallAllocInitHdr.run run))]}.
   Program Definition smod : SMod.t := {| SMod.scopes := scopes; SMod.fnsems := fnsems; SMod.initial_st := ∅ |}.
   Solve All Obligations with mod_tac.

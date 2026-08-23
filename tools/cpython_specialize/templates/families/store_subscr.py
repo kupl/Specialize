@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     StoreSubscrVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -136,29 +138,13 @@ _PARTS = {
 }
 
 
-STORE_SUBSCR_MUTATION = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="mutation.store-subscr-direct.v1",
-    family="STORE_SUBSCR",
-    value_domain="alias-visible-container-mutation",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$store-subscr-route",
-    operations=("alias-visible-item-assignment",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="store-subscr-direct-mutation",
-    specificity=220,
-    requires_installation_evidence=True,
-    store_subscr_variants=(STORE_LIST, STORE_DICT),
-)
+STORE_SUBSCR_MUTATION = renderer_terminal_by_id('mutation.store-subscr-direct.v1').materialize_renderer_witness()
 
-STORE_SUBSCR_TEMPLATES = (STORE_SUBSCR_MUTATION,)
+STORE_SUBSCR_EXTRACTION_ADAPTERS = (STORE_SUBSCR_MUTATION,)
 
 
 def resolve_store_subscr_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> StoreSubscrVariantSpec | None:
     matches = tuple(
         variant
@@ -169,7 +155,7 @@ def resolve_store_subscr_variant(
 
 
 def match_store_subscr(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "STORE_SUBSCR" or rule.deopt_target != "STORE_SUBSCR":
         return False, "family/deopt target differs from STORE_SUBSCR"

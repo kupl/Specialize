@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import TEMPLATE_SCHEMA_VERSION, TemplateSpec, UnicodeAddVariantSpec
+from ..schema import TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec, UnicodeAddVariantSpec
 
 
 def _slot(*, peek: bool = False, used: bool = True) -> NormalizedSlot:
@@ -195,38 +197,14 @@ UNICODE_ADD_INPLACE_CONSUMING = UnicodeAddVariantSpec(
 )
 
 
-EXACT_UNICODE_ADD = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="binary.unicode-add-exact.v1",
-    family="BINARY_OP",
-    value_domain="exact-string-value+alias-visible-local+python-exception",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$exact-string-and-observation-guard",
-    operations=(
-        "unicode-add-value-observation",
-        "unicode-inplace-add-store-observation",
-    ),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="unicode-add-exact",
-    specificity=230,
-    requires_installation_evidence=True,
-    unicode_add_variants=(
-        UNICODE_ADD_PLAIN,
-        UNICODE_ADD_INPLACE,
-        UNICODE_ADD_PLAIN_CONSUMING,
-        UNICODE_ADD_INPLACE_CONSUMING,
-    ),
-)
+EXACT_UNICODE_ADD = renderer_terminal_by_id('binary.unicode-add-exact.v1').materialize_renderer_witness()
 
 
-UNICODE_ADD_TEMPLATES = (EXACT_UNICODE_ADD,)
+UNICODE_ADD_EXTRACTION_ADAPTERS = (EXACT_UNICODE_ADD,)
 
 
 def resolve_unicode_add_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> UnicodeAddVariantSpec | None:
     matches = tuple(
         variant
@@ -237,7 +215,7 @@ def resolve_unicode_add_variant(
 
 
 def match_unicode_add(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "BINARY_OP" or rule.deopt_target != "BINARY_OP":
         return False, "family/deopt target differs from BINARY_OP"

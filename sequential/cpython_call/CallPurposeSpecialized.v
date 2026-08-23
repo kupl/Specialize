@@ -32,21 +32,57 @@ Module CallPurposeSpecialized. Section CallPurposeSpecialized.
         CallBuiltinClassExtracted.extracted_semantics input =
       generic_purpose_call CallBuiltinClass
         (installed_state CallBuiltinClass input).
-  Proof. apply CallBuiltinClassExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof.
+    unfold contextual_refinement.
+    transitivity (CallBuiltinClassExtracted.extracted_generic input).
+    - exact (CPythonSpecialization.conditional_contextual_refinement
+        CallBuiltinClassExtracted.extracted_semantics
+        CallBuiltinClassExtracted.extracted_proof_obligations input).
+    - unfold CallBuiltinClassExtracted.extracted_generic,
+        CallBuiltinClassExtracted.extracted_state.
+      first
+        [ reflexivity
+        | destruct (CallBuiltinClassExtracted.extracted_guard input) eqn:Hguard;
+          [ apply source_purpose_refinement; exact Hguard | reflexivity ] ].
+  Qed.
 
   Lemma run_isinstance_result_matches_generic input :
     CPythonSpecialization.dispatch
         CallIsInstanceExtracted.extracted_semantics input =
       generic_purpose_call CallIsInstance
         (installed_state CallIsInstance input).
-  Proof. apply CallIsInstanceExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof.
+    unfold contextual_refinement.
+    transitivity (CallIsInstanceExtracted.extracted_generic input).
+    - exact (CPythonSpecialization.conditional_contextual_refinement
+        CallIsInstanceExtracted.extracted_semantics
+        CallIsInstanceExtracted.extracted_proof_obligations input).
+    - unfold CallIsInstanceExtracted.extracted_generic,
+        CallIsInstanceExtracted.extracted_state.
+      first
+        [ reflexivity
+        | destruct (CallIsInstanceExtracted.extracted_guard input) eqn:Hguard;
+          [ apply source_purpose_refinement; exact Hguard | reflexivity ] ].
+  Qed.
 
   Lemma run_list_append_result_matches_generic input :
     CPythonSpecialization.dispatch
         CallListAppendExtracted.extracted_semantics input =
       generic_purpose_call CallListAppend
         (installed_state CallListAppend input).
-  Proof. apply CallListAppendExtracted.extracted_dispatch_matches_generic. Qed.
+  Proof.
+    unfold contextual_refinement.
+    transitivity (CallListAppendExtracted.extracted_generic input).
+    - exact (CPythonSpecialization.conditional_contextual_refinement
+        CallListAppendExtracted.extracted_semantics
+        CallListAppendExtracted.extracted_proof_obligations input).
+    - unfold CallListAppendExtracted.extracted_generic,
+        CallListAppendExtracted.extracted_state.
+      first
+        [ reflexivity
+        | destruct (CallListAppendExtracted.extracted_guard input) eqn:Hguard;
+          [ apply source_purpose_refinement; exact Hguard | reflexivity ] ].
+  Qed.
 
   Definition fnsems : fnsemmap :=
     {[fid CallPurposeHdr.builtin_class #

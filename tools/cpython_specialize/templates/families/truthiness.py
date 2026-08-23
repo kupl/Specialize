@@ -7,6 +7,8 @@ the stack protocol is derived by :func:`compose_linear_stack`.
 
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
@@ -14,7 +16,7 @@ import json
 from ...predicate_semantics import PREDICATE_SEMANTIC_CATALOG
 from ..action_precondition_semantics import classify_action_precondition
 from ..normalize import NormalizedRule
-from ..schema import TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 from ..stack_composition import LinearStackComposition, compose_linear_stack
 
 
@@ -39,8 +41,11 @@ class TruthinessActionContract:
     semantic_boundary: str
     source_helper: str | None
     result_mode: str
+    consuming_exit_role: str = "guard"
+    retaining_exit_role: str = "guard"
     consuming_resource_features: tuple[str, ...] = ()
     retaining_resource_features: tuple[str, ...] = ()
+    required_preconditions: tuple[tuple[str, tuple[int, ...]], ...] = ()
     allowed_internal_preconditions: tuple[str, ...] = ()
     semantic_sha256: str = ""
 
@@ -64,6 +69,7 @@ TRUTHINESS_ACTION_CONTRACTS = tuple(
             semantic_boundary="direct-uop",
             source_helper=None,
             result_mode="identity-input",
+            consuming_exit_role="action",
         ),
         TruthinessActionContract(
             semantic_id="truth-action.long-zero-test.v1",
@@ -77,6 +83,7 @@ TRUTHINESS_ACTION_CONTRACTS = tuple(
             semantic_boundary="direct-uop",
             source_helper=None,
             result_mode="computed-bool",
+            consuming_exit_role="action",
             consuming_resource_features=("close-input", "dead-input"),
             retaining_resource_features=("dead-input",),
             allowed_internal_preconditions=(
@@ -97,6 +104,7 @@ TRUTHINESS_ACTION_CONTRACTS = tuple(
             result_mode="computed-bool",
             consuming_resource_features=("decref-inputs",),
             retaining_resource_features=("dead-input",),
+            required_preconditions=(("guard:exact-list", (0,)),),
         ),
         TruthinessActionContract(
             semantic_id="truth-action.none-is-false.v1",
@@ -106,6 +114,7 @@ TRUTHINESS_ACTION_CONTRACTS = tuple(
             semantic_boundary="direct-uop",
             source_helper=None,
             result_mode="computed-bool",
+            consuming_exit_role="action",
             consuming_resource_features=("dead-input",),
         ),
         TruthinessActionContract(
@@ -365,29 +374,14 @@ def resolve_truthiness_composition(
     ).composition
 
 
-EXACT_VALUE_TRUTHINESS = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="truthiness.exact-value.v1",
-    family="TO_BOOL",
-    value_domain="exact-value",
-    semantic_boundary="component-derived",
-    action_kind="uop",
-    guard_predicate="$predicate-semantic-catalog",
-    operations=("truth-test",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=("EXIT_IF", "specialization_guard"),
-    proof_backend="truthiness-exact-value",
-    specificity=100,
-    requires_installation_evidence=True,
-)
+EXACT_VALUE_TRUTHINESS = renderer_terminal_by_id('truthiness.exact-value.v1').materialize_renderer_witness()
 
 
-EXACT_TRUTHINESS_TEMPLATES = (EXACT_VALUE_TRUTHINESS,)
+EXACT_TRUTHINESS_EXTRACTION_ADAPTERS = (EXACT_VALUE_TRUTHINESS,)
 
 
 def match_exact_truthiness(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != template.family or rule.deopt_target != template.family:
         return False, "family/deopt target differs from TO_BOOL"

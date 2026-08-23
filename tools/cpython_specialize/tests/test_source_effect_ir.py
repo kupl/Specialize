@@ -11,6 +11,10 @@ from tools.cpython_specialize.source_effect_ir import (
     ProofCapabilityQuery,
     SourceEffectError,
     SourceEffectIndex,
+    extend_source_primitive_catalog,
+)
+from tools.cpython_specialize.reviewed_atomic_catalog import (
+    DEFAULT_ATOMIC_CONTRACT_CATALOG,
 )
 
 
@@ -19,7 +23,7 @@ class SourceEffectIRTests(unittest.TestCase):
         self,
         source: str,
         *,
-        reviewed_helper_contracts: dict[str, AtomicContract] | None = None,
+        source_contracts: dict[str, AtomicContract] | None = None,
     ) -> SourceEffectIndex:
         # Use the checkout selected by the normal CPYTHON_ROOT test contract
         # for its cases-generator lexer, while indexing a temporary C file.
@@ -33,12 +37,17 @@ class SourceEffectIRTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         path = Path(temporary.name) / "probe.c"
         path.write_text(source)
+        catalog = (
+            DEFAULT_ATOMIC_CONTRACT_CATALOG
+            if source_contracts is None
+            else extend_source_primitive_catalog(source_contracts)
+        )
         # The index requires paths relative to its root.
         return SourceEffectIndex.build(
             Path(temporary.name),
             session.analyzer.lexer,
             ("probe.c",),
-            reviewed_helper_contracts=reviewed_helper_contracts,
+            atomic_contract_catalog=catalog,
         )
 
     @staticmethod
@@ -120,7 +129,7 @@ class SourceEffectIRTests(unittest.TestCase):
     def test_protocol_slot_binding_is_alpha_rename_invariant(self) -> None:
         first = self._index(
             self._membership_source(),
-            reviewed_helper_contracts=self._membership_contracts(),
+            source_contracts=self._membership_contracts(),
         )
         second = self._index(
             self._membership_source(
@@ -130,7 +139,7 @@ class SourceEffectIRTests(unittest.TestCase):
                 first_type="renamed_first",
                 second_type="renamed_second",
             ),
-            reviewed_helper_contracts=self._membership_contracts(
+            source_contracts=self._membership_contracts(
                 generic="renamed_dispatch",
                 provider="renamed_provider",
             ),
@@ -148,10 +157,40 @@ class SourceEffectIRTests(unittest.TestCase):
         )
         self.assertNotEqual(left.source_content_hash, right.source_content_hash)
 
+    def test_designated_dispatch_array_is_indexed_as_bindings(self) -> None:
+        index = self._index(
+            """
+            typedef void *(*binaryfunc)(void *, void *);
+            void *first(void *left, void *right) { return left; }
+            void *second(void *left, void *right) { return right; }
+            const binaryfunc dispatch[] = {
+                [SELECT_FIRST] = first,
+                [SELECT_SECOND] = second,
+            };
+            """
+        )
+        regions = tuple(
+            region
+            for region in index.regions
+            if region.region_kind == "initializer"
+            and region.provenance_name == "dispatch"
+        )
+        self.assertEqual(len(regions), 1)
+        self.assertEqual(
+            tuple(
+                (effect.subject, effect.value)
+                for effect in regions[0].effects_of("bind")
+            ),
+            (
+                ("SELECT_FIRST", "first"),
+                ("SELECT_SECOND", "second"),
+            ),
+        )
+
     def test_protocol_slot_field_mutation_fails_closed(self) -> None:
         index = self._index(
             self._membership_source(slot_field="sq_other"),
-            reviewed_helper_contracts=self._membership_contracts(),
+            source_contracts=self._membership_contracts(),
         )
         with self.assertRaises(SourceEffectError):
             index.protocol_slot_resolution("dict-membership")
@@ -162,7 +201,7 @@ class SourceEffectIRTests(unittest.TestCase):
         )
         index = self._index(
             source,
-            reviewed_helper_contracts=self._membership_contracts(),
+            source_contracts=self._membership_contracts(),
         )
         with self.assertRaises(SourceEffectError):
             index.protocol_slot_resolution("dict-membership")
@@ -181,7 +220,7 @@ class SourceEffectIRTests(unittest.TestCase):
         """
         contracts = self._membership_contracts()
         contracts["second_provider"] = contracts["direct_provider"]
-        index = self._index(source, reviewed_helper_contracts=contracts)
+        index = self._index(source, source_contracts=contracts)
         with self.assertRaises(SourceEffectError):
             index.protocol_slot_resolution("dict-membership")
 
@@ -1236,7 +1275,7 @@ class SourceEffectIRTests(unittest.TestCase):
             }
             macro(GENERIC_COMPONENT) = _INSTALL_COMPONENT;
             """,
-            reviewed_helper_contracts={
+            source_contracts={
                 "renamed_atomic_store": AtomicContract(
                     "atomic-store",
                     "atomic-access",
@@ -1264,7 +1303,7 @@ class SourceEffectIRTests(unittest.TestCase):
             }
             macro(GENERIC_COMPONENT) = _INSTALL_COMPONENT;
             """,
-            reviewed_helper_contracts={
+            source_contracts={
                 "renamed_atomic_store": AtomicContract(
                     "atomic-store",
                     "atomic-access",
@@ -1327,7 +1366,7 @@ class SourceEffectIRTests(unittest.TestCase):
                 }
             }
             """,
-            reviewed_helper_contracts={
+            source_contracts={
                 "reviewed_pure_helper": AtomicContract(
                     "reviewed-pure-helper",
                     "pure",

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     SubscriptVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -294,26 +296,10 @@ SUBSCRIPT_VARIANTS = (
 )
 
 
-DIRECT_SUBSCRIPT = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="subscript.direct.v1",
-    family="BINARY_OP",
-    value_domain="subscript-variant",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$variant",
-    operations=("subscript",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="subscript-direct",
-    specificity=120,
-    requires_installation_evidence=True,
-    subscript_variants=SUBSCRIPT_VARIANTS,
-)
+DIRECT_SUBSCRIPT = renderer_terminal_by_id('subscript.direct.v1').materialize_renderer_witness()
 
 
-DIRECT_SUBSCRIPT_TEMPLATES = (DIRECT_SUBSCRIPT,)
+DIRECT_SUBSCRIPT_EXTRACTION_ADAPTERS = (DIRECT_SUBSCRIPT,)
 
 
 def _slot(*, peek: bool, used: bool) -> NormalizedSlot:
@@ -406,7 +392,7 @@ def _expected_parts(protocol: str) -> tuple[NormalizedPart, ...]:
 
 
 def resolve_subscript_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> SubscriptVariantSpec | None:
     matches = tuple(
         variant
@@ -417,7 +403,7 @@ def resolve_subscript_variant(
 
 
 def match_direct_subscript(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "BINARY_OP" or rule.deopt_target != "BINARY_OP":
         return False, "family/deopt target differs from BINARY_OP"

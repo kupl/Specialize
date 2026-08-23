@@ -109,25 +109,25 @@ from .families.truthiness import (
     resolve_truthiness_composition,
 )
 from .normalize import NormalizedRule, normalize_rule
-from .registry import registered_templates
+from .registry import registered_extraction_adapters
 from .schema import (
     MatchResult,
     MatchStatus,
-    TemplateCandidate,
-    TemplateRejection,
-    TemplateSpec,
+    ExtractionAdapterCandidate,
+    ExtractionAdapterRejection,
+    ExtractionAdapterSpec,
 )
 
 
-def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, str], ...]:
+def _bindings(adapter: ExtractionAdapterSpec, rule: NormalizedRule) -> tuple[tuple[str, str], ...]:
     truth_composition = (
         resolve_truthiness_composition(rule)
-        if template.proof_backend == "truthiness-exact-value"
+        if adapter.rocq_renderer == "truthiness-exact-value"
         else None
     )
     comparison_variant = (
-        resolve_comparison_variant(template, rule)
-        if template.proof_backend
+        resolve_comparison_variant(adapter, rule)
+        if adapter.rocq_renderer
         in {
             "comparison-exact-value",
             "comparison-exact-value-consuming",
@@ -135,88 +135,88 @@ def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, 
         else None
     )
     subscript_variant = (
-        resolve_subscript_variant(template, rule)
-        if template.proof_backend == "subscript-direct"
+        resolve_subscript_variant(adapter, rule)
+        if adapter.rocq_renderer == "subscript-direct"
         else None
     )
     getitem_variant = (
-        resolve_getitem_variant(template, rule)
-        if template.proof_backend == "subscript-hybrid-getitem"
+        resolve_getitem_variant(adapter, rule)
+        if adapter.rocq_renderer == "subscript-hybrid-getitem"
         else None
     )
     load_global_variant = (
-        resolve_load_global_variant(template, rule)
-        if template.proof_backend == "load-global-ordered-cache"
+        resolve_load_global_variant(adapter, rule)
+        if adapter.rocq_renderer == "load-global-ordered-cache"
         else None
     )
     load_attr_variant = (
-        resolve_load_attr_variant(template, rule)
-        if template.proof_backend == "load-attr-versioned-cache"
+        resolve_load_attr_variant(adapter, rule)
+        if adapter.rocq_renderer == "load-attr-versioned-cache"
         else None
     )
     load_attr_callable_variant = (
-        resolve_load_attr_callable_variant(template, rule)
-        if template.proof_backend == "load-attr-callable-frame"
+        resolve_load_attr_callable_variant(adapter, rule)
+        if adapter.rocq_renderer == "load-attr-callable-frame"
         else None
     )
     load_attr_method_variant = (
-        resolve_load_attr_method_variant(template, rule)
-        if template.proof_backend == "load-attr-method-descriptor-cache"
+        resolve_load_attr_method_variant(adapter, rule)
+        if adapter.rocq_renderer == "load-attr-method-descriptor-cache"
         else None
     )
     load_attr_class_variant = (
-        resolve_load_attr_class_variant(template, rule)
-        if template.proof_backend == "load-attr-class-descriptor-cache"
+        resolve_load_attr_class_variant(adapter, rule)
+        if adapter.rocq_renderer == "load-attr-class-descriptor-cache"
         else None
     )
     store_attr_variant = (
-        resolve_store_attr_variant(template, rule)
-        if template.proof_backend == "store-attr-versioned-mutation"
+        resolve_store_attr_variant(adapter, rule)
+        if adapter.rocq_renderer == "store-attr-versioned-mutation"
         else None
     )
     store_subscr_variant = (
-        resolve_store_subscr_variant(template, rule)
-        if template.proof_backend == "store-subscr-direct-mutation"
+        resolve_store_subscr_variant(adapter, rule)
+        if adapter.rocq_renderer == "store-subscr-direct-mutation"
         else None
     )
     contains_op_variant = (
-        resolve_contains_op_variant(template, rule)
-        if template.proof_backend == "contains-op-exact-container"
+        resolve_contains_op_variant(adapter, rule)
+        if adapter.rocq_renderer == "contains-op-exact-container"
         else None
     )
     unicode_add_variant = (
-        resolve_unicode_add_variant(template, rule)
-        if template.proof_backend == "unicode-add-exact"
+        resolve_unicode_add_variant(adapter, rule)
+        if adapter.rocq_renderer == "unicode-add-exact"
         else None
     )
     binary_extend_variant = (
-        resolve_binary_extend_variant(template, rule)
-        if template.proof_backend == "binary-extend-descriptor-dispatch"
+        resolve_binary_extend_variant(adapter, rule)
+        if adapter.rocq_renderer == "binary-extend-descriptor-dispatch"
         else None
     )
     always_true_variant = (
-        resolve_always_true_variant(template, rule)
-        if template.proof_backend == "truthiness-type-version-always-true"
+        resolve_always_true_variant(adapter, rule)
+        if adapter.rocq_renderer == "truthiness-type-version-always-true"
         else None
     )
     load_super_attr_variant = (
-        resolve_load_super_attr_variant(template, rule)
-        if template.proof_backend == "load-super-attr-compiler-context"
+        resolve_load_super_attr_variant(adapter, rule)
+        if adapter.rocq_renderer == "load-super-attr-compiler-context"
         else None
     )
     load_const_variant = (
-        resolve_load_const_variant(template, rule)
-        if template.proof_backend == "load-const-producer-selected-stackref"
+        resolve_load_const_variant(adapter, rule)
+        if adapter.rocq_renderer == "load-const-producer-selected-stackref"
         else None
     )
     call_frame_variant = (
-        resolve_call_frame_variant(template, rule)
-        if template.proof_backend == "call-python-function-frame"
+        resolve_call_frame_variant(adapter, rule)
+        if adapter.rocq_renderer == "call-python-function-frame"
         else None
     )
     call_extended_variant = (
-        resolve_call_extended_variant(template, rule)
-        if template.proof_backend in {
+        resolve_call_extended_variant(adapter, rule)
+        if adapter.rocq_renderer in {
             "call-keyword-python-frame",
             "call-missing-recursion-witness",
             "call-keyword-non-python-vectorcall",
@@ -226,23 +226,23 @@ def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, 
         else None
     )
     call_non_python_variant = (
-        resolve_call_non_python_variant(template, rule)
-        if template.proof_backend == "call-non-python-general-vectorcall"
+        resolve_call_non_python_variant(adapter, rule)
+        if adapter.rocq_renderer == "call-non-python-general-vectorcall"
         else None
     )
     call_builtin_variant = (
-        resolve_call_builtin_variant(template, rule)
-        if template.proof_backend == "call-exact-cfunction-fastcall"
+        resolve_call_builtin_variant(adapter, rule)
+        if adapter.rocq_renderer == "call-exact-cfunction-fastcall"
         else None
     )
     call_method_descriptor_variant = (
-        resolve_call_method_descriptor_variant(template, rule)
-        if template.proof_backend == "call-exact-method-descriptor"
+        resolve_call_method_descriptor_variant(adapter, rule)
+        if adapter.rocq_renderer == "call-exact-method-descriptor"
         else None
     )
     call_fixed_purpose_variant = (
-        resolve_call_fixed_purpose_variant(template, rule)
-        if template.proof_backend in {
+        resolve_call_fixed_purpose_variant(adapter, rule)
+        if adapter.rocq_renderer in {
             "call-exact-builtin-class-one-arg",
             "call-fixed-purpose-native-one-arg",
             "call-fixed-purpose-observable",
@@ -250,32 +250,32 @@ def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, 
         else None
     )
     call_alloc_init_variant = (
-        resolve_call_alloc_init_variant(template, rule)
-        if template.proof_backend == "call-alloc-init-frame-entry"
+        resolve_call_alloc_init_variant(adapter, rule)
+        if adapter.rocq_renderer == "call-alloc-init-frame-entry"
         else None
     )
     control_transfer_variant = (
-        resolve_control_transfer_variant(template, rule)
-        if template.proof_backend in {
+        resolve_control_transfer_variant(adapter, rule)
+        if adapter.rocq_renderer in {
             "control-backward-transfer",
             "control-resume-check",
         }
         else None
     )
     send_variant = (
-        resolve_send_variant(template, rule)
-        if template.proof_backend == "send-ordered-dispatch"
+        resolve_send_variant(adapter, rule)
+        if adapter.rocq_renderer == "send-ordered-dispatch"
         else None
     )
     iterator_variant = (
-        resolve_iterator_variant(template, rule)
-        if template.proof_backend in {
+        resolve_iterator_variant(adapter, rule)
+        if adapter.rocq_renderer in {
             "iterator-get-iter-ordered-marker",
             "iterator-for-iter-tagged-dispatch",
         }
         else None
     )
-    value_domain = template.value_domain
+    value_domain = adapter.value_domain
     if truth_composition is not None:
         value_domain = truth_composition.guard_domain
     elif comparison_variant is not None:
@@ -811,136 +811,149 @@ def _bindings(template: TemplateSpec, rule: NormalizedRule) -> tuple[tuple[str, 
     return tuple(values)
 
 
-def _matches(template: TemplateSpec, rule: NormalizedRule) -> tuple[bool, str]:
-    if template.proof_backend in {
+def _matches(adapter: ExtractionAdapterSpec, rule: NormalizedRule) -> tuple[bool, str]:
+    if adapter.rocq_renderer in {
         "pure-binary-int",
         "pure-binary-float",
         "pure-binary-exact-int-consuming",
         "pure-binary-float-consuming",
     }:
-        return match_pure_binary(template, rule)
-    if template.proof_backend.startswith("unpack-exact-"):
-        return match_exact_sequence(template, rule)
-    if template.proof_backend == "truthiness-exact-value":
-        return match_exact_truthiness(template, rule)
-    if template.proof_backend == "truthiness-type-version-always-true":
-        return match_always_true(template, rule)
-    if template.proof_backend == "load-super-attr-compiler-context":
-        return match_load_super_attr(template, rule)
-    if template.proof_backend == "load-const-producer-selected-stackref":
-        return match_load_const(template, rule)
-    if template.proof_backend == "comparison-exact-value":
-        return match_exact_comparison(template, rule)
-    if template.proof_backend == "comparison-exact-value-consuming":
-        return match_consuming_exact_comparison(template, rule)
-    if template.proof_backend == "subscript-direct":
-        return match_direct_subscript(template, rule)
-    if template.proof_backend == "subscript-hybrid-getitem":
-        return match_hybrid_getitem(template, rule)
-    if template.proof_backend == "load-global-ordered-cache":
-        return match_load_global(template, rule)
-    if template.proof_backend == "load-attr-versioned-cache":
-        return match_load_attr(template, rule)
-    if template.proof_backend == "load-attr-callable-frame":
-        return match_load_attr_callable(template, rule)
-    if template.proof_backend == "load-attr-method-descriptor-cache":
-        return match_load_attr_method(template, rule)
-    if template.proof_backend == "load-attr-class-descriptor-cache":
-        return match_load_attr_class(template, rule)
-    if template.proof_backend == "store-attr-versioned-mutation":
-        return match_store_attr(template, rule)
-    if template.proof_backend == "store-subscr-direct-mutation":
-        return match_store_subscr(template, rule)
-    if template.proof_backend == "contains-op-exact-container":
-        return match_contains_op(template, rule)
-    if template.proof_backend == "unicode-add-exact":
-        return match_unicode_add(template, rule)
-    if template.proof_backend == "binary-extend-descriptor-dispatch":
-        return match_binary_extend(template, rule)
-    if template.proof_backend == "call-python-function-frame":
-        return match_call_frame(template, rule)
-    if template.proof_backend in {
+        return match_pure_binary(adapter, rule)
+    if adapter.rocq_renderer.startswith("unpack-exact-"):
+        return match_exact_sequence(adapter, rule)
+    if adapter.rocq_renderer == "truthiness-exact-value":
+        return match_exact_truthiness(adapter, rule)
+    if adapter.rocq_renderer == "truthiness-type-version-always-true":
+        return match_always_true(adapter, rule)
+    if adapter.rocq_renderer == "load-super-attr-compiler-context":
+        return match_load_super_attr(adapter, rule)
+    if adapter.rocq_renderer == "load-const-producer-selected-stackref":
+        return match_load_const(adapter, rule)
+    if adapter.rocq_renderer == "comparison-exact-value":
+        return match_exact_comparison(adapter, rule)
+    if adapter.rocq_renderer == "comparison-exact-value-consuming":
+        return match_consuming_exact_comparison(adapter, rule)
+    if adapter.rocq_renderer == "subscript-direct":
+        return match_direct_subscript(adapter, rule)
+    if adapter.rocq_renderer == "subscript-hybrid-getitem":
+        return match_hybrid_getitem(adapter, rule)
+    if adapter.rocq_renderer == "load-global-ordered-cache":
+        return match_load_global(adapter, rule)
+    if adapter.rocq_renderer == "load-attr-versioned-cache":
+        return match_load_attr(adapter, rule)
+    if adapter.rocq_renderer == "load-attr-callable-frame":
+        return match_load_attr_callable(adapter, rule)
+    if adapter.rocq_renderer == "load-attr-method-descriptor-cache":
+        return match_load_attr_method(adapter, rule)
+    if adapter.rocq_renderer == "load-attr-class-descriptor-cache":
+        return match_load_attr_class(adapter, rule)
+    if adapter.rocq_renderer == "store-attr-versioned-mutation":
+        return match_store_attr(adapter, rule)
+    if adapter.rocq_renderer == "store-subscr-direct-mutation":
+        return match_store_subscr(adapter, rule)
+    if adapter.rocq_renderer == "contains-op-exact-container":
+        return match_contains_op(adapter, rule)
+    if adapter.rocq_renderer == "unicode-add-exact":
+        return match_unicode_add(adapter, rule)
+    if adapter.rocq_renderer == "binary-extend-descriptor-dispatch":
+        return match_binary_extend(adapter, rule)
+    if adapter.rocq_renderer == "call-python-function-frame":
+        return match_call_frame(adapter, rule)
+    if adapter.rocq_renderer in {
         "call-keyword-python-frame",
         "call-missing-recursion-witness",
         "call-keyword-non-python-vectorcall",
         "call-extended-python-frame",
         "call-extended-non-python-direct",
     }:
-        return match_call_extended(template, rule)
-    if template.proof_backend == "call-non-python-general-vectorcall":
-        return match_call_non_python(template, rule)
-    if template.proof_backend == "call-exact-cfunction-fastcall":
-        return match_call_builtin(template, rule)
-    if template.proof_backend == "call-exact-method-descriptor":
-        return match_call_method_descriptor(template, rule)
-    if template.proof_backend in {
+        return match_call_extended(adapter, rule)
+    if adapter.rocq_renderer == "call-non-python-general-vectorcall":
+        return match_call_non_python(adapter, rule)
+    if adapter.rocq_renderer == "call-exact-cfunction-fastcall":
+        return match_call_builtin(adapter, rule)
+    if adapter.rocq_renderer == "call-exact-method-descriptor":
+        return match_call_method_descriptor(adapter, rule)
+    if adapter.rocq_renderer in {
         "call-exact-builtin-class-one-arg",
         "call-fixed-purpose-native-one-arg",
         "call-fixed-purpose-observable",
     }:
-        return match_call_fixed_purpose(template, rule)
-    if template.proof_backend == "call-alloc-init-frame-entry":
-        return match_call_alloc_init(template, rule)
-    if template.proof_backend in {
+        return match_call_fixed_purpose(adapter, rule)
+    if adapter.rocq_renderer == "call-alloc-init-frame-entry":
+        return match_call_alloc_init(adapter, rule)
+    if adapter.rocq_renderer in {
         "control-backward-transfer",
         "control-resume-check",
     }:
-        return match_control_transfer(template, rule)
-    if template.proof_backend == "send-ordered-dispatch":
-        return match_send(template, rule)
-    if template.proof_backend in {
+        return match_control_transfer(adapter, rule)
+    if adapter.rocq_renderer == "send-ordered-dispatch":
+        return match_send(adapter, rule)
+    if adapter.rocq_renderer in {
         "iterator-get-iter-ordered-marker",
         "iterator-for-iter-tagged-dispatch",
     }:
-        return match_iterator(template, rule)
-    return False, f"matcher unavailable for backend {template.proof_backend}"
+        return match_iterator(adapter, rule)
+    return False, f"matcher unavailable for backend {adapter.rocq_renderer}"
 
 
-def validate_template_profile(
-    template: TemplateSpec,
+def validate_extraction_adapter(
+    adapter: ExtractionAdapterSpec,
     rule: NormalizedRule,
 ) -> tuple[bool, str]:
     """Validate one already-selected human semantic profile.
 
     Automatic adapter synthesis selects the profile from construction/effect
     semantics.  This function retains the mature family-specific structural
-    checks as a fail-closed validator; it does not search or rank templates.
+    checks as a fail-closed validator; it does not search or rank adapters.
     """
 
-    return _matches(template, rule)
+    return _matches(adapter, rule)
 
 
-def template_profile_bindings(
-    template: TemplateSpec,
+def extraction_adapter_bindings(
+    adapter: ExtractionAdapterSpec,
     rule: NormalizedRule,
 ) -> tuple[tuple[str, str], ...]:
     """Materialize source audit bindings for an already-selected profile."""
 
-    matched, reason = validate_template_profile(template, rule)
+    matched, reason = validate_extraction_adapter(adapter, rule)
     if not matched:
         raise ValueError(f"selected semantic profile drifted: {reason}")
-    return _bindings(template, rule)
+    return _bindings(adapter, rule)
+
+
+def renderer_terminal_bindings(
+    adapter: ExtractionAdapterSpec,
+    rule: NormalizedRule,
+) -> tuple[tuple[str, str], ...]:
+    """Project renderer parameters after typed-grammar selection.
+
+    This operation has no matching authority. It only assigns the stable
+    parameter names consumed by artifact routing and mature Rocq renderers.
+    """
+
+    return _bindings(adapter, rule)
 
 
 def match_normalized_rule(
     rule: NormalizedRule,
-    templates: tuple[TemplateSpec, ...] | None = None,
+    adapters: tuple[ExtractionAdapterSpec, ...] | None = None,
 ) -> MatchResult:
-    templates = registered_templates() if templates is None else templates
-    candidates: list[TemplateCandidate] = []
-    rejections: list[TemplateRejection] = []
-    for template in templates:
-        matched, reason = _matches(template, rule)
+    adapters = registered_extraction_adapters() if adapters is None else adapters
+    candidates: list[ExtractionAdapterCandidate] = []
+    rejections: list[ExtractionAdapterRejection] = []
+    for adapter in adapters:
+        matched, reason = _matches(adapter, rule)
         if matched:
             candidates.append(
-                TemplateCandidate(
-                    template_id=template.template_id,
-                    specificity=template.specificity,
-                    bindings=_bindings(template, rule),
+                ExtractionAdapterCandidate(
+                    template_id=adapter.adapter_id,
+                    specificity=adapter.specificity,
+                    bindings=_bindings(adapter, rule),
                 )
             )
         else:
-            rejections.append(TemplateRejection(template.template_id, reason))
+            rejections.append(ExtractionAdapterRejection(adapter.adapter_id, reason))
 
     if not candidates:
         return MatchResult(
@@ -968,7 +981,7 @@ def match_normalized_rule(
     return MatchResult(
         MatchStatus.UNIQUE,
         rule.fingerprint(),
-        selected.template_id,
+        selected.adapter_id,
         selected.bindings,
         tuple(candidates),
         tuple(rejections),
@@ -978,7 +991,7 @@ def match_normalized_rule(
 def match_rule(
     rule: SpecializationRule,
     generic_evidence: GenericOperationEvidence | None = None,
-    templates: tuple[TemplateSpec, ...] | None = None,
+    adapters: tuple[ExtractionAdapterSpec, ...] | None = None,
     unpack_evidence: UnpackSequenceEvidence | None = None,
     truth_evidence: TruthinessEvidence | None = None,
     comparison_evidence: ComparisonEvidence | None = None,
@@ -995,5 +1008,5 @@ def match_rule(
             subscript_evidence,
             construction_evidence,
         ),
-        templates,
+        adapters,
     )

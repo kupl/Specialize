@@ -1,0 +1,95 @@
+{
+  "adapter_id": "dynamic-callable-transition.v1:call-python-function",
+  "atomic_predicate_contract_ids": [
+    "guard-atom.opaque-source-predicate.v1"
+  ],
+  "evaluation_implementation_sha256": "5b5d66db4c035a67f7cc70ba97697db6be00291ee6d891b2c3a24804e980ffd3",
+  "extraction_postcondition": {
+    "fast_action_uop": "_CALL_NON_PY_GENERAL",
+    "guard_condition": "false",
+    "guard_uop": "_CHECK_IS_NOT_PY_CALLABLE",
+    "macro_parts": [
+      "_RECORD_CALLABLE",
+      "unused/1",
+      "unused/2",
+      "_CHECK_IS_NOT_PY_CALLABLE",
+      "_CALL_NON_PY_GENERAL",
+      "_CHECK_PERIODIC_AT_END"
+    ],
+    "preserved_non_target_guards_sha256": "f6352a87d7e9f0c3ff4df1e05a828f94c0de069ba09b2c45062d85d419f44f9f",
+    "protected_original_guards": {}
+  },
+  "guard_ir_relaxation_id": "4f571c9c7a1430618a08c18484bd7f8203a684e947f3b24cdd9c46026d4fd6e4",
+  "guard_ir_schema_version": 1,
+  "guard_report_id": "1044d4d50b3bb642dc8843bcae67ecd6911c16a1d57475042afd5bf7d33db0a1",
+  "materialization_id": "28db0fa23d7269cb33008087db3dce4df0f1e43a3c3cf3dcc1c21bef72b8858d",
+  "mutation_id": "379e1cd7bd4f740a34f4f22dcf8141e43cdee2872f916005716042dc418c802d",
+  "mutation_kind": "conjunct-deletion",
+  "opcode": "CALL_NON_PY_GENERAL",
+  "patch_scope": "rule-local-existing-guard-predicate-to-false",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "76405ed3eafc61e0ff997679ee06174fd1e19651910b9913c21611e16fec01cf",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_379e1cd7bd4f740a34f4.vo",
+    "kernel_artifact_sha256": "208c99457fa15ad1c2588326596441b921f85563fcf5ca47c37e5107b5b1bed9",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_379e1cd7bd4f740a34f4.safe_relaxation"
+  },
+  "proof_source_contract": null,
+  "realized_predicate": {
+    "mutated": "false",
+    "original": "PyFunction_Check ( callable_o )"
+  },
+  "reviewed_source_contract": {
+    "consumer_adaptations": [],
+    "contract_id": "d1ebfafab88f424dde7d89a6648817568333386d983a9f3c262883c7ce7d5e54",
+    "contract_kind": "reviewed-trusted-dynamic-callable-transition.v1",
+    "facts": [
+      {
+        "label": "CALL installer routes unmatched callable shapes to NON_PY_GENERAL",
+        "required_count": 1,
+        "required_text_sha256": "0b846acad7616f1a37a9a5a2257af9fe620159a80a88e2926ff711e19674239d",
+        "source_file": "Python/specialize.c",
+        "source_file_sha256": "372091addcc5d351b6960ecd9e181ef6ea4af7f367f6d0b5aa655c2a2f7334ce"
+      },
+      {
+        "label": "general CALL consumer forwards every callable through PyObject_Vectorcall",
+        "required_count": 1,
+        "required_text_sha256": "bbf9090e2261fdd9c539258373c811f7c7cc7bc1f8a9ad83b4a7ebc07c73d486",
+        "source_file": "Python/ceval.c",
+        "source_file_sha256": "088657024cbb7f9fe48d937a3966188fc9d09ee0748b97e1985e711e97806862"
+      }
+    ],
+    "kernel_proof_status": "not-kernel-proved",
+    "specialized_consumer_uop": "_CALL_NON_PY_GENERAL",
+    "trust_status": "explicit-reviewed-trusted-contract"
+  },
+  "runtime_evaluation_required": true,
+  "schema_version": 4,
+  "source": {
+    "after_sha256": "c525619de796f2224f83800769660f9f0b768af8b4ec7b6bed101e9e24abb548",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "03b1b144c3be254ea6d9c6ec28ecf6beb75c05dde52326f1afc10297ba5d5a4c",
+    "source_rule_sha256": "c0c2c36bc35fa9d23891eeb17c4e637089078e14ee06607a805c45d6f8c9ff86",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "false",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "false"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

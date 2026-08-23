@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import AlwaysTrueVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import AlwaysTrueVariantSpec, TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 def _slot(*, peek: bool = False) -> NormalizedSlot:
@@ -86,31 +88,14 @@ ALWAYS_TRUE_COMPACT_CONSUMING = AlwaysTrueVariantSpec(
 )
 
 
-TO_BOOL_ALWAYS_TRUE = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="truthiness.type-version-always-true.v1",
-    family="TO_BOOL",
-    value_domain="validated-heap-type",
-    semantic_boundary="expanded-macro",
-    action_kind="macro",
-    guard_predicate="$type-version-match",
-    operations=("truthiness-with-user-code-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="truthiness-type-version-always-true",
-    specificity=240,
-    required_action_features=("bool-true-constant",),
-    requires_installation_evidence=True,
-    always_true_variants=(ALWAYS_TRUE, ALWAYS_TRUE_COMPACT_CONSUMING),
-)
+TO_BOOL_ALWAYS_TRUE = renderer_terminal_by_id('truthiness.type-version-always-true.v1').materialize_renderer_witness()
 
 
-TO_BOOL_ALWAYS_TRUE_TEMPLATES = (TO_BOOL_ALWAYS_TRUE,)
+TO_BOOL_ALWAYS_TRUE_EXTRACTION_ADAPTERS = (TO_BOOL_ALWAYS_TRUE,)
 
 
 def resolve_always_true_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> AlwaysTrueVariantSpec | None:
     matches = tuple(
         variant
@@ -121,7 +106,7 @@ def resolve_always_true_variant(
 
 
 def match_always_true(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "TO_BOOL" or rule.deopt_target != "TO_BOOL":
         return False, "family/deopt target differs from TO_BOOL"

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     CallMethodDescriptorVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -406,39 +408,14 @@ _PARTS = {
 }
 
 
-CALL_METHOD_DESCRIPTOR = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.exact-method-descriptor.v1",
-    family="CALL",
-    value_domain="exact-method-descriptor-with-periodic-effects",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$exact-method-descriptor",
-    operations=("exact-method-descriptor-direct-call-with-periodic-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-exact-method-descriptor",
-    specificity=200,
-    requires_installation_evidence=True,
-    call_method_descriptor_variants=(
-        FAST,
-        FAST_WITH_KEYWORDS,
-        NOARGS,
-        ONE_ARG,
-        FAST_CONSUMING,
-        FAST_WITH_KEYWORDS_CONSUMING,
-        NOARGS_CONSUMING,
-        ONE_ARG_CONSUMING,
-    ),
-)
+CALL_METHOD_DESCRIPTOR = renderer_terminal_by_id('call.exact-method-descriptor.v1').materialize_renderer_witness()
 
 
-CALL_METHOD_DESCRIPTOR_TEMPLATES = (CALL_METHOD_DESCRIPTOR,)
+CALL_METHOD_DESCRIPTOR_EXTRACTION_ADAPTERS = (CALL_METHOD_DESCRIPTOR,)
 
 
 def resolve_call_method_descriptor_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> CallMethodDescriptorVariantSpec | None:
     matches = tuple(
         variant
@@ -449,7 +426,7 @@ def resolve_call_method_descriptor_variant(
 
 
 def match_call_method_descriptor(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "CALL" or rule.deopt_target != "CALL":
         return False, "family/deopt target differs from CALL"

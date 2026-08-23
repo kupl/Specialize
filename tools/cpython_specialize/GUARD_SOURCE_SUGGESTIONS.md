@@ -49,6 +49,12 @@ python3 -m tools.cpython_specialize.guard_source_suggestions_cli \
   --check
 ```
 
+The guard report is an executable proof binding, not merely a historical JSON
+summary.  If the extractor, RuleIR, or NSIR schema has changed since that report
+was produced, source materialization fails with an instruction to regenerate
+the proof inventory and guard analysis.  The materializer never ignores an old
+`source_rule_sha256` just because the CPython git commit is unchanged.
+
 ## Validation boundary
 
 The tool fails closed unless all of the following hold:
@@ -70,6 +76,13 @@ For the current CPython 3.15 report, the bundle contains two counterexample
 repairs and 21 safe-relaxation suggestions. The repair diffs add
 `_CHECK_RECURSION_REMAINING` immediately before the Python frame transfer in
 `CALL_EX_PY` and `CALL_KW_BOUND_METHOD`.
+
+A current-extractor materialization is checked in at
+[`generated/evaluation/current_guard_source_suggestions/`](generated/evaluation/current_guard_source_suggestions/README.md).
+It was produced only after rebuilding all 91 proof plans and their kernel
+artifacts, followed by 205 GuardIR/CEGIS searches.  It is deliberately separate
+from older frozen evaluation reports, which remain historical evidence rather
+than silently acquiring a new IR identity.
 
 ## Counterexample-repair generality
 

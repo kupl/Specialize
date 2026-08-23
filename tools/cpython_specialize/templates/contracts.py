@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 
 from ..compact_long_c_verification import (
     CompactLongCVerificationReport,
@@ -10,7 +11,16 @@ from ..ir import SpecializationRule
 from .evidence import ConstructionEvidence
 from .families.truthiness import resolve_truthiness_composition
 from .normalize import normalize_rule
-from .schema import ContractPredicate, ContractRequirement, TemplateSpec
+from .schema import ContractPredicate, ContractRequirement, ExtractionAdapterSpec
+from .structural_adapter_semantics import (
+    StructuralProofBlueprint,
+    structural_protocol_components,
+    validate_structural_proof_blueprint,
+)
+from .direct_adapter_semantics import (
+    DirectAdapterContract,
+    validate_direct_adapter_contract,
+)
 
 
 @dataclass(frozen=True)
@@ -36,7 +46,24 @@ PROFILE_EXCLUSIONS = (
 )
 
 
-def _contract_id(template: TemplateSpec, operation: str) -> str:
+_VERSIONED_ID = re.compile(
+    r"^(?P<stem>[a-z0-9][a-z0-9._-]*)\.v(?P<version>[1-9][0-9]*)$"
+)
+
+
+def _derived_contract_id(base_id: str, *role: str) -> str:
+    """Derive a role-specific ID while retaining a terminal version suffix."""
+
+    match = _VERSIONED_ID.fullmatch(base_id)
+    if match is None or not role or any(
+        re.fullmatch(r"[a-z0-9][a-z0-9_-]*", item) is None for item in role
+    ):
+        raise ValueError(f"cannot derive a versioned contract id from {base_id!r}")
+    path = ".".join((match.group("stem"), *role))
+    return f"{path}.v{match.group('version')}"
+
+
+def _contract_id(template: ExtractionAdapterSpec, operation: str) -> str:
     if template.family == "TO_BOOL":
         return f"cpython.truthiness.{template.value_domain}.v1"
     if template.family == "UNPACK_SEQUENCE":
@@ -56,7 +83,7 @@ def _contract_id(template: TemplateSpec, operation: str) -> str:
 
 
 def approved_contract(
-    template: TemplateSpec, rule: SpecializationRule
+    template: ExtractionAdapterSpec, rule: SpecializationRule
 ) -> ApprovedContract:
     operation = (
         "unpack"
@@ -331,7 +358,7 @@ def _pure_binary_predicates(
 
 
 def _truthiness_predicates(
-    template: TemplateSpec,
+    template: ExtractionAdapterSpec,
     rule: SpecializationRule,
 ) -> tuple[tuple[ContractPredicate, ...], tuple[ContractPredicate, ...]]:
     if template.family != "TO_BOOL":
@@ -363,7 +390,7 @@ def _truthiness_predicates(
 
 
 def requirement_for(
-    template: TemplateSpec,
+    template: ExtractionAdapterSpec,
     rule: SpecializationRule,
     *,
     c_helper_verification: CompactLongCVerificationReport | None = None,
@@ -438,7 +465,7 @@ def requirement_for(
 
 
 def requirements_for(
-    template: TemplateSpec,
+    template: ExtractionAdapterSpec,
     rule: SpecializationRule,
     construction_evidence: ConstructionEvidence | None = None,
     *,
@@ -2604,3 +2631,193 @@ def requirements_for(
             )
         )
     return tuple(requirements)
+
+
+def requirements_for_structural_blueprint(
+    template: ExtractionAdapterSpec,
+    rule: SpecializationRule,
+    blueprint: StructuralProofBlueprint,
+    construction_evidence: ConstructionEvidence | None,
+    *,
+    c_helper_verification: CompactLongCVerificationReport | None = None,
+) -> tuple[ContractRequirement, ...]:
+    """Render contracts for an assembled structural design.
+
+    Source-bound atomic/frontier evidence supplies the contract bundle. The
+    renderer terminal is intentionally unable to substitute a leaf-profile
+    contract or change the selected semantic design.
+    """
+
+    validate_structural_proof_blueprint(blueprint)
+    if construction_evidence is None:
+        raise ValueError("structural blueprint lacks construction evidence")
+    if (
+        blueprint.construction_kind != construction_evidence.evidence_kind
+        or blueprint.generic_operation
+        != (construction_evidence.generic_operation or "unresolved")
+        or blueprint.installation_components
+        != structural_protocol_components(
+            construction_evidence.installation_invariant
+        )
+        or blueprint.producer_consumer_components
+        != structural_protocol_components(
+            construction_evidence.producer_consumer_protocol
+        )
+        or blueprint.stability_components
+        != structural_protocol_components(
+            construction_evidence.stability_protocol
+        )
+        or blueprint.execution_components
+        != structural_protocol_components(
+            construction_evidence.execution_protocol
+        )
+    ):
+        raise ValueError("structural blueprint/construction evidence drift")
+
+    source = construction_evidence.guard_directed_source
+    if source is not None:
+        if (
+            blueprint.source_transition_kind != source.transition_kind
+            or blueprint.source_semantic_atoms
+            != tuple(sorted(source.semantic_atoms))
+            or blueprint.source_semantic_atoms == ()
+            or blueprint.source_binding_sha256 is None
+        ):
+            raise ValueError(
+                "structural blueprint/source-effect evidence drift"
+            )
+        if source.frontier_contracts != construction_evidence.remaining_contracts:
+            raise ValueError(
+                "structural source frontier/contract projection drift"
+            )
+        frontier = source.frontier_contracts
+    else:
+        frontier = construction_evidence.remaining_contracts
+    if not frontier:
+        raise ValueError(
+            "new structural combination lacks reviewed semantic frontier"
+        )
+
+    expected_source_contract = (
+        f"trusted:macro:{rule.fast_action.uop.removeprefix('macro:')}"
+        if rule.fast_action.kind == "macro"
+        else f"trusted:uop:{rule.fast_action.uop}"
+    )
+    if rule.fast_action.trusted_contract != expected_source_contract:
+        raise ValueError(
+            f"required source contract {expected_source_contract!r} is absent"
+        )
+    provenance = (
+        "; ".join(construction_evidence.provenance)
+        + "; source-assembled structural blueprint "
+        + blueprint.semantic_id
+    )
+    requirements = [
+        ContractRequirement(
+            contract_id=_derived_contract_id(
+                blueprint.semantic_id, "specialized-transition"
+            ),
+            source_contract=expected_source_contract,
+            semantic_boundary="source-assembled-specialized-transition",
+            provenance=provenance,
+            exclusions=PROFILE_EXCLUSIONS,
+            preconditions=(
+                ContractPredicate(
+                    "construction", "semantic-kind", blueprint.construction_kind
+                ),
+                ContractPredicate(
+                    "transition", "generic-operation", blueprint.generic_operation
+                ),
+                ContractPredicate(
+                    "source-effect", "binding", "content-addressed"
+                ),
+            ),
+            postconditions=(
+                ContractPredicate(
+                    "specialized-transition",
+                    "observation",
+                    "source-effect-frontier-equivalent",
+                ),
+            ),
+        )
+    ]
+    requirements.extend(
+        ContractRequirement(
+            contract_id=_derived_contract_id(
+                blueprint.semantic_id, "frontier", str(index)
+            ),
+            source_contract=(
+                "trusted-hybrid:"
+                + _derived_contract_id(
+                    blueprint.semantic_id, "frontier", str(index)
+                )
+            ),
+            semantic_boundary=f"source-effect-frontier-{index}",
+            provenance=provenance + f"; reviewed frontier: {statement}",
+            exclusions=PROFILE_EXCLUSIONS,
+            postconditions=(
+                ContractPredicate(
+                    "frontier", "reviewed-observation-boundary", statement
+                ),
+            ),
+        )
+        for index, statement in enumerate(frontier, start=1)
+    )
+    return tuple(requirements)
+
+
+def requirements_for_direct_contract(
+    rule: SpecializationRule,
+    contract: DirectAdapterContract,
+) -> tuple[ContractRequirement, ...]:
+    """Render one generic contract from the exact atomic binding.
+
+    Concrete atom values stay in provenance. The reusable contract schema has
+    a fixed set of slots, so adding a new combination of already reviewed
+    atoms cannot require a new leaf contract template.
+    """
+
+    validate_direct_adapter_contract(contract)
+    expected_source_contract = (
+        f"trusted:{contract.source_helper}"
+        if contract.source_helper is not None
+        else f"trusted:uop:{rule.fast_action.uop}"
+    )
+    if rule.fast_action.trusted_contract != expected_source_contract:
+        raise ValueError(
+            f"required source contract {expected_source_contract!r} is absent"
+        )
+    atom_receipts = ",".join(
+        atom.semantic_sha256 for atom in contract.expected_atoms
+    )
+    provenance = (
+        f"{rule.source.file}:{rule.fast_action.source_line}; "
+        f"source-assembled direct contract {contract.semantic_id}; "
+        f"binding sha256={contract.binding_sha256}; atoms={atom_receipts}"
+    )
+    return (
+        ContractRequirement(
+            contract_id=_derived_contract_id(
+                contract.semantic_id, "specialized-transition"
+            ),
+            source_contract=expected_source_contract,
+            semantic_boundary="source-assembled-direct-transition",
+            provenance=provenance,
+            exclusions=PROFILE_EXCLUSIONS,
+            preconditions=(
+                ContractPredicate(
+                    "semantic-binding", "exact-atomic-coverage", "true"
+                ),
+                ContractPredicate(
+                    "source-contract", "binding", "content-addressed"
+                ),
+            ),
+            postconditions=(
+                ContractPredicate(
+                    "specialized-transition",
+                    "guarded-generic-agreement",
+                    "preserved",
+                ),
+            ),
+        ),
+    )

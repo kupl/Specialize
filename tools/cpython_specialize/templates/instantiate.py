@@ -3,24 +3,26 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterable
 
+from ..atomic_contract_catalog import AtomicContractCatalog
 from ..compact_long_c_verification import CompactLongCVerificationReport
+from ..generic_path_ir import GenericPathIR
 from ..ir import SpecializationRule
 from ..installations import InstallationReport
 from ..rocq_codegen import (
     CodegenError,
     generate_automatic_adapter_rocq,
+    generate_direct_automatic_adapter_rocq,
     generate_structural_automatic_adapter_rocq,
-    generate_template_rocq,
 )
 from .adapter_synthesis import (
     requirements_for_automatic_adapter,
     synthesize_automatic_adapter,
 )
-from .contracts import requirements_for
-from .structural_adapter_semantics import (
-    DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS,
-    StructuralAdapterContract,
+from .contracts import (
+    requirements_for_direct_contract,
+    requirements_for_structural_blueprint,
 )
+from .direct_adapter_synthesis import synthesize_direct_adapter
 from .structural_adapter_synthesis import synthesize_structural_adapter
 from .evidence import (
     ComparisonEvidence,
@@ -30,17 +32,16 @@ from .evidence import (
     UnpackSequenceEvidence,
     SubscriptEvidence,
 )
-from .matcher import match_rule
 from .normalize import normalize_rule
 from .proof_effect_lowering import lower_proof_effect_ir
-from .pipeline import template_by_id
+from .pipeline import extraction_adapter_by_id
 from .proof_synthesis import (
     bind_semantic_contracts,
     select_contracts_by_semantic_schema,
     synthesize_proof_goal,
     validate_goal,
 )
-from .schema import GoalSynthesisStatus, MatchStatus
+from .schema import GoalSynthesisStatus
 from .template_soundness import (
     TemplateSoundnessError,
     validate_generated_template_instantiation,
@@ -53,6 +54,7 @@ from ..helper_semantics import (
     DEFAULT_HELPER_SEMANTIC_CONTRACTS,
     HelperSemanticContract,
 )
+from ..reviewed_atomic_catalog import DEFAULT_ATOMIC_CONTRACT_CATALOG
 
 
 def instantiate_rocq(
@@ -69,10 +71,18 @@ def instantiate_rocq(
     helper_contracts: Iterable[HelperSemanticContract] = (
         DEFAULT_HELPER_SEMANTIC_CONTRACTS
     ),
-    structural_adapter_contracts: Iterable[StructuralAdapterContract] = (
-        DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS
+    atomic_contract_catalog: AtomicContractCatalog = (
+        DEFAULT_ATOMIC_CONTRACT_CATALOG
     ),
+    generic_path_ir: GenericPathIR | None = None,
 ) -> str:
+    if generic_path_ir is not None and generic_evidence is not None:
+        from dataclasses import replace
+
+        generic_evidence = replace(
+            generic_evidence,
+            operation=generic_path_ir.semantic_operation,
+        )
     nsir = normalize_rule(
         rule,
         generic_evidence,
@@ -82,7 +92,7 @@ def instantiate_rocq(
         subscript_evidence,
         construction_evidence,
     )
-    proof_effect_ir = lower_proof_effect_ir(nsir)
+    proof_effect_ir = lower_proof_effect_ir(nsir, generic_path_ir)
     proof_goal = synthesize_proof_goal(proof_effect_ir)
     goal_errors = validate_goal(proof_goal)
     if proof_goal.status is not GoalSynthesisStatus.READY or goal_errors:
@@ -146,6 +156,7 @@ def instantiate_rocq(
             installation_provenance=installation_provenance,
             fact_provenance_sha256=fact_provenance_sha256,
             proof_goal=proof_goal,
+            generic_path_ir=generic_path_ir,
         )
         try:
             validate_generated_template_instantiation(
@@ -170,23 +181,24 @@ def instantiate_rocq(
     structural = synthesize_structural_adapter(
         nsir,
         proof_effect_ir,
-        contracts=structural_adapter_contracts,
+        atomic_catalog=atomic_contract_catalog,
     )
     if structural.status == "rejected":
         raise CodegenError(
-            f"automatic CALL/cache adapter rejected {rule.name}: "
+            f"automatic stateful adapter rejected {rule.name}: "
             + "; ".join(structural.diagnostics)
         )
     if structural.status == "ready":
         assert structural.adapter is not None
         assert structural.contract is not None
-        template = template_by_id(
+        adapter = extraction_adapter_by_id(
             structural.adapter.soundness_template_id
         )
         try:
-            candidates = requirements_for(
-                template,
+            candidates = requirements_for_structural_blueprint(
+                adapter,
                 rule,
+                structural.contract,
                 construction_evidence,
                 c_helper_verification=c_helper_verification,
             )
@@ -198,7 +210,7 @@ def instantiate_rocq(
                     "semantic contract binding left unresolved obligations: "
                     + "; ".join((*proof_goal.diagnostics, *goal_errors))
                 )
-            if proof_goal.claim_kind is not template.claim_kind:
+            if proof_goal.claim_kind is not adapter.claim_kind:
                 raise ValueError(
                     "structural adapter claim differs from effect-derived claim"
                 )
@@ -213,6 +225,7 @@ def instantiate_rocq(
             fact_provenance_sha256=fact_provenance_sha256,
             normalized_rule=nsir,
             proof_goal=proof_goal,
+            generic_path_ir=generic_path_ir,
         )
         try:
             validate_generated_template_instantiation(
@@ -222,7 +235,7 @@ def instantiate_rocq(
             )
         except TemplateSoundnessError as error:
             raise CodegenError(
-                f"unresolved automatic CALL/cache adapter soundness: {error}"
+                f"unresolved automatic stateful adapter soundness: {error}"
             ) from error
         try:
             validate_generated_goal_composition(
@@ -234,72 +247,71 @@ def instantiate_rocq(
             raise CodegenError(f"unresolved goal composition: {error}") from error
         return generated
 
-    # Leaf matching begins only after the proof schema and typed obligations
-    # are fixed.  Its remaining job is to choose a source extraction/rendering
-    # adapter; it is not allowed to select a theorem.
-    result = match_rule(
-        rule,
-        generic_evidence,
-        unpack_evidence=unpack_evidence,
-        truth_evidence=truth_evidence,
-        comparison_evidence=comparison_evidence,
-        subscript_evidence=subscript_evidence,
-        construction_evidence=construction_evidence,
+    direct = synthesize_direct_adapter(
+        nsir,
+        proof_effect_ir,
+        atomic_catalog=atomic_contract_catalog,
     )
-    if result.status is not MatchStatus.UNIQUE or result.selected_template is None:
-        reasons = "; ".join(
-            f"{item.template_id}: {item.reason}" for item in result.rejections
-        )
+    if direct.status == "rejected":
         raise CodegenError(
-            f"no unique proof template for {rule.name} ({result.status}): {reasons}"
+            f"automatic direct adapter rejected {rule.name}: "
+            + "; ".join(direct.diagnostics)
         )
-    template = template_by_id(result.selected_template)
-    try:
-        extracted_contract_candidates = requirements_for(
-            template,
+    if direct.status == "ready":
+        assert direct.adapter is not None
+        assert direct.contract is not None
+        adapter = extraction_adapter_by_id(
+            direct.adapter.soundness_adapter_id
+        )
+        try:
+            candidates = requirements_for_direct_contract(
+                rule, direct.contract
+            )
+            contracts = select_contracts_by_semantic_schema(candidates)
+            proof_goal = bind_semantic_contracts(proof_goal, contracts)
+            goal_errors = validate_goal(proof_goal)
+            if proof_goal.status is not GoalSynthesisStatus.READY or goal_errors:
+                raise ValueError(
+                    "semantic contract binding left unresolved obligations: "
+                    + "; ".join((*proof_goal.diagnostics, *goal_errors))
+                )
+            if proof_goal.claim_kind is not adapter.claim_kind:
+                raise ValueError(
+                    "direct adapter claim differs from effect-derived claim"
+                )
+        except ValueError as error:
+            raise CodegenError(f"unresolved trusted contract: {error}") from error
+        generated = generate_direct_automatic_adapter_rocq(
             rule,
-            construction_evidence,
-            c_helper_verification=c_helper_verification,
+            direct.adapter,
+            direct.contract,
+            installation_report,
+            installation_provenance=installation_provenance,
+            fact_provenance_sha256=fact_provenance_sha256,
+            proof_goal=proof_goal,
+            generic_path_ir=generic_path_ir,
         )
-        candidate_contracts = select_contracts_by_semantic_schema(
-            extracted_contract_candidates
-        )
-        proof_goal = bind_semantic_contracts(proof_goal, candidate_contracts)
-        goal_errors = validate_goal(proof_goal)
-        if proof_goal.status is not GoalSynthesisStatus.READY or goal_errors:
-            raise ValueError(
-                "semantic contract binding left unresolved obligations: "
-                + "; ".join((*proof_goal.diagnostics, *goal_errors))
+        try:
+            validate_generated_template_instantiation(
+                direct.adapter.soundness_adapter_id,
+                generated,
+                project_root=Path(__file__).resolve().parents[3],
             )
-        if proof_goal.claim_kind is not template.claim_kind:
-            raise ValueError(
-                "extraction adapter claim differs from effect-derived claim"
+        except TemplateSoundnessError as error:
+            raise CodegenError(
+                f"unresolved automatic direct adapter soundness: {error}"
+            ) from error
+        try:
+            validate_generated_goal_composition(
+                proof_goal,
+                generated,
+                project_root=Path(__file__).resolve().parents[3],
             )
-    except ValueError as error:
-        raise CodegenError(f"unresolved trusted contract: {error}") from error
-    generated = generate_template_rocq(
-        rule,
-        template.proof_backend,
-        installation_report,
-        installation_provenance=installation_provenance,
-        fact_provenance_sha256=fact_provenance_sha256,
-        normalized_rule=nsir,
-        proof_goal=proof_goal,
+        except GoalSoundnessError as error:
+            raise CodegenError(f"unresolved goal composition: {error}") from error
+        return generated
+
+    raise CodegenError(
+        f"no reviewed semantic-atom adapter applies to {rule.name}; "
+        "legacy leaf matching is not a proof authority"
     )
-    try:
-        validate_generated_template_instantiation(
-            template.template_id,
-            generated,
-            project_root=Path(__file__).resolve().parents[3],
-        )
-    except TemplateSoundnessError as error:
-        raise CodegenError(f"unresolved template soundness: {error}") from error
-    try:
-        validate_generated_goal_composition(
-            proof_goal,
-            generated,
-            project_root=Path(__file__).resolve().parents[3],
-        )
-    except GoalSoundnessError as error:
-        raise CodegenError(f"unresolved goal composition: {error}") from error
-    return generated

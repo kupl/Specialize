@@ -147,6 +147,29 @@ class PredicateSemanticCatalog:
                 f"unknown predicate catalog id: {entry_id}"
             ) from error
 
+    def unique_entry_for_semantics(
+        self, semantic_kind: str, source_context: str
+    ) -> PredicateSemanticEntry:
+        """Resolve one reviewed spelling from meaning, not source identity.
+
+        Contract construction uses this direction so an extracted catalog id
+        cannot select its own expected atom. Ambiguous semantic spellings are
+        rejected until the contract states which distinction is relevant.
+        """
+
+        candidates = tuple(
+            entry
+            for entry in self._by_id.values()
+            if entry.semantic_kind == semantic_kind
+            and source_context in entry.source_contexts
+        )
+        if len(candidates) != 1:
+            raise PredicateSemanticError(
+                f"{semantic_kind!r} has {len(candidates)} reviewed predicates "
+                f"for {source_context}, expected exactly one"
+            )
+        return candidates[0]
+
     def validate_binding(self, binding: PredicateSemanticBinding) -> None:
         entry = self.entry(binding.entry_id)
         if (

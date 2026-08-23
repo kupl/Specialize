@@ -46,6 +46,7 @@ from ..installations import InstallationReport
 from ..predicate_semantics import PREDICATE_SEMANTIC_CATALOG
 from ..extractor import ExtractionSession
 from ..ir import SpecializationRule, UopPart
+from ..source_effect_ir import SourceEvidenceBinding
 from ..load_global_construction import (
     LOAD_GLOBAL_CONSTRUCTION_SCHEMA_VERSION,
     LOAD_GLOBAL_SEMANTIC_PROFILES,
@@ -88,6 +89,7 @@ from ..contains_op_construction import (
 from ..binary_extend_construction import (
     BINARY_EXTEND_CONSTRUCTION_SCHEMA_VERSION,
     BinaryExtendConstructionReport,
+    descriptor_source_binding_sha256,
     descriptor_table_sha256,
 )
 from ..to_bool_construction import (
@@ -132,6 +134,7 @@ class UnpackSequenceEvidence:
     exact_type_predicate: str
     arity_gate: str
     provenance: tuple[str, ...]
+    generic_operation: str = "unpack"
 
 
 @dataclass(frozen=True)
@@ -142,6 +145,7 @@ class TruthinessEvidence:
     provenance: tuple[str, ...]
     selector_semantic_id: str | None = None
     selector_semantic_sha256: str | None = None
+    generic_operation: str = "truth-test"
 
 
 @dataclass(frozen=True)
@@ -150,6 +154,7 @@ class ComparisonEvidence:
     selector_invariant: str
     installation_locations: tuple[str, ...]
     provenance: tuple[str, ...]
+    generic_operation: str = "compare"
 
 
 @dataclass(frozen=True)
@@ -157,6 +162,30 @@ class SubscriptEvidence:
     variant_id: str
     installation_locations: tuple[str, ...]
     provenance: tuple[str, ...]
+    # Complete selector route used to derive ``variant_id``.  This makes the
+    # installer claim a checked source projection instead of a free-standing
+    # label that can be paired with an unrelated action shape.
+    source_branch_facts: tuple[tuple[str, bool], ...] = ()
+    generic_operation: str = "subscript"
+
+
+@dataclass(frozen=True)
+class GuardDirectedSourceEvidence:
+    """Source slices that determine a generic transition under one context.
+
+    ``generic_bindings`` cover the generic interpreter component itself.
+    ``context_bindings`` cover the installer, cache/stability relation, and
+    selected fast action needed to restrict that component to the specialized
+    region.  The reviewed frontier contains only atomic/family boundaries;
+    it is not a handwritten definition of the whole generic opcode.
+    """
+
+    transition_kind: str
+    semantic_atoms: tuple[str, ...]
+    generic_bindings: tuple[SourceEvidenceBinding, ...]
+    context_bindings: tuple[SourceEvidenceBinding, ...]
+    frontier_contracts: tuple[str, ...]
+    relational_bindings: tuple[SourceEvidenceBinding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -181,6 +210,10 @@ class ConstructionEvidence:
     atomic_contract_hashes: tuple[str, ...] = ()
     source_content_hashes: tuple[str, ...] = ()
     interprocedural_binding_hashes: tuple[str, ...] = ()
+    guard_directed_source: GuardDirectedSourceEvidence | None = None
+    # False means two projections from the same source report no longer agree.
+    # Typed structural synthesis must fail closed before choosing a renderer.
+    source_projection_valid: bool = True
 
 
 def _source_effect_binding_hash_fields(
@@ -222,6 +255,70 @@ def _source_effect_hash_fields(report: object) -> dict[str, tuple[str, ...]]:
             f"{type(report).__name__} lacks SourceEffectIR evidence bindings"
         )
     return _source_effect_binding_hash_fields(bindings)
+
+
+def _validate_relational_boolean_routes(
+    routes: tuple[tuple[tuple[str, bool], ...], ...],
+    classifications: tuple[bool, ...],
+    *,
+    diagnostic: str,
+) -> None:
+    """Validate a binary selector from its complete source-derived route set.
+
+    The selector spelling and route length are deliberately irrelevant.  The
+    complete branch vector must partition sibling actions without assigning
+    the same route to opposite independently extracted capabilities.  This
+    covers both explicit true/false selectors and prefix-shaped routes where
+    only the positive action traverses additional conditions.
+    """
+
+    if (
+        len(routes) != len(classifications)
+        or len(routes) < 2
+        or len(set(classifications)) != 2
+    ):
+        raise ValueError(diagnostic)
+    if any(not route for route in routes):
+        raise ValueError(diagnostic)
+    classified_routes: dict[tuple[tuple[str, bool], ...], bool] = {}
+    for route, classification in zip(routes, classifications, strict=True):
+        previous = classified_routes.setdefault(route, classification)
+        if previous != classification:
+            raise ValueError(diagnostic)
+
+
+def _validate_ordered_route_tree(
+    routes: tuple[tuple[tuple[str, bool], ...], ...],
+    *,
+    diagnostic: str,
+) -> None:
+    """Check that route vectors form one ordered, name-independent tree.
+
+    Whenever multiple actions are still possible they must have observed the
+    same next source predicate.  Outcomes then partition the candidates and
+    validation continues recursively.  A completed prefix is permitted so
+    default actions can coexist with longer refinement paths.
+    """
+
+    def visit(active: tuple[tuple[tuple[str, bool], ...], ...]) -> None:
+        if len(active) < 2:
+            return
+        unfinished = tuple(route for route in active if route)
+        if len(unfinished) < 2:
+            return
+        conditions = {route[0][0] for route in unfinished}
+        if len(conditions) != 1:
+            raise ValueError(diagnostic)
+        for outcome in (False, True):
+            visit(tuple(
+                route[1:]
+                for route in unfinished
+                if route[0][1] is outcome
+            ))
+
+    if any(not route for route in routes):
+        raise ValueError(diagnostic)
+    visit(routes)
 
 
 def load_const_construction_evidence(
@@ -472,6 +569,35 @@ def control_transfer_construction_evidence(
     )
     if not facts or not any(taken for _, taken in facts):
         raise ValueError("control-transfer installer has no successful path")
+    route_siblings = tuple(
+        item
+        for item in report.installations
+        if (
+            item.function == installation.function
+            and item.action.semantic_kind == action.semantic_kind
+        )
+    )
+    if len(route_siblings) == 1:
+        # Some CPython revisions expose only the tier-1 member of a control
+        # family (3.14 RESUME is the motivating case).  The complete
+        # source-derived target set is then a unary selector, so requiring a
+        # synthetic opposite route would reject valid evidence.  A lone
+        # tier-2 target remains invalid because it would have no extracted
+        # tier-1 fallback.
+        if route_siblings[0].action.tier2_enabled:
+            raise ValueError("control-transfer installer route is unknown")
+    else:
+        _validate_relational_boolean_routes(
+            tuple(
+                tuple(
+                    (fact.condition, fact.branch_taken)
+                    for fact in item.branch_facts
+                )
+                for item in route_siblings
+            ),
+            tuple(item.action.tier2_enabled for item in route_siblings),
+            diagnostic="control-transfer installer route is unknown",
+        )
     bindings = tuple(
         binding
         for binding in report.source_effect_bindings
@@ -494,6 +620,10 @@ def control_transfer_construction_evidence(
     ):
         raise ValueError("control-transfer contract boundary changed")
 
+    frontier_contracts = tuple(
+        report.remaining_trusted_contracts[index]
+        for index in action.remaining_contract_indexes
+    )
     return ConstructionEvidence(
         evidence_kind="control-transfer-construction",
         variant_id=action.variant_id,
@@ -513,11 +643,16 @@ def control_transfer_construction_evidence(
             f"{generics[0].source_file}:{generics[0].source_line}:"
             f"generic-component:{generics[0].semantic_kind}",
         ),
-        remaining_contracts=tuple(
-            report.remaining_trusted_contracts[index]
-            for index in action.remaining_contract_indexes
-        ),
+        remaining_contracts=frontier_contracts,
         generic_operation=action.generic_operation,
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind=f"guarded-{action.semantic_kind}",
+            semantic_atoms=tuple(sorted(action.atomic_contract_ids)),
+            generic_bindings=(),
+            context_bindings=(),
+            relational_bindings=bindings,
+            frontier_contracts=frontier_contracts,
+        ),
         **_source_effect_binding_hash_fields(bindings),
     )
 
@@ -550,6 +685,17 @@ def send_construction_evidence(
     )
     if not facts:
         raise ValueError("SEND installer branch facts changed")
+    send_routes = tuple(
+        tuple(
+            (fact.condition, fact.branch_taken)
+            for fact in item.branch_facts
+        )
+        for item in report.installation_paths
+    )
+    _validate_ordered_route_tree(
+        send_routes,
+        diagnostic="SEND installer branch facts changed",
+    )
     action = path.action
     profiles = tuple(
         profile
@@ -628,6 +774,30 @@ def send_construction_evidence(
     )
     if {binding.capability for binding in bindings} != capabilities:
         raise ValueError("SEND capability binding is missing")
+    generic_source_bindings = tuple(
+        binding
+        for binding in bindings
+        if binding.capability == generic.binding_capability
+    )
+    context_source_bindings = tuple(
+        binding
+        for binding in bindings
+        if binding.capability != generic.binding_capability
+    )
+    if len(generic_source_bindings) != 1 or not context_source_bindings:
+        raise ValueError("SEND generic/context SourceEffect partition is ambiguous")
+    frontier_contracts = (
+        report.remaining_trusted_contracts[0],
+        report.remaining_trusted_contracts[1],
+        report.remaining_trusted_contracts[
+            action.remaining_contract_index
+        ],
+    )
+    semantic_atoms = tuple(sorted(set((
+        *generic.atomic_contract_ids,
+        *marker.atomic_contract_ids,
+        *action.atomic_contract_ids,
+    ))))
     return ConstructionEvidence(
         evidence_kind="ordered-send-construction",
         variant_id=action.variant_id,
@@ -645,14 +815,15 @@ def send_construction_evidence(
             f"{generic.source_file}:{generic.op_source_line}:generic-send-order",
             f"{marker.await_codegen_function}:await-marker-origin",
         ),
-        remaining_contracts=(
-            report.remaining_trusted_contracts[0],
-            report.remaining_trusted_contracts[1],
-            report.remaining_trusted_contracts[
-                action.remaining_contract_index
-            ],
-        ),
+        remaining_contracts=frontier_contracts,
         generic_operation="ordered-send-dispatch",
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="guarded-ordered-send-dispatch",
+            semantic_atoms=semantic_atoms,
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=frontier_contracts,
+        ),
         **_source_effect_binding_hash_fields(bindings),
     )
 
@@ -732,6 +903,31 @@ def get_iter_construction_evidence(
     if len(candidates) != 1:
         raise ValueError("GET_ITER installer/action route is unknown")
     variant, invariant, producer_consumer, stability, protocol = candidates[0]
+    wanted_capabilities = {
+        path.generic_binding_capability,
+        path.action_binding_capability,
+        path.route_binding_capability,
+    }
+    if "" in wanted_capabilities or not path.atomic_contract_ids:
+        raise ValueError("GET_ITER semantic SourceEffect component is incomplete")
+    source_bindings = tuple(
+        binding for binding in report.source_effect_bindings
+        if binding.capability in wanted_capabilities
+    )
+    if (
+        len(source_bindings) != len(wanted_capabilities)
+        or {binding.capability for binding in source_bindings}
+        != wanted_capabilities
+    ):
+        raise ValueError("GET_ITER SourceEffect binding is incomplete or ambiguous")
+    generic_source_bindings = tuple(
+        binding for binding in source_bindings
+        if binding.capability == path.generic_binding_capability
+    )
+    context_source_bindings = tuple(
+        binding for binding in source_bindings
+        if binding.capability != path.generic_binding_capability
+    )
     return ConstructionEvidence(
         evidence_kind="ordered-get-iter-construction",
         variant_id=variant,
@@ -752,6 +948,14 @@ def get_iter_construction_evidence(
         ),
         remaining_contracts=report.remaining_trusted_contracts,
         generic_operation="ordered-get-iter-dispatch",
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="guarded-ordered-get-iter-dispatch",
+            semantic_atoms=path.atomic_contract_ids,
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=report.remaining_trusted_contracts,
+        ),
+        **_source_effect_binding_hash_fields(source_bindings),
     )
 
 
@@ -851,6 +1055,15 @@ def for_iter_construction_evidence(
     if len(bindings) != 1:
         raise ValueError("FOR_ITER action capability binding is missing/ambiguous")
 
+    frontier_contracts = tuple(
+        report.remaining_trusted_contracts[index]
+        for index in action.remaining_contract_indexes
+    )
+    semantic_atoms = tuple(sorted(set((
+        *helper.atomic_contract_ids,
+        *marker.atomic_contract_ids,
+        *action.atomic_contract_ids,
+    ))))
     return ConstructionEvidence(
         evidence_kind="ordered-for-iter-construction",
         variant_id=action.variant_id,
@@ -870,11 +1083,16 @@ def for_iter_construction_evidence(
             f"{marker.source_file}:{marker.source_line}:"
             f"marker-producer:{marker.marker_kind}",
         ),
-        remaining_contracts=tuple(
-            report.remaining_trusted_contracts[index]
-            for index in action.remaining_contract_indexes
-        ),
+        remaining_contracts=frontier_contracts,
         generic_operation=generic_operation,
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind=f"guarded-{helper.protocol_kind}",
+            semantic_atoms=semantic_atoms,
+            generic_bindings=(),
+            context_bindings=(),
+            relational_bindings=bindings,
+            frontier_contracts=frontier_contracts,
+        ),
         **_source_effect_binding_hash_fields(bindings),
     )
 
@@ -966,6 +1184,24 @@ def store_subscr_construction_evidence(
     )
     if {binding.capability for binding in bindings} != wanted_capabilities:
         raise ValueError("STORE_SUBSCR SourceEffect binding is incomplete")
+    generic_source_bindings = tuple(
+        binding
+        for binding in bindings
+        if binding.capability == generic.binding_capability
+    )
+    context_source_bindings = tuple(
+        binding
+        for binding in bindings
+        if binding.capability != generic.binding_capability
+    )
+    if len(generic_source_bindings) != 1 or len(context_source_bindings) != 2:
+        raise ValueError(
+            "STORE_SUBSCR generic/context SourceEffect partition is ambiguous"
+        )
+    frontier_contracts = tuple(
+        report.remaining_trusted_contracts[index]
+        for index in action.remaining_contract_indexes
+    )
 
     return ConstructionEvidence(
         evidence_kind="store-subscr-construction",
@@ -985,11 +1221,15 @@ def store_subscr_construction_evidence(
             f"{generic.source_file}:{generic.source_line}:"
             "generic-item-assignment+ownership+exception-order",
         ),
-        remaining_contracts=tuple(
-            report.remaining_trusted_contracts[index]
-            for index in action.remaining_contract_indexes
-        ),
+        remaining_contracts=frontier_contracts,
         generic_operation="alias-visible-item-assignment",
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="guarded-generic-item-assignment",
+            semantic_atoms=tuple(sorted(generic.atomic_contract_ids)),
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=frontier_contracts,
+        ),
         **_source_effect_binding_hash_fields(bindings),
     )
 
@@ -1130,6 +1370,24 @@ def contains_op_construction_evidence(
         ) != 1
     ):
         raise ValueError("CONTAINS_OP SourceEffect binding is incomplete")
+    generic_source_bindings = tuple(
+        binding
+        for binding in bindings
+        if binding.capability == "generic-membership-action"
+    )
+    context_source_bindings = tuple(
+        binding
+        for binding in bindings
+        if binding.capability != "generic-membership-action"
+    )
+    if len(generic_source_bindings) != 1 or len(context_source_bindings) != 3:
+        raise ValueError(
+            "CONTAINS_OP generic/context SourceEffect partition is ambiguous"
+        )
+    frontier_contracts = tuple(
+        report.remaining_trusted_contracts[index]
+        for index in action.remaining_contract_indexes
+    )
 
     return ConstructionEvidence(
         evidence_kind="contains-op-construction",
@@ -1151,11 +1409,15 @@ def contains_op_construction_evidence(
             f"{protocol.provider_source_file}:{protocol.provider_source_line}:"
             f"protocol-slot-provider:{protocol.provider_contract_id}",
         ),
-        remaining_contracts=tuple(
-            report.remaining_trusted_contracts[index]
-            for index in action.remaining_contract_indexes
-        ),
+        remaining_contracts=frontier_contracts,
         generic_operation="membership-with-protocol-effects",
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="guarded-protocol-membership",
+            semantic_atoms=tuple(sorted(generic.atomic_contract_ids)),
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=frontier_contracts,
+        ),
         **_source_effect_binding_hash_fields(bindings),
     )
 
@@ -1337,6 +1599,38 @@ def unicode_add_construction_evidence(
     if expected_action_line != rule.fast_action.source_line:
         raise ValueError("unicode-add action source binding changed")
 
+    wanted_capabilities = {
+        path.generic_binding_capability,
+        path.action_binding_capability,
+        path.route_binding_capability,
+    }
+    if "" in wanted_capabilities or not path.atomic_contract_ids:
+        raise ValueError("unicode-add semantic SourceEffect component is incomplete")
+    source_bindings = tuple(
+        binding for binding in report.source_effect_bindings
+        if binding.capability in wanted_capabilities
+    )
+    if (
+        len(source_bindings) != len(wanted_capabilities)
+        or {binding.capability for binding in source_bindings}
+        != wanted_capabilities
+    ):
+        raise ValueError(
+            "unicode-add SourceEffect binding is incomplete or ambiguous"
+        )
+    generic_source_bindings = tuple(
+        binding for binding in source_bindings
+        if binding.capability == path.generic_binding_capability
+    )
+    context_source_bindings = tuple(
+        binding for binding in source_bindings
+        if binding.capability != path.generic_binding_capability
+    )
+    frontier_contracts = tuple(
+        report.remaining_trusted_contracts[index]
+        for index in contract_indexes
+    )
+
     return ConstructionEvidence(
         evidence_kind="unicode-add-construction",
         variant_id=variant,
@@ -1360,11 +1654,16 @@ def unicode_add_construction_evidence(
             f"{helpers.source_file}:{helpers.concat_function_line}:"
             "unicode-concat-and-append-semantics",
         ),
-        remaining_contracts=tuple(
-            report.remaining_trusted_contracts[index]
-            for index in contract_indexes
-        ),
+        remaining_contracts=frontier_contracts,
         generic_operation=generic_operation,
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="guarded-unicode-sequence-concatenation",
+            semantic_atoms=path.atomic_contract_ids,
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=frontier_contracts,
+        ),
+        **_source_effect_binding_hash_fields(source_bindings),
     )
 
 
@@ -1551,6 +1850,50 @@ def binary_extend_construction_evidence(
         else "indirect-action+consuming-error+cleanup"
     )
 
+    wanted_capabilities = {
+        report.generic_binding_capability,
+        report.relation_binding_capability,
+        report.route_binding_capability,
+    }
+    if "" in wanted_capabilities or not report.atomic_contract_ids:
+        raise ValueError(
+            "binary descriptor semantic SourceEffect component is incomplete"
+        )
+    source_bindings = tuple(
+        binding
+        for binding in report.source_effect_bindings
+        if binding.capability in wanted_capabilities
+    )
+    if (
+        len(source_bindings) != len(wanted_capabilities)
+        or {binding.capability for binding in source_bindings}
+        != wanted_capabilities
+    ):
+        raise ValueError(
+            "binary descriptor SourceEffect binding is incomplete or ambiguous"
+        )
+    generic_source_bindings = tuple(
+        binding
+        for binding in source_bindings
+        if binding.capability == report.generic_binding_capability
+    )
+    context_source_bindings = tuple(
+        binding
+        for binding in source_bindings
+        if binding.capability != report.generic_binding_capability
+    )
+    relation_source_binding = next(
+        binding
+        for binding in source_bindings
+        if binding.capability == report.relation_binding_capability
+    )
+    descriptor_projection_valid = (
+        report.descriptor_source_binding_sha256
+        == descriptor_source_binding_sha256(
+            report.descriptor_table_sha256, relation_source_binding
+        )
+    )
+
     return ConstructionEvidence(
         evidence_kind="binary-extend-construction",
         variant_id=variant_id,
@@ -1581,6 +1924,15 @@ def binary_extend_construction_evidence(
         remaining_contracts=report.remaining_trusted_contracts,
         generic_operation="descriptor-dispatched-binary-operation",
         semantic_digest=report.descriptor_table_sha256,
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="guarded-descriptor-selected-binary-operation",
+            semantic_atoms=report.atomic_contract_ids,
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=report.remaining_trusted_contracts,
+        ),
+        source_projection_valid=descriptor_projection_valid,
+        **_source_effect_binding_hash_fields(source_bindings),
     )
 
 
@@ -1924,6 +2276,24 @@ def load_super_attr_construction_evidence(
                 "LOAD_SUPER_ATTR component/binding hash mismatch"
             )
 
+    generic_source_bindings = (
+        by_capability[generic.binding_capability],
+    )
+    context_source_bindings = tuple(
+        binding
+        for binding in bindings
+        if binding.capability != generic.binding_capability
+    )
+    frontier_contracts = tuple(
+        report.remaining_trusted_contracts[index]
+        for index in step.remaining_contract_indexes
+    )
+    semantic_atoms = tuple(sorted(set((
+        *compiler.atomic_contract_ids,
+        *generic.atomic_contract_ids,
+        *step.atomic_contract_ids,
+        protocol.provider_contract_id,
+    ))))
     return ConstructionEvidence(
         evidence_kind="load-super-attr-construction",
         variant_id=step.variant_id,
@@ -1949,12 +2319,16 @@ def load_super_attr_construction_evidence(
             f"{protocol.source_file}:{protocol.lookup_function_line}:"
             "supercheck+mro+descriptor-protocol",
         ),
-        remaining_contracts=tuple(
-            report.remaining_trusted_contracts[index]
-            for index in step.remaining_contract_indexes
-        ),
+        remaining_contracts=frontier_contracts,
         generic_operation=(
             "super-attribute-lookup-with-descriptor-and-call-effects"
+        ),
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="guarded-super-attribute-lookup",
+            semantic_atoms=semantic_atoms,
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=frontier_contracts,
         ),
         **_source_effect_binding_hash_fields(bindings),
     )
@@ -2200,6 +2574,60 @@ def comparison_evidence(
     )
 
 
+def _direct_subscript_variant_from_facts(
+    rule: SpecializationRule,
+    facts: tuple[tuple[str, bool], ...],
+) -> str | None:
+    """Interpret one complete NB_SUBSCR selector route semantically."""
+
+    def has(fragment: str, branch: bool = True) -> bool:
+        return any(
+            fragment in condition and branch_taken is branch
+            for condition, branch_taken in facts
+        )
+
+    consuming = (
+        len(rule.fast_action.inputs) == 2
+        and len(rule.fast_action.outputs) == 1
+    )
+    if has("PyDict_CheckExact") and consuming:
+        return "exact-dict-consuming"
+    if has("_PyDict_Subscript") and has("tp_as_mapping"):
+        return "native-dict"
+    if has("PyList_CheckExact") and has("PySlice_Check"):
+        return "list-slice-consuming" if consuming else "list-slice"
+    if has("PyUnicode_CheckExact") and has("_PyLong_IsNonNegativeCompact"):
+        if has("PyUnicode_IS_COMPACT_ASCII", True):
+            return "compact-ascii-int"
+        if has("PyUnicode_IS_COMPACT_ASCII", False):
+            return "unicode-int"
+        if consuming:
+            return "unicode-int-consuming"
+        return None
+    if has("PyTuple_CheckExact") and has("_PyLong_IsNonNegativeCompact"):
+        return "tuple-int-consuming" if consuming else "tuple-int"
+    if has("PyList_CheckExact") and has("_PyLong_IsNonNegativeCompact"):
+        return "list-nonnegative-int-consuming" if consuming else "list-int"
+    return None
+
+
+def subscript_evidence_is_coherent(
+    rule: SpecializationRule, evidence: SubscriptEvidence
+) -> bool:
+    """Check that a typed installer capability was derived from its route."""
+
+    return bool(
+        evidence.source_branch_facts
+        and evidence.installation_locations
+        and evidence.provenance
+        and evidence.generic_operation == "subscript"
+        and _direct_subscript_variant_from_facts(
+            rule, evidence.source_branch_facts
+        )
+        == evidence.variant_id
+    )
+
+
 def subscript_evidence(
     rule: SpecializationRule, report: InstallationReport
 ) -> SubscriptEvidence:
@@ -2223,49 +2651,21 @@ def subscript_evidence(
         if len(targets) != 1:
             continue
         target = targets[0]
-        facts = target.branch_facts
-
-        def has(fragment: str, branch: bool = True) -> bool:
-            return any(
-                fragment in fact.condition and fact.branch_taken is branch
-                for fact in facts
-            )
-
-        consuming = (
-            len(rule.fast_action.inputs) == 2
-            and len(rule.fast_action.outputs) == 1
+        source_branch_facts = tuple(
+            (fact.condition, fact.branch_taken) for fact in target.branch_facts
         )
-
-        if has("PyDict_CheckExact") and consuming:
-            variant = "exact-dict-consuming"
-        elif has("_PyDict_Subscript") and has("tp_as_mapping"):
-            variant = "native-dict"
-        elif has("PyList_CheckExact") and has("PySlice_Check"):
-            variant = "list-slice-consuming" if consuming else "list-slice"
-        elif has("PyUnicode_CheckExact") and has("_PyLong_IsNonNegativeCompact"):
-            if has("PyUnicode_IS_COMPACT_ASCII", True):
-                variant = "compact-ascii-int"
-            elif has("PyUnicode_IS_COMPACT_ASCII", False):
-                variant = "unicode-int"
-            elif consuming:
-                variant = "unicode-int-consuming"
-            else:
-                continue
-        elif has("PyTuple_CheckExact") and has("_PyLong_IsNonNegativeCompact"):
-            variant = "tuple-int-consuming" if consuming else "tuple-int"
-        elif has("PyList_CheckExact") and has("_PyLong_IsNonNegativeCompact"):
-            variant = (
-                "list-nonnegative-int-consuming" if consuming else "list-int"
-            )
-        else:
+        variant = _direct_subscript_variant_from_facts(
+            rule, source_branch_facts
+        )
+        if variant is None:
             continue
-        matches.append((site, target, variant))
+        matches.append((site, target, variant, source_branch_facts))
     if len(matches) != 1:
         raise ValueError(
             f"expected one direct NB_SUBSCR installation for {rule.name}, "
             f"got {len(matches)}"
         )
-    site, target, variant = matches[0]
+    site, target, variant, source_branch_facts = matches[0]
     return SubscriptEvidence(
         variant_id=variant,
         installation_locations=(
@@ -2275,6 +2675,7 @@ def subscript_evidence(
             f"{site.source_file}:{site.source_line}:{site.function}:NB_SUBSCR",
             f"{site.source_file}:{target.origin_line}:variant:{variant}",
         ),
+        source_branch_facts=source_branch_facts,
     )
 
 
@@ -2352,6 +2753,7 @@ def getitem_construction_evidence(
             f"{invalidation.function_clear_line}:function-invalidation",
         ),
         remaining_contracts=report.remaining_trusted_contracts,
+        generic_operation="subscript",
     )
 
 
@@ -2449,6 +2851,20 @@ def load_global_construction_evidence(
         binding.capability for binding in source_bindings
     } != wanted_capabilities:
         raise ValueError("LOAD_GLOBAL SourceEffect binding is incomplete")
+    generic_source_bindings = tuple(
+        binding
+        for binding in source_bindings
+        if binding.capability == generic.binding_capability
+    )
+    context_source_bindings = tuple(
+        binding
+        for binding in source_bindings
+        if binding.capability != generic.binding_capability
+    )
+    if len(generic_source_bindings) != 1 or len(context_source_bindings) != 2:
+        raise ValueError(
+            "LOAD_GLOBAL generic/context SourceEffect partition is ambiguous"
+        )
     return ConstructionEvidence(
         evidence_kind="cache-version-ordered-lookup",
         variant_id=action.variant_id,
@@ -2477,6 +2893,13 @@ def load_global_construction_evidence(
         ),
         remaining_contracts=semantic_contracts,
         generic_operation="ordered-global-lookup",
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="cache-certified-ordered-global-lookup",
+            semantic_atoms=tuple(sorted(generic.atomic_contract_ids)),
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=semantic_contracts,
+        ),
         **_source_effect_binding_hash_fields(source_bindings),
     )
 
@@ -3683,6 +4106,18 @@ def store_attr_construction_evidence(
         ):
             raise ValueError("STORE_ATTR component/binding hash mismatch")
 
+    generic_source_bindings = (
+        by_capability[generic.binding_capability],
+    )
+    context_source_bindings = tuple(
+        binding
+        for binding in source_bindings
+        if binding.capability != generic.binding_capability
+    )
+    semantic_atoms = tuple(sorted(set((
+        *generic.atomic_contract_ids,
+        *action.atomic_contract_ids,
+    ))))
     return ConstructionEvidence(
         evidence_kind="cache-version-store-mutation-routing",
         variant_id=action.variant_id,
@@ -3715,6 +4150,13 @@ def store_attr_construction_evidence(
         ),
         remaining_contracts=selected_contracts,
         generic_operation="attribute-store-with-descriptor-and-mutation-effects",
+        guard_directed_source=GuardDirectedSourceEvidence(
+            transition_kind="guarded-attribute-store-mutation",
+            semantic_atoms=semantic_atoms,
+            generic_bindings=generic_source_bindings,
+            context_bindings=context_source_bindings,
+            frontier_contracts=selected_contracts,
+        ),
         **_source_effect_binding_hash_fields(source_bindings),
     )
 
@@ -3797,6 +4239,25 @@ def call_frame_construction_evidence(
             )
         if len(report.remaining_trusted_contracts) != 4:
             raise ValueError("Python-call contract boundary changed")
+        frontier_contracts = (
+            report.remaining_trusted_contracts[0],
+            report.remaining_trusted_contracts[component.frame_contract_index],
+            report.remaining_trusted_contracts[3],
+        )
+        generic_source_bindings = tuple(
+            binding
+            for binding in source_bindings
+            if binding.capability == report.generic_call.binding_capability
+        )
+        context_source_bindings = tuple(
+            binding
+            for binding in source_bindings
+            if binding.capability != report.generic_call.binding_capability
+        )
+        if len(generic_source_bindings) != 1 or not context_source_bindings:
+            raise ValueError(
+                "Python-call generic/context SourceEffect partition is ambiguous"
+            )
         return ConstructionEvidence(
             evidence_kind="python-function-version-frame-entry",
             variant_id=component.variant_id,
@@ -3820,12 +4281,18 @@ def call_frame_construction_evidence(
                 f"{component.source_file}:{component.source_line}:"
                 f"semantic-action:{component.semantic_kind}",
             ),
-            remaining_contracts=(
-                report.remaining_trusted_contracts[0],
-                report.remaining_trusted_contracts[component.frame_contract_index],
-                report.remaining_trusted_contracts[3],
-            ),
+            remaining_contracts=frontier_contracts,
             generic_operation="python-call-with-frame-and-exception-effects",
+            guard_directed_source=GuardDirectedSourceEvidence(
+                transition_kind="guarded-python-frame-call",
+                semantic_atoms=tuple(sorted(set((
+                    *report.generic_call.atomic_contract_ids,
+                    *component.action_atomic_contracts,
+                )))),
+                generic_bindings=generic_source_bindings,
+                context_bindings=context_source_bindings,
+                frontier_contracts=frontier_contracts,
+            ),
             **_source_effect_binding_hash_fields(source_bindings),
         )
 
@@ -4162,6 +4629,18 @@ def call_non_python_construction_evidence(
             )
         if len(report.remaining_trusted_contracts) != 2:
             raise ValueError("non-Python CALL contract boundary changed")
+        generic_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability == report.generic_call.binding_capability
+        )
+        context_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability != report.generic_call.binding_capability
+        )
+        if len(generic_source_bindings) != 1 or not context_source_bindings:
+            raise ValueError(
+                "non-Python CALL generic/context partition is ambiguous"
+            )
         return ConstructionEvidence(
             evidence_kind="non-python-general-vectorcall",
             variant_id=action.variant_id,
@@ -4185,6 +4664,16 @@ def call_non_python_construction_evidence(
             remaining_contracts=report.remaining_trusted_contracts,
             generic_operation=(
                 "non-python-call-with-vectorcall-and-periodic-effects"
+            ),
+            guard_directed_source=GuardDirectedSourceEvidence(
+                transition_kind="guarded-non-python-vectorcall",
+                semantic_atoms=tuple(sorted(set((
+                    *report.generic_call.atomic_contract_ids,
+                    *action.atomic_contract_ids,
+                )))),
+                generic_bindings=generic_source_bindings,
+                context_bindings=context_source_bindings,
+                frontier_contracts=report.remaining_trusted_contracts,
             ),
             **_source_effect_binding_hash_fields(source_bindings),
         )
@@ -4375,6 +4864,16 @@ def call_builtin_construction_evidence(
             )
         if len(report.remaining_trusted_contracts) != 2:
             raise ValueError("builtin CALL contract boundary changed")
+        generic_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability == report.generic_call.binding_capability
+        )
+        context_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability != report.generic_call.binding_capability
+        )
+        if len(generic_source_bindings) != 1 or not context_source_bindings:
+            raise ValueError("builtin CALL generic/context partition is ambiguous")
         return ConstructionEvidence(
             evidence_kind="exact-cfunction-direct-call",
             variant_id=action.variant_id,
@@ -4395,6 +4894,16 @@ def call_builtin_construction_evidence(
             remaining_contracts=report.remaining_trusted_contracts,
             generic_operation=(
                 "exact-cfunction-direct-call-with-periodic-effects"
+            ),
+            guard_directed_source=GuardDirectedSourceEvidence(
+                transition_kind="guarded-exact-cfunction-call",
+                semantic_atoms=tuple(sorted(set((
+                    *report.generic_call.atomic_contract_ids,
+                    *action.atomic_contract_ids,
+                )))),
+                generic_bindings=generic_source_bindings,
+                context_bindings=context_source_bindings,
+                frontier_contracts=report.remaining_trusted_contracts,
             ),
             **_source_effect_binding_hash_fields(source_bindings),
         )
@@ -4602,6 +5111,18 @@ def call_method_descriptor_construction_evidence(
             )
         if len(report.remaining_trusted_contracts) != 2:
             raise ValueError("method-descriptor CALL contract boundary changed")
+        generic_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability == report.generic_call.binding_capability
+        )
+        context_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability != report.generic_call.binding_capability
+        )
+        if len(generic_source_bindings) != 1 or not context_source_bindings:
+            raise ValueError(
+                "method-descriptor generic/context partition is ambiguous"
+            )
         return ConstructionEvidence(
             evidence_kind="exact-method-descriptor-direct-call",
             variant_id=action.variant_id,
@@ -4622,6 +5143,16 @@ def call_method_descriptor_construction_evidence(
             remaining_contracts=report.remaining_trusted_contracts,
             generic_operation=(
                 "exact-method-descriptor-direct-call-with-periodic-effects"
+            ),
+            guard_directed_source=GuardDirectedSourceEvidence(
+                transition_kind="guarded-method-descriptor-call",
+                semantic_atoms=tuple(sorted(set((
+                    *report.generic_call.atomic_contract_ids,
+                    *action.atomic_contract_ids,
+                )))),
+                generic_bindings=generic_source_bindings,
+                context_bindings=context_source_bindings,
+                frontier_contracts=report.remaining_trusted_contracts,
             ),
             **_source_effect_binding_hash_fields(source_bindings),
         )
@@ -4893,6 +5424,16 @@ def call_fixed_purpose_construction_evidence(
             )
         if len(report.remaining_trusted_contracts) != 1:
             raise ValueError("one-arg builtin contract boundary changed")
+        generic_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability == report.generic_call.binding_capability
+        )
+        context_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability != report.generic_call.binding_capability
+        )
+        if len(generic_source_bindings) != 1 or not context_source_bindings:
+            raise ValueError("one-arg builtin generic/context partition is ambiguous")
         return ConstructionEvidence(
             evidence_kind="exact-builtin-class-one-arg",
             variant_id=action.variant_id,
@@ -4912,6 +5453,16 @@ def call_fixed_purpose_construction_evidence(
             ),
             remaining_contracts=report.remaining_trusted_contracts,
             generic_operation="exact-builtin-class-one-arg-direct-call",
+            guard_directed_source=GuardDirectedSourceEvidence(
+                transition_kind="guarded-one-arg-builtin-class-call",
+                semantic_atoms=tuple(sorted(set((
+                    *report.generic_call.atomic_contract_ids,
+                    *action.atomic_contract_ids,
+                )))),
+                generic_bindings=generic_source_bindings,
+                context_bindings=context_source_bindings,
+                frontier_contracts=report.remaining_trusted_contracts,
+            ),
             **_source_effect_binding_hash_fields(source_bindings),
         )
 
@@ -4986,6 +5537,19 @@ def call_fixed_purpose_construction_evidence(
             or action.contract_index not in (0, 1)
         ):
             raise ValueError("fixed-purpose CALL contract boundary changed")
+        frontier_contracts = (
+            report.remaining_trusted_contracts[action.contract_index],
+        )
+        generic_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability == report.generic_call.binding_capability
+        )
+        context_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability != report.generic_call.binding_capability
+        )
+        if len(generic_source_bindings) != 1 or not context_source_bindings:
+            raise ValueError("fixed-purpose generic/context partition is ambiguous")
         return ConstructionEvidence(
             evidence_kind="fixed-purpose-native-call",
             variant_id=action.variant_id,
@@ -5003,10 +5567,18 @@ def call_fixed_purpose_construction_evidence(
                 f"{action.source_file}:{action.source_line}:"
                 f"semantic-action:{action.semantic_kind}",
             ),
-            remaining_contracts=(
-                report.remaining_trusted_contracts[action.contract_index],
-            ),
+            remaining_contracts=frontier_contracts,
             generic_operation="fixed-purpose-native-one-arg-call",
+            guard_directed_source=GuardDirectedSourceEvidence(
+                transition_kind="guarded-fixed-purpose-native-call",
+                semantic_atoms=tuple(sorted(set((
+                    *report.generic_call.atomic_contract_ids,
+                    *action.atomic_contract_ids,
+                )))),
+                generic_bindings=generic_source_bindings,
+                context_bindings=context_source_bindings,
+                frontier_contracts=frontier_contracts,
+            ),
             **_source_effect_binding_hash_fields(source_bindings),
         )
 
@@ -5369,6 +5941,20 @@ def call_purpose_construction_evidence(
         }
         if failure_kinds != {"isinstance", "list-append"}:
             raise ValueError("CALL-purpose failure-region binding changed")
+        generic_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability == report.generic_binding_capability
+        )
+        context_source_bindings = tuple(
+            binding for binding in source_bindings
+            if binding.capability != report.generic_binding_capability
+        )
+        if len(generic_source_bindings) != 1 or not context_source_bindings:
+            raise ValueError("CALL-purpose generic/context partition is ambiguous")
+        frontier_contracts = tuple(
+            report.remaining_trusted_contracts[index]
+            for index in action.contract_indexes
+        )
         return ConstructionEvidence(
             evidence_kind="fixed-purpose-observable-call",
             variant_id=action.variant_id,
@@ -5389,12 +5975,20 @@ def call_purpose_construction_evidence(
                 f"{report.generic_call.periodic_definition_line}:"
                 "semantic-generic-call-observation",
             ),
-            remaining_contracts=tuple(
-                report.remaining_trusted_contracts[index]
-                for index in action.contract_indexes
-            ),
+            remaining_contracts=frontier_contracts,
             generic_operation=(
                 "fixed-purpose-call-with-heap-and-periodic-effects"
+            ),
+            guard_directed_source=GuardDirectedSourceEvidence(
+                transition_kind="guarded-fixed-purpose-observable-call",
+                semantic_atoms=tuple(sorted(set((
+                    "generic-call-boundary",
+                    "periodic-event-boundary",
+                    *action.atomic_contract_ids,
+                )))),
+                generic_bindings=generic_source_bindings,
+                context_bindings=context_source_bindings,
+                frontier_contracts=frontier_contracts,
             ),
             **_source_effect_binding_hash_fields(source_bindings),
         )
@@ -5764,6 +6358,18 @@ def call_alloc_init_construction_evidence(
             ),
             remaining_contracts=report.remaining_trusted_contracts,
             generic_operation="class-call-with-init-frame-and-cleanup-effects",
+            guard_directed_source=GuardDirectedSourceEvidence(
+                transition_kind="guarded-class-call-init-frame-entry",
+                semantic_atoms=tuple(sorted(set((
+                    *report.action_atomic_contracts,
+                    "exception-boundary",
+                    "exact-type-projection",
+                )))),
+                generic_bindings=(),
+                context_bindings=(),
+                relational_bindings=source_bindings,
+                frontier_contracts=report.remaining_trusted_contracts,
+            ),
             **_source_effect_binding_hash_fields(source_bindings),
         )
     if report.call_installer_fragments != (
@@ -5975,6 +6581,21 @@ def call_extended_construction_evidence(
                     raise ValueError("semantic CALL_KW refutation evidence changed")
             elif report.verification_result.status != "proved":
                 raise ValueError("semantic CALL_KW verification is open")
+            guard_directed_source = (
+                None
+                if refuted
+                else GuardDirectedSourceEvidence(
+                    transition_kind=f"guarded-{report.semantic_kind}",
+                    semantic_atoms=tuple(sorted(set((
+                        *report.action_atomic_contracts,
+                        "guard-control-exit",
+                    )))),
+                    generic_bindings=(),
+                    context_bindings=(),
+                    relational_bindings=source_bindings,
+                    frontier_contracts=report.remaining_trusted_contracts,
+                )
+            )
             return ConstructionEvidence(
                 evidence_kind=(
                     "non-python-keyword-vectorcall"
@@ -6021,6 +6642,7 @@ def call_extended_construction_evidence(
                     if refuted else None
                 ),
                 bug_classification=False if refuted else None,
+                guard_directed_source=guard_directed_source,
                 **_source_effect_binding_hash_fields(source_bindings),
             )
         if isinstance(report, CallKwConstructionReport):
@@ -6498,6 +7120,55 @@ def call_extended_construction_evidence(
     else:
         raise ValueError("extended-call evidence bound to another family")
 
+    guard_directed_source = None
+    source_hash_fields = _source_effect_hash_fields(report)
+    if failure is None and report.source_effect_bindings:
+        semantic_kind = (
+            "extended-python"
+            if variant.startswith("extended-python")
+            else "extended-non-python"
+        )
+        wanted_capabilities = {
+            "call-ex-generic-dispatch",
+            f"call-ex-action:{semantic_kind}",
+            f"call-ex-install-route:{semantic_kind}",
+            f"call-ex-context:{semantic_kind}",
+        }
+        source_bindings = tuple(
+            binding for binding in report.source_effect_bindings
+            if binding.capability in wanted_capabilities
+        )
+        if (
+            len(source_bindings) != len(wanted_capabilities)
+            or {binding.capability for binding in source_bindings}
+            != wanted_capabilities
+        ):
+            raise ValueError(
+                "CALL_FUNCTION_EX SourceEffect binding is incomplete or ambiguous"
+            )
+        semantic_atoms = (
+            "argument-iterable-check",
+            "tuple-conversion-boundary",
+            "generic-call-boundary",
+            "checked-frame-dispatch",
+            "periodic-event-boundary",
+            "guard-control-exit",
+        )
+        guard_directed_source = GuardDirectedSourceEvidence(
+            transition_kind=f"guarded-{semantic_kind}-call-ex",
+            semantic_atoms=semantic_atoms,
+            generic_bindings=tuple(
+                binding for binding in source_bindings
+                if binding.capability == "call-ex-generic-dispatch"
+            ),
+            context_bindings=tuple(
+                binding for binding in source_bindings
+                if binding.capability != "call-ex-generic-dispatch"
+            ),
+            frontier_contracts=contracts,
+        )
+        source_hash_fields = _source_effect_binding_hash_fields(source_bindings)
+
     return ConstructionEvidence(
         evidence_kind=evidence_kind,
         variant_id=variant,
@@ -6514,149 +7185,6 @@ def call_extended_construction_evidence(
         failure_generic_observation=None if failure is None else failure[2],
         failure_specialized_observation=None if failure is None else failure[3],
         bug_classification=None if failure is None else False,
-        **_source_effect_hash_fields(report),
-    )
-
-
-# Historical typed override retained temporarily for artifact review.  The
-# public binding is the capability-complete implementation above, which also
-# selects the generic/action/protocol/route hashes per rule.
-def _legacy_contains_op_construction_evidence_override(
-    rule: SpecializationRule,
-    report: ContainsOpConstructionReport,
-) -> ConstructionEvidence:
-    """Bind membership by semantic action/protocol components and four hashes."""
-
-    from ..predicate_semantics import rule_predicate_semantic_bindings
-    from ..contains_op_component_construction import predicate_path_hash
-
-    if report.schema_version != CONTAINS_OP_CONSTRUCTION_SCHEMA_VERSION:
-        raise ValueError("CONTAINS_OP construction schema changed")
-    if (report.cpython_version, report.commit) != (
-        rule.source.cpython_version,
-        rule.source.commit,
-    ):
-        raise ValueError("CONTAINS_OP construction revision mismatch")
-    if rule.family != "CONTAINS_OP" or rule.deopt.target != "CONTAINS_OP":
-        raise ValueError("CONTAINS_OP evidence bound to another family")
-    matches = tuple(
-        path for path in report.installation_paths if path.target == rule.name
-    )
-    if len(matches) != 1:
-        raise ValueError(
-            f"expected one typed CONTAINS_OP route for {rule.name}, "
-            f"got {len(matches)}"
-        )
-    path = matches[0]
-    action = path.action
-    protocol = path.protocol
-    if (
-        path.source_line <= 0
-        or not path.branch_facts
-        or not all(fact.predicate_semantics for fact in path.branch_facts)
-        or path.branch_path_hash != predicate_path_hash(path.branch_facts)
-        or action.source_line != rule.fast_action.source_line
-        or protocol.provider_contract_id != action.provider_contract_id
-        or not all((
-            action.source_effect_semantic_hash,
-            action.atomic_contract_hash,
-            action.source_content_hash,
-            action.interprocedural_dataflow_hash,
-            protocol.source_effect_semantic_hash,
-            protocol.atomic_contract_hash,
-            protocol.source_content_hash,
-            protocol.interprocedural_dataflow_hash,
-        ))
-    ):
-        raise ValueError("CONTAINS_OP typed route binding changed")
-
-    guard_bindings = tuple(
-        binding
-        for binding in rule_predicate_semantic_bindings(rule)
-        if binding.source_context == "guard"
-    )
-    guard_kinds = {
-        PREDICATE_SEMANTIC_CATALOG.entry(
-            binding.entry_id
-        ).semantic_kind
-        for binding in guard_bindings
-    }
-    expected_guard_kinds = (
-        {"exact-dict", "exact-dict-family"}
-        if action.rocq_kind == "ContainsDict"
-        else {"exact-set-family"}
-    )
-    if len(guard_kinds) != 1 or not guard_kinds <= expected_guard_kinds:
-        raise ValueError("CONTAINS_OP guard semantic binding changed")
-    if action.guard_semantic_kind not in expected_guard_kinds:
-        raise ValueError("CONTAINS_OP action guard component changed")
-
-    generic = report.generic_step
-    if (
-        generic.semantic_kind != "generic-protocol-membership"
-        or not {
-            "generic-membership-dispatch",
-            "exception-boundary",
-            "membership-result-normalization",
-        } <= set(generic.atomic_contract_ids)
-        or not generic.error_no_pop
-        or not generic.boolean_xor_oparg
-    ):
-        raise ValueError("generic CONTAINS_OP step evidence changed")
-    if not (
-        action.error_no_pop
-        and action.boolean_xor_oparg
-        and action.provider_contract_id
-        in {"dict-membership", "set-membership"}
-    ):
-        raise ValueError("specialized CONTAINS_OP typed component changed")
-    binding_matches = tuple(
-        binding
-        for binding in report.source_effect_bindings
-        if binding.capability == path.binding_capability
-    )
-    if len(binding_matches) != 1:
-        raise ValueError("CONTAINS_OP route capability binding changed")
-    if len(report.remaining_trusted_contracts) != 3:
-        raise ValueError("CONTAINS_OP contract boundary changed")
-    compatibility = report.protocol_dispatch
-    if not all((
-        compatibility.reads_sequence_slot,
-        compatibility.calls_sq_contains,
-        compatibility.iterator_fallback,
-        compatibility.dict_direct_and_slot_share_helper,
-        compatibility.dict_and_frozendict_share_sequence_table,
-        compatibility.set_slot_delegates_to_direct_helper,
-        compatibility.set_and_frozenset_share_sequence_table,
-    )):
-        raise ValueError("CONTAINS_OP protocol-dispatch evidence changed")
-
-    return ConstructionEvidence(
-        evidence_kind="contains-op-construction",
-        variant_id=action.variant_id,
-        installation_invariant=action.installation_invariant,
-        producer_consumer_protocol=action.producer_consumer_protocol,
-        stability_protocol=action.stability_protocol,
-        execution_protocol=action.execution_protocol,
-        installation_locations=(
-            f"{path.source_file}:{path.source_line} ({path.function})",
-        ),
-        provenance=(
-            f"{path.source_file}:{path.source_line}:"
-            "source-effect-installer-predicate",
-            f"{action.source_file}:{action.source_line}:"
-            f"typed-{action.semantic_kind}",
-            f"{generic.source_file}:{generic.source_line}:"
-            "typed-generic-membership",
-            f"{protocol.table_source_file}:{protocol.table_source_line}:"
-            "typed-protocol-slot-binding",
-            f"{protocol.provider_source_file}:{protocol.provider_source_line}:"
-            "reviewed-provider-contract",
-        ),
-        remaining_contracts=tuple(
-            report.remaining_trusted_contracts[index]
-            for index in action.remaining_contract_indexes
-        ),
-        generic_operation="membership-with-protocol-effects",
-        **_source_effect_hash_fields(report),
+        guard_directed_source=guard_directed_source,
+        **source_hash_fields,
     )

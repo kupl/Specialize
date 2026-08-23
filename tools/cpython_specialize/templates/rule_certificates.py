@@ -461,14 +461,14 @@ def render_rule_certificate(
         if arity_mode == "fixed":
             input_type = "State"
             generic_expression = "generic_unpack 2 arg"
-            specialized_expression = "dispatch_unpack_two_tuple arg"
+            specialized_expression = (
+                f"{extracted_module}.extracted_dispatch arg"
+            )
         else:
             input_type = "(nat * State)"
             generic_expression = "generic_unpack arg.1 arg.2"
             specialized_expression = (
                 f"{extracted_module}.extracted_dispatch arg.1 arg.2"
-                if suffix == "TUPLE"
-                else "dispatch_unpack_list arg.1 arg.2"
             )
         return path, _direct_rule_source(
             module_name=module_name,
@@ -517,7 +517,7 @@ def render_rule_certificate(
             specialized_expression=(
                 f"{extracted_module}.extracted_dispatch arg"
             ),
-            refinement_theorem="extracted_dispatch_matches_generic",
+            refinement_theorem="extracted_conditional_contextual_refinement",
         )
 
     if plan.template_id in {
@@ -538,7 +538,7 @@ def render_rule_certificate(
             output_type="KwOutcome",
             generic_expression=f"{extracted_module}.extracted_generic arg",
             specialized_expression=f"{extracted_module}.extracted_dispatch arg",
-            refinement_theorem="extracted_dispatch_matches_generic",
+            refinement_theorem="extracted_conditional_contextual_refinement",
         )
 
     return None

@@ -1,0 +1,23 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -4533,7 +4533,7 @@
+             unused/1 + // Skip over the counter
+             _CHECK_PEP_523 +
+             _CHECK_FUNCTION_VERSION +
+-            _CHECK_RECURSION_REMAINING +
++            _CHECK_RECURSION_REMAINING_ONE_FRAME +
+             _PY_FRAME_GENERAL +
+             _SAVE_RETURN_OFFSET +
+             _PUSH_FRAME;
+@@ -4643,6 +4643,11 @@
+ 
+         op(_CHECK_RECURSION_REMAINING, (--)) {
+             DEOPT_IF(tstate->py_recursion_remaining <= 1);
++        }
++
++        // Rule-local guard proved for exactly one frame transfer.
++        op(_CHECK_RECURSION_REMAINING_ONE_FRAME, (--)) {
++            DEOPT_IF(tstate->py_recursion_remaining <= 0);
+         }
+ 
+         replicate(5) pure op(_INIT_CALL_PY_EXACT_ARGS, (callable, self_or_null, args[oparg] -- new_frame)) {

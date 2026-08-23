@@ -8,7 +8,7 @@ from .effect_pilot import build_effect_pilot, validate_report
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Generate or validate the TODO3 typed-effect pilot"
+        description="Generate or validate the typed-effect generality pilot"
     )
     parser.add_argument("--project-root", type=Path, default=Path.cwd())
     parser.add_argument("--cpython-root", type=Path)
@@ -58,4 +58,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

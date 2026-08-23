@@ -1,0 +1,94 @@
+{
+  "adapter_id": "dynamic-callable-transition.v1:call-kw-bound-method",
+  "atomic_predicate_contract_ids": [
+    "guard-atom.type-exactness.v1"
+  ],
+  "evaluation_implementation_sha256": "5b5d66db4c035a67f7cc70ba97697db6be00291ee6d891b2c3a24804e980ffd3",
+  "extraction_postcondition": {
+    "fast_action_uop": "_CALL_KW_NON_PY",
+    "guard_condition": "false",
+    "guard_uop": "_CHECK_IS_NOT_PY_CALLABLE_KW",
+    "macro_parts": [
+      "unused/1",
+      "unused/2",
+      "_CHECK_IS_NOT_PY_CALLABLE_KW",
+      "_CALL_KW_NON_PY",
+      "_CHECK_PERIODIC_AT_END"
+    ],
+    "preserved_non_target_guards_sha256": "66719bcd82564094796ce8d196f4b145a6e2be0e2c72c15382068dda43cf3a44",
+    "protected_original_guards": {}
+  },
+  "guard_ir_relaxation_id": "badc2d55e03aea34c9d94d5bab8b696077d4a4f68dbd2257908d73e1fb9d913b",
+  "guard_ir_schema_version": 1,
+  "guard_report_id": "1044d4d50b3bb642dc8843bcae67ecd6911c16a1d57475042afd5bf7d33db0a1",
+  "materialization_id": "d85cb78232d5fee57d5c3effcb2273be422acd9a6b192467dc9c44ac9ad0fe3c",
+  "mutation_id": "6638a121935382fc329c03f9aedf959b5dbd35fbf33da6588f439771c021138d",
+  "mutation_kind": "conjunct-deletion",
+  "opcode": "CALL_KW_NON_PY",
+  "patch_scope": "rule-local-existing-guard-predicate-to-false",
+  "profile_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode",
+    "tracing-profiling",
+    "tier2-jit",
+    "signal-handling"
+  ],
+  "proof": {
+    "evidence_id": "2e469b98f17e3c020bb801b0543d7a96fc14c14217068eb5a2cc6470b52724b6",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardMutation_6638a121935382fc329c.vo",
+    "kernel_artifact_sha256": "ca6ea3ebbded6448d2150c5cc39be0667dac61a8033fd107d057f4c781be46e5",
+    "status": "safe-relaxation",
+    "theorem": "GuardMutation_6638a121935382fc329c.safe_relaxation"
+  },
+  "proof_source_contract": null,
+  "realized_predicate": {
+    "mutated": "false",
+    "original": "Py_TYPE ( callable_o ) == & PyMethod_Type"
+  },
+  "reviewed_source_contract": {
+    "consumer_adaptations": [],
+    "contract_id": "d34e5ff8f6fc9402938b7190054ba63b9ff4c57df4a8c0ca777baca93fc331d4",
+    "contract_kind": "reviewed-trusted-dynamic-callable-transition.v1",
+    "facts": [
+      {
+        "label": "CALL_KW installer routes unmatched callable shapes to NON_PY",
+        "required_count": 1,
+        "required_text_sha256": "1ecb1dafcda8f91a54e12b57db23067257430abc4fa82d472d118c985e6b9a78",
+        "source_file": "Python/specialize.c",
+        "source_file_sha256": "372091addcc5d351b6960ecd9e181ef6ea4af7f367f6d0b5aa655c2a2f7334ce"
+      },
+      {
+        "label": "general CALL consumer forwards every callable through PyObject_Vectorcall",
+        "required_count": 1,
+        "required_text_sha256": "bbf9090e2261fdd9c539258373c811f7c7cc7bc1f8a9ad83b4a7ebc07c73d486",
+        "source_file": "Python/ceval.c",
+        "source_file_sha256": "088657024cbb7f9fe48d937a3966188fc9d09ee0748b97e1985e711e97806862"
+      }
+    ],
+    "kernel_proof_status": "not-kernel-proved",
+    "specialized_consumer_uop": "_CALL_KW_NON_PY",
+    "trust_status": "explicit-reviewed-trusted-contract"
+  },
+  "runtime_evaluation_required": true,
+  "schema_version": 4,
+  "source": {
+    "after_sha256": "8230b71df564c665ea3c0569299d0a4870cfb7d319f71eb56e43118bbf526bbf",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "7dda50250b57715a46efea53883686d2b66cd6a07b893d7bef73d9c16c321bcc",
+    "source_rule_sha256": "555c5d313410be7f9b9d3329d6037576cd3c725336e84ba64e00a2dda5ab11be",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_lowering": {
+    "c_exit_condition": "false",
+    "consumer_adaptations": [],
+    "proof_mutated_predicate": "false"
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

@@ -137,12 +137,14 @@ class CallPurposeConstructionReport:
 def generic_call_evidence_is_supported(evidence: GenericCallEvidence) -> bool:
     return (
         evidence.protocol == "source-effect-generic-call"
-        and
-        evidence.uses_instrumented_vectorcall
+        and evidence.periodic_helper == "semantic-periodic-boundary"
+        and evidence.periodic_suppression_condition is None
+        and evidence.uses_instrumented_vectorcall
         and evidence.checks_periodic_at_end
         and evidence.handles_pending_events
         and evidence.source_line > 0
         and evidence.periodic_definition_line > 0
+        and bool(evidence.periodic_definition_source_file)
     )
 
 

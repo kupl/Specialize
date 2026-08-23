@@ -1,0 +1,89 @@
+{
+  "adapter_kind": "call-ex-python-recursion-guard-strengthening",
+  "added_source_guard": {
+    "exit_condition": "tstate -> py_recursion_remaining <= 1",
+    "placement": "after-recording-prefix-before-first-runtime-uop",
+    "success_predicate": "1 < py_recursion_remaining",
+    "uop": "_CHECK_RECURSION_REMAINING"
+  },
+  "deopt_prefix_safety": {
+    "analysis_sha256": "09e9b419b2ef319c4bf574649592c1e701bfd549b42f82020ae80f08eb110e50",
+    "basis": "prefix contains one tier2 _RECORD_ uop, which CPython marks as tracer-inserted and never executed, followed only by a cache-skip macro part; insertion precedes the first runtime uop",
+    "classification": "source-prefix-runtime-inert",
+    "effects": {
+      "cache_or_heap": false,
+      "counter": false,
+      "exception_state": false,
+      "instruction_pointer": false,
+      "other_observable": false,
+      "refcount": false,
+      "stack_write_or_pop": false
+    },
+    "generic_restart_state_preserved": true,
+    "macro_parts_sha256": "5b3409228ce46aab66ec0c92cf7915bcdbc5de1f6c6d19dab56e85dd5f445dae",
+    "placement": "after-recording-prefix-before-first-runtime-uop",
+    "prefix_parts": [
+      "_RECORD_4OS",
+      "unused/1"
+    ],
+    "protected_generic_restart_state": [
+      "operand-stack",
+      "instruction-pointer",
+      "exception-state",
+      "reference-counts",
+      "runtime-counters",
+      "cache-and-heap"
+    ],
+    "schema_version": 1
+  },
+  "extraction_postcondition": {
+    "added_guard": {
+      "condition": "tstate -> py_recursion_remaining <= 1",
+      "source_line": 4644,
+      "uop": "_CHECK_RECURSION_REMAINING"
+    },
+    "anchor_uop": "_CHECK_PEP_523",
+    "patched_rule_sha256": "b0cf91ed000b89cd78b5d19cf149c1e6b86106f3bfa931fffdaa71f90cc9d212",
+    "placement": "after-recording-prefix-before-first-runtime-uop",
+    "preserved_original_guards_sha256": "50122d3d2e9726f0c95c53e87d9dcd13a1588cb02fd5bd7270bafb34a1ef8921",
+    "synthesis_strategy": "extracted-runtime-inert-recording-prefix",
+    "transfer_uop": null
+  },
+  "materialization_id": "79523fb9ab900f9ab0c4befa22df03ee839177b59b6e386e7f582afbc739162f",
+  "opcode": "CALL_EX_PY",
+  "proof": {
+    "conditional_dispatch_reconstruction_theorem": "GuardRepair_aceb4a27f4a547048436.failed_guard_reconstructs_generic_dispatch",
+    "deopt_prefix_analysis_sha256": "09e9b419b2ef319c4bf574649592c1e701bfd549b42f82020ae80f08eb110e50",
+    "deopt_prefix_preservation_theorem": "GuardRepair_aceb4a27f4a547048436.deopt_prefix_preserves_generic_restart_state",
+    "evidence_id": "31e80d84c2b0ae6c1c39b22f7d7ad22546696ee3a45403c700c29991aac35e8c",
+    "kernel_artifact": "sequential/cpython_guard_analysis/generated/GuardRepair_aceb4a27f4a547048436.vo",
+    "kernel_artifact_sha256": "ca5deb55d482d81b2de521246925bb8c4ff534bc6a9a7cfd3997c6c4e5cbe605",
+    "status": "proved",
+    "theorem": "GuardRepair_aceb4a27f4a547048436.repaired_guard_refinement"
+  },
+  "repair_id": "aceb4a27f4a5470484369c3888cd61decfa3b49bf0e4c6d83cc6b6ff68bfdde4",
+  "runtime_evaluation_required": true,
+  "schema_version": 1,
+  "source": {
+    "after_sha256": "1a7958666f6e1ee496101eb3dedf9077e1e936699f427a76c91917e0b9ad5d81",
+    "before_sha256": "ea2c40ef2292ab6a3d8fc3645bbdfdc631dcfdbf2f3d20928def6520a8ba5eef",
+    "current_extractor_rule_sha256": "db4e3ae8541f663decdbc55b83defae024f7ae63a85fa1aa500d78e7d1dd4371",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "07993d13ac706093cc6873255ec6cba0c30b00fad012d7c6bab24e7035a93017",
+    "source_rule_sha256": "185499bf8cc9c238e1cbc990877688559dc3d673a991b3ff980ed8a0c7b334ea",
+    "touched_files": [
+      "Python/bytecodes.c"
+    ]
+  },
+  "source_commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "source_synthesis": {
+    "anchor_uop": "_CHECK_PEP_523",
+    "opcode_lookup_table_used": false,
+    "proof_placement": "after-recording-prefix-before-first-runtime-uop",
+    "strategy": "extracted-runtime-inert-recording-prefix",
+    "transfer_uop": null
+  },
+  "source_version": "3.15.0b4",
+  "status": "materialized-not-runtime-validated",
+  "upstream_ready": false
+}

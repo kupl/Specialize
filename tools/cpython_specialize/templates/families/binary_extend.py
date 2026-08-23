@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import BinaryExtendVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import BinaryExtendVariantSpec, TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 APPROVED_DESCRIPTOR_TABLE_SHA256 = (
@@ -104,33 +106,14 @@ GUARD_ONLY_CONSUMING_DESCRIPTOR_DISPATCH = BinaryExtendVariantSpec(
 )
 
 
-BINARY_EXTEND = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="binary.descriptor-table-dispatch.v1",
-    family="BINARY_OP",
-    value_domain="binary-result+python-exception",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$descriptor-guard-or-exact-types",
-    operations=("descriptor-dispatched-binary-operation",),
-    helper_by_operation=(),
-    required_runtime_effects=(("ERROR_NO_POP", "python_exception"),),
-    required_action_exit=None,
-    proof_backend="binary-extend-descriptor-dispatch",
-    specificity=240,
-    requires_installation_evidence=True,
-    binary_extend_variants=(
-        DESCRIPTOR_DISPATCH,
-        GUARD_ONLY_CONSUMING_DESCRIPTOR_DISPATCH,
-    ),
-)
+BINARY_EXTEND = renderer_terminal_by_id('binary.descriptor-table-dispatch.v1').materialize_renderer_witness()
 
 
-BINARY_EXTEND_TEMPLATES = (BINARY_EXTEND,)
+BINARY_EXTEND_EXTRACTION_ADAPTERS = (BINARY_EXTEND,)
 
 
 def resolve_binary_extend_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> BinaryExtendVariantSpec | None:
     matches = tuple(
         variant
@@ -141,7 +124,7 @@ def resolve_binary_extend_variant(
 
 
 def match_binary_extend(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "BINARY_OP" or rule.deopt_target != "BINARY_OP":
         return False, "family/deopt target differs from BINARY_OP"

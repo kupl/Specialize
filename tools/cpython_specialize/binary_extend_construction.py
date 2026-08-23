@@ -15,9 +15,10 @@ from .cache_construction import (
     _significant,
 )
 from .extractor import ExtractionError, analyze_cpython
+from .source_effect_ir import SourceEffectIndex, SourceEvidenceBinding
 
 
-BINARY_EXTEND_CONSTRUCTION_SCHEMA_VERSION = 2
+BINARY_EXTEND_CONSTRUCTION_SCHEMA_VERSION = 4
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,7 @@ class BinaryExtendConstructionReport:
     descriptor_table_line: int
     descriptor_rows: tuple[DescriptorRow, ...]
     descriptor_table_sha256: str
+    descriptor_source_binding_sha256: str
     descriptor_layout_source_file: str
     descriptor_layout_line: int
     descriptor_layout_fields: tuple[str, ...]
@@ -128,6 +130,11 @@ class BinaryExtendConstructionReport:
     guard_step: GuardStepEvidence
     action_step: ActionStepEvidence
     remaining_trusted_contracts: tuple[str, ...]
+    generic_binding_capability: str = ""
+    relation_binding_capability: str = ""
+    route_binding_capability: str = ""
+    atomic_contract_ids: tuple[str, ...] = ()
+    source_effect_bindings: tuple[SourceEvidenceBinding, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -219,6 +226,25 @@ def descriptor_table_sha256(rows: tuple[DescriptorRow, ...]) -> str:
         separators=(",", ":"),
     )
     return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def descriptor_source_binding_sha256(
+    table_sha256: str, binding: SourceEvidenceBinding
+) -> str:
+    """Bind the parsed descriptor rows to the SourceEffect relation slice."""
+
+    payload = {
+        "schema_version": 1,
+        "descriptor_table_sha256": table_sha256,
+        "capability": binding.capability,
+        "source_effect_semantic_hash": binding.source_effect_semantic_hash,
+        "atomic_contract_hash": binding.atomic_contract_hash,
+        "source_content_hash": binding.source_content_hash,
+        "interprocedural_binding_hash": binding.interprocedural_binding_hash,
+    }
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
 
 
 def build_binary_extend_construction_report(
@@ -376,6 +402,143 @@ def build_binary_extend_construction_report(
     for field in layout_fields:
         _require(layout_text, field, "_PyBinaryOpSpecializationDescr layout")
 
+    effect_index = SourceEffectIndex.build(
+        session.cpython_root,
+        lexer,
+        (
+            "Python/bytecodes.c",
+            "Python/specialize.c",
+            "Include/internal/pycore_code.h",
+        ),
+    )
+
+    def one_region(name: str, kinds: set[str]):
+        candidates = tuple(
+            region
+            for region in effect_index.regions
+            if region.provenance_name == name
+            and region.region_kind in kinds
+        )
+        semantic_classes = {region.semantic_hash for region in candidates}
+        if len(semantic_classes) != 1:
+            raise CacheConstructionError(
+                f"binary-extend source region {name} is missing or ambiguous"
+            )
+        return sorted(
+            candidates,
+            key=lambda region: (
+                region.span.source_file,
+                region.span.start_line,
+                region.source_hash,
+            ),
+        )[0]
+
+    generic_region = one_region("_BINARY_OP", {"op"})
+    generic_capability = "binary-extend-generic-dispatch"
+    generic_binding = effect_index.bind_regions(
+        generic_capability,
+        (generic_region,),
+        selected_effects=tuple(
+            (generic_region, effect) for effect in generic_region.effects
+        ),
+        reject_unknown_calls=True,
+    )
+
+    descriptor_region = one_region(
+        "binaryop_extend_descrs", {"initializer"}
+    )
+    selection_region = one_region(
+        "binary_op_extended_specialization", {"function"}
+    )
+    _action_root, action_regions, action_edges = effect_index.action_graph(
+        "BINARY_OP_EXTEND", max_call_depth=1
+    )
+    relation_regions = tuple(dict.fromkeys((
+        descriptor_region,
+        selection_region,
+        *action_regions,
+    )))
+    relation_unknown = {
+        effect.subject
+        for region in relation_regions
+        for effect in region.unknown_calls
+    }
+    required_indirect = {
+        "d -> guard",
+        "guard",
+        "d -> action",
+        "action",
+    }
+    allowed_indirect = required_indirect | {
+        "_Py_IsImmortal",
+        "rewind / -4",
+        "rewind / - 4",
+    }
+    if (
+        not required_indirect.issubset(relation_unknown)
+        or not relation_unknown.issubset(allowed_indirect)
+    ):
+        raise CacheConstructionError(
+            "binary descriptor relation frontier changed: "
+            + repr(sorted(relation_unknown))
+        )
+    relation_capability = "binary-extend-descriptor-relation"
+    relation_binding = effect_index.bind_regions(
+        relation_capability,
+        relation_regions,
+        selected_effects=tuple(
+            (region, effect)
+            for region in relation_regions
+            for effect in region.effects
+        ),
+        call_edges=action_edges,
+        # The four descriptor-indirect calls are exactly the reviewed
+        # descriptor-row agreement frontier checked above.
+        reject_unknown_calls=False,
+    )
+
+    installer = effect_index.installing("BINARY_OP_EXTEND")
+    route_effects = tuple(
+        effect
+        for effect in installer.effects
+        if (
+            effect.kind == "install"
+            and effect.value == "BINARY_OP_EXTEND"
+        )
+        or (
+            effect.kind == "call"
+            and effect.atomic_contract_id == "inline-cache-pointer-write"
+            and "external_cache" in " ".join(effect.arguments)
+            and effect.arguments[-1] != "NULL"
+        )
+    )
+    if len(route_effects) != 2:
+        raise CacheConstructionError(
+            "binary-extend install/cache-pointer route changed"
+        )
+    route_capability = "binary-extend-install-cache-route"
+    route_binding = effect_index.bind_regions(
+        route_capability,
+        (installer,),
+        selected_effects=tuple(
+            (installer, effect) for effect in route_effects
+        ),
+        reject_unknown_calls=True,
+    )
+    atomic_contract_ids = tuple(sorted({
+        effect.atomic_contract_id
+        for region in (
+            generic_region,
+            *relation_regions,
+            installer,
+        )
+        for effect in region.effects
+        if effect.atomic_contract_id is not None
+    } | {
+        "descriptor-row-agreement-frontier",
+        "descriptor-table-content-address",
+    }))
+
     return BinaryExtendConstructionReport(
         schema_version=BINARY_EXTEND_CONSTRUCTION_SCHEMA_VERSION,
         cpython_version=session.cpython_version,
@@ -384,6 +547,9 @@ def build_binary_extend_construction_report(
         descriptor_table_line=table_line,
         descriptor_rows=rows,
         descriptor_table_sha256=table_digest,
+        descriptor_source_binding_sha256=descriptor_source_binding_sha256(
+            table_digest, relation_binding
+        ),
         descriptor_layout_source_file="Include/internal/pycore_code.h",
         descriptor_layout_line=_line(
             layout_text, "binaryopactionfunc action;", "descriptor layout"
@@ -474,5 +640,14 @@ def build_binary_extend_construction_report(
                 else "for every row in the approved descriptor-table digest, the row action has the same Python-level completion as _PyEval_BinaryOps[oparg] whenever the row guard or exact-type predicate holds"
             ),
             "allocation failure, reference counting, free-threaded mode, monitoring, signals, and Tier 2/JIT are outside the selected profile",
+        ),
+        generic_binding_capability=generic_capability,
+        relation_binding_capability=relation_capability,
+        route_binding_capability=route_capability,
+        atomic_contract_ids=atomic_contract_ids,
+        source_effect_bindings=(
+            generic_binding,
+            relation_binding,
+            route_binding,
         ),
     )

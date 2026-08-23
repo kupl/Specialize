@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from tools.cpython_specialize.templates.meta_templates import (
-    META_TEMPLATES,
+    META_EXTRACTION_ADAPTERS,
     build_meta_template_report,
     validate_meta_template_report,
 )
@@ -21,7 +21,7 @@ def test_meta_template_report_recomputes_and_has_four_kernel_bodies() -> None:
     validate_meta_template_report(recorded, inventory=inventory, project_root=ROOT)
     rebuilt = build_meta_template_report(inventory, project_root=ROOT)
     assert rebuilt == recorded
-    assert recorded["metrics"]["unique_shared_proof_body_count"] == len(META_TEMPLATES) == 4
+    assert recorded["metrics"]["unique_shared_proof_body_count"] == len(META_EXTRACTION_ADAPTERS) == 4
 
 
 def test_legacy_meta_templates_have_no_production_consumers() -> None:

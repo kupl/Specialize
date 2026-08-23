@@ -382,7 +382,7 @@ class GoalDirectedProofSynthesisTests(unittest.TestCase):
             "from .registry",
             "from .matcher",
             "TEMPLATE_ROCQ_BACKENDS",
-            "registered_templates",
+            "registered_extraction_adapters",
             "match_normalized_rule",
         ):
             self.assertNotIn(forbidden, source)

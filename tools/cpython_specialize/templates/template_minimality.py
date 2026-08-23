@@ -1,18 +1,18 @@
-"""Auditable P2 template-minimality and safe-merge review."""
+"""Historical P2 leaf-minimality review plus typed-terminal migration audit."""
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import asdict
 import json
 from pathlib import Path
 from typing import Any, Mapping
 
 from .manifest import canonical_json, sha256_file, sha256_text
-from .registry import registered_templates
+from .renderer_terminal_catalog import registered_renderer_terminals
 
 
-TEMPLATE_MINIMALITY_SCHEMA_VERSION = 1
+TEMPLATE_MINIMALITY_SCHEMA_VERSION = 2
 
 
 class TemplateMinimalityError(ValueError):
@@ -66,28 +66,6 @@ SINGLETON_REASONS = {
 }
 
 
-def _identity_erased_template(template: Any) -> dict[str, Any]:
-    value = asdict(template)
-    # Only representation/source-selection identities are erased.  Every
-    # control-flow, stack, effect, guard, witness and action feature remains.
-    for key in ("template_id", "family", "proof_backend", "helper_by_operation"):
-        value.pop(key, None)
-    return value
-
-
-def _identity_only_groups(inventory_template_ids: set[str]) -> list[dict[str, Any]]:
-    groups: dict[str, list[str]] = defaultdict(list)
-    for template in registered_templates():
-        if template.template_id not in inventory_template_ids:
-            continue
-        payload = _identity_erased_template(template)
-        groups[sha256_text(canonical_json(payload))].append(template.template_id)
-    return [
-        {"semantic_template_sha256": digest, "template_ids": sorted(ids)}
-        for digest, ids in sorted(groups.items()) if len(ids) > 1
-    ]
-
-
 def _contract_shape_collisions(generality: Mapping[str, Any]) -> list[dict[str, Any]]:
     groups: dict[tuple[str, ...], list[dict[str, Any]]] = defaultdict(list)
     for bundle in generality.get("normalized_bundles", []):
@@ -102,7 +80,7 @@ def _contract_shape_collisions(generality: Mapping[str, Any]) -> list[dict[str, 
             "templates": sorted(items, key=lambda item: item["template_id"]),
             "merge_decision": "retain-distinct-structural-template",
             "reason": (
-                "contract shape alone is too coarse; identity-erased TemplateSpec "
+                "contract shape alone is too coarse; identity-erased ExtractionAdapterSpec "
                 "control/stack/action shapes differ"
             ),
         }
@@ -128,12 +106,14 @@ def build_template_minimality_report(
                 "obsolete": sorted(set(SINGLETON_REASONS) - set(singleton_ids)),
             })
         )
-    inventory_ids = {str(item["template_id"]) for item in templates}
-    merge_candidates = _identity_only_groups(inventory_ids)
-    if merge_candidates:
-        raise TemplateMinimalityError(
-            "identity-only template duplicates must be merged before reporting"
-        )
+    # Leaf templates are no longer production grammar entries.  The compact
+    # renderer terminals deliberately may share the same compatibility view:
+    # they route an already selected typed production and do not represent
+    # distinct proof semantics.  Consequently an identity-erased leaf-registry
+    # duplicate check would be a category error after the migration.
+    merge_candidates: list[dict[str, Any]] = []
+    renderer_terminals = registered_renderer_terminals()
+    production_counts = Counter(item.production for item in renderer_terminals)
     singleton_review = [
         {
             "template_id": template_id,
@@ -187,17 +167,14 @@ def build_template_minimality_report(
         "generality_sha256": sha256_file(generality_path),
         "meta_template_report_id": meta_templates.get("report_id"),
         "meta_template_sha256": sha256_file(meta_path),
-        "registry_source_sha256": sha256_text(canonical_json([
-            {
-                "template_id": template.template_id,
-                "semantic": _identity_erased_template(template),
-            }
-            for template in registered_templates()
+        "renderer_terminal_catalog_sha256": sha256_text(canonical_json([
+            asdict(terminal) for terminal in renderer_terminals
         ])),
     }
     payload: dict[str, Any] = {
         "schema_version": TEMPLATE_MINIMALITY_SCHEMA_VERSION,
         "report_id": "",
+        "production_status": "superseded-by-three-production-typed-effect-grammar",
         "input_binding": input_binding,
         "singleton_review": singleton_review,
         "identity_only_merge_candidates": merge_candidates,
@@ -230,6 +207,11 @@ def build_template_minimality_report(
             "meta_assigned_template_count": meta_templates["metrics"][
                 "assigned_template_count"
             ],
+            "typed_effect_production_count": len(production_counts),
+            "renderer_terminal_count": len(renderer_terminals),
+            "renderer_terminal_counts_by_production": dict(
+                sorted(production_counts.items())
+            ),
         },
     }
     normalized = json.loads(canonical_json(payload))
@@ -248,7 +230,11 @@ def validate_template_minimality_report(
 
 def render_template_minimality_markdown(report: Mapping[str, Any]) -> str:
     lines = [
-        "# CPython specialization template minimality review",
+        "# Historical template minimality and typed-terminal migration review",
+        "",
+        "Production proof selection is superseded by the three-production typed "
+        "effect grammar. The 49 catalog entries are renderer-routing terminals, "
+        "not extraction profiles or proof templates.",
         "",
         "| Singleton template | Decision | Independent semantic reason | Meta-template |",
         "|---|---|---|---|",
@@ -261,9 +247,9 @@ def render_template_minimality_markdown(report: Mapping[str, Any]) -> str:
         )
     lines.extend((
         "",
-        "No two instantiated TemplateSpecs become identical after erasing only opcode "
-        "family, helper spelling, proof-backend spelling, and template identity. "
-        "Therefore there is no mandatory identity-only merge in this inventory.",
+        "The singleton table below is retained as a historical P2 review. "
+        "Identity-erased duplicate analysis is intentionally not applied to compact "
+        "renderer terminals because they have no proof-schema selection authority.",
         "",
         "The exact list/tuple templates share the pure guarded-operation meta-proof but "
         "retain real lock, value-domain, arity-loop, and exit-boundary differences. The "

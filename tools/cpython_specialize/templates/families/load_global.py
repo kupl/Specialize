@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     LoadGlobalVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -36,6 +38,10 @@ GLOBALS_HIT = LoadGlobalVariantSpec(
         "load-global-index-bound",
     ),
     part_protocol="globals-cache-read+conditional-null",
+    exit_protocol=(
+        *(("action", "DEOPT_IF", "specialization_guard"),) * 3,
+        ("action", "DEOPT_IF", "free_threaded_retry"),
+    ),
 )
 
 
@@ -70,29 +76,17 @@ BUILTINS_FALLBACK = LoadGlobalVariantSpec(
         "load-global-push-null",
     ),
     part_protocol="globals-guard+builtins-cache-read+conditional-null",
+    exit_protocol=(
+        *(("guard", "DEOPT_IF", "specialization_guard"),) * 5,
+        ("guard", "DEOPT_IF", "free_threaded_retry"),
+    ),
 )
 
 
-LOAD_GLOBAL_ORDERED_LOOKUP = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-global.ordered-cache-lookup.v1",
-    family="LOAD_GLOBAL",
-    value_domain="exact-global-and-builtins-dicts",
-    semantic_boundary="cache-version-ordered-lookup",
-    action_kind="$variant",
-    guard_predicate="$load-global-cache",
-    operations=("ordered-global-lookup",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-global-ordered-cache",
-    specificity=170,
-    requires_installation_evidence=True,
-    load_global_variants=(GLOBALS_HIT, BUILTINS_FALLBACK),
-)
+LOAD_GLOBAL_ORDERED_LOOKUP = renderer_terminal_by_id('load-global.ordered-cache-lookup.v1').materialize_renderer_witness()
 
 
-LOAD_GLOBAL_TEMPLATES = (LOAD_GLOBAL_ORDERED_LOOKUP,)
+LOAD_GLOBAL_EXTRACTION_ADAPTERS = (LOAD_GLOBAL_ORDERED_LOOKUP,)
 
 
 def _slot(size: str = "") -> NormalizedSlot:
@@ -124,7 +118,7 @@ EXPECTED_PARTS = {
 
 
 def resolve_load_global_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> LoadGlobalVariantSpec | None:
     matches = tuple(
         variant
@@ -135,7 +129,7 @@ def resolve_load_global_variant(
 
 
 def match_load_global(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "LOAD_GLOBAL" or rule.deopt_target != "LOAD_GLOBAL":
         return False, "family/deopt target differs from LOAD_GLOBAL"

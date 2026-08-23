@@ -8,6 +8,7 @@ unresolved, which keeps new CPython assertions fail-closed.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 
 from .normalize import NormalizedActionPrecondition
 
@@ -82,9 +83,16 @@ def classify_action_precondition(
     # action's own zero/empty split.  They are not global stack-guard facts:
     # the reviewed action contract must discharge ownership of singleton
     # false values and non-emptiness of the true string branch.
-    if condition == "_Py_IsImmortal ( value_o )":
+    if re.fullmatch(
+        r"_Py_IsImmortal \( [A-Za-z_][A-Za-z0-9_]* \)", condition
+    ):
         return ActionDomainSemantic(
-            "contract", "truth-branch-singleton-ownership"
+            "contract",
+            (
+                "truth-branch-singleton-ownership"
+                if precondition.stack_offsets
+                else "producer-selector-invariant"
+            ),
         )
     if condition == "Py_SIZE ( value_o )":
         return ActionDomainSemantic(

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ..effect_ir import (
     PROOF_EFFECT_IR_SCHEMA_VERSION,
     Effect,
@@ -12,6 +14,9 @@ from ..effect_ir import (
 )
 from .action_precondition_semantics import classify_action_precondition
 from .normalize import NormalizedRule
+
+if TYPE_CHECKING:
+    from ..generic_path_ir import GenericPathIR
 
 
 def _effect(
@@ -45,7 +50,10 @@ def _has_generic_evidence(rule: NormalizedRule) -> bool:
     )
 
 
-def lower_proof_effect_ir(rule: NormalizedRule) -> ProofEffectIR:
+def lower_proof_effect_ir(
+    rule: NormalizedRule,
+    generic_path_ir: "GenericPathIR | None" = None,
+) -> ProofEffectIR:
     """Produce proof-relevant effects; concrete source names never cross."""
 
     effects: list[Effect] = [
@@ -75,7 +83,37 @@ def lower_proof_effect_ir(rule: NormalizedRule) -> ProofEffectIR:
                 EffectKind.GENERIC_TRANSITION,
                 EffectPhase.GENERIC,
                 "generic-transition",
-                relation="source-derived",
+                relation=(
+                    "guard-directed-source-path"
+                    if generic_path_ir is not None
+                    else "legacy-source-evidence"
+                ),
+            )
+        )
+    if generic_path_ir is not None:
+        if not generic_path_ir.resolved:
+            raise ValueError(
+                "guard-directed generic path has an unresolved semantic frontier"
+            )
+        if generic_path_ir.semantic_operation != rule.generic_operation:
+            raise ValueError(
+                "guard-directed generic path operation differs from normalized "
+                "generic operation"
+            )
+        effects.append(
+            _effect(
+                EffectKind.GUARD_DIRECTED_GENERIC_PATH,
+                EffectPhase.GENERIC,
+                "relevant-generic-path",
+                relation=generic_path_ir.extraction_kind,
+                value=generic_path_ir.semantic_operation,
+                operands=(
+                    f"context:{generic_path_ir.context.semantic_sha256}",
+                    f"path:{generic_path_ir.semantic_sha256}",
+                    f"binding:{generic_path_ir.binding_sha256}",
+                    f"steps:{len(generic_path_ir.steps)}",
+                    f"frontier:{len(generic_path_ir.semantic_frontier)}",
+                ),
             )
         )
 

@@ -1,0 +1,228 @@
+(** The specialization installation path was checked against Python/specialize.c:484 (_Py_Specialize_LoadSuperAttr). *)
+From CRIS.cpython_common Require Import Specialization.
+(** Generated from [LOAD_SUPER_ATTR_ATTR] in CPython
+    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+From Stdlib Require Import List String Bool.
+From CRIS.cpython_common Require Import Specialization.
+From CRIS.cpython_load_super_attr Require Import LoadSuperAttr.
+From CRIS.cpython_load_super_attr.generated Require Import
+  LoadSuperAttrConstructionExtracted__artifact_675ae5450fcfead23dc3.
+
+Import ListNotations.
+Open Scope string_scope.
+
+(** Kernel-visible lower obligations selected from EffectIR. *)
+Definition proof_binding_required_guard_obligations :
+    list (CPythonEffectBridges.LowerObligationKind
+      CPythonEffectBridges.GuardStage) :=
+  CPythonEffectBridges.ContractEstablishesActionDomain :: nil.
+Definition proof_binding_required_fast_obligations :
+    list (CPythonEffectBridges.LowerObligationKind
+      CPythonEffectBridges.FastStage) :=
+  CPythonEffectBridges.ExceptionObservationPreservation :: CPythonEffectBridges.SelectorOrderAgreement :: nil.
+Definition proof_binding_required_deopt_obligations :
+    list (CPythonEffectBridges.LowerObligationKind
+      CPythonEffectBridges.DeoptStage) :=
+  nil.
+Module LoadSuperAttrAttrExtracted__artifact_675ae5450fcfead23dc3.
+  Import CPythonLoadSuperAttr LoadSuperAttrConstructionExtracted__artifact_675ae5450fcfead23dc3.
+
+
+  Definition proof_binding_source_rule_sha256 : string :=
+    "a0c81636a51d215523ec851ec70d90bb9c7bccc18d3a9dd3b69ba584427b29aa".
+  Definition proof_binding_fast_action_kind : string :=
+    "uop".
+  Definition proof_binding_fast_action_uop : string :=
+    "_LOAD_SUPER_ATTR_ATTR".
+  Definition proof_binding_fast_action_helper : string :=
+    "".
+  Definition proof_binding_fast_action_operation : string :=
+    "".
+  Definition proof_binding_fast_action_body_sha256 : string :=
+    "4431222bda4c05cd31dca54ce1925462ce3db66322b331348765294d0c30dec5".
+  Definition proof_binding_action_precondition_facts_sha256 : string :=
+    "eaff5db14704f0b08c36d0413001b5d7f5df1d64841315d4cdf4287b4670d79a".
+  Definition proof_binding_guard_facts_sha256 : string :=
+    "fbe092996ccaed239f5a741696e2a02c8f0e8535eee4e0df4f90e76c805df8e8".
+  Definition proof_binding_macro_parts_sha256 : string :=
+    "63b8278e88eb63ff8d213a42e1fb12d9b4da44aeb81f5aeed56c69d3c6b41582".
+  Definition proof_binding_state_counter_access_facts_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
+  Definition proof_binding_predicate_semantic_ids : list string :=
+    [].
+  Definition proof_binding_predicate_semantic_sha256s : list string :=
+    [].
+  Definition proof_binding_predicate_semantic_contexts : list string :=
+    [].
+  Definition proof_binding_predicate_semantics_sha256 : string :=
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945".
+  Definition proof_binding_fact_provenance_sha256 : string :=
+    "19f2fbd4dec98aef49379d5d1bc1bdaccc54d760a0da96c1051f854e3e584f9d".
+
+  Definition source_version : string :=
+    "3.15.0b4".
+  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_file : string := "Python/bytecodes.c".
+  Definition source_line : nat := 2778.
+  Definition opcode_name : string := "LOAD_SUPER_ATTR_ATTR".
+  Definition opcode_number : nat := 198.
+  Definition family_name : string := "LOAD_SUPER_ATTR".
+  Definition deopt_target : string := "LOAD_SUPER_ATTR".
+  Definition macro_parts : list string :=
+    ["unused/1"; "_LOAD_SUPER_ATTR_ATTR"].
+  Definition guard_uops : list string :=
+    ["_LOAD_SUPER_ATTR_ATTR"; "_LOAD_SUPER_ATTR_ATTR"].
+  Definition guard_conditions : list string :=
+    ["global_super != ( PyObject * ) & PySuper_Type"; "! PyType_Check ( class )"].
+  Definition runtime_effects : list string :=
+    ["_LOAD_SUPER_ATTR_ATTR:ERROR_IF:python_exception"].
+  Definition required_contract : string :=
+    "trusted:uop:_LOAD_SUPER_ATTR_ATTR".
+
+  Definition extracted_kind : SuperAttrKind := SuperAttrPlain.
+  Definition extracted_state
+      (input : InstalledInput extracted_kind) : State :=
+    installed_state extracted_kind input.
+  Definition extracted_guard
+      (input : InstalledInput extracted_kind) : bool :=
+    guard_super_attr extracted_kind (extracted_state input).
+  Definition extracted_specialized
+      (input : InstalledInput extracted_kind) : Outcome :=
+    specialized_super_attr extracted_kind (extracted_state input).
+  (** Compiler context, generic lookup,
+      installer selection, and the direct super action are bound by this
+      SourceEffectIR path. *)
+  Definition generic_path_semantic_sha256 : string :=
+    "dfef5566b19337a785be7737409068408bc3e835e0378ef6facdbcda97dcdcef".
+  Definition generic_path_binding_sha256 : string :=
+    "9227758af61f7d7a05452ef4f1807865472e97a380003cb92c0cddffcbf42a4c".
+  Definition generic_path_source_content_sha256 : string :=
+    "f3a9f87714f35d41bfdfa426dbc5dbb3bbc64935e3f4bf3af8a7920fbb6b2f94".
+
+  Definition extracted_generic
+      (input : InstalledInput extracted_kind) : Outcome :=
+    if extracted_guard input
+    then extracted_specialized input
+    else generic_load_super_attr extracted_kind (extracted_state input).
+  Definition extracted_deopt
+      (input : InstalledInput extracted_kind) : InstalledInput extracted_kind :=
+    input.
+  Definition extracted_fast_path_precondition
+      (input : InstalledInput extracted_kind) : Prop :=
+    fast_path_precondition extracted_kind (extracted_state input).
+  Definition extracted_contextual_refinement : Outcome -> Outcome -> Prop :=
+    contextual_refinement extracted_kind.
+
+  Theorem extracted_guard_sufficient :
+    forall input,
+      extracted_guard input = true ->
+      extracted_fast_path_precondition input.
+  Proof.
+    intros input Hguard.
+    apply super_attr_guard_sufficient. exact Hguard.
+  Qed.
+
+  Theorem extracted_refinement :
+    forall input,
+      extracted_guard input = true ->
+      extracted_contextual_refinement
+        (extracted_specialized input) (extracted_generic input).
+  Proof.
+    intros input Hguard.
+    unfold extracted_generic. rewrite Hguard. reflexivity.
+  Qed.
+
+  Theorem extracted_deopt_preservation :
+    forall input,
+      extracted_guard input = false ->
+      extracted_contextual_refinement
+        (extracted_generic (extracted_deopt input))
+        (extracted_generic input).
+  Proof. reflexivity. Qed.
+
+  Definition extracted_semantics : CPythonSpecialization.Semantics :=
+    {| CPythonSpecialization.State := InstalledInput extracted_kind;
+       CPythonSpecialization.Outcome := Outcome;
+       CPythonSpecialization.guard := extracted_guard;
+       CPythonSpecialization.fast_path_precondition :=
+         extracted_fast_path_precondition;
+       CPythonSpecialization.specialized := extracted_specialized;
+       CPythonSpecialization.generic := extracted_generic;
+       CPythonSpecialization.deopt := extracted_deopt;
+       CPythonSpecialization.contextual_refinement :=
+         extracted_contextual_refinement |}.
+
+  Definition extracted_proof_obligations :
+      CPythonSpecialization.ProofObligations extracted_semantics.
+  Proof.
+    apply (CPythonEffectBridges.assemble_selected_stage_obligations
+      proof_binding_required_guard_obligations
+      proof_binding_required_fast_obligations
+      proof_binding_required_deopt_obligations).
+    - exact extracted_guard_sufficient.
+    - exact extracted_refinement.
+    - exact extracted_deopt_preservation.
+  Defined.
+
+  Definition extracted_dispatch
+      (input : InstalledInput extracted_kind) : Outcome :=
+    dispatch extracted_kind (extracted_state input).
+
+  Theorem extracted_conditional_contextual_refinement :
+    forall input,
+      extracted_contextual_refinement
+        (extracted_dispatch input) (extracted_generic input).
+  Proof.
+    intros input.
+    unfold extracted_dispatch, CPythonLoadSuperAttr.dispatch,
+      extracted_generic, extracted_guard, extracted_specialized.
+    destruct (guard_super_attr extracted_kind (extracted_state input));
+      reflexivity.
+  Qed.
+
+  Theorem extracted_dispatch_observation_matches_generic :
+    forall input,
+      extracted_dispatch input =
+      extracted_generic input.
+  Proof.
+    intros input.
+    pose proof
+      (extracted_conditional_contextual_refinement input) as Hrefinement.
+    exact Hrefinement.
+  Qed.
+End LoadSuperAttrAttrExtracted__artifact_675ae5450fcfead23dc3.
+
+Print Assumptions LoadSuperAttrAttrExtracted__artifact_675ae5450fcfead23dc3.extracted_guard_sufficient.
+Print Assumptions LoadSuperAttrAttrExtracted__artifact_675ae5450fcfead23dc3.extracted_refinement.
+Print Assumptions LoadSuperAttrAttrExtracted__artifact_675ae5450fcfead23dc3.extracted_deopt_preservation.
+Print Assumptions
+  LoadSuperAttrAttrExtracted__artifact_675ae5450fcfead23dc3.extracted_conditional_contextual_refinement.
+Print Assumptions
+  LoadSuperAttrAttrExtracted__artifact_675ae5450fcfead23dc3.extracted_dispatch_observation_matches_generic.
+
+(** Capability-parameterized intermediate proof bridges. *)
+(** capability-bridge-plan-sha256: 5fcd54e914a91a8ccdfe78c021ab30060d5275123c3c99db632493376977e6ab *)
+Definition proof_binding_capability_bridge_plan_sha256 : string :=
+  "5fcd54e914a91a8ccdfe78c021ab30060d5275123c3c99db632493376977e6ab".
+Definition proof_binding_capability_bridge_sha256s : list string :=
+  ["3c0b6414f54933545ed5541eece2ec1330f27f370050be75b40f6edb454045db"; "f7ce7092d51b0eb699e26529b04009f917b15148d8049305d3b0ce266c05d144"; "6777d16afcfcc4cc7911cf7cb8007d07e53348de83052e746aea4803f302c79a"; "c2bf822b83f8d6312e7a9de02f710a1ca70466b7f7a52dd65cead4320972c5b2"].
+(** capability-bridge: guard-sufficiency <- contract-establishes-action-domain; schema=proof-bridge.capability-conjunction.v1; sha256=3c0b6414f54933545ed5541eece2ec1330f27f370050be75b40f6edb454045db *)
+(** capability-bridge: fast-generic-agreement <- exception-observation-preservation,selector-order-agreement; schema=proof-bridge.capability-conjunction.v1; sha256=f7ce7092d51b0eb699e26529b04009f917b15148d8049305d3b0ce266c05d144 *)
+(** capability-bridge: effect-free-deopt <- direct; schema=proof-bridge.capability-conjunction.v1; sha256=6777d16afcfcc4cc7911cf7cb8007d07e53348de83052e746aea4803f302c79a *)
+(** capability-bridge: conditional-dispatch-refinement <- effect-free-deopt,fast-generic-agreement,guard-sufficiency; schema=proof-bridge.conditional-dispatch.v1; sha256=c2bf822b83f8d6312e7a9de02f710a1ca70466b7f7a52dd65cead4320972c5b2 *)
+Definition extracted_capability_bridge_composition :=
+  @CPythonEffectBridges.typed_conditional_contextual_refinement.
+
+(** Goal-directed proof binding.  The hash is computed after erasing opcode, family, uop, helper, and provenance names. *)
+(** Automatically synthesized stateful extraction adapter. *)
+(** automatic-adapter-schema: effect-ir.semantic-atoms.v1 *)
+(** automatic-adapter-sha256: 3729bd40847f9b1b133e18cc8ac496ddb1ca184929dfb850a1214e6fb5acd5ac *)
+(** adapter-effect-ir-sha256: 0f3b6becbc8505ee836c115c680ad8bd420a0b47f36e204ebf9ae081a504a7d5 *)
+(** semantic-binding-ir-sha256: 29401642c2a8f36797b8d8f114219305aa2704a925b19623b139025efe351449 *)
+(** typed-layout-ir-sha256: f34a479fd126aac25409de5a26792e99efa80242fba791f494bffe614356755e *)
+(** semantic-contract-id: structural-blueprint.bb62621a06cb9f269968.v1 *)
+(** semantic-contract-sha256: bb62621a06cb9f269968631f2256d2908a25a5fb355d497d4893f6f988fa5359 *)
+(** proof-schema: proof-schema.conditional-dispatch.v1 *)
+(** proof-goal-sha256: e9cc712f0f8f2fdfdefba0218b23535c3270c234e198e8e4e1556d82d354dbc3 *)
+Definition extracted_goal_directed_composition :=
+  CPythonSpecialization.conditional_contextual_refinement.

@@ -3,39 +3,39 @@
     {
       "category": "source-front-end",
       "component_id": "cpython-cases-generator",
-      "content_sha256": "ce9d8c0df47a154a5339011e361693d45588505300ab443fb5f20e1df197b888",
-      "identity": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-      "tracked_dirty": false,
+      "content_sha256": "66d15caa59f0a420af94262a5d1a28831fa5130042516fdeae20f55ffc28f3a7",
+      "identity": "87b120fdb58afd8f7cb79daa87122334e295b70c",
+      "tracked_dirty": true,
       "trust_role": "parses bytecodes.c into the analyzer model consumed by the extractor"
     },
     {
       "category": "custom-verifier",
       "component_id": "specialization-proof-implementation",
-      "content_sha256": "96c162c834afd744819d764628951bbd56ee2aa94288269472223dbbc251fa90",
-      "identity": "ee124af9217b66e82342dcb959109403871d32f1",
+      "content_sha256": "38cc5fa6c67ed551fa897753409b96f52d16933250f622965a2678b7355d3ab3",
+      "identity": "ee28fa102fda711e0f750cddcd83f1c606fdb98d",
       "tracked_dirty": true,
       "trust_role": "extracts, normalizes, matches, generates, and validates proof plans"
     },
     {
       "category": "source-translation-validator",
-      "component_id": "compact-long-c-translation-validator",
-      "content_sha256": "240014169dc1eb52845e77ce18c55a3a000d978a9452c9c6904ed82f9958f65f",
+      "component_id": "integer-helper-c-translation-validator",
+      "content_sha256": "92ae1d844cad5357436391010cce38341795ac3b00cddb39057ef9679aef67ea",
       "identity": "source-bound-receipts:3",
       "tracked_dirty": true,
-      "trust_role": "binds exact CPython C helper fragments and integer representation to kernel-checked arithmetic theorems"
+      "trust_role": "binds compact helper fragments and legacy integer dispatches to kernel-checked arithmetic plus explicit big-int frontier contracts"
     },
     {
       "category": "proof-schema",
       "component_id": "structural-template-registry",
-      "content_sha256": "940768c995ace277d4918adff2434b1b4573b9f4431aa75ecd9387a7dff176aa",
+      "content_sha256": "d262e56b5570afa06522c0ee00822bac413edd36784ba5f1d472edf17cd27afe",
       "identity": "registered-templates",
       "tracked_dirty": true,
-      "trust_role": "selects the proof schema from normalized source structure"
+      "trust_role": "supplies parameterized renderer capabilities after source atoms have assembled the proof blueprint"
     },
     {
       "category": "proof-schema",
       "component_id": "template-soundness-theorems",
-      "content_sha256": "49af0754290affcdaa05b8ecee6f069bd85fad20ea111d011f02c3b5f832bb03",
+      "content_sha256": "249613bb77c58ed4847a9fecc6fb5a3a2b2b9c34a36ffbf6e53e2a441ee16c4e",
       "identity": "registered-template-soundness:49",
       "tracked_dirty": true,
       "trust_role": "supplies parameterized obligation-lifting and structural template soundness theorems"
@@ -43,16 +43,16 @@
     {
       "category": "imaginary-specification",
       "component_id": "trusted-contract-registry",
-      "content_sha256": "e6dd4b7dd72810099020cc46c3b5cdfee20a78800b3788e4cb72cec653f254c5",
-      "identity": "approved-contracts",
+      "content_sha256": "94d5a4f0dc03fb97a178c10b579dac75abf8ce951f3493b7a7088226a9ae234e",
+      "identity": "approved-helper-and-common-atomic-contracts",
       "tracked_dirty": true,
-      "trust_role": "axiomatizes approved C helper and cache boundaries"
+      "trust_role": "axiomatizes approved predicate/action-precondition meanings, C helper semantics and Rocq bindings, and the common atomic catalog consumed by direct, stateful, and source evidence"
     },
     {
       "category": "imaginary-specification",
       "component_id": "selected-trusted-contracts",
-      "content_sha256": "6f82d2fb68d597732ff1a1f785be0b2f604b72c39ba744df3bef611c40e9baa6",
-      "identity": "count=260",
+      "content_sha256": "c23ffb276953d795ec0669f37487149a23158f7a9fbf4641836f5e6aaf21adcc",
+      "identity": "count=251",
       "tracked_dirty": null,
       "trust_role": "records the exact contract subset consumed by this run"
     },
@@ -67,7 +67,7 @@
     {
       "category": "semantic-definition",
       "component_id": "contextual-observation-boundary",
-      "content_sha256": "3e0f601ba3bb48c712ab155c43927e1007058c4a503fd94897eb5f5e846f5422",
+      "content_sha256": "c43bf54c51a3495b82bd37b8c906c08a903ab7113ea2d07d7d813f4d6a9c43a3",
       "identity": "cris-conditional-contextual-refinement.v1",
       "tracked_dirty": true,
       "trust_role": "defines conditional contextual refinement and dispatch"
@@ -106,10 +106,10 @@
     }
   ],
   "excluded_runtime_feature_count": 6,
-  "inventory_id": "b9501335a660d3769f1eb9e4110089fdc4034ea56acb620c3f27159a44035097",
+  "inventory_id": "143f6742d5b52cc65201b11199789d488b2032dd432a3163b7e391f9487d8dce",
   "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
-  "run_id": "12bf30a99b579f3e8413129f194bcd6169623a582182273e73d436de87205afb",
+  "run_id": "fb95ae7e315d4d0fd5eed930f2e852a8ad87fdbc6e21b3292f8dbc791f74a8bb",
   "schema_version": 1,
-  "selected_trusted_contract_count": 260,
-  "selected_trusted_contracts_sha256": "6f82d2fb68d597732ff1a1f785be0b2f604b72c39ba744df3bef611c40e9baa6"
+  "selected_trusted_contract_count": 251,
+  "selected_trusted_contracts_sha256": "c23ffb276953d795ec0669f37487149a23158f7a9fbf4641836f5e6aaf21adcc"
 }

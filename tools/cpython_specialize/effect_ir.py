@@ -14,7 +14,7 @@ from typing import Any, Iterable, Mapping
 
 
 EFFECT_IR_SCHEMA_VERSION = 1
-PROOF_EFFECT_IR_SCHEMA_VERSION = 2
+PROOF_EFFECT_IR_SCHEMA_VERSION = 3
 ADAPTER_EFFECT_IR_SCHEMA_VERSION = 2
 
 
@@ -35,6 +35,7 @@ class EffectKind(str, Enum):
     OBSERVABLE = "Observable"
     SPECIALIZED_TRANSITION = "SpecializedTransition"
     GENERIC_TRANSITION = "GenericTransition"
+    GUARD_DIRECTED_GENERIC_PATH = "GuardDirectedGenericPath"
     ACTION_DOMAIN = "ActionDomain"
     PRODUCER_SELECTION = "ProducerSelection"
     PURE_ACTION = "PureAction"

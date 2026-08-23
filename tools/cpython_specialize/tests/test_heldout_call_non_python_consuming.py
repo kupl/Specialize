@@ -62,8 +62,8 @@ class HeldoutConsumingNonPythonCallTests(unittest.TestCase):
             session = analyze_cpython(root)
             positional_report = build_non_python_general_call_construction_report(root)
             keyword_report = build_non_python_call_kw_construction_report(root)
-            assert "converting positional stackrefs" in (
-                positional_report.remaining_trusted_contracts[0]
+            assert positional_report.remaining_trusted_contracts[0] == (
+                "consuming-pyobject-vectorcall-agrees-with-generic-call"
             )
             assert "converting keyword-call stackrefs" in (
                 keyword_report.remaining_trusted_contracts[0]
@@ -222,8 +222,8 @@ class HeldoutConsumingNonPythonCallTests(unittest.TestCase):
             positional_rule = extract_from_session(session, "CALL_NON_PY_GENERAL")
             changed_positional = replace(
                 positional_report,
-                non_py_execution=replace(
-                    positional_report.non_py_execution,
+                action=replace(
+                    positional_report.action,
                     fast_outputs=("res", "retained_callable"),
                 ),
             )
@@ -232,7 +232,7 @@ class HeldoutConsumingNonPythonCallTests(unittest.TestCase):
                     positional_rule, changed_positional
                 )
             except ValueError as error:
-                assert "execution evidence changed" in str(error)
+                assert "semantic component changed" in str(error)
             else:
                 raise AssertionError("mutated positional execution report accepted")
 

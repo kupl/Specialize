@@ -5,6 +5,18 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
+from tools.cpython_specialize.effect_ir import (
+    PROOF_EFFECT_IR_SCHEMA_VERSION,
+    Effect,
+    EffectKind,
+    EffectPhase,
+    ProofEffectIR,
+    identified_effects,
+)
+from tools.cpython_specialize.rocq_codegen import (
+    _bind_kernel_visible_capability_bridge,
+    _capability_bridge_metadata,
+)
 from tools.cpython_specialize.templates.discovery import DiscoveryInventory
 from tools.cpython_specialize.templates.manifest import (
     OBSERVATION_BOUNDARY_ID,
@@ -39,6 +51,10 @@ from tools.cpython_specialize.templates.proof_synthesis import (
     CONDITIONAL_DISPATCH_THEOREM,
     OBSERVATION_REFUTATION_SCHEMA,
     OBSERVATION_REFUTATION_THEOREM,
+    synthesize_proof_goal,
+)
+from tools.cpython_specialize.templates.proof_bridges import (
+    synthesize_capability_bridge_plan,
 )
 from tools.cpython_specialize.templates.goal_soundness import soundness_for_goal
 from tools.cpython_specialize.templates.fact_provenance import (
@@ -70,6 +86,43 @@ from tools.cpython_specialize.templates.contracts import PROFILE_EXCLUSIONS
 class TemplateReportValidationTests(unittest.TestCase):
     def _goal(self, claim: ProofClaimKind) -> GoalDirectedProof:
         refutation = claim is ProofClaimKind.REFINEMENT_REFUTATION
+        if not refutation:
+            effects = identified_effects((
+                Effect(
+                    EffectKind.SPECIALIZED_TRANSITION,
+                    EffectPhase.SPECIALIZED,
+                    "fast",
+                    relation="synthetic",
+                ),
+                Effect(
+                    EffectKind.GENERIC_TRANSITION,
+                    EffectPhase.GENERIC,
+                    "generic",
+                    relation="synthetic",
+                ),
+                Effect(
+                    EffectKind.GUARD_PREDICATE,
+                    EffectPhase.GUARD,
+                    "guard",
+                    relation="synthetic",
+                ),
+                Effect(
+                    EffectKind.DEOPT,
+                    EffectPhase.SPECIALIZED,
+                    "deopt",
+                    relation="guard-failure",
+                ),
+                Effect(
+                    EffectKind.PURE_ACTION,
+                    EffectPhase.SPECIALIZED,
+                    "observation",
+                    relation="pure",
+                ),
+            ))
+            return synthesize_proof_goal(ProofEffectIR(
+                schema_version=PROOF_EFFECT_IR_SCHEMA_VERSION,
+                effects=effects,
+            ))
         return GoalDirectedProof(
             schema_version=GOAL_SYNTHESIS_SCHEMA_VERSION,
             status=GoalSynthesisStatus.READY,
@@ -211,9 +264,12 @@ class TemplateReportValidationTests(unittest.TestCase):
         )
 
     def _positive_source(self) -> str:
+        goal = self._goal(ProofClaimKind.REFINEMENT)
         provenance_sha256 = fact_provenance_sha256(self._fact_provenance())
-        return '''From Stdlib Require Import String.
+        bridge_metadata = _capability_bridge_metadata(goal)
+        source = '''From Stdlib Require Import List String.
 Module SyntheticPositiveExtracted.
+__BRIDGE_METADATA__
 Definition proof_binding_source_rule_sha256 : string := "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc".
 Definition proof_binding_fast_action_kind : string := "uop".
 Definition proof_binding_fast_action_uop : string := "_FAST".
@@ -250,7 +306,13 @@ Definition extracted_semantics : CPythonSpecialization.Semantics :=
      CPythonSpecialization.contextual_refinement := contextual_refinement |}.
 Definition extracted_proof_obligations :
   CPythonSpecialization.ProofObligations extracted_semantics.
-Proof. exact obligations. Defined.
+Proof.
+  apply (CPythonEffectBridges.expose_selected_stage_obligations
+    __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+    __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+    __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__).
+  exact obligations.
+Defined.
 Theorem extracted_conditional_contextual_refinement :
   forall input,
     contextual_refinement
@@ -263,13 +325,16 @@ Qed.
 End SyntheticPositiveExtracted.
 Print Assumptions
   SyntheticPositiveExtracted.extracted_conditional_contextual_refinement.
-'''.replace("__PROVENANCE_SHA256__", provenance_sha256)
+'''.replace("__PROVENANCE_SHA256__", provenance_sha256).replace(
+            "__BRIDGE_METADATA__", bridge_metadata
+        )
+        return _bind_kernel_visible_capability_bridge(source, goal)
 
     def _validated_positive_plan(self) -> ProofPlan:
         obligations = (
             "guard-sufficiency",
-            "guarded-contextual-refinement",
-            "deopt-preservation",
+            "fast-generic-agreement",
+            "effect-free-deopt",
             "conditional-dispatch-refinement",
         )
         base = replace(
@@ -911,6 +976,9 @@ End CallKwBoundMethodFailureExtracted.
 
     def test_positive_statement_and_evidence_mutations_fail_closed(self) -> None:
         base = self._validated_positive_plan()
+        bridge_plan = synthesize_capability_bridge_plan(
+            self._goal(ProofClaimKind.REFINEMENT)
+        )
         source_mutations = (
             self._positive_source().replace('"3.test"', '"3.changed"', 1),
             self._positive_source().replace(
@@ -922,6 +990,22 @@ End CallKwBoundMethodFailureExtracted.
             self._positive_source().replace(
                 "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
                 "0" * 64,
+                1,
+            ),
+            self._positive_source().replace(
+                f'"{bridge_plan.semantic_sha256}"',
+                f'"{"0" * 64}"',
+                1,
+            ),
+            self._positive_source().replace(
+                "  nil.\nDefinition proof_binding_required_fast_obligations",
+                "  CPythonEffectBridges.GuardEntailsActionDomain :: nil.\n"
+                "Definition proof_binding_required_fast_obligations",
+                1,
+            ),
+            self._positive_source().replace(
+                "CPythonEffectBridges.expose_selected_stage_obligations",
+                "CPythonEffectBridges.assemble_stage_obligations",
                 1,
             ),
         )

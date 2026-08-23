@@ -8,6 +8,7 @@ from .instantiate import instantiate_rocq
 from .evidence import (
     ComparisonEvidence,
     GenericOperationEvidence,
+    GuardDirectedSourceEvidence,
     ConstructionEvidence,
     TruthinessEvidence,
     UnpackSequenceEvidence,
@@ -44,11 +45,12 @@ from .evidence import (
     truthiness_evidence,
     unpack_sequence_evidence,
 )
-from .matcher import match_rule
+from .typed_matcher import match_rule
 from .normalize import NormalizedRule, normalize_rule
 from .pipeline import build_proof_plan, mark_kernel_failure_region, mark_kernel_proved
 from .schema import (
     AutomaticAdapterSpec,
+    DirectAutomaticAdapterSpec,
     ExtractionStatus,
     FailureWitnessBinding,
     PositiveProofBinding,
@@ -57,18 +59,34 @@ from .schema import (
     ProofPlan,
     ProofClaimKind,
     ProofStatus,
-    TemplateSpec,
+    ExtractionAdapterSpec,
     StructuralAutomaticAdapterSpec,
     TrustStatus,
 )
 from ..helper_semantics import (
     DEFAULT_HELPER_SEMANTIC_CONTRACTS,
     HelperSemanticContract,
+    RocqLegacyGenericBinding,
     RocqPureBinaryBinding,
 )
+from ..atomic_contract_catalog import (
+    AtomicContractCatalog,
+    ReviewedAtomicContractEntry,
+    SourcePrimitivePattern,
+)
+from ..reviewed_atomic_catalog import DEFAULT_ATOMIC_CONTRACT_CATALOG
+from .direct_adapter_semantics import DirectRendererCapability
 from .structural_adapter_semantics import (
-    DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS,
-    StructuralAdapterContract,
+    DEFAULT_STRUCTURAL_RENDERER_CAPABILITIES,
+    StructuralProofBlueprint,
+    StructuralRendererCapability,
+)
+from .semantic_atoms import (
+    AtomicSemanticContract,
+    SemanticAtom,
+    SemanticAtomKind,
+    SemanticBindingIR,
+    bind_semantic_atoms,
 )
 from .witness_validation import (
     FailureWitnessValidationError,
@@ -82,11 +100,37 @@ from .proof_validation import (
     validate_positive_binding_plan,
     validate_positive_proof_source,
 )
+from .proof_bridges import (
+    CAPABILITY_CONJUNCTION_BRIDGE,
+    CONDITIONAL_DISPATCH_BRIDGE,
+    CapabilityBridge,
+    CapabilityBridgeError,
+    CapabilityBridgePlan,
+    synthesize_capability_bridge_plan,
+    validate_capability_bridge_plan,
+)
+from ..generic_path_ir import (
+    GenericPathExtractionError,
+    GenericPathIR,
+    SpecializationContext,
+    extract_construction_guard_directed_generic_path,
+    extract_guard_directed_generic_path,
+)
 
 __all__ = [
     "AutomaticAdapterSpec",
+    "CAPABILITY_CONJUNCTION_BRIDGE",
+    "CONDITIONAL_DISPATCH_BRIDGE",
+    "CapabilityBridge",
+    "CapabilityBridgeError",
+    "CapabilityBridgePlan",
+    "AtomicContractCatalog",
+    "AtomicSemanticContract",
+    "DEFAULT_ATOMIC_CONTRACT_CATALOG",
     "DEFAULT_HELPER_SEMANTIC_CONTRACTS",
-    "DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS",
+    "DEFAULT_STRUCTURAL_RENDERER_CAPABILITIES",
+    "DirectRendererCapability",
+    "DirectAutomaticAdapterSpec",
     "ExtractionStatus",
     "FailureWitnessBinding",
     "FailureWitnessValidationError",
@@ -95,6 +139,9 @@ __all__ = [
     "ComparisonEvidence",
     "SubscriptEvidence",
     "GenericOperationEvidence",
+    "GuardDirectedSourceEvidence",
+    "GenericPathExtractionError",
+    "GenericPathIR",
     "HelperSemanticContract",
     "ConstructionEvidence",
     "MatchResult",
@@ -103,20 +150,31 @@ __all__ = [
     "ProofPlan",
     "ProofClaimKind",
     "ProofStatus",
+    "RocqLegacyGenericBinding",
     "RocqPureBinaryBinding",
-    "StructuralAdapterContract",
+    "ReviewedAtomicContractEntry",
+    "SemanticAtom",
+    "SemanticAtomKind",
+    "SemanticBindingIR",
     "StructuralAutomaticAdapterSpec",
-    "TemplateSpec",
+    "StructuralProofBlueprint",
+    "StructuralRendererCapability",
+    "SourcePrimitivePattern",
+    "SpecializationContext",
+    "ExtractionAdapterSpec",
     "TrustStatus",
     "TruthinessEvidence",
     "UnpackSequenceEvidence",
     "build_proof_plan",
+    "bind_semantic_atoms",
     "mark_kernel_failure_region",
     "mark_kernel_proved",
     "mark_failure_binding_validated",
     "mark_positive_binding_validated",
     "instantiate_rocq",
     "generic_operation_evidence",
+    "extract_guard_directed_generic_path",
+    "extract_construction_guard_directed_generic_path",
     "getitem_construction_evidence",
     "load_attr_construction_evidence",
     "load_attr_callable_construction_evidence",
@@ -145,6 +203,7 @@ __all__ = [
     "load_const_construction_evidence",
     "comparison_evidence",
     "subscript_evidence",
+    "synthesize_capability_bridge_plan",
     "match_rule",
     "normalize_rule",
     "truthiness_evidence",
@@ -153,4 +212,5 @@ __all__ = [
     "validate_failure_witness_source",
     "validate_positive_binding_plan",
     "validate_positive_proof_source",
+    "validate_capability_bridge_plan",
 ]

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     ContainsOpVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -94,30 +96,14 @@ CONTAINS_SET = ContainsOpVariantSpec(
 )
 
 
-EXACT_CONTAINER_CONTAINS = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="membership.exact-container-direct.v1",
-    family="CONTAINS_OP",
-    value_domain="membership-result+python-exception",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$exact-container-family",
-    operations=("membership-with-protocol-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(("ERROR_NO_POP", "python_exception"),),
-    required_action_exit=None,
-    proof_backend="contains-op-exact-container",
-    specificity=220,
-    requires_installation_evidence=True,
-    contains_op_variants=(CONTAINS_DICT, CONTAINS_SET),
-)
+EXACT_CONTAINER_CONTAINS = renderer_terminal_by_id('membership.exact-container-direct.v1').materialize_renderer_witness()
 
 
-CONTAINS_OP_TEMPLATES = (EXACT_CONTAINER_CONTAINS,)
+CONTAINS_OP_EXTRACTION_ADAPTERS = (EXACT_CONTAINER_CONTAINS,)
 
 
 def resolve_contains_op_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> ContainsOpVariantSpec | None:
     matches = tuple(
         variant
@@ -128,7 +114,7 @@ def resolve_contains_op_variant(
 
 
 def match_contains_op(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "CONTAINS_OP" or rule.deopt_target != "CONTAINS_OP":
         return False, "family/deopt target differs from CONTAINS_OP"

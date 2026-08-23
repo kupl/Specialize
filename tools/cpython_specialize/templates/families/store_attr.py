@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from collections import Counter
 
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import StoreAttrVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import StoreAttrVariantSpec, TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 def _slot(*, peek: bool = False) -> NormalizedSlot:
@@ -148,30 +150,14 @@ MATERIALIZED_DICT_HINT = _variant(
 )
 
 
-STORE_ATTR_MUTATION = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="store-attr.versioned-mutation.v1",
-    family="STORE_ATTR",
-    value_domain="attribute-store-with-descriptor-and-mutation-effects",
-    semantic_boundary="cache-version-store-mutation-routing",
-    action_kind="uop",
-    guard_predicate="$store-attr-versioned-mutation",
-    operations=("attribute-store-with-descriptor-and-mutation-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="store-attr-versioned-mutation",
-    specificity=185,
-    requires_installation_evidence=True,
-    store_attr_variants=(OBJECT_SLOT, MANAGED_INLINE, MATERIALIZED_DICT_HINT),
-)
+STORE_ATTR_MUTATION = renderer_terminal_by_id('store-attr.versioned-mutation.v1').materialize_renderer_witness()
 
 
-STORE_ATTR_TEMPLATES = (STORE_ATTR_MUTATION,)
+STORE_ATTR_EXTRACTION_ADAPTERS = (STORE_ATTR_MUTATION,)
 
 
 def resolve_store_attr_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> StoreAttrVariantSpec | None:
     matches = tuple(
         variant
@@ -182,7 +168,7 @@ def resolve_store_attr_variant(
 
 
 def match_store_attr(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "STORE_ATTR" or rule.deopt_target != "STORE_ATTR":
         return False, "family/deopt target differs from STORE_ATTR"

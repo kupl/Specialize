@@ -148,18 +148,6 @@ def guard_or(*values: GuardExpr) -> GuardExpr:
     return _compose(GuardExprKind.OR, values)
 
 
-def meet(left: GuardExpr, right: GuardExpr) -> GuardExpr:
-    """Greatest common restriction in the admission-set order."""
-
-    return guard_and(left, right)
-
-
-def join(left: GuardExpr, right: GuardExpr) -> GuardExpr:
-    """Least common relaxation in the admission-set order."""
-
-    return guard_or(left, right)
-
-
 def _integer(value: str) -> int | None:
     try:
         return int(value, 10)
@@ -220,10 +208,6 @@ def implies(left: GuardExpr, right: GuardExpr) -> bool:
         # A conjunction entails any fact entailed by one of its conjuncts.
         return any(implies(child, right) for child in left.children)
     return False
-
-
-def strictly_weaker(original: GuardExpr, candidate: GuardExpr) -> bool:
-    return implies(original, candidate) and not implies(candidate, original)
 
 
 @dataclass(frozen=True)

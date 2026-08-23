@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import CallFrameVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import CallFrameVariantSpec, TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 def _slot(
@@ -316,39 +318,14 @@ DIRECT_GENERAL_IMPLICIT = _implicit_stack_variant(DIRECT_GENERAL)
 BOUND_GENERAL_IMPLICIT = _implicit_stack_variant(BOUND_GENERAL)
 
 
-PYTHON_CALL_FRAME = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="call.python-function-frame-entry.v1",
-    family="CALL",
-    value_domain="python-call-with-frame-and-exception-effects",
-    semantic_boundary="python-function-version-frame-entry",
-    action_kind="macro",
-    guard_predicate="$python-call-frame-entry",
-    operations=("python-call-with-frame-and-exception-effects",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="call-python-function-frame",
-    specificity=190,
-    requires_installation_evidence=True,
-    call_frame_variants=(
-        DIRECT_EXACT,
-        BOUND_EXACT,
-        DIRECT_GENERAL,
-        BOUND_GENERAL,
-        DIRECT_EXACT_IMPLICIT,
-        BOUND_EXACT_IMPLICIT,
-        DIRECT_GENERAL_IMPLICIT,
-        BOUND_GENERAL_IMPLICIT,
-    ),
-)
+PYTHON_CALL_FRAME = renderer_terminal_by_id('call.python-function-frame-entry.v1').materialize_renderer_witness()
 
 
-CALL_FRAME_TEMPLATES = (PYTHON_CALL_FRAME,)
+CALL_FRAME_EXTRACTION_ADAPTERS = (PYTHON_CALL_FRAME,)
 
 
 def resolve_call_frame_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> CallFrameVariantSpec | None:
     matches = tuple(
         variant
@@ -359,7 +336,7 @@ def resolve_call_frame_variant(
 
 
 def match_call_frame(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "CALL" or rule.deopt_target != "CALL":
         return False, "family/deopt target differs from CALL"

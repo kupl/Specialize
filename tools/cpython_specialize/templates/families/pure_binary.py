@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 INT_HELPERS = (
@@ -22,96 +24,19 @@ CONSUMING_FLOAT_HELPERS = tuple(
 )
 
 
-EXACT_INT_BINARY = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="pure.exact-compact-int-binary.v1",
-    family="BINARY_OP",
-    value_domain="exact-compact-int",
-    semantic_boundary="helper-call",
-    action_kind="uop",
-    guard_predicate="_PyLong_CheckExactAndCompact",
-    operations=("add", "multiply", "subtract"),
-    helper_by_operation=INT_HELPERS,
-    required_runtime_effects=(),
-    required_action_exit=("EXIT_IF", "allocation_failure"),
-    proof_backend="pure-binary-int",
-    specificity=100,
-    negative_witness="CPythonAddInt.weakened_guard_is_unsound",
-    action_input_arity=2,
-    action_output_arity=3,
-    stack_protocol="binary-separate-cleanup",
-    required_action_preconditions=(
-        ("exact-int", (1,), ("1",)),
-        ("exact-int", (0,), ("0",)),
-        ("compact-int-pair", (1, 0), ("1", "0")),
-    ),
-)
+EXACT_INT_BINARY = renderer_terminal_by_id('pure.exact-compact-int-binary.v1').materialize_renderer_witness()
 
 
-EXACT_FLOAT_BINARY = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="pure.exact-float-binary.v1",
-    family="BINARY_OP",
-    value_domain="exact-float",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="PyFloat_CheckExact",
-    operations=("add", "multiply", "subtract"),
-    helper_by_operation=(),
-    required_runtime_effects=(("ERROR_NO_POP", "allocation_failure"),),
-    required_action_exit=None,
-    proof_backend="pure-binary-float",
-    specificity=100,
-    action_input_arity=2,
-    action_output_arity=3,
-    stack_protocol="binary-separate-cleanup",
-)
+EXACT_FLOAT_BINARY = renderer_terminal_by_id('pure.exact-float-binary.v1').materialize_renderer_witness()
 
 
-EXACT_INT_CONSUMING_BINARY = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="pure.exact-int-consuming-binary.v1",
-    family="BINARY_OP",
-    value_domain="exact-int",
-    semantic_boundary="helper-call",
-    action_kind="uop",
-    guard_predicate="PyLong_CheckExact",
-    operations=("add", "multiply", "subtract"),
-    helper_by_operation=EXACT_INT_HELPERS,
-    required_runtime_effects=(("ERROR_IF", "allocation_failure"),),
-    required_action_exit=None,
-    proof_backend="pure-binary-exact-int-consuming",
-    specificity=110,
-    negative_witness="CPythonAddInt.weakened_guard_is_unsound",
-    required_action_features=("close-input",),
-    action_input_arity=2,
-    action_output_arity=1,
-    stack_protocol="binary-consuming-action",
-)
+EXACT_INT_CONSUMING_BINARY = renderer_terminal_by_id('pure.exact-int-consuming-binary.v1').materialize_renderer_witness()
 
 
-EXACT_FLOAT_CONSUMING_BINARY = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="pure.exact-float-consuming-binary.v1",
-    family="BINARY_OP",
-    value_domain="exact-float",
-    semantic_boundary="helper-call",
-    action_kind="uop",
-    guard_predicate="PyFloat_CheckExact",
-    operations=("add", "multiply", "subtract"),
-    helper_by_operation=CONSUMING_FLOAT_HELPERS,
-    required_runtime_effects=(("ERROR_IF", "allocation_failure"),),
-    required_action_exit=None,
-    proof_backend="pure-binary-float-consuming",
-    specificity=110,
-    required_action_features=("consume-inputs-helper",),
-    action_input_arity=2,
-    action_output_arity=1,
-    stack_protocol="binary-consuming-action",
-)
+EXACT_FLOAT_CONSUMING_BINARY = renderer_terminal_by_id('pure.exact-float-consuming-binary.v1').materialize_renderer_witness()
 
 
-PURE_BINARY_TEMPLATES = (
+PURE_BINARY_EXTRACTION_ADAPTERS = (
     EXACT_INT_BINARY,
     EXACT_FLOAT_BINARY,
     EXACT_INT_CONSUMING_BINARY,
@@ -178,7 +103,7 @@ PARTS_BY_PROTOCOL = {
 }
 
 
-def match_pure_binary(template: TemplateSpec, rule: NormalizedRule) -> tuple[bool, str]:
+def match_pure_binary(template: ExtractionAdapterSpec, rule: NormalizedRule) -> tuple[bool, str]:
     if rule.family != template.family:
         return False, f"family is {rule.family}, expected {template.family}"
     if rule.deopt_target != rule.family:

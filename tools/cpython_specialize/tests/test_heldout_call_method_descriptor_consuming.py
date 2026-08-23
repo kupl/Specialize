@@ -57,9 +57,9 @@ class HeldoutConsumingMethodDescriptorCallTests(unittest.TestCase):
             root = Path(sys.argv[1])
             session = analyze_cpython(root)
             report = build_method_descriptor_call_construction_report(root)
-            assert report.schema_version == 1
-            assert "consuming direct C-function" in (
-                report.remaining_trusted_contracts[1]
+            assert report.schema_version == 2
+            assert report.remaining_trusted_contracts[1] == (
+                "exact-method-descriptor-direct-call-agrees-with-generic-vectorcall"
             )
 
             expected = {
@@ -253,12 +253,14 @@ class HeldoutConsumingMethodDescriptorCallTests(unittest.TestCase):
 
             changed_report = replace(
                 report,
-                method_descriptor_execution=replace(
-                    report.method_descriptor_execution,
-                    fast=replace(
-                        report.method_descriptor_execution.fast,
+                rules=tuple(
+                    replace(
+                        item,
                         fast_outputs=("callable", "self_or_null", "args"),
-                    ),
+                    )
+                    if item.target == "CALL_METHOD_DESCRIPTOR_FAST"
+                    else item
+                    for item in report.rules
                 ),
             )
             rule = extract_from_session(session, "CALL_METHOD_DESCRIPTOR_FAST")
@@ -267,7 +269,7 @@ class HeldoutConsumingMethodDescriptorCallTests(unittest.TestCase):
                     rule, changed_report
                 )
             except ValueError as error:
-                assert "execution evidence changed" in str(error)
+                assert "semantic component changed" in str(error)
             else:
                 raise AssertionError("mutated execution report accepted")
 

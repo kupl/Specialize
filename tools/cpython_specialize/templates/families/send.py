@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import SendVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import SendVariantSpec, TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 def _slot(*, peek: bool = False, used: bool = True) -> NormalizedSlot:
@@ -146,29 +148,13 @@ _PARTS = {
 }
 
 
-ORDERED_SEND = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="send.ordered-dispatch.v1",
-    family="SEND",
-    value_domain="send-stack-and-resumption-state",
-    semantic_boundary="$direct-or-expanded",
-    action_kind="$direct-or-expanded",
-    guard_predicate="$ordered-send-route",
-    operations=("ordered-send-dispatch",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="send-ordered-dispatch",
-    specificity=210,
-    requires_installation_evidence=True,
-    send_variants=(SEND_GEN, SEND_VIRTUAL, SEND_ASYNC),
-)
+ORDERED_SEND = renderer_terminal_by_id('send.ordered-dispatch.v1').materialize_renderer_witness()
 
-SEND_TEMPLATES = (ORDERED_SEND,)
+SEND_EXTRACTION_ADAPTERS = (ORDERED_SEND,)
 
 
 def resolve_send_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> SendVariantSpec | None:
     matches = tuple(
         variant
@@ -178,7 +164,7 @@ def resolve_send_variant(
     return matches[0] if len(matches) == 1 else None
 
 
-def match_send(template: TemplateSpec, rule: NormalizedRule) -> tuple[bool, str]:
+def match_send(template: ExtractionAdapterSpec, rule: NormalizedRule) -> tuple[bool, str]:
     if rule.family != "SEND" or rule.deopt_target != "SEND":
         return False, "family/deopt target differs from SEND"
     if rule.generic_operation not in template.operations:

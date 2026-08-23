@@ -20,10 +20,19 @@ from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
+from .atomic_contract_catalog import (
+    ATOMIC_CONTRACT_CATALOG_SCHEMA_VERSION,
+    AtomicContractCatalog,
+    AtomicContractCatalogError,
+    ReviewedAtomicContractEntry,
+)
 from .cache_construction import _matching, _render, _significant, _split_arguments
+from .reviewed_atomic_catalog import (
+    DEFAULT_ATOMIC_CONTRACT_CATALOG,
+)
 
 
-SOURCE_EFFECT_IR_SCHEMA_VERSION = 2
+SOURCE_EFFECT_IR_SCHEMA_VERSION = 3
 
 
 _SOURCE_EFFECT_INDEX_CACHE: dict[
@@ -54,6 +63,77 @@ class AtomicContract:
         return _hash_json(asdict(self))
 
 
+def extend_source_primitive_catalog(
+    contracts: Mapping[str, AtomicContract],
+    *,
+    catalog: AtomicContractCatalog = DEFAULT_ATOMIC_CONTRACT_CATALOG,
+) -> AtomicContractCatalog:
+    """Add reviewed synthetic/helper spellings to the one common catalog."""
+
+    catalog.validate()
+    entries = list(catalog.entries)
+    for spelling, contract in sorted(contracts.items()):
+        matches = tuple(
+            (index, entry)
+            for index, entry in enumerate(entries)
+            if entry.semantic_kind == "source-primitive"
+            and entry.semantic_id == contract.contract_id
+            and entry.effect_kind == contract.effect_kind
+            and entry.observable == contract.observable
+            and entry.reviewed_meaning == contract.reviewed_meaning
+        )
+        if len(matches) > 1:
+            raise AtomicContractCatalogError(
+                f"ambiguous source primitive extension: {spelling}"
+            )
+        if matches:
+            index, entry = matches[0]
+            entries[index] = replace(
+                entry,
+                source_spellings=tuple(
+                    sorted({*entry.source_spellings, spelling})
+                ),
+                semantic_sha256="",
+            ).with_identity()
+            continue
+        meaning_sha256 = _hash_json(contract.reviewed_meaning)
+        identity = _hash_json({
+            "semantic_id": contract.contract_id,
+            "effect_kind": contract.effect_kind,
+            "observable": contract.observable,
+            "reviewed_meaning": contract.reviewed_meaning,
+        })
+        entries.append(
+            ReviewedAtomicContractEntry(
+                schema_version=ATOMIC_CONTRACT_CATALOG_SCHEMA_VERSION,
+                contract_id=(
+                    "source-primitive.extension."
+                    f"{contract.contract_id}.{identity[:16]}.v1"
+                ),
+                semantic_kind="source-primitive",
+                semantic_id=contract.contract_id,
+                parameters=(
+                    ("effect-kind", contract.effect_kind),
+                    ("observable", str(contract.observable).lower()),
+                    ("meaning-sha256", meaning_sha256[:20]),
+                ),
+                scopes=("source-effect",),
+                source_spellings=(spelling,),
+                effect_kind=contract.effect_kind,
+                observable=contract.observable,
+                reviewed_meaning=contract.reviewed_meaning,
+            ).with_identity()
+        )
+    extended = AtomicContractCatalog(
+        schema_version=catalog.schema_version,
+        catalog_id=catalog.catalog_id,
+        entries=tuple(entries),
+        source_patterns=catalog.source_patterns,
+    ).with_identity()
+    extended.validate()
+    return extended
+
+
 @dataclass(frozen=True)
 class SourceEffect:
     # Raw fields are concrete provenance and retain compatibility with the
@@ -75,6 +155,7 @@ class SourceEffect:
     field_kind: str | None = None
     atomic_contract_id: str | None = None
     atomic_contract_sha256: str | None = None
+    atomic_contract_observable: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -246,7 +327,9 @@ class SourceEffectIndex:
         lexer: Any,
         source_files: Iterable[str] | None = None,
         *,
-        reviewed_helper_contracts: Mapping[str, AtomicContract] | None = None,
+        atomic_contract_catalog: AtomicContractCatalog = (
+            DEFAULT_ATOMIC_CONTRACT_CATALOG
+        ),
         source_overrides: Mapping[str, Path] | None = None,
         known_local_names: Iterable[str] = (),
     ) -> "SourceEffectIndex":
@@ -361,9 +444,11 @@ class SourceEffectIndex:
             *(region.provenance_name for region in raw_regions),
             *known_local_names,
         ))
-        contracts = dict(reviewed_helper_contracts or {})
+        atomic_contract_catalog.validate()
         regions = tuple(
-            _canonicalize_region(region, local_names, contracts)
+            _canonicalize_region(
+                region, local_names, atomic_contract_catalog
+            )
             for region in raw_regions
         )
         call_edges = _build_call_graph_edges(regions)
@@ -398,7 +483,9 @@ class SourceEffectIndex:
         cpython_root: Path,
         lexer: Any,
         *,
-        reviewed_helper_contracts: Mapping[str, AtomicContract] | None = None,
+        atomic_contract_catalog: AtomicContractCatalog = (
+            DEFAULT_ATOMIC_CONTRACT_CATALOG
+        ),
         source_overrides: Mapping[str, Path] | None = None,
     ) -> "SourceEffectIndex":
         root = cpython_root.resolve()
@@ -422,13 +509,13 @@ class SourceEffectIndex:
             baseline = cls.build_all(
                 root,
                 lexer,
-                reviewed_helper_contracts=reviewed_helper_contracts,
+                atomic_contract_catalog=atomic_contract_catalog,
             )
             replacement = cls.build(
                 root,
                 lexer,
                 tuple(sorted(overrides)),
-                reviewed_helper_contracts=reviewed_helper_contracts,
+                atomic_contract_catalog=atomic_contract_catalog,
                 source_overrides=overrides,
                 known_local_names=(
                     region.provenance_name for region in baseline.regions
@@ -478,12 +565,8 @@ class SourceEffectIndex:
         source_fingerprint = _source_files_fingerprint(
             root, relative_files, source_overrides=overrides
         )
-        contract_fingerprint = _hash_json({
-            name: asdict(contract)
-            for name, contract in sorted(
-                (reviewed_helper_contracts or {}).items()
-            )
-        })
+        atomic_contract_catalog.validate()
+        contract_fingerprint = atomic_contract_catalog.semantic_sha256
         lexer_identity = str(getattr(lexer, "__file__", type(lexer)))
         cache_key = (
             str(root), source_fingerprint, contract_fingerprint, lexer_identity
@@ -495,7 +578,7 @@ class SourceEffectIndex:
             root,
             lexer,
             relative_files,
-            reviewed_helper_contracts=reviewed_helper_contracts,
+            atomic_contract_catalog=atomic_contract_catalog,
             source_overrides=overrides,
         )
         if len(_SOURCE_EFFECT_INDEX_CACHE) >= 4:
@@ -1517,7 +1600,7 @@ class SourceEffectIndex:
                         for owner in eligible_regions
                         for effect in owner.effects
                         if effect.atomic_contract_id
-                        and _contract_is_observable(effect.atomic_contract_id)
+                        and effect.atomic_contract_observable is True
                     )
                     if writes and branches and not observable:
                         selected = (
@@ -2028,15 +2111,6 @@ def _aggregate_declarations_from_tokens(
     return layouts, aliases
 
 
-def _aggregate_layouts_from_tokens(
-    tokens: list[Any],
-) -> dict[str, tuple[str, ...]]:
-    """Backward-compatible view of directly declared aggregate layouts."""
-
-    layouts, _aliases = _aggregate_declarations_from_tokens(tokens)
-    return layouts
-
-
 def _initializer_binding_target(tokens: Sequence[Any]) -> str:
     identifiers = tuple(
         token.text for token in tokens if _is_identifier(token.text)
@@ -2049,24 +2123,69 @@ def _initializer_regions_from_tokens(
     tokens: list[Any],
     aggregate_layouts: Mapping[str, tuple[str, ...]],
 ) -> tuple[SourceEffectRegion, ...]:
-    """Represent global C aggregate initializer bindings as SourceEffectIR."""
+    """Represent global C aggregate/dispatch initializers as SourceEffectIR.
+
+    Besides ordinary ``Type value = { ... }`` aggregates, CPython uses
+    qualified arrays such as::
+
+        const binaryfunc table[] = { [NB_ADD] = PyNumber_Add, ... };
+
+    The old two-token declaration recognizer silently skipped those tables.
+    Discovering the declaration from its top-level ``= {`` pair keeps array
+    selector edges in the same IR as struct-slot bindings.  Concrete selector
+    and provider spellings remain provenance; their binding graph is hashed
+    after canonicalization.
+    """
 
     regions = []
-    for index in range(len(tokens) - 4):
-        type_name = tokens[index].text
-        variable = tokens[index + 1].text
-        if (
-            not _is_identifier(type_name)
-            or not _is_identifier(variable)
-            or tokens[index + 2].text != "="
-            or tokens[index + 3].text != "{"
-        ):
+    seen_declarations: set[tuple[int, int]] = set()
+    for equals in range(1, len(tokens) - 1):
+        if tokens[equals].text != "=" or tokens[equals + 1].text != "{":
             continue
+        cursor = equals - 1
+        # Skip one or more array declarators (``name[]``/``name[N]``).
+        while cursor >= 0 and tokens[cursor].text == "]":
+            depth = 1
+            cursor -= 1
+            while cursor >= 0 and depth:
+                if tokens[cursor].text == "]":
+                    depth += 1
+                elif tokens[cursor].text == "[":
+                    depth -= 1
+                cursor -= 1
+        if cursor < 0 or not _is_identifier(tokens[cursor].text):
+            continue
+        variable_index = cursor
+        variable = tokens[variable_index].text
+
+        # A global declaration begins after the preceding top-level statement
+        # delimiter.  Requiring at least one type-like identifier rejects
+        # compound-literal and assignment bodies without naming CPython
+        # provider functions.
+        declaration_start = variable_index - 1
+        while declaration_start >= 0 and tokens[declaration_start].text not in {
+            ";", "{", "}",
+        }:
+            declaration_start -= 1
+        declaration_start += 1
+        declaration_identifiers = tuple(
+            token.text
+            for token in tokens[declaration_start:variable_index]
+            if _is_identifier(token.text)
+            and token.text not in {"const", "static", "extern", "volatile"}
+        )
+        if not declaration_identifiers:
+            continue
+        type_name = declaration_identifiers[-1]
         try:
-            body_close = _matching(tokens, index + 3, "{", "}")
+            body_close = _matching(tokens, equals + 1, "{", "}")
         except Exception:
             continue
-        entries = _split_top_level(tokens[index + 4 : body_close], ",")
+        declaration_key = (declaration_start, body_close)
+        if declaration_key in seen_declarations:
+            continue
+        seen_declarations.add(declaration_key)
+        entries = _split_top_level(tokens[equals + 2 : body_close], ",")
         layout = aggregate_layouts.get(type_name, ())
         effects = []
         positional_index = 0
@@ -2083,6 +2202,18 @@ def _initializer_regions_from_tokens(
             ):
                 field = entry[1].text
                 value = entry[3:]
+            elif entry[0].text == "[":
+                try:
+                    designator_close = _matching(list(entry), 0, "[", "]")
+                except Exception:
+                    continue
+                if (
+                    designator_close + 1 >= len(entry)
+                    or entry[designator_close + 1].text != "="
+                ):
+                    continue
+                field = _render(entry[1:designator_close])
+                value = entry[designator_close + 2 :]
             else:
                 if positional_index < len(layout):
                     field = layout[positional_index]
@@ -2108,15 +2239,17 @@ def _initializer_regions_from_tokens(
             "kind": "initializer",
             "name": variable,
             "type": type_name,
-            "body": _render(tokens[index + 4 : body_close]),
-            "start": tokens[index].line,
+            "body": _render(tokens[equals + 2 : body_close]),
+            "start": tokens[declaration_start].line,
             "end": tokens[body_close].line,
         }
         regions.append(SourceEffectRegion(
             region_kind="initializer",
             provenance_name=variable,
             span=SourceSpan(
-                source_file, tokens[index].line, tokens[body_close].line
+                source_file,
+                tokens[declaration_start].line,
+                tokens[body_close].line,
             ),
             parameters=(),
             effects=tuple(effects),
@@ -2864,7 +2997,7 @@ def _opcode_argument_variants(
 
 def _atomic_opcode_install_effects(
     effects: tuple[SourceEffect, ...],
-    reviewed_contracts: Mapping[str, AtomicContract],
+    catalog: AtomicContractCatalog,
 ) -> tuple[SourceEffect, ...]:
     """Lift a reviewed atomic opcode-field store into an install effect.
 
@@ -2885,9 +3018,7 @@ def _atomic_opcode_install_effects(
     for effect in effects:
         if effect.kind != "call":
             continue
-        contract = _atomic_contract_for_call(
-            effect.subject, reviewed_contracts
-        )
+        contract = _atomic_contract_for_call(effect.subject, catalog)
         if contract is None or contract.contract_id != "atomic-store":
             continue
         if _field_kind(" ".join(effect.arguments)) != "opcode-field":
@@ -2921,15 +3052,15 @@ def _atomic_opcode_install_effects(
 def _canonicalize_region(
     region: SourceEffectRegion,
     local_function_names: frozenset[str],
-    reviewed_contracts: Mapping[str, AtomicContract],
+    catalog: AtomicContractCatalog,
 ) -> SourceEffectRegion:
     provider_contract = (
-        _atomic_contract_for_call(region.provenance_name, reviewed_contracts)
+        _atomic_contract_for_call(region.provenance_name, catalog)
         if region.region_kind == "function"
         else None
     )
     region_effects = _atomic_opcode_install_effects(
-        region.effects, reviewed_contracts
+        region.effects, catalog
     )
     if provider_contract is not None:
         region_effects = (
@@ -2962,16 +3093,13 @@ def _canonicalize_region(
         contract = (
             provider_contract
             if effect.kind == "provides"
-            else AtomicContract(
-                "opcode-install",
-                "opcode-write",
-                False,
-                "reviewed opcode installation write",
+            else _atomic_contract_for_source_binding(
+                "source.noncall.opcode-install", catalog
             )
             if is_install_call
-            else _atomic_contract_for_call(effect.subject, reviewed_contracts)
+            else _atomic_contract_for_call(effect.subject, catalog)
             if effect.kind == "call"
-            else _atomic_contract_for_noncall(effect)
+            else _atomic_contract_for_noncall(effect, catalog)
         )
         if contract is not None:
             semantic_subject = f"contract:{contract.contract_id}"
@@ -3041,11 +3169,14 @@ def _canonicalize_region(
                 atomic_contract_sha256=(
                     None if contract is None else contract.semantic_hash
                 ),
+                atomic_contract_observable=(
+                    None if contract is None else contract.observable
+                ),
             )
         )
 
     effects, dataflow = _attach_dataflow(tuple(canonical), local_map)
-    effects = _infer_dataflow_atomic_contracts(effects, dataflow)
+    effects = _infer_dataflow_atomic_contracts(effects, dataflow, catalog)
     order_edges = tuple(
         SourceOrderEdge(index, index + 1)
         for index in range(max(0, len(effects) - 1))
@@ -3085,1126 +3216,105 @@ def _normalize_expression(value: str, local_map: Mapping[str, str]) -> str:
     )
 
 
+
 def _atomic_contract_for_call(
-    name: str, reviewed: Mapping[str, AtomicContract]
+    name: str, catalog: AtomicContractCatalog = DEFAULT_ATOMIC_CONTRACT_CATALOG
 ) -> AtomicContract | None:
-    if name in reviewed:
-        return reviewed[name]
+    """Resolve one source primitive through the independent common catalog."""
+
     if "->" in name or "." in name:
         identifiers = _IDENTIFIER_RE.findall(name)
         if identifiers:
             terminal = identifiers[-1]
-            if terminal in reviewed:
-                return reviewed[terminal]
             name = terminal
-    if name == "PyStackRef_AsPyObjectBorrow":
-        return AtomicContract(
-            "stackref-borrow-projection",
-            "pure-projection",
-            False,
-            "reviewed projection from a live stack reference to its borrowed object",
-        )
-    if name in {
-        "_PyType_CAST",
-        "_PyFunction_CAST",
-        "_PyCFunctionObject_CAST",
-        "_PyList_CAST",
-        "_PyTuple_CAST",
-        "_PyTuple_ITEMS",
-        "_Py_CAST",
-    }:
-        return AtomicContract(
-            "checked-representation-projection",
-            "pure-projection",
-            False,
-            "reviewed representation cast/projection under an explicit runtime invariant",
-        )
-    if name in {
-        "_PyCFunctionFast_CAST",
-        "_PyCFunctionFastWithKeywords_CAST",
-    }:
-        return AtomicContract(
-            (
-                "native-fast-keywords-entrypoint-projection"
-                if "WithKeywords" in name
-                else "native-fast-entrypoint-projection"
-            ),
-            "pure-projection",
-            False,
-            "reviewed projection of a validated native fastcall entrypoint",
-        )
-    if name == "_PyCFunctionFast_CAST()":
-        return AtomicContract(
-            "native-fast-call-boundary",
-            "native-call",
-            True,
-            "reviewed invocation through a METH_FASTCALL entrypoint",
-        )
-    if name == "_PyCFunctionFastWithKeywords_CAST()":
-        return AtomicContract(
-            "native-fast-keywords-call-boundary",
-            "native-call",
-            True,
-            "reviewed invocation through a METH_FASTCALL|METH_KEYWORDS entrypoint",
-        )
-    if name in {
-        "_Py_BuiltinCallFast_StackRef",
-        "_Py_BuiltinCallFastWithKeywords_StackRef",
-    }:
-        return AtomicContract(
-            (
-                "builtin-fast-keywords-call-boundary"
-                if "Keywords" in name
-                else "builtin-fast-call-boundary"
-            ),
-            "native-call",
-            True,
-            "reviewed exact-builtin fastcall boundary",
-        )
-    if name in {
-        "_PyCallMethodDescriptorFast_StackRef",
-        "_PyCallMethodDescriptorFastWithKeywords_StackRef",
-    }:
-        return AtomicContract(
-            (
-                "method-descriptor-fast-keywords-call-boundary"
-                if "Keywords" in name
-                else "method-descriptor-fast-call-boundary"
-            ),
-            "native-call",
-            True,
-            "reviewed exact-method-descriptor fastcall boundary",
-        )
-    if name == "_PyCFunction_TrampolineCall":
-        return AtomicContract(
-            "native-trampoline-call-boundary",
-            "native-call",
-            True,
-            "reviewed recursion-guarded native trampoline call boundary",
-        )
-    if name == "_Py_OPCODE":
-        return AtomicContract(
-            "opcode-read",
-            "instruction-read",
-            False,
-            "reviewed projection of the opcode field from an instruction word",
-        )
-    if name == "Py_TYPE":
-        return AtomicContract(
-            "exact-type-projection",
-            "pure-projection",
-            False,
-            "reviewed projection of an object's exact runtime type",
-        )
-    if name == "PyObject_Str":
-        return AtomicContract(
-            "string-conversion-boundary",
-            "python-call",
-            True,
-            "reviewed Python string-conversion call and exception boundary",
-        )
-    if name == "PySequence_Tuple":
-        return AtomicContract(
-            "tuple-conversion-boundary",
-            "python-call",
-            True,
-            "reviewed Python tuple-conversion call and exception boundary",
-        )
-    if name == "_Py_Check_ArgsIterable":
-        return AtomicContract(
-            "argument-iterable-check",
-            "python-call",
-            True,
-            "reviewed extended-call iterable validation and TypeError boundary",
-        )
-    if name == "PyObject_Length":
-        return AtomicContract(
-            "length-query-boundary",
-            "python-call",
-            True,
-            "reviewed Python length protocol call and exception boundary",
-        )
-    if name == "PyLong_FromSsize_t":
-        return AtomicContract(
-            "ssize-int-boxing-boundary",
-            "allocation",
-            True,
-            "reviewed boxing of a Py_ssize_t result with allocation failure",
-        )
-    if name == "_Py_CallBuiltinClass_StackRef":
-        return AtomicContract(
-            "builtin-class-call-boundary",
-            "python-call",
-            True,
-            "reviewed exact builtin-class vectorcall boundary",
-        )
-    if name == "tp_vectorcall":
-        return AtomicContract(
-            "type-vectorcall-boundary",
-            "python-call",
-            True,
-            "reviewed invocation through a validated type vectorcall slot",
-        )
-    if name == "PyObject_IsInstance":
-        return AtomicContract(
-            "isinstance-call-boundary",
-            "python-call",
-            True,
-            "reviewed Python instance-check protocol and exception boundary",
-        )
-    if name == "_PyList_AppendTakeRef":
-        return AtomicContract(
-            "list-append-mutation-boundary",
-            "heap-mutation",
-            True,
-            "reviewed list append ownership transfer and mutation boundary",
-        )
-    if name == "PyType_GenericAlloc":
-        return AtomicContract(
-            "object-allocation-boundary",
-            "allocation",
-            True,
-            "reviewed generic type allocation and failure boundary",
-        )
-    if name == "_PyFrame_PushTrampolineUnchecked":
-        return AtomicContract(
-            "frame-entry",
-            "frame-entry",
-            True,
-            "reviewed trampoline-frame allocation and entry boundary",
-        )
-    if name == "_PyThreadState_HasStackSpace":
-        return AtomicContract(
-            "stack-space-predicate",
-            "predicate",
-            False,
-            "reviewed native stack-space availability predicate",
-        )
-    if name == "_PyEval_FrameClearAndPop":
-        return AtomicContract(
-            "frame-cleanup-boundary",
-            "frame-cleanup",
-            True,
-            "reviewed frame clear-and-pop failure cleanup boundary",
-        )
-    if name == "_PyFrame_GetBytecode":
-        return AtomicContract(
-            "frame-bytecode-projection",
-            "pure-projection",
-            False,
-            "reviewed projection of a frame's current bytecode array",
-        )
-    if name == "STACKREFS_TO_PYOBJECTS":
-        return AtomicContract(
-            "stackref-array-conversion",
-            "allocation-and-projection",
-            True,
-            "reviewed stack-reference array conversion with allocation failure boundary",
-        )
-    if name == "STACKREFS_TO_PYOBJECTS_CLEANUP":
-        return AtomicContract(
-            "stackref-array-cleanup",
-            "allocation-cleanup",
-            False,
-            "reviewed cleanup paired with stack-reference array conversion",
-        )
-    if name == "CONVERSION_FAILED":
-        return AtomicContract(
-            "stackref-conversion-failure-predicate",
-            "predicate",
-            False,
-            "reviewed failure predicate for stack-reference array conversion",
-        )
-    if name == "write_u32":
-        return AtomicContract(
-            "atomic-store",
-            "atomic-write",
-            False,
-            "reviewed 32-bit inline-cache write primitive",
-        )
-    if name == "_PyType_IsReady":
-        return AtomicContract(
-            "type-readiness-predicate",
-            "predicate",
-            False,
-            "reviewed type-readiness predicate",
-        )
-    if name in {"_PyDictKeys_StringLookupSplit", "_PyDict_LookupIndex"}:
-        return AtomicContract(
-            "dict-index-lookup",
-            "pure-lookup",
-            False,
-            "reviewed dictionary key-to-index lookup",
-        )
-    if name == "_PyObject_InlineValues":
-        return AtomicContract(
-            "inline-values-projection",
-            "pure-projection",
-            False,
-            "reviewed managed-object inline-values projection",
-        )
-    if name == "_PyObject_GetManagedDict":
-        return AtomicContract(
-            "managed-dict-projection",
-            "pure-projection",
-            False,
-            "reviewed managed-object dictionary projection",
-        )
-    if name == "_PyDictValues_AddToInsertionOrder":
-        return AtomicContract(
-            "insertion-order-transition",
-            "container-mutation",
-            True,
-            "reviewed managed inline-values insertion-order transition",
-        )
-    if name == "_PyDict_HasSplitTable":
-        return AtomicContract(
-            "dict-layout-predicate",
-            "predicate",
-            False,
-            "reviewed dictionary split-table layout predicate",
-        )
-    if name == "_PyDict_EnsureSharedOnRead":
-        return AtomicContract(
-            "dict-sharing-transition",
-            "concurrency-state",
-            False,
-            "reviewed free-threaded dictionary sharing transition",
-        )
-    if name == "_PyDict_NotifyEvent":
-        return AtomicContract(
-            "dict-invalidation-notification",
-            "observable-mutation",
-            True,
-            "reviewed dictionary watcher notification boundary",
-        )
-    if name == "PyObject_SetAttr":
-        return AtomicContract(
-            "generic-attribute-assignment",
-            "protocol-dispatch",
-            True,
-            "reviewed generic attribute-assignment boundary",
-        )
-    if name == "PyStackRef_AsPyObjectSteal":
-        return AtomicContract(
-            "stackref-ownership",
-            "ownership-transition",
-            False,
-            "reviewed transfer from a live stack reference to an owned object",
-        )
-    if name == "PyStackRef_MakeHeapSafe":
-        return AtomicContract(
-            "stackref-heap-safe",
-            "ownership-transition",
-            False,
-            "reviewed conversion of a live stack reference to heap-safe ownership",
-        )
-    if name == "PyStackRef_TYPE":
-        return AtomicContract(
-            "stackref-type-projection",
-            "pure-projection",
-            False,
-            "reviewed projection from a live stack reference to its exact runtime type",
-        )
-    if name in {"PyStackRef_Wrap", "PyStackRef_Unwrap"}:
-        return AtomicContract(
-            "stackref-representation-codec",
-            "pure-conversion",
-            False,
-            "reviewed stack-reference representation conversion",
-        )
-    if name in {"EXIT_IF", "DEOPT_IF"}:
-        return AtomicContract(
-            "guard-control-exit",
-            "control",
-            False,
-            "reviewed guard exit or deoptimization transfer",
-        )
-    if name in {"DEAD", "INPUTS_DEAD"}:
-        return AtomicContract(
-            "lifetime-marker",
-            "internal-check",
-            False,
-            "reviewed cases-generator dead-value marker",
-        )
-    if name in {
-        "LOAD_IP", "LOAD_SP", "SYNC_SP", "SAVE_STACK", "RELOAD_STACK",
-        "_PyFrame_SetStackPointer", "_PyFrame_StackPush",
-        "_PyFrame_GetStackPointer",
-    }:
-        return AtomicContract(
-            "frame-stack-transition",
-            "frame-state",
-            False,
-            "reviewed interpreter frame instruction/stack state transition",
-        )
-    if name in {
-        "DTRACE_FUNCTION_ENTRY", "LLTRACE_RESUME_FRAME", "RECORD_VALUE",
-    }:
-        return AtomicContract(
-            "monitoring-boundary",
-            "monitoring",
-            True,
-            "reviewed observable tracing or instrumentation boundary",
-        )
-    if name in {"IS_PEP523_HOOKED", "gen_try_set_executing"}:
-        return AtomicContract(
-            "generator-frame-predicate",
-            "predicate",
-            False,
-            "reviewed generator/frame execution-state predicate",
-        )
-    if name == "PyStackRef_IsNull":
-        return AtomicContract(
-            "iterator-marker-predicate",
-            "predicate",
-            False,
-            "reviewed null iterator-marker predicate",
-        )
-    if name == "PyStackRef_IsNone":
-        return AtomicContract(
-            "iterator-none-predicate",
-            "predicate",
-            False,
-            "reviewed exact-None iterator value predicate",
-        )
-    if name in {"PyStackRef_IsError", "PyStackRef_IsValid"}:
-        return AtomicContract(
-            "iterator-result-predicate",
-            "predicate",
-            False,
-            "reviewed tagged iterator result/error predicate",
-        )
-    if name in {"_PyForIter_VirtualIteratorNext", "_PyIter_Send"}:
-        return AtomicContract(
-            "iterator-boundary",
-            "iterator-transition",
-            True,
-            "reviewed iterator send/virtual-next transition",
-        )
-    if name == "_PyEval_GetIter":
-        return AtomicContract(
-            "iterator-producer",
-            "iterator-transition",
-            True,
-            "reviewed generic iterator construction boundary",
-        )
-    if name == "DISPATCH_INLINED":
-        return AtomicContract(
-            "checked-frame-dispatch",
-            "frame-transition",
-            True,
-            "reviewed transfer into the interpreter start-frame path, including its recursion check",
-        )
-    if name == "PyObject_CallMethodOneArg":
-        return AtomicContract(
-            "observable-call",
-            "python-call",
-            True,
-            "reviewed Python-visible one-argument method call boundary",
-        )
-    if name == "_PyGen_FetchStopIterationValue":
-        return AtomicContract(
-            "exception-boundary",
-            "exception",
-            True,
-            "reviewed StopIteration value extraction and error boundary",
-        )
-    if name == "_Py_ID":
-        return AtomicContract(
-            "identifier-projection",
-            "pure-projection",
-            False,
-            "reviewed static interned-identifier projection",
-        )
-    if name in {"_PyLong_CompactValue", "_PyLong_IsNonNegativeCompact"}:
-        return AtomicContract(
-            (
-                "compact-integer-projection"
-                if name == "_PyLong_CompactValue"
-                else "nonnegative-compact-integer-predicate"
-            ),
-            "pure-projection" if name == "_PyLong_CompactValue" else "predicate",
-            False,
-            "reviewed compact-integer value or range operation",
-        )
-    if name == "_PyList_ITEMS":
-        return AtomicContract(
-            "list-storage-projection",
-            "pure-projection",
-            False,
-            "reviewed exact-list storage projection",
-        )
-    if name == "_PyDict_SetItem_Take2":
-        return AtomicContract(
-            "dict-item-mutation",
-            "container-mutation",
-            True,
-            "reviewed dictionary mutation with owned key/value inputs",
-        )
-    if name == "PyObject_SetItem":
-        return AtomicContract(
-            "generic-item-assignment",
-            "protocol-dispatch",
-            True,
-            "reviewed generic item-assignment dispatch and Python-exception boundary",
-        )
-    if name in {"GLOBALS", "BUILTINS"}:
-        return AtomicContract(
-            "namespace-projection",
-            "pure-projection",
-            False,
-            "reviewed interpreter namespace dictionary projection",
-        )
-    if name in {"DK_IS_UNICODE", "DK_UNICODE_ENTRIES", "DK_SIZE"}:
-        return AtomicContract(
-            {
-                "DK_IS_UNICODE": "dict-unicode-layout-predicate",
-                "DK_UNICODE_ENTRIES": "dict-entry-array-projection",
-                "DK_SIZE": "dict-capacity-projection",
-            }[name],
-            "pure-projection",
-            False,
-            "reviewed exact-dictionary key-layout operation",
-        )
-    if name == "_Py_TryIncrefCompareStackRef":
-        return AtomicContract(
-            "stable-dict-entry-read",
-            "ownership-transition",
-            False,
-            "reviewed stable dictionary entry read with owned stack-reference result",
-        )
-    if name == "_PyDict_LookupIndexAndValue":
-        return AtomicContract(
-            "dict-index-lookup",
-            "container-read",
-            False,
-            "reviewed exact-dictionary name-to-index and value lookup",
-        )
-    if name == "_PyDict_GetKeysVersionForCurrentState":
-        return AtomicContract(
-            "dict-keys-version-producer",
-            "version-read",
-            False,
-            "reviewed watched dictionary keys-version production",
-        )
-    if name == "PyDict_Watch":
-        return AtomicContract(
-            "dict-invalidation-registration",
-            "invalidation-registration",
-            False,
-            "reviewed dictionary mutation watcher registration",
-        )
-    if name == "PyMutex_IsLocked":
-        return AtomicContract(
-            "lock-state-predicate",
-            "predicate",
-            False,
-            "reviewed interpreter lock-state predicate",
-        )
-    if name == "_PyEval_LoadGlobalStackRef":
-        return AtomicContract(
-            "generic-global-lookup",
-            "protocol-dispatch",
-            True,
-            "reviewed ordered globals-then-builtins lookup and NameError boundary",
-        )
-    if name == "_PySuper_Lookup":
-        return AtomicContract(
-            "super-lookup-boundary",
-            "descriptor-dispatch",
-            True,
-            "reviewed super MRO lookup, descriptor dispatch, and exception boundary",
-        )
-    if name in {
-        "PyObject_Call",
-        "PyObject_Vectorcall",
-        "_Py_VectorCall_StackRefSteal",
-        "_Py_VectorCallInstrumentation_StackRefSteal",
-    }:
-        return AtomicContract(
-            "generic-call-boundary",
-            "python-call",
-            True,
-            "reviewed generic object/vector call and Python-exception boundary",
-        )
-    if name in {"PyFunction_GET_CODE", "PyFunction_GET_GLOBALS"}:
-        return AtomicContract(
-            "python-function-state-projection",
-            "pure-projection",
-            False,
-            "reviewed projection from an exact Python function",
-        )
-    if name == "PyObject_GetAttr":
-        return AtomicContract(
-            "generic-attribute-lookup",
-            "descriptor-dispatch",
-            True,
-            "reviewed generic attribute lookup and descriptor/exception boundary",
-        )
-    if name == "GETITEM":
-        return AtomicContract(
-            "indexed-static-read",
-            "pure-read",
-            False,
-            "reviewed indexed read from an interpreter-owned static table",
-        )
-    if name == "Py_CLEAR":
-        return AtomicContract(
-            "reference-count-transition",
-            "ownership-transition",
-            True,
-            "reviewed clear-and-decref ownership transition",
-        )
-    if name == "_PyUnicode_EqualToASCIIString":
-        return AtomicContract(
-            "compiler-name-predicate",
-            "predicate",
-            False,
-            "reviewed compiler identifier-to-ASCII predicate",
-        )
-    if name == "_PyST_GetScope":
-        return AtomicContract(
-            "compiler-scope-read",
-            "pure-read",
-            False,
-            "reviewed symbol-table scope lookup",
-        )
-    if name == "asdl_seq_LEN":
-        return AtomicContract(
-            "ast-sequence-length",
-            "pure-read",
-            False,
-            "reviewed AST sequence length projection",
-        )
-    if name == "asdl_seq_GET":
-        return AtomicContract(
-            "ast-sequence-item",
-            "pure-read",
-            False,
-            "reviewed AST sequence item projection",
-        )
-    if name in {"SYMTABLE_ENTRY", "SYMTABLE", "METADATA"}:
-        return AtomicContract(
-            "compiler-metadata-projection",
-            "pure-projection",
-            False,
-            "reviewed compiler metadata projection",
-        )
-    if name == "_PyCompile_GetRefType":
-        return AtomicContract(
-            "compiler-reference-kind",
-            "pure-read",
-            False,
-            "reviewed compiler closure-reference classification",
-        )
-    if name in {"RETURN_IF_ERROR", "RETURN_IF_ERROR_IN_SCOPE"}:
-        return AtomicContract(
-            "compiler-error-propagation",
-            "exception-boundary",
-            False,
-            "reviewed compiler error propagation boundary",
-        )
-    if name == "ADDOP_NAME":
-        return AtomicContract(
-            "bytecode-name-emission",
-            "compiler-emission",
-            False,
-            "reviewed name-bearing bytecode emission",
-        )
-    if name in {"ADDOP", "ADDOP_I"}:
-        return AtomicContract(
-            "bytecode-emission",
-            "compiler-emission",
-            False,
-            "reviewed bytecode emission",
-        )
-    if name in {"VISIT", "VISIT_SEQ"}:
-        return AtomicContract(
-            "compiler-recursive-visit",
-            "compiler-traversal",
-            False,
-            "reviewed recursive AST compilation",
-        )
-    if name == "LOC":
-        return AtomicContract(
-            "source-location-projection",
-            "pure-projection",
-            False,
-            "reviewed AST source-location projection",
-        )
-    if name == "_PyCompile_MaybeMangle":
-        return AtomicContract(
-            "compiler-name-mangling",
-            "compiler-operation",
-            False,
-            "reviewed compiler identifier mangling",
-        )
-    if name == "_PyCompile_DictAddObj":
-        return AtomicContract(
-            "compiler-name-index",
-            "compiler-operation",
-            False,
-            "reviewed compiler name-table insertion and index production",
-        )
-    if name == "_PyAsyncGenASend_Send":
-        return AtomicContract(
-            "async-generator-send-boundary",
-            "iterator-transition",
-            True,
-            "reviewed async-generator asend transition and exception boundary",
-        )
-    if name == "PyStackRef_CLOSE_SPECIALIZED":
-        return AtomicContract(
-            "reference-count-transition",
-            "ownership-transition",
-            True,
-            "reviewed specialized stack-reference close and finalizer boundary",
-        )
-    if name == "PySequence_Contains":
-        return AtomicContract(
-            "generic-membership-dispatch",
-            "protocol-dispatch",
-            True,
-            "reviewed sequence membership dispatch and iterator fallback boundary",
-        )
-    if name in {"PyDict_Contains", "dict_contains"}:
-        return AtomicContract(
-            "dict-membership",
-            "membership-operation",
-            True,
-            "reviewed dictionary-family membership helper contract",
-        )
-    if name in {"_PySet_Contains", "set_contains"}:
-        return AtomicContract(
-            "set-membership",
-            "membership-operation",
-            True,
-            "reviewed set-family membership helper contract",
-        )
-    if name == "_PySequence_IterSearch":
-        return AtomicContract(
-            "iterator-membership-fallback",
-            "protocol-dispatch",
-            True,
-            "reviewed iterator-based membership fallback boundary",
-        )
-    if name == "_Py_CheckSlotResult":
-        return AtomicContract(
-            "slot-result-validation",
-            "exception-boundary",
-            True,
-            "reviewed slot return-value validation and SystemError boundary",
-        )
-    if name == "Py_SAFE_DOWNCAST":
-        return AtomicContract(
-            "integer-narrowing-projection",
-            "pure-conversion",
-            False,
-            "reviewed range-preserving integer narrowing conversion",
-        )
-    if name == "PyList_GET_SIZE":
-        return AtomicContract(
-            "list-length-read",
-            "pure-read",
-            False,
-            "reviewed exact-list length read",
-        )
-    if name in {"PyList_GET_ITEM", "_PyList_GetItemRefNoLock"}:
-        return AtomicContract(
-            "list-item-read",
-            "container-read",
-            False,
-            "reviewed exact-list indexed item read",
-        )
-    if name == "PyTuple_GET_SIZE":
-        return AtomicContract(
-            "tuple-length-read",
-            "pure-read",
-            False,
-            "reviewed exact-tuple length read, independent of the tuple's role",
-        )
-    if name == "PyTuple_GET_ITEM":
-        return AtomicContract(
-            "tuple-item-read",
-            "container-read",
-            False,
-            "reviewed exact-tuple indexed item read",
-        )
-    if name == "PyLong_FromLong":
-        return AtomicContract(
-            "integer-boxing-allocation",
-            "allocation",
-            True,
-            "reviewed integer boxing allocation and exception boundary",
-        )
-    if name in {
-        "Py_DECREF", "Py_XDECREF", "Py_INCREF", "Py_XINCREF",
-        "Py_NewRef", "Py_XNewRef",
-    }:
-        return AtomicContract(
-            "reference-count-transition",
-            "ownership-transition",
-            True,
-            "reviewed Python ownership transition, including finalizer boundary",
-        )
-    if name.startswith(("FT_ATOMIC_LOAD", "_Py_atomic_load", "Py_atomic_load")):
-        return AtomicContract(
-            "atomic-load", "read", False, "reviewed atomic load effect"
-        )
-    if name.startswith(("FT_ATOMIC_STORE", "_Py_atomic_store", "Py_atomic_store")):
-        return AtomicContract(
-            "atomic-store", "write", False, "reviewed atomic store effect"
-        )
-    if name in {
-        "check_periodics", "check_periodics_at_end", "_Py_HandlePending",
-    }:
-        return AtomicContract(
-            "periodic-event-boundary",
-            "runtime-event-boundary",
-            True,
-            "reviewed pending-event handling boundary with Python-visible outcomes",
-        )
-    if name in {
-        "_Py_CHECK_EMSCRIPTEN_SIGNALS_PERIODICALLY",
-        "QSBR_QUIESCENT_STATE",
-    }:
-        return AtomicContract(
-            "periodic-runtime-maintenance",
-            "runtime-maintenance",
-            name == "_Py_CHECK_EMSCRIPTEN_SIGNALS_PERIODICALLY",
-            "reviewed periodic signal or quiescent-state maintenance boundary",
-        )
-    if name in {
-        "backoff_counter_triggers", "IS_JIT_TRACING",
-    }:
-        return AtomicContract(
-            "tier2-entry-predicate",
-            "predicate",
-            False,
-            "reviewed tier-2 eligibility predicate",
-        )
-    if name in {
-        "restart_backoff_counter", "initial_jump_backoff_counter",
-        "ADVANCE_ADAPTIVE_COUNTER",
-    }:
-        return AtomicContract(
-            "adaptive-counter-transition",
-            "counter-transition",
-            False,
-            "reviewed adaptive backoff counter transition",
-        )
-    if name in {"_PyJit_TryInitializeTracing", "_PyOptimizer_Optimize"}:
-        return AtomicContract(
-            "tier2-entry-boundary",
-            "tier2-boundary",
-            True,
-            "reviewed tier-2 construction boundary governed by the JitOracle contract",
-        )
-    if name in {"ENTER_TRACING", "GOTO_TIER_TWO"}:
-        return AtomicContract(
-            "tier2-entry-transfer",
-            "control",
-            False,
-            "reviewed transfer from tier-1 execution to a tier-2 continuation",
-        )
-    if name in {
-        "_PyFrame_GetCode", "_PyFrame_GetBytecode",
-        "_PyEval_GetExecutableCode",
-    }:
-        return AtomicContract(
-            "frame-code-projection",
-            "pure-projection",
-            False,
-            "reviewed frame-to-code or executable-bytecode projection",
-        )
-    if name == "_Py_Instrument":
-        return AtomicContract(
-            "instrumentation-boundary",
-            "instrumentation",
-            True,
-            "reviewed bytecode instrumentation boundary with Python-visible failure",
-        )
-    if (
-        name in {"ERROR_IF", "ERROR_NO_POP"}
-        or name.startswith(("PyErr_", "_PyErr_"))
-    ):
-        return AtomicContract(
-            "exception-boundary",
-            "exception",
-            True,
-            "reviewed observable Python exception-state boundary",
-        )
-    if name.startswith("_PyEval_Monitor"):
-        return AtomicContract(
-            "monitoring-boundary",
-            "monitoring",
-            True,
-            "reviewed observable monitoring callback boundary",
-        )
-    if name in {
-        "JUMPBY", "DISPATCH", "DISPATCH_SAME_OPARG", "SKIP_OVER",
-        "JUMP_TO_LABEL",
-    }:
-        return AtomicContract(
-            "control-transfer",
-            "control",
-            False,
-            "reviewed interpreter control-transfer primitive",
-        )
-    if name == "INSTR_OFFSET":
-        return AtomicContract(
-            "instruction-offset-projection",
-            "pure-projection",
-            False,
-            "reviewed projection of the current instruction offset",
-        )
-    if name == "INSTRUCTION_STATS":
-        return AtomicContract(
-            "instruction-statistic",
-            "diagnostic-counter",
-            False,
-            "reviewed non-observable interpreter instruction statistic",
-        )
-    if name == "assert":
-        return AtomicContract(
-            "assertion",
-            "internal-check",
-            False,
-            "reviewed non-semantic debug assertion",
-        )
-    if name == "PyObject_GetIter":
-        return AtomicContract(
-            "iterator-producer",
-            "iterator-construction",
-            True,
-            "reviewed generic iterator construction boundary",
-        )
-    if name == "PyStackRef_IsTaggedInt":
-        return AtomicContract(
-            "tagged-index-predicate",
-            "predicate",
-            False,
-            "reviewed tagged iterator-index predicate",
-        )
-    if name in {
-        "PyStackRef_TagInt", "PyStackRef_UntagInt",
-        "PyStackRef_IncrementTaggedIntNoOverflow",
-    }:
-        return AtomicContract(
-            "tagged-index-codec",
-            "pure-conversion",
-            False,
-            "reviewed tagged iterator-index encoding/decoding",
-        )
-    if name in {"_tp_iteritem", "tp_iternext"}:
-        return AtomicContract(
-            "iterator-boundary",
-            "iterator-transition",
-            True,
-            "reviewed indirect iterator slot dispatch boundary",
-        )
-    if name in {
-        "PyStackRef_CLOSE", "PyStackRef_XCLOSE",
-        "PyStackRef_FromPyObjectSteal", "PyStackRef_DUP",
-        "PyStackRef_FromPyObjectNew", "DECREF_INPUTS",
-    }:
-        return AtomicContract(
-            "stackref-ownership",
-            "ownership-transition",
-            name in {"PyStackRef_CLOSE", "PyStackRef_XCLOSE"},
-            "reviewed stack-reference ownership transition",
-        )
-    if name in {
-        "_PyObject_IsUniquelyReferenced",
-        "_Py_IsOwnedByCurrentThread",
-        "_PyObject_GC_IS_SHARED",
-        "_PyInterpreterState_IsSpecializationEnabled",
-    }:
-        return AtomicContract(
-            "runtime-state-predicate",
-            "predicate",
-            False,
-            "reviewed ownership/thread/GC-state predicate",
-        )
-    if name == "_PyInterpreterState_GET":
-        return AtomicContract(
-            "interpreter-state-projection",
-            "pure-projection",
-            False,
-            "reviewed projection of the current interpreter state",
-        )
-    if name in {
-        "SPECIALIZATION_FAIL",
-        "STAT_INC",
-        "CALL_STAT_INC",
-        "EVAL_CALL_STAT_INC_IF_FUNCTION",
-    }:
-        return AtomicContract(
-            "specialization-statistic",
-            "diagnostic-counter",
-            False,
-            "reviewed non-observable specialization statistic",
-        )
-    if name in {
-        "_Py_CheckRecursiveCall",
-        "_Py_EnterRecursiveCallTstate",
-        "_Py_EnterRecursivePy",
-        "_Py_ReachedRecursionLimit",
-        "_Py_MakeRecCheck",
-    }:
-        return AtomicContract(
-            "recursion-check",
-            "counter-boundary",
-            True,
-            "reviewed recursion counter/error boundary",
-        )
-    if name in {
-        "_PyEval_FramePushAndInit",
-        "_PyEvalFramePushAndInit",
-        "_PyEvalFramePushAndInit_Ex",
-        "_PyEval_EvalFramePushAndInit",
-        "_PyFrame_PushUnchecked",
-    }:
-        return AtomicContract(
-            "frame-entry", "frame-entry", True, "reviewed frame-entry boundary"
-        )
-    if name in {"PyIter_Next", "PyIter_NextItem", "_PyGen_Send"}:
-        return AtomicContract(
-            "iterator-boundary",
-            "iterator-transition",
-            True,
-            "reviewed iterator dispatch boundary",
-        )
-    if "CRITICAL_SECTION" in name:
-        return AtomicContract(
-            "critical-section",
-            "lock-boundary",
-            False,
-            "reviewed critical-section entry/exit effect",
-        )
-    if name in {"BEGIN_TYPE_LOCK", "END_TYPE_LOCK"}:
-        return AtomicContract(
-            "type-lock-boundary",
-            "lock-boundary",
-            False,
-            "reviewed type-cache lock entry/exit effect",
-        )
-    if (
-        name.endswith("Check")
-        or name.endswith("CheckExact")
-        or "_CheckExact" in name
-        or name in {"Py_IS_TYPE", "Py_TYPE", "LOCK_OBJECT", "UNLOCK_OBJECT"}
-    ):
-        return AtomicContract(
-            "predicate-or-lock",
-            "predicate",
-            False,
-            "reviewed predicate/lock primitive",
-        )
-    return None
+    try:
+        entry = catalog.resolve_source(name)
+    except AtomicContractCatalogError as error:
+        raise SourceEffectError(str(error)) from error
+    if entry is None:
+        return None
+    return _atomic_contract_from_catalog_entry(entry)
 
 
-def _atomic_contract_for_noncall(effect: SourceEffect) -> AtomicContract | None:
+def _atomic_contract_from_catalog_entry(
+    entry: ReviewedAtomicContractEntry,
+) -> AtomicContract:
+    effect_kind = entry.effect_kind
+    observable = entry.observable
+    if effect_kind is None or observable is None:
+        raise SourceEffectError(
+            "incomplete source primitive contract: "
+            f"{entry.contract_id}"
+        )
+    return AtomicContract(
+        contract_id=entry.semantic_id,
+        effect_kind=str(effect_kind),
+        observable=bool(observable),
+        reviewed_meaning=entry.reviewed_meaning,
+    )
+
+
+def _atomic_contract_for_source_binding(
+    binding: str,
+    catalog: AtomicContractCatalog = DEFAULT_ATOMIC_CONTRACT_CATALOG,
+) -> AtomicContract:
+    try:
+        entry = catalog.resolve_source_binding(binding)
+    except AtomicContractCatalogError as error:
+        raise SourceEffectError(str(error)) from error
+    if entry is None:
+        raise SourceEffectError(
+            f"unreviewed source evidence binding: {binding}"
+        )
+    return _atomic_contract_from_catalog_entry(entry)
+
+
+def _atomic_contract_for_noncall(
+    effect: SourceEffect,
+    catalog: AtomicContractCatalog = DEFAULT_ATOMIC_CONTRACT_CATALOG,
+) -> AtomicContract | None:
     if (
         effect.kind == "write"
         and _field_kind(effect.subject + " " + effect.value) == "cache-version"
         and "CLEARED" in effect.value.upper()
     ):
-        return AtomicContract(
-            "version-invalidation-write",
-            "version-invalidation",
-            False,
-            "reviewed transition of a versioned object to its cleared sentinel",
+        return _atomic_contract_for_source_binding(
+            "source.noncall.version-invalidation-write", catalog
         )
     if effect.kind == "compose" and effect.subject == "flush":
-        return AtomicContract(
-            "frame-stack-transition",
-            "frame-state",
-            False,
-            "reviewed cases-generator stack flush boundary",
+        return _atomic_contract_for_source_binding(
+            "source.noncall.frame-stack-flush", catalog
         )
     if effect.kind == "read" and effect.value.startswith("dsl-cache-width:"):
-        return AtomicContract(
-            "inline-cache-read",
-            "instruction-layout",
-            False,
-            "reviewed cases-generator cache operand consumption",
+        return _atomic_contract_for_source_binding(
+            "source.noncall.inline-cache-read", catalog
         )
     if (
         effect.kind == "write"
         and "PyStackRef_NULL" in effect.value
     ):
-        return AtomicContract(
-            "null-marker-write",
-            "stack-marker",
-            False,
-            "reviewed null stack-reference marker production",
+        return _atomic_contract_for_source_binding(
+            "source.noncall.null-marker-write", catalog
         )
     if effect.kind == "bind":
-        return AtomicContract(
-            "aggregate-slot-binding",
-            "static-binding",
-            False,
-            "reviewed static aggregate field-to-provider binding",
+        return _atomic_contract_for_source_binding(
+            "source.noncall.aggregate-slot-binding", catalog
         )
     if effect.kind == "install":
-        return AtomicContract(
-            "opcode-install",
-            "opcode-write",
-            False,
-            "reviewed opcode installation write",
+        return _atomic_contract_for_source_binding(
+            "source.noncall.opcode-install", catalog
         )
     if effect.kind == "cache-skip":
-        return AtomicContract(
-            "inline-cache-layout",
-            "instruction-layout",
-            False,
-            "reviewed cases-generator inline-cache consumption effect",
+        return _atomic_contract_for_source_binding(
+            "source.noncall.inline-cache-layout", catalog
         )
     if effect.kind == "case" and "Await_kind" in (
         effect.subject + " " + effect.value
     ):
-        return AtomicContract(
-            "await-expression-case",
-            "compiler-control",
-            False,
-            "reviewed compiler dispatch case for an await expression",
+        return _atomic_contract_for_source_binding(
+            "source.noncall.await-expression-case", catalog
         )
     return None
-
-
-def _contract_is_observable(contract_id: str) -> bool:
-    return contract_id in {
-        "exception-boundary",
-        "recursion-check",
-        "frame-entry",
-        "checked-frame-dispatch",
-        "iterator-boundary",
-        "observable-call",
-        "integer-boxing-allocation",
-        "monitoring-boundary",
-        "periodic-event-boundary",
-        "periodic-runtime-maintenance",
-        "tier2-entry-boundary",
-        "instrumentation-boundary",
-        "generic-membership-dispatch",
-        "dict-membership",
-        "set-membership",
-        "iterator-membership-fallback",
-        "membership-slot-dispatch",
-        "slot-result-validation",
-        "stackref-array-conversion",
-        "native-fast-call-boundary",
-        "native-fast-keywords-call-boundary",
-        "builtin-fast-call-boundary",
-        "builtin-fast-keywords-call-boundary",
-        "method-descriptor-fast-call-boundary",
-        "method-descriptor-fast-keywords-call-boundary",
-        "native-trampoline-call-boundary",
-        "method-descriptor-indirect-call-boundary",
-        "builtin-indirect-call-boundary",
-    }
 
 
 def _field_kind(value: str) -> str | None:
@@ -4372,6 +3482,7 @@ def _attach_dataflow(
 def _infer_dataflow_atomic_contracts(
     effects: tuple[SourceEffect, ...],
     dataflow: tuple[SourceDataflowEdge, ...],
+    catalog: AtomicContractCatalog,
 ) -> tuple[SourceEffect, ...]:
     """Classify indirect calls only when def-use proves their origin.
 
@@ -4392,42 +3503,27 @@ def _infer_dataflow_atomic_contracts(
             arguments = " ".join(effect.arguments)
             contract = None
             if effect.subject == "VISIT" and ". Await . value" in arguments:
-                contract = AtomicContract(
-                    "await-value-compilation",
-                    "compiler-emission",
-                    False,
-                    "reviewed compilation of the operand of an await expression",
+                contract = _atomic_contract_for_source_binding(
+                    "source.dataflow.await-value-compilation", catalog
                 )
             elif effect.subject == "ADDOP_I" and "GET_AWAITABLE" in arguments:
-                contract = AtomicContract(
-                    "bytecode-emit-get-awaitable",
-                    "compiler-emission",
-                    False,
-                    "reviewed GET_AWAITABLE bytecode emission",
+                contract = _atomic_contract_for_source_binding(
+                    "source.dataflow.bytecode-emit-get-awaitable", catalog
                 )
             elif effect.subject == "ADDOP" and "PUSH_NULL" in arguments:
-                contract = AtomicContract(
-                    "bytecode-emit-null-marker",
-                    "compiler-emission",
-                    False,
-                    "reviewed null-marker bytecode emission",
+                contract = _atomic_contract_for_source_binding(
+                    "source.dataflow.bytecode-emit-null-marker", catalog
                 )
             elif (
                 effect.subject == "ADDOP_LOAD_CONST"
                 and "Py_None" in arguments
             ):
-                contract = AtomicContract(
-                    "bytecode-emit-none-marker",
-                    "compiler-emission",
-                    False,
-                    "reviewed None marker bytecode emission",
+                contract = _atomic_contract_for_source_binding(
+                    "source.dataflow.bytecode-emit-none-marker", catalog
                 )
             elif effect.subject == "ADD_YIELD_FROM":
-                contract = AtomicContract(
-                    "bytecode-emit-yield-from",
-                    "compiler-emission",
-                    False,
-                    "reviewed yield-from/send loop bytecode emission",
+                contract = _atomic_contract_for_source_binding(
+                    "source.dataflow.bytecode-emit-yield-from", catalog
                 )
             if contract is not None:
                 result[order] = replace(
@@ -4435,6 +3531,7 @@ def _infer_dataflow_atomic_contracts(
                     semantic_subject=f"contract:{contract.contract_id}",
                     atomic_contract_id=contract.contract_id,
                     atomic_contract_sha256=contract.semantic_hash,
+                    atomic_contract_observable=contract.observable,
                 )
                 continue
         if (
@@ -4443,17 +3540,15 @@ def _infer_dataflow_atomic_contracts(
             and "PyStackRef_True" in effect.semantic_value
             and "PyStackRef_False" in effect.semantic_value
         ):
-            contract = AtomicContract(
-                "membership-result-normalization",
-                "boolean-normalization",
-                False,
-                "reviewed boolean membership result with oparg inversion",
+            contract = _atomic_contract_for_source_binding(
+                "source.dataflow.membership-result-normalization", catalog
             )
             result[order] = replace(
                 effect,
                 semantic_subject=f"contract:{contract.contract_id}",
                 atomic_contract_id=contract.contract_id,
                 atomic_contract_sha256=contract.semantic_hash,
+                atomic_contract_observable=contract.observable,
             )
             continue
         if (
@@ -4462,17 +3557,15 @@ def _infer_dataflow_atomic_contracts(
             and "sq_contains" in effect.subject.replace(" ", "").lower()
             and any(marker in effect.subject for marker in ("->", "."))
         ):
-            contract = AtomicContract(
-                "membership-slot-dispatch",
-                "protocol-dispatch",
-                True,
-                "reviewed indirect dispatch through sq_contains",
+            contract = _atomic_contract_for_source_binding(
+                "source.dataflow.membership-slot-dispatch", catalog
             )
             result[order] = replace(
                 effect,
                 semantic_subject=f"contract:{contract.contract_id}",
                 atomic_contract_id=contract.contract_id,
                 atomic_contract_sha256=contract.semantic_hash,
+                atomic_contract_observable=contract.observable,
             )
             continue
         if (
@@ -4489,11 +3582,8 @@ def _infer_dataflow_atomic_contracts(
             and definition.field_kind == "iterator-state"
             for definition in definitions
         ):
-            contract = AtomicContract(
-                "iterator-boundary",
-                "iterator-transition",
-                True,
-                "def-use-certified call through an iterator-state slot",
+            contract = _atomic_contract_for_source_binding(
+                "source.dataflow.iterator-state-dispatch", catalog
             )
             result[order] = replace(
                 effect,
@@ -4501,6 +3591,7 @@ def _infer_dataflow_atomic_contracts(
                 field_kind="iterator-state",
                 atomic_contract_id=contract.contract_id,
                 atomic_contract_sha256=contract.semantic_hash,
+                atomic_contract_observable=contract.observable,
             )
             continue
         definition_fields = {
@@ -4509,18 +3600,12 @@ def _infer_dataflow_atomic_contracts(
             if definition.kind == "write" and definition.field_kind is not None
         }
         if "method-descriptor-state" in definition_fields:
-            contract = AtomicContract(
-                "method-descriptor-indirect-call-boundary",
-                "native-call",
-                True,
-                "def-use-certified invocation of a method-descriptor entrypoint",
+            contract = _atomic_contract_for_source_binding(
+                "source.dataflow.method-descriptor-dispatch", catalog
             )
         elif "builtin-cfunction-state" in definition_fields:
-            contract = AtomicContract(
-                "builtin-indirect-call-boundary",
-                "native-call",
-                True,
-                "def-use-certified invocation of an exact builtin C entrypoint",
+            contract = _atomic_contract_for_source_binding(
+                "source.dataflow.builtin-cfunction-dispatch", catalog
             )
         else:
             continue
@@ -4529,6 +3614,7 @@ def _infer_dataflow_atomic_contracts(
             semantic_subject=f"contract:{contract.contract_id}",
             atomic_contract_id=contract.contract_id,
             atomic_contract_sha256=contract.semantic_hash,
+            atomic_contract_observable=contract.observable,
         )
     return tuple(result)
 
@@ -4546,6 +3632,7 @@ def _semantic_effect(effect: SourceEffect) -> dict[str, Any]:
         "field_kind": effect.field_kind,
         "atomic_contract": effect.atomic_contract_id,
         "atomic_contract_sha256": effect.atomic_contract_sha256,
+        "atomic_contract_observable": effect.atomic_contract_observable,
     }
 
 

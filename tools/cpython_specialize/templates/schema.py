@@ -5,13 +5,15 @@ from enum import Enum
 from typing import Any
 
 from ..effect_ir import AdapterEffectIR
+from ..generic_path_ir import GenericPathIR
 from ..predicate_semantics import PredicateSemanticBinding
+from .semantic_atoms import SemanticBindingIR
 
 
 TEMPLATE_SCHEMA_VERSION = 4
-PROOF_PLAN_SCHEMA_VERSION = 16
+PROOF_PLAN_SCHEMA_VERSION = 17
 
-GOAL_SYNTHESIS_SCHEMA_VERSION = 2
+GOAL_SYNTHESIS_SCHEMA_VERSION = 3
 
 FAILURE_MODEL_BOUNDARY_SCHEMA_VERSION = 1
 FAILURE_MODEL_ID = "cpython-specialization-extracted-nsir.v1"
@@ -189,6 +191,7 @@ class AutomaticAdapterSpec:
     adapter_schema_id: str
     semantic_profile_id: str
     effect_ir: AdapterEffectIR
+    semantic_binding_ir: SemanticBindingIR
     helper_semantic_id: str
     helper_semantic_sha256: str
     helper_binding_sha256: str
@@ -205,23 +208,25 @@ class AutomaticAdapterSpec:
 
 @dataclass(frozen=True)
 class StructuralAutomaticAdapterSpec:
-    """Effect-derived CALL/cache adapter backed by a reviewed profile.
+    """Effect-derived stateful adapter backed by an assembled blueprint.
 
-    The profile supplies semantic and Rocq witnesses.  Source opcode, family,
-    uop, and variant spellings are absent from this recipe; concrete names are
-    retained only by the separately hashed profile binding/provenance.
+    Independent reviewed atoms establish the semantic design and a renderer
+    capability supplies only its Rocq layout witness.  Source opcode, family,
+    uop, and variant spellings are absent from this recipe.
     """
 
     schema_version: int
     adapter_schema_id: str
     semantic_profile_id: str
     effect_ir: AdapterEffectIR
+    semantic_binding_ir: SemanticBindingIR
     semantic_contract_id: str
     semantic_contract_sha256: str
     binding_sha256: str
     profile_kind: str
     construction_kind: str
     generic_operation: str
+    selector_operation: str | None
     installation_invariant: str
     producer_consumer_protocol: str
     stability_protocol: str
@@ -231,6 +236,35 @@ class StructuralAutomaticAdapterSpec:
     input_arity: int
     output_arity: int
     soundness_template_id: str
+    rocq_backend: str
+    semantic_sha256: str
+
+    @property
+    def blueprint_id(self) -> str:
+        """The assembled blueprint id (legacy field name kept on the wire)."""
+
+        return self.semantic_profile_id
+
+
+@dataclass(frozen=True)
+class DirectAutomaticAdapterSpec:
+    """Atom-composed adapter for direct/composite semantic transitions.
+
+    Unlike the legacy leaf record, this recipe is selected by exact coverage
+    of independent semantic atoms.  The historical adapter id remains only as
+    a separately hashed typed-grammar renderer terminal.
+    """
+
+    schema_version: int
+    adapter_schema_id: str
+    semantic_profile_id: str
+    effect_ir: AdapterEffectIR
+    semantic_binding_ir: SemanticBindingIR
+    semantic_contract_id: str
+    semantic_contract_sha256: str
+    binding_sha256: str
+    profile_kind: str
+    soundness_adapter_id: str
     rocq_backend: str
     semantic_sha256: str
 
@@ -368,6 +402,7 @@ class GetitemVariantSpec:
     action_input_arity: int
     action_output_arity: int
     action_features: tuple[str, ...]
+    exit_protocol: tuple[tuple[str, str, str], ...]
 
 
 @dataclass(frozen=True)
@@ -387,6 +422,7 @@ class LoadGlobalVariantSpec:
     action_output_arity: int
     action_features: tuple[str, ...]
     part_protocol: str
+    exit_protocol: tuple[tuple[str, str, str], ...]
 
 
 @dataclass(frozen=True)
@@ -871,6 +907,7 @@ class LoadSuperAttrVariantSpec:
 class LoadConstVariantSpec:
     variant_id: str
     rocq_kind: str
+    construction_kind: str
     installation_invariant: str
     producer_consumer_protocol: str
     stability_protocol: str
@@ -881,12 +918,18 @@ class LoadConstVariantSpec:
 
 
 @dataclass(frozen=True)
-class TemplateSpec:
-    """Declarative requirements for one proof-template family.
+class RendererTerminalWitnessSpec:
+    """Compatibility payload for one typed-grammar renderer terminal.
 
-    ``opcode`` and ``uop`` names are intentionally absent.  The matcher may
-    bind a source operation/helper, but cannot use an opcode spelling as a
-    semantic discriminator.
+    Typed EffectIR selects one of three grammar productions and the common
+    layout grammar validates the source before this object is consulted.  This
+    compatibility payload identifies a renderer and claim kind only; it cannot
+    validate an exact source profile, select a semantic production, or select
+    the top-level theorem.
+
+    The template_id and proof_backend fields retain their historical names
+    only because they are serialized in checked-in reports. Runtime code
+    should use adapter_id and rocq_renderer.
     """
 
     schema_version: int
@@ -943,21 +986,44 @@ class TemplateSpec:
     ] = ()
     claim_kind: ProofClaimKind = ProofClaimKind.REFINEMENT
 
+
+    @property
+    def adapter_id(self) -> str:
+        return self.template_id
+
+
+    @property
+    def rocq_renderer(self) -> str:
+        return self.proof_backend
+
     def to_dict(self) -> dict[str, Any]:
         return _json_value(self)
 
 
+# Wire/API compatibility for checked-in reports and mature renderer code.
+# New code should use ``RendererTerminalWitnessSpec``.
+ExtractionAdapterSpec = RendererTerminalWitnessSpec
+
+
 @dataclass(frozen=True)
-class TemplateRejection:
+class ExtractionAdapterRejection:
     template_id: str
     reason: str
 
+    @property
+    def adapter_id(self) -> str:
+        return self.template_id
+
 
 @dataclass(frozen=True)
-class TemplateCandidate:
+class ExtractionAdapterCandidate:
     template_id: str
     specificity: int
     bindings: tuple[tuple[str, str], ...]
+
+    @property
+    def adapter_id(self) -> str:
+        return self.template_id
 
 
 @dataclass(frozen=True)
@@ -966,8 +1032,13 @@ class MatchResult:
     fingerprint: str
     selected_template: str | None
     bindings: tuple[tuple[str, str], ...]
-    candidates: tuple[TemplateCandidate, ...]
-    rejections: tuple[TemplateRejection, ...]
+    candidates: tuple[ExtractionAdapterCandidate, ...]
+    rejections: tuple[ExtractionAdapterRejection, ...]
+
+
+    @property
+    def selected_adapter_id(self) -> str | None:
+        return self.selected_template
 
     def to_dict(self) -> dict[str, Any]:
         return _json_value(self)
@@ -1039,8 +1110,12 @@ class ProofPlan:
     goal_directed_proof: GoalDirectedProof | None = None
     extraction_adapter_id: str | None = None
     automatic_adapter: (
-        AutomaticAdapterSpec | StructuralAutomaticAdapterSpec | None
+        AutomaticAdapterSpec
+        | StructuralAutomaticAdapterSpec
+        | DirectAutomaticAdapterSpec
+        | None
     ) = None
+    generic_path_ir: GenericPathIR | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return _json_value(self)

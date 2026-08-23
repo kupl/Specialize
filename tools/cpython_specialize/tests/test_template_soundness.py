@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 import tempfile
 
-from tools.cpython_specialize.templates.registry import registered_templates
+from tools.cpython_specialize.templates.registry import registered_extraction_adapters
 from tools.cpython_specialize.templates.proof_validation import (
     _positive_dispatch_theorem,
 )
@@ -30,7 +30,7 @@ class TemplateSoundnessTests(unittest.TestCase):
         validate_template_soundness_inventory(self.project_root)
         self.assertEqual(
             {entry.template_id for entry in template_soundness_inventory()},
-            {template.template_id for template in registered_templates()},
+            {template.template_id for template in registered_extraction_adapters()},
         )
 
     def test_positive_validator_accepts_each_call_frame_theorem_variant(
@@ -56,11 +56,67 @@ Qed.
                     "call.python-function-frame-entry.v1",
                 )
 
+    def test_positive_validator_follows_local_conditional_refinement(self) -> None:
+        source = """
+Theorem extracted_conditional_contextual_refinement :
+  forall input,
+    contextual_refinement (specialized input) (generic input).
+Proof.
+  intros input.
+  apply CPythonSpecialization.conditional_contextual_refinement.
+Qed.
+
+Theorem extracted_input_dispatch_matches_generic :
+  forall input,
+    contextual_refinement (dispatch input) (generic input).
+Proof. exact extracted_conditional_contextual_refinement. Qed.
+
+Theorem extracted_dispatch_matches_generic :
+  forall input,
+    contextual_refinement (dispatch input) (generic input).
+Proof. exact extracted_conditional_contextual_refinement. Qed.
+"""
+        name, _, _ = _positive_dispatch_theorem(source)
+        self.assertEqual(name, "extracted_dispatch_matches_generic")
+
+    def test_positive_validator_accepts_source_bound_guard_case_split(self) -> None:
+        source = """
+Definition generic_path_binding_sha256 : string := "source-bound".
+Theorem extracted_conditional_contextual_refinement :
+  forall input,
+    contextual_refinement (extracted_dispatch input) (generic input).
+Proof.
+  intros input.
+  unfold extracted_dispatch, extracted_generic.
+  destruct (guard input); reflexivity.
+Qed.
+"""
+        name, _, _ = _positive_dispatch_theorem(source)
+        self.assertEqual(
+            name, "extracted_conditional_contextual_refinement"
+        )
+
+    def test_positive_validator_prefers_named_conditional_theorem(self) -> None:
+        source = """
+Theorem extracted_conditional_contextual_refinement :
+  forall input,
+    contextual_refinement (extracted_dispatch input) (generic input).
+Proof. apply CPythonSpecialization.conditional_contextual_refinement. Qed.
+Theorem extracted_state_dispatch_refinement :
+  forall input,
+    contextual_refinement (extracted_dispatch input) (generic input).
+Proof. exact extracted_conditional_contextual_refinement. Qed.
+"""
+        name, _, _ = _positive_dispatch_theorem(source)
+        self.assertEqual(
+            name, "extracted_conditional_contextual_refinement"
+        )
+
     def test_call_kw_python_soundness_selects_direct_and_bound_variants(
         self,
     ) -> None:
         entry = soundness_for("call.keyword-python-frame-entry.v1")
-        self.assertEqual(len(entry.theorem_variants), 2)
+        self.assertEqual(len(entry.theorem_variants), 3)
         for variant in entry.theorem_variants:
             with self.subTest(theorem=variant.theorem_name):
                 validate_generated_template_instantiation(
@@ -78,6 +134,7 @@ Qed.
             "LoadAttrSlot.vo",
             "LoadAttrWithHint.vo",
             "LoadAttrModule.vo",
+            "Specialization.vo",
         }
         selected = set()
         for variant in entry.theorem_variants:
@@ -207,7 +264,7 @@ Qed.
                     SoundnessKind.STRUCTURAL_PARAMETERIZED,
                 )
 
-    def test_truthiness_and_subscript_use_family_parameterized_theorems(
+    def test_source_paths_use_generic_composition_with_legacy_variants(
         self,
     ) -> None:
         expected = {
@@ -260,15 +317,25 @@ Qed.
                 "LoadGlobalConstructionExtracted.InstalledInput",
             ),
         }
-        for template_id, (theorem, certificate) in expected.items():
+        for template_id, (theorem, _legacy_certificate) in expected.items():
             with self.subTest(template_id=template_id):
                 entry = soundness_for(template_id)
                 self.assertIs(
                     entry.soundness_kind,
                     SoundnessKind.STRUCTURAL_PARAMETERIZED,
                 )
-                self.assertEqual(entry.theorem_name, theorem)
-                self.assertEqual(entry.certificate_kind, certificate)
+                self.assertEqual(
+                    entry.theorem_name,
+                    "CPythonSpecialization.conditional_contextual_refinement",
+                )
+                self.assertIn(
+                    theorem,
+                    {variant.theorem_name for variant in entry.theorem_variants},
+                )
+                self.assertEqual(
+                    entry.certificate_kind,
+                    "ProofObligations+GenericPathIR",
+                )
 
         generated_cases = (
             (
@@ -490,7 +557,7 @@ Qed.
         validate_template_soundness_report(report, self.project_root)
         self.assertEqual(len(report["report_id"]), 64)
         entries = report["entries"]
-        self.assertEqual(len(entries), len(registered_templates()))
+        self.assertEqual(len(entries), len(registered_extraction_adapters()))
         self.assertTrue(
             all(item["validation_status"] == "valid" for item in entries)
         )

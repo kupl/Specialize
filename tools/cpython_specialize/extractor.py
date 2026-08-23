@@ -792,6 +792,7 @@ def _semantic_operation(uop: Any, helper: str | None) -> str | None:
 
 
 def _uop_part(uop: Any) -> UopPart:
+    body_text = " ".join(_token_texts(uop))
     return UopPart(
         kind="uop",
         name=uop.name,
@@ -799,10 +800,9 @@ def _uop_part(uop: Any) -> UopPart:
         source_line=_body_open_line(uop),
         annotations=tuple(uop.annotations),
         stack=_stack_effect(uop),
-        body_sha256=hashlib.sha256(
-            " ".join(_token_texts(uop)).encode("utf-8")
-        ).hexdigest(),
+        body_sha256=hashlib.sha256(body_text.encode("utf-8")).hexdigest(),
         state_counter_accesses=_state_counter_accesses(uop),
+        body_text=body_text,
     )
 
 

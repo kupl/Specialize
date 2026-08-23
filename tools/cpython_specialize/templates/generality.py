@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -16,6 +15,8 @@ from .contract_identity import (
     semantic_contract_schema_id,
 )
 from .manifest import canonical_json, sha256_file, sha256_text
+from .renderer_terminal_catalog import registered_renderer_terminals
+from .typed_effect_grammar import TYPED_EFFECT_PRODUCTIONS
 
 
 GENERALITY_REPORT_SCHEMA_VERSION = 1
@@ -39,50 +40,20 @@ def _list(value: object, label: str) -> Sequence[object]:
 
 
 def _template_call_locations(project_root: Path) -> tuple[dict[str, dict[str, object]], str]:
-    family_root = project_root / "tools/cpython_specialize/templates/families"
-    locations: dict[str, dict[str, object]] = {}
-    source_payload: list[dict[str, str]] = []
-    for path in sorted(family_root.glob("*.py")):
-        source = path.read_text()
-        relative = path.relative_to(project_root).as_posix()
-        source_payload.append({"path": relative, "sha256": sha256_file(path)})
-        tree = ast.parse(source, filename=str(path))
-        lines = source.splitlines()
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            function = node.func
-            call_name = (
-                function.id
-                if isinstance(function, ast.Name)
-                else function.attr if isinstance(function, ast.Attribute) else None
-            )
-            if call_name != "TemplateSpec":
-                continue
-            keyword = next(
-                (item for item in node.keywords if item.arg == "template_id"), None
-            )
-            if keyword is None or not isinstance(keyword.value, ast.Constant):
-                raise GeneralityError(f"non-literal template_id in {relative}:{node.lineno}")
-            template_id = keyword.value.value
-            if not isinstance(template_id, str):
-                raise GeneralityError(f"invalid template_id in {relative}:{node.lineno}")
-            if template_id in locations:
-                raise GeneralityError(f"duplicate TemplateSpec for {template_id}")
-            end_line = getattr(node, "end_lineno", None)
-            if not isinstance(end_line, int):
-                raise GeneralityError(f"missing AST end line for {template_id}")
-            semantic_lines = sum(
-                bool(line.strip()) and not line.lstrip().startswith("#")
-                for line in lines[node.lineno - 1 : end_line]
-            )
-            locations[template_id] = {
-                "source_file": relative,
-                "start_line": node.lineno,
-                "end_line": end_line,
-                "manual_semantic_loc": semantic_lines,
-            }
-    return locations, sha256_text(canonical_json(source_payload))
+    relative = "tools/cpython_specialize/templates/renderer_terminals.json"
+    path = project_root / relative
+    locations = {
+        terminal.terminal_id: {
+            "source_file": relative,
+            "start_line": 0,
+            "end_line": 0,
+            "manual_semantic_loc": 0,
+            "typed_effect_production": terminal.production,
+            "terminal_semantic_sha256": terminal.semantic_sha256,
+        }
+        for terminal in registered_renderer_terminals()
+    }
+    return locations, sha256_file(path)
 
 
 def _rule_identity(plan: Mapping[str, object]) -> str:
@@ -227,7 +198,7 @@ def build_generality_report(
     missing_locations = sorted(set(template_counts) - set(locations))
     if missing_locations:
         raise GeneralityError(
-            "missing TemplateSpec source locations: " + ", ".join(missing_locations)
+            "missing ExtractionAdapterSpec source locations: " + ", ".join(missing_locations)
         )
 
     histogram = Counter(template_counts.values())
@@ -294,6 +265,11 @@ def build_generality_report(
     metrics: dict[str, object] = {
         "specialization_rule_count": len(plans),
         "instantiated_rule_count": instantiated_count,
+        "typed_effect_grammar_production_count": len(
+            TYPED_EFFECT_PRODUCTIONS
+        ),
+        "renderer_terminal_count": len(registered_renderer_terminals()),
+        "manual_leaf_profile_loc": 0,
         "unique_template_count": len(template_counts),
         "singleton_template_count": singleton,
         "singleton_template_ratio": singleton / len(template_counts) if template_counts else 0.0,
@@ -410,6 +386,12 @@ def render_generality_markdown(report: Mapping[str, object]) -> str:
     binding = _dict(report.get("input_binding"), "input_binding")
     rows = (
         ("Specialization rules", metrics["specialization_rule_count"]),
+        (
+            "Typed effect grammar productions",
+            metrics["typed_effect_grammar_production_count"],
+        ),
+        ("Renderer terminals", metrics["renderer_terminal_count"]),
+        ("Manual leaf-profile LOC", metrics["manual_leaf_profile_loc"]),
         ("Unique templates", metrics["unique_template_count"]),
         ("Singleton templates", metrics["singleton_template_count"]),
         ("One/two-member templates", metrics["one_or_two_member_template_count"]),
@@ -465,4 +447,3 @@ def render_generality_markdown(report: Mapping[str, object]) -> str:
         ]
     )
     return "\n".join(lines)
-

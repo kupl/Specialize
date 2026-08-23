@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
 from ..schema import (
     ComparisonVariantSpec,
     TEMPLATE_SCHEMA_VERSION,
-    TemplateSpec,
+    ExtractionAdapterSpec,
 )
 
 
@@ -121,48 +123,13 @@ COMPARISON_VARIANTS = (
 )
 
 
-EXACT_VALUE_COMPARISON = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="comparison.exact-value.v1",
-    family="COMPARE_OP",
-    value_domain="exact-value",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$variant",
-    operations=("compare",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="comparison-exact-value",
-    specificity=100,
-    requires_installation_evidence=True,
-    comparison_variants=COMPARISON_VARIANTS,
-)
+EXACT_VALUE_COMPARISON = renderer_terminal_by_id('comparison.exact-value.v1').materialize_renderer_witness()
 
 
-CONSUMING_EXACT_VALUE_COMPARISON = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="comparison.exact-value-consuming.v1",
-    family="COMPARE_OP",
-    value_domain="exact-value",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="$variant",
-    operations=("compare",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="comparison-exact-value-consuming",
-    specificity=110,
-    action_input_arity=2,
-    action_output_arity=1,
-    stack_protocol="action-consumes-inputs",
-    requires_installation_evidence=True,
-    comparison_variants=COMPARISON_VARIANTS,
-)
+CONSUMING_EXACT_VALUE_COMPARISON = renderer_terminal_by_id('comparison.exact-value-consuming.v1').materialize_renderer_witness()
 
 
-EXACT_COMPARISON_TEMPLATES = (
+EXACT_COMPARISON_EXTRACTION_ADAPTERS = (
     EXACT_VALUE_COMPARISON,
     CONSUMING_EXACT_VALUE_COMPARISON,
 )
@@ -277,7 +244,7 @@ EXPECTED_CONSUMING_PARTS = (
 
 
 def resolve_comparison_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> ComparisonVariantSpec | None:
     if template.proof_backend == "comparison-exact-value-consuming":
         matches = tuple(
@@ -301,7 +268,7 @@ def resolve_comparison_variant(
 
 
 def match_exact_comparison(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != template.family or rule.deopt_target != template.family:
         return False, "family/deopt target differs from COMPARE_OP"
@@ -359,7 +326,7 @@ def match_exact_comparison(
 
 
 def match_consuming_exact_comparison(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != template.family or rule.deopt_target != template.family:
         return False, "family/deopt target differs from COMPARE_OP"

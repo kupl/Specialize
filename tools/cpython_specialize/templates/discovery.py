@@ -107,19 +107,3 @@ def inventory_for(
         selected=selected,
         reported=reported,
     )
-
-
-def failed_inventory(
-    *, selection_mode: str, selected: tuple[str, ...], diagnostic: str
-) -> DiscoveryInventory:
-    return DiscoveryInventory(
-        schema_version=DISCOVERY_SCHEMA_VERSION,
-        status="extraction-failure",
-        selection_mode=selection_mode,
-        source_version="",
-        source_commit="",
-        discovered=(),
-        selected=selected,
-        reported=selected,
-        diagnostic=diagnostic,
-    )

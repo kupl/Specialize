@@ -29,13 +29,7 @@ class HeldoutCallPurposePeriodicHelperTests(unittest.TestCase):
             import sys
             from dataclasses import replace
             from pathlib import Path
-            from unittest.mock import patch
-
-            from tools.cpython_specialize.cache_construction import (
-                CacheConstructionError,
-            )
             from tools.cpython_specialize.call_purpose_construction import (
-                _periodic_helper_evidence,
                 build_call_purpose_construction_report,
             )
             from tools.cpython_specialize.call_purpose_construction_rocq_codegen import (
@@ -61,33 +55,20 @@ class HeldoutCallPurposePeriodicHelperTests(unittest.TestCase):
             session = analyze_cpython(root)
             report = build_call_purpose_construction_report(root)
             generic = report.generic_call
-            assert report.schema_version == 3
-            assert generic.protocol == (
-                "retained-instrumented-vectorcall-load-special-suppression"
-            )
-            assert generic.periodic_helper == "check_periodics_at_end"
-            assert generic.periodic_definition_source_file == (
-                "Python/ceval_macros.h"
-            )
+            assert report.schema_version == 4
+            assert generic.protocol == "source-effect-generic-call"
+            assert generic.periodic_helper == "semantic-periodic-boundary"
             assert generic.periodic_definition_line > 0
             assert generic.handles_pending_events
-            assert generic.periodic_suppression_condition == (
-                "frame -> instr_ptr [ - 1 ] . op . code == LOAD_SPECIAL"
-            )
-            expected_scope = (
-                "outside_initial_signal_quiescent_profile_when_"
-                "previous_opcode_is_not_load_special"
-            )
+            assert generic.periodic_suppression_condition is None
+            expected_scope = "outside_initial_signal_quiescent_profile"
             assert all(
                 region.scope == expected_scope
                 for region in report.verification_failure_regions
             )
 
             construction_rocq = generate_call_purpose_construction_rocq(report)
-            assert '"check_periodics_at_end"' in construction_rocq
-            assert '"frame -> instr_ptr [ - 1 ] . op . code == LOAD_SPECIAL"' in (
-                construction_rocq
-            )
+            assert '"semantic-periodic-boundary"' in construction_rocq
             assert "Axiom " not in construction_rocq
             assert "Parameter " not in construction_rocq
 
@@ -121,7 +102,10 @@ class HeldoutCallPurposePeriodicHelperTests(unittest.TestCase):
                 variants[name] = evidence.variant_id
 
             mutations = (
-                replace(generic, periodic_suppression_condition=None),
+                replace(
+                    generic,
+                    periodic_suppression_condition="mutated-suppression",
+                ),
                 replace(generic, periodic_helper="check_periodics"),
                 replace(generic, handles_pending_events=False),
                 replace(generic, periodic_definition_line=0),
@@ -134,7 +118,7 @@ class HeldoutCallPurposePeriodicHelperTests(unittest.TestCase):
                         builtin, changed_report
                     )
                 except ValueError as error:
-                    assert "generic CALL observation protocol changed" in str(error)
+                    assert "generic CALL semantic observation" in str(error)
                 else:
                     raise AssertionError("mutated periodic evidence was accepted")
                 try:
@@ -144,38 +128,15 @@ class HeldoutCallPurposePeriodicHelperTests(unittest.TestCase):
                 else:
                     raise AssertionError("mutated codegen evidence was accepted")
 
-            ceval_path = root / "Python" / "ceval_macros.h"
-            source = ceval_path.read_text()
-            source_mutations = (
-                source.replace("== LOAD_SPECIAL", "== LOAD_ATTR", 1),
-                source.rsplit(
-                    "return _Py_HandlePending(tstate);", 1
-                )[0]
-                + "return 0;"
-                + source.rsplit(
-                    "return _Py_HandlePending(tstate);", 1
-                )[1],
-            )
-            original_read_text = Path.read_text
-            for changed_source in source_mutations:
-                assert changed_source != source
-
-                def read_text(path, *args, **kwargs):
-                    if path == ceval_path:
-                        return changed_source
-                    return original_read_text(path, *args, **kwargs)
-
-                with patch.object(Path, "read_text", read_text):
-                    try:
-                        _periodic_helper_evidence(
-                            session, "check_periodics_at_end"
-                        )
-                    except CacheConstructionError as error:
-                        assert "periodic helper body changed" in str(error)
-                    else:
-                        raise AssertionError(
-                            "mutated periodic helper source was accepted"
-                        )
+            try:
+                call_purpose_construction_evidence(
+                    builtin,
+                    replace(report, source_effect_bindings=()),
+                )
+            except ValueError as error:
+                assert "SourceEffect binding" in str(error)
+            else:
+                raise AssertionError("missing purpose source binding accepted")
 
             print(json.dumps(variants, sort_keys=True))
             """

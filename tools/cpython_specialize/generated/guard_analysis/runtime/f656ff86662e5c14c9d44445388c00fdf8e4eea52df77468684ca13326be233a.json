@@ -1,0 +1,26 @@
+{
+  "evidence_scope": "model-projection-not-specialized-reachability",
+  "exit_code": 0,
+  "interpreter": "/home/wonseokoh/cpython-callkw-315b4/python",
+  "interpreter_version": "Python 3.15.0b4",
+  "mutation_id": "f656ff86662e5c14c9d44445388c00fdf8e4eea52df77468684ca13326be233a",
+  "observation": {
+    "diverges": true,
+    "fast_projection": [
+      "returned",
+      "<class 'list'>"
+    ],
+    "generic": [
+      "raised",
+      "TypeError"
+    ],
+    "kind": "type",
+    "removed": "self-null"
+  },
+  "schema_version": 1,
+  "script": "tools/cpython_specialize/generated/guard_analysis/runtime/f656ff86662e5c14c9d44445388c00fdf8e4eea52df77468684ca13326be233a.py",
+  "script_sha256": "d5a1bf659fd7b823f923e631972c8569cae419848783b72beaf0b3786c59397e",
+  "status": "model-projection-observed",
+  "stderr": "",
+  "stdout": "{\"diverges\": true, \"fast_projection\": [\"returned\", \"<class 'list'>\"], \"generic\": [\"raised\", \"TypeError\"], \"kind\": \"type\", \"removed\": \"self-null\"}"
+}

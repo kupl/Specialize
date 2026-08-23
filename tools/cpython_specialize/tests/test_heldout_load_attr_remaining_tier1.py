@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 class HeldoutLoadAttrRemainingTier1Tests(unittest.TestCase):
-    """Cover the five source-isolated LOAD_ATTR drifts left after TODO 40."""
+    """Cover the five source-isolated LOAD_ATTR drifts left by the tier-1 audit."""
 
     def test_remaining_variants_prove_and_protocol_mutations_fail_closed(
         self,

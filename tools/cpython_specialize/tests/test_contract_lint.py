@@ -22,7 +22,10 @@ from tools.cpython_specialize.templates.schema import (
     ContractPredicate,
     ContractRequirement,
 )
-from tools.cpython_specialize.templates.manifest import _contract_registry_hash
+from tools.cpython_specialize.templates.manifest import (
+    _contract_registry_hash,
+    _contract_registry_paths,
+)
 
 
 class ContractLintTests(unittest.TestCase):
@@ -234,10 +237,12 @@ class ContractLintTests(unittest.TestCase):
     def test_contract_registry_digest_binds_the_explicit_catalog(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            registry = root / "tools/cpython_specialize/templates"
-            registry.mkdir(parents=True)
-            (registry / "contracts.py").write_text("approved = 'v1'\n")
-            catalog = registry / "contract_lint.py"
+            for path in _contract_registry_paths(root):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("\n")
+            catalog = (
+                root / "tools/cpython_specialize/templates/contract_lint.py"
+            )
             catalog.write_text("catalog = ('contract-a.v1',)\n")
             before = _contract_registry_hash(root)
             catalog.write_text("catalog = ('contract-a.v1', 'contract-b.v1')\n")

@@ -1,152 +1,31 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
-EXACT_TUPLE_UNPACK = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="sequence.unpack-exact-tuple.v1",
-    family="UNPACK_SEQUENCE",
-    value_domain="exact-tuple",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="PyTuple_CheckExact",
-    operations=("unpack",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=("EXIT_IF", "specialization_guard"),
-    proof_backend="unpack-exact-tuple",
-    specificity=100,
-    negative_witness="CPythonUnpackTuple.weakened_tuple_guard_is_unsound",
-    sequence_arity_mode="dynamic",
-    required_action_features=(
-        "tuple-size",
-        "tuple-items",
-        "new-stackrefs",
-        "reverse-oparg-loop",
-        "decref-inputs",
-    ),
-    requires_installation_evidence=True,
-)
+EXACT_TUPLE_UNPACK = renderer_terminal_by_id('sequence.unpack-exact-tuple.v1').materialize_renderer_witness()
 
 
 # CPython 3.14 uses the same exact-tuple/arity protocol and direct fast action,
 # but the arity check lives in the action uop as a DEOPT_IF rather than an
 # EXIT_IF. Keep this as a distinct template: accepting either exit kind in a
 # single template would erase a control-flow fact from the source certificate.
-EXACT_TUPLE_UNPACK_ACTION_DEOPT = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="sequence.unpack-exact-tuple-action-deopt.v1",
-    family="UNPACK_SEQUENCE",
-    value_domain="exact-tuple",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="PyTuple_CheckExact",
-    operations=("unpack",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=("DEOPT_IF", "specialization_guard"),
-    proof_backend="unpack-exact-tuple",
-    specificity=100,
-    negative_witness="CPythonUnpackTuple.weakened_tuple_guard_is_unsound",
-    sequence_arity_mode="dynamic",
-    required_action_features=(
-        "tuple-size",
-        "tuple-items",
-        "new-stackrefs",
-        "reverse-oparg-loop",
-        "decref-inputs",
-    ),
-    requires_installation_evidence=True,
-)
+EXACT_TUPLE_UNPACK_ACTION_DEOPT = renderer_terminal_by_id('sequence.unpack-exact-tuple-action-deopt.v1').materialize_renderer_witness()
 
 
-EXACT_LIST_UNPACK = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="sequence.unpack-exact-list.v1",
-    family="UNPACK_SEQUENCE",
-    value_domain="exact-list",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="PyList_CheckExact",
-    operations=("unpack",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=("DEOPT_IF", "specialization_guard"),
-    proof_backend="unpack-exact-list",
-    specificity=100,
-    sequence_arity_mode="dynamic",
-    required_action_features=(
-        "list-size",
-        "list-items",
-        "object-lock",
-        "object-unlock",
-        "new-stackrefs",
-        "reverse-oparg-loop",
-        "decref-inputs",
-    ),
-    requires_installation_evidence=True,
-)
+EXACT_LIST_UNPACK = renderer_terminal_by_id('sequence.unpack-exact-list.v1').materialize_renderer_witness()
 
 
-EXACT_TWO_TUPLE_UNPACK = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="sequence.unpack-exact-two-tuple.v1",
-    family="UNPACK_SEQUENCE",
-    value_domain="exact-tuple",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="PyTuple_CheckExact",
-    operations=("unpack",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=("EXIT_IF", "specialization_guard"),
-    proof_backend="unpack-exact-two-tuple",
-    specificity=110,
-    negative_witness="CPythonUnpackTuple.weakened_tuple_guard_is_unsound",
-    sequence_arity_mode="fixed",
-    sequence_fixed_arity=2,
-    required_action_features=(
-        "assert-oparg-two",
-        "tuple-size",
-        "tuple-get-item",
-        "new-stackrefs",
-        "close-input",
-    ),
-    requires_installation_evidence=True,
-)
+EXACT_TWO_TUPLE_UNPACK = renderer_terminal_by_id('sequence.unpack-exact-two-tuple.v1').materialize_renderer_witness()
 
 
-EXACT_TWO_TUPLE_UNPACK_ACTION_DEOPT = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="sequence.unpack-exact-two-tuple-action-deopt.v1",
-    family="UNPACK_SEQUENCE",
-    value_domain="exact-tuple",
-    semantic_boundary="direct-uop",
-    action_kind="uop",
-    guard_predicate="PyTuple_CheckExact",
-    operations=("unpack",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=("DEOPT_IF", "specialization_guard"),
-    proof_backend="unpack-exact-two-tuple",
-    specificity=110,
-    negative_witness="CPythonUnpackTuple.weakened_tuple_guard_is_unsound",
-    sequence_arity_mode="fixed",
-    sequence_fixed_arity=2,
-    required_action_features=(
-        "assert-oparg-two",
-        "tuple-size",
-        "tuple-get-item",
-        "new-stackrefs",
-        "close-input",
-    ),
-    requires_installation_evidence=True,
-)
+EXACT_TWO_TUPLE_UNPACK_ACTION_DEOPT = renderer_terminal_by_id('sequence.unpack-exact-two-tuple-action-deopt.v1').materialize_renderer_witness()
 
 
-EXACT_SEQUENCE_TEMPLATES = (
+EXACT_SEQUENCE_EXTRACTION_ADAPTERS = (
     EXACT_TUPLE_UNPACK,
     EXACT_TUPLE_UNPACK_ACTION_DEOPT,
     EXACT_LIST_UNPACK,
@@ -159,7 +38,7 @@ def _slot(size: str = "", *, peek: bool, used: bool) -> NormalizedSlot:
     return NormalizedSlot(size=size, peek=peek, used=used)
 
 
-def _expected_parts(template: TemplateSpec) -> tuple[NormalizedPart, ...]:
+def _expected_parts(template: ExtractionAdapterSpec) -> tuple[NormalizedPart, ...]:
     guard = NormalizedPart(
         "uop",
         "guard:0",
@@ -191,7 +70,7 @@ def _expected_parts(template: TemplateSpec) -> tuple[NormalizedPart, ...]:
 
 
 def match_exact_sequence(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != template.family or rule.deopt_target != template.family:
         return False, "family/deopt target differs from UNPACK_SEQUENCE"

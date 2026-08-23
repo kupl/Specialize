@@ -137,6 +137,8 @@ from ..contains_op_construction_rocq_codegen import (
     generate_contains_op_construction_rocq,
 )
 from ..compact_long_c_verification import (
+    COMPACT_LONG_HELPERS,
+    REVIEWED_INT_HELPERS,
     CompactLongCVerificationError,
     CompactLongCVerificationReport,
     build_compact_long_c_verification_report,
@@ -333,6 +335,44 @@ COMPACT_LONG_OPCODES = (
     "BINARY_OP_MULTIPLY_INT",
     "BINARY_OP_SUBTRACT_INT",
 )
+
+
+def _compact_long_helpers_in_selection(
+    session: ExtractionSession,
+    opcodes: tuple[str, ...],
+) -> tuple[str, ...]:
+    """Select the C verifier from extracted helpers, not opcode spellings.
+
+    CPython 3.14 and 3.16 use the same specialized opcode names, but 3.14
+    calls the general ``_PyLong_*`` helpers while 3.16 calls
+    ``_PyCompactLong_*``.  Only the latter source shape consumes compact-long
+    C-verification receipts.
+    """
+
+    candidates = set(opcodes).intersection(COMPACT_LONG_OPCODES)
+    return tuple(sorted({
+        helper
+        for opcode in candidates
+        if (
+            helper := extract_from_session(session, opcode).fast_action.helper
+        ) in COMPACT_LONG_HELPERS
+    }))
+
+
+def _reviewed_int_helpers_in_selection(
+    session: ExtractionSession,
+    opcodes: tuple[str, ...],
+) -> tuple[str, ...]:
+    """Find every selected integer helper with source-verification support."""
+
+    candidates = set(opcodes).intersection(COMPACT_LONG_OPCODES)
+    return tuple(sorted({
+        helper
+        for opcode in candidates
+        if (
+            helper := extract_from_session(session, opcode).fast_action.helper
+        ) in REVIEWED_INT_HELPERS
+    }))
 
 UNPACK_OPCODES = (
     "UNPACK_SEQUENCE_TUPLE",
@@ -703,8 +743,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--skip-compact-long-c-verification",
         action="store_true",
         help=(
-            "leave compact-long plans contract-required when the selected "
-            "CPython revision lacks the verifier's source helpers"
+            "skip source verification of compact and legacy integer helpers"
         ),
     )
     parser.add_argument(
@@ -824,8 +863,11 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             for opcode in opcodes
             if session.analysis.instructions[opcode].family is not None
         }
+        selected_integer_helpers = _reviewed_int_helpers_in_selection(
+            session, opcodes
+        )
         if (
-            set(opcodes).intersection(COMPACT_LONG_OPCODES)
+            selected_integer_helpers
             and not args.skip_compact_long_c_verification
         ):
             try:
@@ -833,16 +875,17 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     build_compact_long_c_verification_report(
                         args.cpython_root,
                         Path(__file__).resolve().parents[3],
+                        selected_integer_helpers,
                     )
                 )
             except (CompactLongCVerificationError, OSError) as error:
                 _emit_run_failure(
                     args,
-                    stage="compact-long-c-verification",
+                    stage="integer-helper-c-verification",
                     error=error,
                     selection_mode=selection_mode,
                     session=session,
-                    provider_id="compact-long-c-verification",
+                    provider_id="integer-helper-c-verification",
                     diagnostic_source=(
                         "compact_long_c_verification."
                         "build_compact_long_c_verification_report"
@@ -851,9 +894,12 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 return 2
             _record_provider_success(
                 provider_status_by_id,
-                provider_id="compact-long-c-verification",
+                provider_id="integer-helper-c-verification",
                 consumer_families=("BINARY_OP",),
-                consumer_capabilities=("compact-long-arithmetic",),
+                consumer_capabilities=(
+                    "compact-arithmetic",
+                    "legacy-long-dispatch",
+                ),
             )
         selected_call_capabilities: set[str] = set()
         selected_call_kw_capabilities: set[str] = set()
@@ -2309,6 +2355,10 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                                 rule, unicode_add_report
                             )
                         )
+                        # The Unicode construction certificate includes the
+                        # NB_ADD selector leaf and therefore supersedes the
+                        # older standalone selector evidence.
+                        generic_evidence = None
                     if (
                         generic_evidence is not None
                         and generic_evidence.operation == "subscript"
@@ -2336,6 +2386,12 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                                         rule, construction_report
                                     )
                                 )
+                                # The hybrid construction certificate already
+                                # contains the selected NB_SUBSCR generic path.
+                                # Keeping the older selector evidence as a
+                                # second authority makes structural synthesis
+                                # ambiguous.
+                                generic_evidence = None
                             except (
                                 CacheConstructionError,
                                 ExtractionError,
@@ -2706,6 +2762,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                         provisional.fact_provenance_sha256
                     ),
                     c_helper_verification=compact_long_c_verification,
+                    generic_path_ir=provisional.generic_path_ir,
                 )
             except (CodegenError, ValueError) as error:
                 plans.append(

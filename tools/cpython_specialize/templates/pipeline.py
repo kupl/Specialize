@@ -4,7 +4,22 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Iterable
 
+from ..atomic_contract_catalog import AtomicContractCatalog
 from ..compact_long_c_verification import CompactLongCVerificationReport
+from ..generic_path_ir import (
+    GenericPathExtractionError,
+    GenericPathIR,
+    extract_always_true_guard_directed_generic_path,
+    extract_construction_guard_directed_generic_path,
+    extract_comparison_guard_directed_generic_path,
+    extract_guard_directed_generic_path,
+    extract_truthiness_guard_directed_generic_path,
+    extract_unpack_guard_directed_generic_path,
+    extract_subscript_guard_directed_generic_path,
+    extract_hybrid_getitem_guard_directed_generic_path,
+    extract_load_attr_guard_directed_generic_path,
+    supports_guard_directed_generic_path,
+)
 from ..ir import SpecializationRule
 from ..installations import (
     InstallationReport,
@@ -12,19 +27,13 @@ from ..installations import (
 )
 from ..predicate_semantics import rule_predicate_semantic_bindings
 from .adapter_synthesis import (
-    PURE_BINARY_ADAPTER_SCHEMA_ID,
-    automatic_adapter_bindings,
     requirements_for_automatic_adapter,
-    synthesize_automatic_adapter,
 )
-from .contracts import PROFILE_EXCLUSIONS, requirements_for
-from .structural_adapter_semantics import (
-    DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS,
-    StructuralAdapterContract,
-)
-from .structural_adapter_synthesis import (
-    STRUCTURAL_ADAPTER_SCHEMA_ID,
-    synthesize_structural_adapter,
+from .contracts import (
+    PROFILE_EXCLUSIONS,
+    requirements_for,
+    requirements_for_direct_contract,
+    requirements_for_structural_blueprint,
 )
 from .evidence import (
     ComparisonEvidence,
@@ -34,7 +43,6 @@ from .evidence import (
     UnpackSequenceEvidence,
     SubscriptEvidence,
 )
-from .matcher import match_normalized_rule
 from .normalize import normalize_rule
 from .proof_effect_lowering import lower_proof_effect_ir
 from .proof_synthesis import (
@@ -43,7 +51,8 @@ from .proof_synthesis import (
     synthesize_proof_goal,
     validate_goal,
 )
-from .registry import registered_templates
+from .registry import registered_extraction_adapters
+from .typed_effect_grammar import parse_typed_effect_grammar
 from .schema import (
     ExtractionStatus,
     FAILURE_MODEL_BOUNDARY_SCHEMA_VERSION,
@@ -57,8 +66,8 @@ from .schema import (
     ProofClaimKind,
     ProofStatus,
     RuntimeReproductionStatus,
-    TemplateSpec,
-    TemplateRejection,
+    ExtractionAdapterSpec,
+    ExtractionAdapterRejection,
     TrustStatus,
     GoalSynthesisStatus,
 )
@@ -83,16 +92,17 @@ from ..helper_semantics import (
     DEFAULT_HELPER_SEMANTIC_CONTRACTS,
     HelperSemanticContract,
 )
+from ..reviewed_atomic_catalog import DEFAULT_ATOMIC_CONTRACT_CATALOG
 
 
-def template_by_id(template_id: str) -> TemplateSpec:
+def extraction_adapter_by_id(adapter_id: str) -> ExtractionAdapterSpec:
     matches = tuple(
-        template
-        for template in registered_templates()
-        if template.template_id == template_id
+        adapter
+        for adapter in registered_extraction_adapters()
+        if adapter.adapter_id == adapter_id
     )
     if len(matches) != 1:
-        raise ValueError(f"template id is not uniquely registered: {template_id}")
+        raise ValueError(f"adapter id is not uniquely registered: {adapter_id}")
     return matches[0]
 
 
@@ -114,10 +124,108 @@ def build_proof_plan(
     helper_contracts: Iterable[HelperSemanticContract] = (
         DEFAULT_HELPER_SEMANTIC_CONTRACTS
     ),
-    structural_adapter_contracts: Iterable[StructuralAdapterContract] = (
-        DEFAULT_STRUCTURAL_ADAPTER_CONTRACTS
+    atomic_contract_catalog: AtomicContractCatalog = (
+        DEFAULT_ATOMIC_CONTRACT_CATALOG
     ),
 ) -> ProofPlan:
+    generic_path_ir: GenericPathIR | None = None
+    generic_path_error: str | None = None
+    if source_root is not None:
+        try:
+            if (
+                generic_evidence is not None
+                and supports_guard_directed_generic_path(rule)
+            ):
+                generic_path_ir = extract_guard_directed_generic_path(
+                    rule,
+                    source_root,
+                    generic_evidence.switch_cases,
+                )
+                # The operation now comes from the selected generic C leaf.
+                # The old selector-name catalog remains a shadow datum only.
+                generic_evidence = replace(
+                    generic_evidence,
+                    operation=generic_path_ir.semantic_operation,
+                )
+            elif truth_evidence is not None:
+                generic_path_ir = (
+                    extract_truthiness_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        truth_evidence,
+                    )
+                )
+            elif unpack_evidence is not None:
+                generic_path_ir = extract_unpack_guard_directed_generic_path(
+                    rule,
+                    source_root,
+                    unpack_evidence,
+                )
+            elif comparison_evidence is not None:
+                generic_path_ir = (
+                    extract_comparison_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        comparison_evidence,
+                    )
+                )
+            elif subscript_evidence is not None:
+                generic_path_ir = extract_subscript_guard_directed_generic_path(
+                    rule,
+                    source_root,
+                    subscript_evidence,
+                )
+            elif (
+                construction_evidence is not None
+                and construction_evidence.evidence_kind
+                == "to-bool-always-true-construction"
+            ):
+                generic_path_ir = (
+                    extract_always_true_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        construction_evidence,
+                    )
+                )
+            elif (
+                construction_evidence is not None
+                and construction_evidence.evidence_kind
+                == "cache-version-frame-entry"
+            ):
+                generic_path_ir = (
+                    extract_hybrid_getitem_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        construction_evidence,
+                    )
+                )
+            elif (
+                construction_evidence is not None
+                and rule.family == "LOAD_ATTR"
+                and construction_evidence.evidence_kind.startswith(
+                    "cache-version-"
+                )
+            ):
+                generic_path_ir = (
+                    extract_load_attr_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        construction_evidence,
+                    )
+                )
+            elif (
+                construction_evidence is not None
+                and construction_evidence.guard_directed_source is not None
+            ):
+                generic_path_ir = (
+                    extract_construction_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        construction_evidence,
+                    )
+                )
+        except GenericPathExtractionError as error:
+            generic_path_error = str(error)
     predicate_semantics = list(rule_predicate_semantic_bindings(rule))
     if installation_report is not None:
         predicate_semantics.extend(
@@ -142,11 +250,46 @@ def build_proof_plan(
         + nsir.comparison_evidence_provenance
         + nsir.subscript_evidence_provenance
         + nsir.construction_evidence_provenance
+        + (() if generic_path_ir is None else generic_path_ir.provenance)
     )
-    proof_effect_ir = lower_proof_effect_ir(nsir)
+    proof_effect_ir = lower_proof_effect_ir(nsir, generic_path_ir)
     goal = synthesize_proof_goal(proof_effect_ir)
     goal_errors = validate_goal(goal)
     goal_obligations = tuple(item.kind for item in goal.obligations)
+    if generic_path_error is not None:
+        return ProofPlan(
+            schema_version=PROOF_PLAN_SCHEMA_VERSION,
+            opcode=rule.name,
+            opcode_number=rule.opcode,
+            source_version=rule.source.cpython_version,
+            source_commit=rule.source.commit,
+            source_file=rule.source.file,
+            source_line=rule.source.line,
+            nsir_fingerprint=nsir.fingerprint(),
+            template_id=None,
+            template_bindings=(),
+            extraction_status=ExtractionStatus.FAILURE,
+            match_status=MatchStatus.NOT_RUN,
+            proof_status=ProofStatus.NOT_RUN,
+            trust_status=TrustStatus.NOT_APPLICABLE,
+            obligations=goal_obligations,
+            contracts=(),
+            profile_exclusions=(),
+            source_evidence=source_evidence,
+            diagnostics=(
+                "guard-directed generic path extraction failed: "
+                + generic_path_error,
+            ),
+            rocq_backend=None,
+            generated_rocq=None,
+            kernel_artifact=None,
+            shadow_status="not-run",
+            claim_kind=ProofClaimKind.NOT_APPLICABLE,
+            predicate_semantics=predicate_semantics_tuple,
+            goal_directed_proof=goal,
+            extraction_adapter_id=None,
+            generic_path_ir=generic_path_ir,
+        )
     if goal.status is not GoalSynthesisStatus.READY or goal_errors:
         return ProofPlan(
             schema_version=PROOF_PLAN_SCHEMA_VERSION,
@@ -176,29 +319,40 @@ def build_proof_plan(
             predicate_semantics=predicate_semantics_tuple,
             goal_directed_proof=goal,
             extraction_adapter_id=None,
+            generic_path_ir=generic_path_ir,
         )
-    automatic = synthesize_automatic_adapter(
+    grammar = parse_typed_effect_grammar(
         rule,
         nsir,
         proof_effect_ir,
         helper_contracts=helper_contracts,
+        atomic_catalog=atomic_contract_catalog,
     )
-    automatic_adapter = automatic.adapter
-    automatic_contract = automatic.contract
-    structural_contract = None
-    if automatic.status == "ready":
+    automatic_adapter = grammar.adapter
+    automatic_contract = (
+        grammar.contract if grammar.adapter_kind == "helper-contract" else None
+    )
+    structural_contract = (
+        grammar.contract if grammar.adapter_kind == "structural" else None
+    )
+    direct_contract = (
+        grammar.contract if grammar.adapter_kind == "direct" else None
+    )
+    if grammar.status == "ready":
         assert automatic_adapter is not None
-        assert automatic_contract is not None
+        assert grammar.contract is not None
+        assert grammar.renderer_id is not None
         result = MatchResult(
             status=MatchStatus.UNIQUE,
             fingerprint=nsir.fingerprint(),
-            selected_template=automatic_adapter.soundness_template_id,
-            bindings=automatic_adapter_bindings(nsir, automatic_contract),
+            selected_template=grammar.renderer_id,
+            bindings=grammar.bindings,
             candidates=(),
             rejections=(),
         )
         extraction_adapter_id = automatic_adapter.adapter_schema_id
-    elif automatic.status == "rejected":
+    else:
+        grammar_id = grammar.production_id or "typed-effect-grammar"
         result = MatchResult(
             status=MatchStatus.UNSUPPORTED,
             fingerprint=nsir.fingerprint(),
@@ -206,54 +360,16 @@ def build_proof_plan(
             bindings=(),
             candidates=(),
             rejections=tuple(
-                TemplateRejection(PURE_BINARY_ADAPTER_SCHEMA_ID, diagnostic)
-                for diagnostic in automatic.diagnostics
+                ExtractionAdapterRejection(grammar_id, diagnostic)
+                for diagnostic in grammar.diagnostics
             ),
         )
         extraction_adapter_id = None
-    else:
-        structural = synthesize_structural_adapter(
-            nsir,
-            proof_effect_ir,
-            contracts=structural_adapter_contracts,
-        )
-        if structural.status == "ready":
-            assert structural.adapter is not None
-            assert structural.contract is not None
-            automatic_adapter = structural.adapter
-            structural_contract = structural.contract
-            result = MatchResult(
-                status=MatchStatus.UNIQUE,
-                fingerprint=nsir.fingerprint(),
-                selected_template=automatic_adapter.soundness_template_id,
-                bindings=structural.bindings,
-                candidates=(),
-                rejections=(),
-            )
-            extraction_adapter_id = automatic_adapter.adapter_schema_id
-        elif structural.status == "rejected":
-            result = MatchResult(
-                status=MatchStatus.UNSUPPORTED,
-                fingerprint=nsir.fingerprint(),
-                selected_template=None,
-                bindings=(),
-                candidates=(),
-                rejections=tuple(
-                    TemplateRejection(
-                        STRUCTURAL_ADAPTER_SCHEMA_ID, diagnostic
-                    )
-                    for diagnostic in structural.diagnostics
-                ),
-            )
-            extraction_adapter_id = None
-        else:
-            result = match_normalized_rule(nsir)
-            extraction_adapter_id = result.selected_template
     diagnostics = tuple(
-        f"{rejection.template_id}: {rejection.reason}"
+        f"{rejection.adapter_id}: {rejection.reason}"
         for rejection in result.rejections
     ) + goal.diagnostics + goal_errors
-    if result.status is not MatchStatus.UNIQUE or result.selected_template is None:
+    if result.status is not MatchStatus.UNIQUE or result.selected_adapter_id is None:
         return ProofPlan(
             schema_version=PROOF_PLAN_SCHEMA_VERSION,
             opcode=rule.name,
@@ -282,9 +398,10 @@ def build_proof_plan(
             predicate_semantics=predicate_semantics_tuple,
             goal_directed_proof=goal,
             extraction_adapter_id=None,
+            generic_path_ir=generic_path_ir,
         )
 
-    template = template_by_id(result.selected_template)
+    adapter = extraction_adapter_by_id(result.selected_adapter_id)
     failure_binding = None
     positive_binding = None
     fact_provenance = ()
@@ -299,17 +416,24 @@ def build_proof_plan(
                     c_helper_verification=c_helper_verification,
                 )
             elif structural_contract is not None:
-                extracted_contract_candidates = requirements_for(
-                    template,
-                    rule,
-                    construction_evidence,
-                    c_helper_verification=c_helper_verification,
+                extracted_contract_candidates = (
+                    requirements_for_structural_blueprint(
+                        adapter,
+                        rule,
+                        structural_contract,
+                        construction_evidence,
+                        c_helper_verification=c_helper_verification,
+                    )
+                )
+            elif direct_contract is not None:
+                extracted_contract_candidates = requirements_for_direct_contract(
+                    rule, direct_contract
                 )
             else:
                 raise ValueError("automatic adapter lacks semantic contract")
         else:
             extracted_contract_candidates = requirements_for(
-                template,
+                adapter,
                 rule,
                 construction_evidence,
                 c_helper_verification=c_helper_verification,
@@ -324,7 +448,7 @@ def build_proof_plan(
                 "goal-directed synthesis is not ready: "
                 + "; ".join((*goal.diagnostics, *goal_errors))
             )
-        if goal.claim_kind is not template.claim_kind:
+        if goal.claim_kind is not adapter.claim_kind:
             raise ValueError(
                 "extraction adapter claim differs from effect-derived claim"
             )
@@ -351,13 +475,13 @@ def build_proof_plan(
                 expected_sha256=fact_provenance_digest,
                 source_root=source_root,
             )
-        if template.claim_kind is ProofClaimKind.REFINEMENT_REFUTATION:
+        if adapter.claim_kind is ProofClaimKind.REFINEMENT_REFUTATION:
             if construction_evidence is None:
-                raise ValueError("refutation template lacks construction evidence")
+                raise ValueError("refutation adapter lacks construction evidence")
             failure_binding = build_failure_witness_binding(
                 rule,
                 construction_evidence,
-                template_id=template.template_id,
+                template_id=adapter.adapter_id,
                 template_bindings=result.bindings,
                 nsir_fingerprint=result.fingerprint,
                 source_evidence=source_evidence,
@@ -369,7 +493,7 @@ def build_proof_plan(
             positive_binding = build_positive_proof_binding(
                 rule,
                 nsir,
-                template_id=template.template_id,
+                template_id=adapter.adapter_id,
                 template_bindings=result.bindings,
                 obligations=goal_obligations,
                 contracts=requirements,
@@ -401,7 +525,7 @@ def build_proof_plan(
             source_file=rule.source.file,
             source_line=rule.source.line,
             nsir_fingerprint=result.fingerprint,
-            template_id=template.template_id,
+            template_id=adapter.adapter_id,
             template_bindings=result.bindings,
             extraction_status=ExtractionStatus.OK,
             match_status=MatchStatus.UNIQUE,
@@ -415,12 +539,12 @@ def build_proof_plan(
             rocq_backend=(
                 automatic_adapter.rocq_backend
                 if automatic_adapter is not None
-                else template.proof_backend
+                else adapter.rocq_renderer
             ),
             generated_rocq=None,
             kernel_artifact=None,
             shadow_status="not-run",
-            claim_kind=template.claim_kind,
+            claim_kind=adapter.claim_kind,
             failure_state_predicate=(
                 None if construction_evidence is None
                 else construction_evidence.failure_state_predicate
@@ -446,6 +570,7 @@ def build_proof_plan(
             goal_directed_proof=goal,
             extraction_adapter_id=extraction_adapter_id,
             automatic_adapter=automatic_adapter,
+            generic_path_ir=generic_path_ir,
         )
 
     return ProofPlan(
@@ -457,7 +582,7 @@ def build_proof_plan(
         source_file=rule.source.file,
         source_line=rule.source.line,
         nsir_fingerprint=result.fingerprint,
-        template_id=template.template_id,
+        template_id=adapter.adapter_id,
         template_bindings=result.bindings,
         extraction_status=ExtractionStatus.OK,
         match_status=MatchStatus.UNIQUE,
@@ -471,13 +596,13 @@ def build_proof_plan(
         rocq_backend=(
             automatic_adapter.rocq_backend
             if automatic_adapter is not None
-            else template.proof_backend
+            else adapter.rocq_renderer
         ),
         generated_rocq=generated_rocq,
         kernel_artifact=kernel_artifact,
         shadow_status="pending",
         generated_rocq_sha256=generated_rocq_sha256,
-        claim_kind=template.claim_kind,
+        claim_kind=adapter.claim_kind,
         failure_state_predicate=(
             None if construction_evidence is None
             else construction_evidence.failure_state_predicate
@@ -509,6 +634,7 @@ def build_proof_plan(
         goal_directed_proof=goal,
         extraction_adapter_id=extraction_adapter_id,
         automatic_adapter=automatic_adapter,
+        generic_path_ir=generic_path_ir,
     )
 
 

@@ -32,7 +32,7 @@
         "contract-schema:ee52a4055cf55b8105f811e37351aac658213955771563b901b19de65ce7b0ce"
       ],
       "merge_decision": "retain-distinct-structural-template",
-      "reason": "contract shape alone is too coarse; identity-erased TemplateSpec control/stack/action shapes differ",
+      "reason": "contract shape alone is too coarse; identity-erased ExtractionAdapterSpec control/stack/action shapes differ",
       "templates": [
         {
           "member_count": 1,
@@ -50,7 +50,7 @@
         "contract-schema:cacbcf4198b4b5cfb86de33ecf54e438b8d1bb6cd2d4bddfd6655fe7581e9649"
       ],
       "merge_decision": "retain-distinct-structural-template",
-      "reason": "contract shape alone is too coarse; identity-erased TemplateSpec control/stack/action shapes differ",
+      "reason": "contract shape alone is too coarse; identity-erased ExtractionAdapterSpec control/stack/action shapes differ",
       "templates": [
         {
           "member_count": 1,
@@ -67,7 +67,7 @@
         "contract-schema:b2e1ca68843afbc90eaf18fcfd47e6f700d0f2c5e73f07d2ce92c2403b50a15d"
       ],
       "merge_decision": "retain-distinct-structural-template",
-      "reason": "contract shape alone is too coarse; identity-erased TemplateSpec control/stack/action shapes differ",
+      "reason": "contract shape alone is too coarse; identity-erased ExtractionAdapterSpec control/stack/action shapes differ",
       "templates": [
         {
           "member_count": 3,
@@ -114,24 +114,32 @@
   },
   "identity_only_merge_candidates": [],
   "input_binding": {
-    "generality_report_id": "88428642a16ac062e2560a3d5d113d299147dfe98221abcff408e390c8695455",
-    "generality_sha256": "ec9ee7ff60b72256e89213632465076660a5a18a21f335591820c2b9fdd00199",
+    "generality_report_id": "6e10ea2e940388b655e4e0254a85e14dca07b59ac3ac6f1947dc4228acf55212",
+    "generality_sha256": "314b958031d6b9d06be768f05435c9811b266c333ff2d002e415621bccacf4b6",
     "inventory_report_id": null,
-    "inventory_sha256": "d6580adefbecbd5f557c25fb5d841f4db98c7fb081155b864ae644dcacb5d807",
-    "meta_template_report_id": "880ff6dfea17e182968ebcf3ee82d65b0ba0e3358d1226ad44180abc65b8beff",
-    "meta_template_sha256": "4b0d7871ad5172219ee05a9e8afd25c9d45fa23ae629abfa0e479f1c6f9e2ceb",
-    "registry_source_sha256": "e35b350295e432eae8eb517496121eddaaebbe2157e960a5bcecb759b3e4f12d"
+    "inventory_sha256": "e44a696ffd6aa543cd0e90a173f57f06d0f87422599dd6826e6f68203320a459",
+    "meta_template_report_id": "6c8a917eaef359ebbc4a877378bd1523b177c50c26d85ffc56dacc44f99eb4f4",
+    "meta_template_sha256": "13c19e9cd8c96944f5f6a272afb511fa16327ce4dd8de78840a80a5f99ed7827",
+    "renderer_terminal_catalog_sha256": "6dac1523a600fe626bc8b0e51b79af4e7b52ecc2fde63ca85a9a22ce6caef246"
   },
   "metrics": {
     "contract_shape_collision_group_count": 3,
     "identity_only_merge_candidate_count": 0,
     "meta_assigned_template_count": 37,
     "meta_template_count": 4,
+    "renderer_terminal_count": 49,
+    "renderer_terminal_counts_by_production": {
+      "direct": 11,
+      "helper-contract": 2,
+      "structural": 36
+    },
     "singleton_reason_count": 11,
-    "singleton_template_count": 11
+    "singleton_template_count": 11,
+    "typed_effect_production_count": 3
   },
-  "report_id": "6af27edb0b45b13cdbaba53b7bfa4ba794baffaf4d2f83ae79db62eb775208b1",
-  "schema_version": 1,
+  "production_status": "superseded-by-three-production-typed-effect-grammar",
+  "report_id": "eadc5c74288e33f5d45c7bfc91166e815e4ebcd92d0dc24ad08a759ea52e2bbe",
+  "schema_version": 2,
   "singleton_review": [
     {
       "decision": "retain-independent-family-template",

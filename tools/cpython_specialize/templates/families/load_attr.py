@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from ..renderer_terminal_catalog import renderer_terminal_by_id
+
 from ..normalize import NormalizedPart, NormalizedRule, NormalizedSlot
-from ..schema import LoadAttrVariantSpec, TEMPLATE_SCHEMA_VERSION, TemplateSpec
+from ..schema import LoadAttrVariantSpec, TEMPLATE_SCHEMA_VERSION, ExtractionAdapterSpec
 
 
 def _slot(*, peek: bool = False, size: str = "") -> NormalizedSlot:
@@ -416,62 +418,20 @@ MODULE_DICT_TIER1_OWNER_CLOSE = LoadAttrVariantSpec(
 )
 
 
-LOAD_ATTR_VERSIONED_CACHE = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-attr.versioned-direct-cache.v1",
-    family="LOAD_ATTR",
-    value_domain="attribute-lookup-with-user-code-fallback",
-    semantic_boundary="cache-version-attribute-lookup",
-    action_kind="uop",
-    guard_predicate="$load-attr-cache",
-    operations=("attribute-lookup-with-descriptor-user-code",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-attr-versioned-cache",
-    specificity=180,
-    requires_installation_evidence=True,
-    load_attr_variants=(
-        INLINE_VALUES,
-        OBJECT_SLOT,
-        MATERIALIZED_DICT_HINT,
-        MODULE_DICT,
-    ),
-)
+LOAD_ATTR_VERSIONED_CACHE = renderer_terminal_by_id('load-attr.versioned-direct-cache.v1').materialize_renderer_witness()
 
 
-LOAD_ATTR_VERSIONED_CACHE_TIER1_OWNER_CLOSE = TemplateSpec(
-    schema_version=TEMPLATE_SCHEMA_VERSION,
-    template_id="load-attr.versioned-direct-cache-tier1-owner-close.v1",
-    family="LOAD_ATTR",
-    value_domain="attribute-lookup-with-user-code-fallback",
-    semantic_boundary="cache-version-attribute-lookup",
-    action_kind="uop",
-    guard_predicate="$load-attr-cache",
-    operations=("attribute-lookup-with-descriptor-user-code",),
-    helper_by_operation=(),
-    required_runtime_effects=(),
-    required_action_exit=None,
-    proof_backend="load-attr-versioned-cache",
-    specificity=180,
-    requires_installation_evidence=True,
-    load_attr_variants=(
-        INLINE_VALUES_TIER1_OWNER_CLOSE,
-        MATERIALIZED_DICT_HINT_TIER1_OWNER_CLOSE,
-        OBJECT_SLOT_TIER1_OWNER_CLOSE,
-        MODULE_DICT_TIER1_OWNER_CLOSE,
-    ),
-)
+LOAD_ATTR_VERSIONED_CACHE_TIER1_OWNER_CLOSE = renderer_terminal_by_id('load-attr.versioned-direct-cache-tier1-owner-close.v1').materialize_renderer_witness()
 
 
-LOAD_ATTR_TEMPLATES = (
+LOAD_ATTR_EXTRACTION_ADAPTERS = (
     LOAD_ATTR_VERSIONED_CACHE,
     LOAD_ATTR_VERSIONED_CACHE_TIER1_OWNER_CLOSE,
 )
 
 
 def resolve_load_attr_variant(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> LoadAttrVariantSpec | None:
     matches = tuple(
         variant
@@ -482,7 +442,7 @@ def resolve_load_attr_variant(
 
 
 def match_load_attr(
-    template: TemplateSpec, rule: NormalizedRule
+    template: ExtractionAdapterSpec, rule: NormalizedRule
 ) -> tuple[bool, str]:
     if rule.family != "LOAD_ATTR" or rule.deopt_target != "LOAD_ATTR":
         return False, "family/deopt target differs from LOAD_ATTR"

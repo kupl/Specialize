@@ -119,6 +119,7 @@ from tools.cpython_specialize.for_iter_construction_rocq_codegen import (
     generate_for_iter_construction_rocq,
 )
 from tools.cpython_specialize.get_iter_construction import (
+    GET_ITER_CONSTRUCTION_SCHEMA_VERSION,
     build_get_iter_construction_report,
 )
 from tools.cpython_specialize.get_iter_construction_rocq_codegen import (
@@ -2728,7 +2729,10 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_get_iter_joins_installer_generic_helper_and_execution(self) -> None:
         report = build_get_iter_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 1)
+        self.assertEqual(
+            report.schema_version, GET_ITER_CONSTRUCTION_SCHEMA_VERSION
+        )
+        self.assertEqual(len(report.source_effect_bindings), 6)
         self.assertEqual(report.installation_function, "_Py_Specialize_GetIter")
         self.assertEqual(report.generic_helper.function, "_PyEval_GetIter")
         self.assertEqual(

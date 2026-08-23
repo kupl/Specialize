@@ -125,7 +125,10 @@ def build_tcb_inventory(
         TrustedComponent(
             component_id="structural-template-registry",
             category="proof-schema",
-            trust_role="selects the proof schema from normalized source structure",
+            trust_role=(
+                "supplies parameterized renderer capabilities after source atoms "
+                "have assembled the proof blueprint"
+            ),
             identity="registered-templates",
             content_sha256=manifest.template_registry_sha256,
             tracked_dirty=manifest.project_tracked_dirty,
@@ -146,12 +149,10 @@ def build_tcb_inventory(
             category="imaginary-specification",
             trust_role=(
                 "axiomatizes approved predicate/action-precondition meanings, "
-                "C helper semantics and Rocq bindings, CALL/cache structural "
-                "profiles, and cache boundaries"
+                "C helper semantics and Rocq bindings, and the common atomic "
+                "catalog consumed by direct, stateful, and source evidence"
             ),
-            identity=(
-                "approved-contracts-helper-and-structural-adapter-semantics"
-            ),
+            identity="approved-helper-and-common-atomic-contracts",
             content_sha256=manifest.contract_registry_sha256,
             tracked_dirty=manifest.project_tracked_dirty,
         ),
@@ -226,11 +227,12 @@ def build_tcb_inventory(
         components.insert(
             2,
             TrustedComponent(
-                component_id="compact-long-c-translation-validator",
+                component_id="integer-helper-c-translation-validator",
                 category="source-translation-validator",
                 trust_role=(
-                    "binds exact CPython C helper fragments and integer "
-                    "representation to kernel-checked arithmetic theorems"
+                    "binds compact helper fragments and legacy integer "
+                    "dispatches to kernel-checked arithmetic plus explicit "
+                    "big-int frontier contracts"
                 ),
                 identity=(
                     "source-bound-receipts:"
