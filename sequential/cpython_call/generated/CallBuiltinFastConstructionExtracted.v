@@ -1,6 +1,6 @@
 (** Generated from one source-isolated CPython CALL capability.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
-From Stdlib Require Import List String Bool.
+    3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c).  Do not edit. *)
+From Stdlib Require Import List String Bool Arith Lia.
 From CRIS.cpython_call Require Import CallBuiltinFast.
 
 Import ListNotations.
@@ -9,22 +9,25 @@ Open Scope string_scope.
 Module CallBuiltinFastConstructionExtracted.
   Import CPythonCallBuiltinFast.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
 
   Inductive BuiltinInstallationRoute : Type :=
-  | BuiltinFastRoute | BuiltinFastWithKeywordsRoute.
+  | BuiltinFastRoute | BuiltinFastWithKeywordsRoute | BuiltinORoute.
   Record SuccessfulBuiltinSourcePath : Type := {
     source_builtin_route : BuiltinInstallationRoute;
   }.
   Record BuiltinInstalledInput : Type := {
     installed_builtin_source_path : SuccessfulBuiltinSourcePath;
     installed_builtin_state : BuiltinState;
-    installed_builtin_direct_contract :
-      builtin_direct_contract installed_builtin_state;
+    installed_builtin_observable_boundary :
+      builtin_observable_boundary installed_builtin_state;
   }.
-  Theorem source_builtin_runtime_sound :
-    forall input, builtin_direct_contract (installed_builtin_state input).
-  Proof. intros input; exact (installed_builtin_direct_contract input). Qed.
+  Theorem source_builtin_observable_boundary :
+    forall input, builtin_observable_boundary (installed_builtin_state input).
+  Proof.
+    intros input; exact (installed_builtin_observable_boundary input).
+  Qed.
 End CallBuiltinFastConstructionExtracted.
-Print Assumptions CallBuiltinFastConstructionExtracted.source_builtin_runtime_sound.
+Print Assumptions
+  CallBuiltinFastConstructionExtracted.source_builtin_observable_boundary.

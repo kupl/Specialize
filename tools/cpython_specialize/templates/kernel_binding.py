@@ -253,6 +253,90 @@ def mark_kernel_binding_validated(
     )
 
 
+def _is_compcert_plan(plan: ProofPlan) -> bool:
+    return any(
+        contract.source_contract.startswith("compcert-")
+        for contract in plan.contracts
+    )
+
+
+def mark_compcert_kernel_binding_validated(
+    plan: ProofPlan,
+    project_root: Path,
+    *,
+    specialization_source: str,
+    specialization_kernel: str,
+) -> ProofPlan:
+    """Bind an isolated CompCert-switch top theorem to the common schema."""
+
+    if (
+        not _is_compcert_plan(plan)
+        or plan.generated_rocq is None
+        or plan.kernel_artifact is None
+        or plan.goal_directed_proof is None
+    ):
+        raise KernelBindingError(
+            "CompCert kernel binding lacks a derived plan/artifact pair"
+        )
+    project_root = project_root.resolve()
+    source_path = (project_root / plan.generated_rocq).resolve()
+    kernel_path = (project_root / plan.kernel_artifact).resolve()
+    specialization_source_path = (
+        project_root / specialization_source
+    ).resolve()
+    specialization_kernel_path = (
+        project_root / specialization_kernel
+    ).resolve()
+    for path in (
+        source_path,
+        kernel_path,
+        specialization_source_path,
+        specialization_kernel_path,
+    ):
+        if not path.is_relative_to(project_root) or not path.is_file():
+            raise KernelBindingError(
+                f"isolated CompCert dependency is missing: {path}"
+            )
+    canonical = project_root / "sequential/cpython_common/Specialization.v"
+    if (
+        not canonical.is_file()
+        or _sha256_file(canonical) != _sha256_file(specialization_source_path)
+    ):
+        raise KernelBindingError(
+            "isolated CompCert specialization schema differs from canonical source"
+        )
+    try:
+        validate_goal_soundness_entry(plan.goal_directed_proof, project_root)
+    except GoalSoundnessError as error:
+        raise KernelBindingError(
+            f"goal soundness inventory failed: {error}"
+        ) from error
+    generated_kernel = _normalize_path(plan.kernel_artifact)
+    if generated_kernel != _normalize_path(
+        str(Path(plan.generated_rocq).with_suffix(".vo"))
+    ):
+        raise KernelBindingError(
+            "isolated CompCert kernel is not the generated source artifact"
+        )
+    dependency_path = (generated_kernel,)
+    goal_dependency_path = (
+        generated_kernel,
+        _normalize_path(specialization_kernel),
+    )
+    return replace(
+        plan,
+        generated_kernel_artifact=generated_kernel,
+        generated_kernel_artifact_sha256=_sha256_file(kernel_path),
+        kernel_dependency_path=dependency_path,
+        kernel_dependency_path_sha256=dependency_path_sha256(dependency_path),
+        goal_kernel_dependency_path=goal_dependency_path,
+        goal_kernel_dependency_path_sha256=dependency_path_sha256(
+            goal_dependency_path
+        ),
+        kernel_binding_validation_status="passed",
+    )
+
+
 def validate_recorded_kernel_binding(
     plan: ProofPlan, project_root: Path
 ) -> None:
@@ -260,6 +344,49 @@ def validate_recorded_kernel_binding(
         raise KernelBindingError("kernel dependency binding was not validated")
     if plan.generated_rocq is None or plan.kernel_artifact is None:
         raise KernelBindingError("validated binding lacks source/kernel artifacts")
+    if _is_compcert_plan(plan):
+        if len(plan.goal_kernel_dependency_path) != 2:
+            raise KernelBindingError(
+                "isolated CompCert goal dependency path changed"
+            )
+        expected = mark_compcert_kernel_binding_validated(
+            replace(
+                plan,
+                generated_kernel_artifact=None,
+                generated_kernel_artifact_sha256=None,
+                kernel_dependency_path=(),
+                kernel_dependency_path_sha256=None,
+                goal_kernel_dependency_path=(),
+                goal_kernel_dependency_path_sha256=None,
+                kernel_binding_validation_status="not-run",
+            ),
+            project_root,
+            specialization_source=str(
+                Path(plan.goal_kernel_dependency_path[1]).with_suffix(".v")
+            ),
+            specialization_kernel=plan.goal_kernel_dependency_path[1],
+        )
+        recorded = (
+            plan.generated_kernel_artifact,
+            plan.generated_kernel_artifact_sha256,
+            plan.kernel_dependency_path,
+            plan.kernel_dependency_path_sha256,
+            plan.goal_kernel_dependency_path,
+            plan.goal_kernel_dependency_path_sha256,
+        )
+        recomputed = (
+            expected.generated_kernel_artifact,
+            expected.generated_kernel_artifact_sha256,
+            expected.kernel_dependency_path,
+            expected.kernel_dependency_path_sha256,
+            expected.goal_kernel_dependency_path,
+            expected.goal_kernel_dependency_path_sha256,
+        )
+        if recorded != recomputed:
+            raise KernelBindingError(
+                "recorded isolated CompCert dependency evidence changed"
+            )
+        return
     evidence = kernel_dependency_evidence(
         generated_rocq=plan.generated_rocq,
         kernel_artifact=plan.kernel_artifact,

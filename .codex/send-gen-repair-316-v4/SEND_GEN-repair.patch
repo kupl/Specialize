@@ -1,0 +1,10 @@
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -1736,6 +1736,7 @@
+             unused/1 +
+             _RECORD_3OS_GEN_FUNC +
+             _CHECK_PEP_523 +
++            _CHECK_RECURSION_REMAINING +
+             _SEND_GEN_FRAME +
+             _PUSH_FRAME;
+ 

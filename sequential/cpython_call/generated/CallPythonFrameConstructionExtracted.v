@@ -1,6 +1,6 @@
 (** Generated from one source-isolated CPython CALL capability.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
-From Stdlib Require Import List String Bool.
+    3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c).  Do not edit. *)
+From Stdlib Require Import List String Bool Arith Lia.
 From CRIS.cpython_call Require Import CallPyExactArgs.
 
 Import ListNotations.
@@ -9,8 +9,8 @@ Open Scope string_scope.
 Module CallPythonFrameConstructionExtracted.
   Import CPythonCallPyExactArgs.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
 
   Inductive CallTarget : Type :=
   | PyExactArgs
@@ -42,6 +42,7 @@ Module CallPythonFrameConstructionExtracted.
           source_function_arity <> source_oparg + 1
       end;
     source_function_version_nonzero : source_function_version <> 0;
+    source_function_version_first_valid : 2 <= source_function_version;
     source_exact_python_function : bool;
     source_exact_python_function_valid : source_exact_python_function = true;
     source_simple_function : bool;
@@ -78,43 +79,69 @@ Module CallPythonFrameConstructionExtracted.
         (installed_function (certify_initial_construction path)).
   Proof. intros path; apply installed_function_call_contract. Qed.
 
-  Definition remaining_runtime_contract
-      (world : RuntimeWorld) (cached_version : nat) : Prop :=
-    runtime_call_contract world cached_version.
-
   Record InstalledInput : Type := {
     installed_source_path : SuccessfulSourcePath;
-    installed_world : RuntimeWorld;
     installed_state : State;
-    installed_callable_reachable :
+    installed_cache_matches_source :
+      cached_function_version installed_state =
+        source_function_version installed_source_path;
+    installed_cache_history :
       forall view normalized_view function,
         decode_call installed_state = Some view ->
         normalize_call_view view = Some (normalized_view, function) ->
-        reachable_function installed_world function;
-    installed_runtime_contract :
-      remaining_runtime_contract
-        installed_world (cached_function_version installed_state);
+        function_version_cache_history
+          (cached_function_version installed_state)
+          (source_default_vectorcall installed_source_path)
+          function;
+    installed_frame_contract : call_frame_sound installed_state;
   }.
 
-  Definition certify_input (input : InstalledInput) : CertifiedInput :=
-    {| input_world := installed_world input;
-       input_state := installed_state input;
-       input_callable_reachable := installed_callable_reachable input;
-       input_runtime_contract := installed_runtime_contract input |}.
+  Theorem source_cached_version_first_valid :
+    forall input, 2 <= cached_function_version (installed_state input).
+  Proof.
+    intros input.
+    rewrite (installed_cache_matches_source input).
+    exact (source_function_version_first_valid
+      (installed_source_path input)).
+  Qed.
 
-  Theorem certified_state_preserved :
-    forall input, input_state (certify_input input) = installed_state input.
-  Proof. reflexivity. Qed.
+  Theorem source_runtime_version_cache_sound :
+    forall input, call_version_cache_sound (installed_state input).
+  Proof.
+    intros input view normalized_view function
+      Hdecode Hnormalized Hversion.
+    pose proof (installed_cache_history input
+      view normalized_view function Hdecode Hnormalized) as Hhistory.
+    inversion Hhistory as
+      [current Hlive Hdefault | current Hcleared]; subst.
+    - unfold function_cache_contract.
+      rewrite Hdefault.
+      exact (source_default_vectorcall_valid
+        (installed_source_path input)).
+    - apply Nat.eqb_eq in Hversion.
+      pose proof (source_cached_version_first_valid input) as Hvalid.
+      lia.
+  Qed.
+
+  Theorem source_runtime_frame_sound :
+    forall input, call_frame_sound (installed_state input).
+  Proof. intros input; exact (installed_frame_contract input). Qed.
 
   Theorem source_runtime_call_sound :
     forall input, call_cache_sound (installed_state input).
   Proof.
-    intros input; rewrite <- (certified_state_preserved input).
-    apply input_call_cache_sound.
+    intros input.
+    apply call_cache_sound_from_components.
+    - apply source_runtime_version_cache_sound.
+    - apply source_runtime_frame_sound.
   Qed.
 End CallPythonFrameConstructionExtracted.
 
 Print Assumptions
   CallPythonFrameConstructionExtracted.source_initial_call_contract.
+Print Assumptions
+  CallPythonFrameConstructionExtracted.source_runtime_version_cache_sound.
+Print Assumptions
+  CallPythonFrameConstructionExtracted.source_runtime_frame_sound.
 Print Assumptions
   CallPythonFrameConstructionExtracted.source_runtime_call_sound.

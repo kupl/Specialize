@@ -23,6 +23,13 @@ Module CPythonCallFixedPurpose.
     fixed_cfunction_nonnull : bool;
     fixed_recursion_ok : bool;
     fixed_direct_completion : call_completion;
+    (** Context facts used only by the guard-selected [CALL_LEN] proof.  The
+        length/boxing completion itself is shared with the fast path and is
+        justified by the generated Clight receipt; these booleans retain the
+        genuinely generic-only route conditions. *)
+    fixed_len_cache_adequate : bool;
+    fixed_len_generic_recursion_entry : bool;
+    fixed_len_result_validation_preserves : bool;
   }.
 
   Definition fixed_machine_state (input : FixedPurposeState) : State :=
@@ -116,6 +123,39 @@ Module CPythonCallFixedPurpose.
 
   Definition generic_fixed_call (input : FixedPurposeState) : Outcome :=
     generic_non_py_call (fixed_non_py_state input).
+
+  (** Generic [CALL] restricted by the installed/runtime [len] guard.  It
+      shares the opaque length/boxing completion with [_CALL_LEN], rather
+      than assuming an equality between two independently supplied results.
+      Outside the extracted context it falls back to the unrestricted
+      generic completion or exposes the generic-only failures. *)
+  Definition fixed_len_generic_completion
+      (input : FixedPurposeState) : call_completion :=
+    if fixed_len_cache_adequate input then
+      if fixed_len_generic_recursion_entry input then
+        if fixed_len_result_validation_preserves input then
+          fixed_direct_completion input
+        else CallRaised EInternalInvariant
+      else CallRaised ERecursionError
+    else generic_vectorcall_completion (fixed_non_py_state input).
+
+  Definition fixed_len_generic_non_py_state
+      (input : FixedPurposeState) : NonPyState :=
+    {| machine_state := machine_state (fixed_non_py_state input);
+       generic_vectorcall_completion := fixed_len_generic_completion input;
+       raw_vectorcall_completion :=
+         raw_vectorcall_completion (fixed_non_py_state input);
+       periodic_exception := periodic_exception (fixed_non_py_state input) |}.
+
+  Definition generic_fixed_len_call (input : FixedPurposeState) : Outcome :=
+    generic_non_py_call (fixed_len_generic_non_py_state input).
+
+  Definition fixed_len_observable_boundary
+      (input : FixedPurposeState) : Prop :=
+    fixed_len_cache_adequate input = true /\
+    fixed_len_generic_recursion_entry input = true /\
+    fixed_len_result_validation_preserves input = true /\
+    periodic_exception (fixed_non_py_state input) = None.
 
   (** Direct trampoline/length behavior is related to generic vectorcall by
       an explicit imaginary specification.  [CALL_LEN] omits
@@ -247,6 +287,83 @@ Module CPythonCallFixedPurpose.
         reflexivity.
   Qed.
 
+  Theorem fixed_len_refinement :
+    forall input,
+      fixed_source_precondition CallLen input ->
+      fixed_len_observable_boundary input ->
+      guard_fixed_purpose CallLen input = true ->
+      contextual_refinement
+        (specialized_fixed_call CallLen input)
+        (generic_fixed_len_call input).
+  Proof.
+    intros input Hsource
+      (Hcache & Hrecursion & Hresult & Hperiodic) Hguard.
+    simpl in Hsource, Hguard |- *.
+    unfold guard_fixed_purpose in Hguard.
+    destruct (decode_physical_one_arg (fixed_machine_state input))
+      as [view|] eqn:Hphysical; try discriminate.
+    destruct (view_self view) as
+      [function|function receiver|argument| |result|self_tag]
+      eqn:Hself; try discriminate.
+    destruct (view_callable view) as
+      [function|function receiver|argument| |result|tag]
+      eqn:Hcallable; try discriminate.
+    assert (Hdecode : decode_call (fixed_machine_state input) = Some view).
+    { rewrite <- (decode_physical_one_arg_matches_call
+        (fixed_machine_state input) Hsource). exact Hphysical. }
+    unfold specialized_fixed_call, guard_fixed_purpose.
+    rewrite Hphysical, Hself, Hcallable. simpl in Hguard |- *.
+    rewrite Hguard.
+    unfold generic_fixed_len_call, generic_non_py_call,
+      fixed_len_generic_non_py_state, fixed_len_generic_completion.
+    unfold fixed_machine_state in Hdecode |- *.
+    cbn. rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
+    unfold complete_fixed_direct. simpl.
+    rewrite Hcache, Hrecursion, Hresult, Hperiodic.
+    destruct (fixed_direct_completion input); reflexivity.
+  Qed.
+
+  (** Preserve the checked Clight relations alongside the parametric Outcome
+      refinement.  The provider and boxer stay opaque, but deleting either
+      source receipt now changes the returned proof object's type instead of
+      leaving an unused premise. *)
+  Record FixedLenSourceCheckedRefinement
+      (length_boxing_source_agreement : Prop)
+      (admissible_residual_source_agreement : Prop)
+      (input : FixedPurposeState) : Prop := {
+    fixed_len_checked_length_boxing_source :
+      length_boxing_source_agreement;
+    fixed_len_checked_admissible_residual_source :
+      admissible_residual_source_agreement;
+    fixed_len_checked_outcome_refinement :
+      contextual_refinement
+        (specialized_fixed_call CallLen input)
+        (generic_fixed_len_call input);
+  }.
+
+  Theorem fixed_len_refinement_with_clight_receipt :
+    forall (length_boxing_source_agreement : Prop)
+      (admissible_residual_source_agreement : Prop),
+      length_boxing_source_agreement ->
+      admissible_residual_source_agreement ->
+      forall input,
+        fixed_source_precondition CallLen input ->
+        fixed_len_observable_boundary input ->
+        guard_fixed_purpose CallLen input = true ->
+        FixedLenSourceCheckedRefinement
+          length_boxing_source_agreement
+          admissible_residual_source_agreement input.
+  Proof.
+    intros length_boxing_source_agreement
+      admissible_residual_source_agreement Hlength Hresidual input
+      Hsource Hboundary Hguard.
+    constructor.
+    - exact Hlength.
+    - exact Hresidual.
+    - exact (fixed_len_refinement
+        input Hsource Hboundary Hguard).
+  Qed.
+
   Theorem fixed_deopt_preservation :
     forall kind input,
       guard_fixed_purpose kind input = false ->
@@ -260,6 +377,24 @@ Module CPythonCallFixedPurpose.
     if guard_fixed_purpose kind input
     then specialized_fixed_call kind input
     else generic_fixed_call (deopt_fixed input).
+
+  Definition dispatch_fixed_len (input : FixedPurposeState) : Outcome :=
+    if guard_fixed_purpose CallLen input
+    then specialized_fixed_call CallLen input
+    else generic_fixed_len_call (deopt_fixed input).
+
+  Theorem dispatch_fixed_len_matches_generic :
+    forall input,
+      fixed_source_precondition CallLen input ->
+      fixed_len_observable_boundary input ->
+      dispatch_fixed_len input = generic_fixed_len_call input.
+  Proof.
+    intros input Hsource Hboundary.
+    unfold dispatch_fixed_len.
+    destruct (guard_fixed_purpose CallLen input) eqn:Hguard.
+    - exact (fixed_len_refinement input Hsource Hboundary Hguard).
+    - reflexivity.
+  Qed.
 
   Theorem dispatch_fixed_matches_generic :
     forall kind input,
@@ -296,7 +431,10 @@ Module CPythonCallFixedPurpose.
        fixed_meth_o := true;
        fixed_cfunction_nonnull := false;
        fixed_recursion_ok := true;
-       fixed_direct_completion := CallReturned 10 |}.
+       fixed_direct_completion := CallReturned 10;
+       fixed_len_cache_adequate := true;
+       fixed_len_generic_recursion_entry := true;
+       fixed_len_result_validation_preserves := true |}.
 
   Theorem builtin_o_runtime_guard_misses_function_nonnull :
     guard_fixed_purpose CallBuiltinO missing_cfunction_state = true /\
@@ -328,7 +466,10 @@ Module CPythonCallFixedPurpose.
        fixed_meth_o := true;
        fixed_cfunction_nonnull := true;
        fixed_recursion_ok := true;
-       fixed_direct_completion := CallReturned 10 |}.
+       fixed_direct_completion := CallReturned 10;
+       fixed_len_cache_adequate := true;
+       fixed_len_generic_recursion_entry := true;
+       fixed_len_result_validation_preserves := true |}.
 
   Theorem len_runtime_guard_misses_installed_arity :
     guard_fixed_purpose CallLen missing_len_arity_state = true /\
@@ -342,8 +483,13 @@ End CPythonCallFixedPurpose.
 
 Print Assumptions CPythonCallFixedPurpose.fixed_guard_sufficient.
 Print Assumptions CPythonCallFixedPurpose.fixed_refinement.
+Print Assumptions CPythonCallFixedPurpose.fixed_len_refinement.
+Print Assumptions
+  CPythonCallFixedPurpose.fixed_len_refinement_with_clight_receipt.
 Print Assumptions CPythonCallFixedPurpose.fixed_deopt_preservation.
 Print Assumptions CPythonCallFixedPurpose.dispatch_fixed_matches_generic.
+Print Assumptions
+  CPythonCallFixedPurpose.dispatch_fixed_len_matches_generic.
 Print Assumptions
   CPythonCallFixedPurpose.builtin_o_runtime_guard_misses_function_nonnull.
 Print Assumptions

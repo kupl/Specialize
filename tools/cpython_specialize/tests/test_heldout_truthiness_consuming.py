@@ -103,13 +103,20 @@ class HeldoutConsumingTruthinessTests(unittest.TestCase):
                     generated_rocq="generated.v",
                     kernel_artifact="proof.vo",
                     generated_rocq_sha256="test",
-                    source_root=root,
+                    # Alpha-renamed rules exercise name-independent EffectIR
+                    # matching only.  Their synthetic uop names deliberately
+                    # do not occur in the held-out CPython source and therefore
+                    # cannot carry a source-bound GenericPathIR receipt.
+                    source_root=(
+                        None if rule.name.startswith("ALPHA_") else root
+                    ),
                 )
                 generated = instantiate_rocq(
                     rule,
                     truth_evidence=truth,
                     construction_evidence=construction,
                     fact_provenance_sha256=plan.fact_provenance_sha256,
+                    generic_path_ir=plan.generic_path_ir,
                 )
                 validated = mark_positive_binding_validated(plan, generated)
                 assert validated.positive_binding_validation_status == "passed"

@@ -1,10 +1,32 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Iterable
 
 from ..atomic_contract_catalog import AtomicContractCatalog
 from ..compact_long_c_verification import CompactLongCVerificationReport
+from ..compcert_bridge import (
+    CompCertClightEvidence,
+    ConsumingFloatBinaryClightEvidence,
+    FloatBinaryClightEvidence,
+    GuardSelectedOneArgCallClightEvidence,
+    GuardSelectedLenCallClightEvidence,
+    GuardSelectedCallPeriodicClightEvidence,
+    GuardSelectedNonPythonCallClightEvidence,
+    GuardSelectedIteratorClightEvidence,
+    GuardSelectedFrameTransferClightEvidence,
+    GuardSelectedCallVersionCacheClightEvidence,
+    GuardSelectedOpaqueBinaryCallClightEvidence,
+    GuardedUnaryClightEvidence,
+    IntTruthClightEvidence,
+    SingletonTruthClightEvidence,
+    UnicodeAddClightEvidence,
+    UnicodeInplaceAddClightEvidence,
+    bind_compcert_operation_to_rule,
+    derive_compcert_helper_semantic_contract,
+)
+from ..binary_extend_compcert import BinaryExtendRelationalClightEvidence
 from ..generic_path_ir import GenericPathIR
 from ..ir import SpecializationRule
 from ..installations import InstallationReport
@@ -68,6 +90,7 @@ def instantiate_rocq(
     construction_evidence: ConstructionEvidence | None = None,
     fact_provenance_sha256: str | None = None,
     c_helper_verification: CompactLongCVerificationReport | None = None,
+    compcert_evidence: CompCertClightEvidence | None = None,
     helper_contracts: Iterable[HelperSemanticContract] = (
         DEFAULT_HELPER_SEMANTIC_CONTRACTS
     ),
@@ -76,9 +99,14 @@ def instantiate_rocq(
     ),
     generic_path_ir: GenericPathIR | None = None,
 ) -> str:
+    if (
+        compcert_evidence is not None
+        and not isinstance(
+            compcert_evidence, BinaryExtendRelationalClightEvidence
+        )
+    ):
+        rule = bind_compcert_operation_to_rule(rule, compcert_evidence)
     if generic_path_ir is not None and generic_evidence is not None:
-        from dataclasses import replace
-
         generic_evidence = replace(
             generic_evidence,
             operation=generic_path_ir.semantic_operation,
@@ -118,11 +146,54 @@ def instantiate_rocq(
             )
         )
     )
+    effective_helper_contracts = tuple(helper_contracts)
+    if (
+        compcert_evidence is not None
+        and not isinstance(
+            compcert_evidence,
+            (
+                FloatBinaryClightEvidence,
+                ConsumingFloatBinaryClightEvidence,
+                UnicodeAddClightEvidence,
+                UnicodeInplaceAddClightEvidence,
+                IntTruthClightEvidence,
+                SingletonTruthClightEvidence,
+                GuardedUnaryClightEvidence,
+                GuardSelectedOneArgCallClightEvidence,
+                GuardSelectedLenCallClightEvidence,
+                GuardSelectedCallPeriodicClightEvidence,
+                GuardSelectedNonPythonCallClightEvidence,
+                GuardSelectedIteratorClightEvidence,
+                GuardSelectedFrameTransferClightEvidence,
+                GuardSelectedCallVersionCacheClightEvidence,
+                GuardSelectedOpaqueBinaryCallClightEvidence,
+                BinaryExtendRelationalClightEvidence,
+            ),
+        )
+    ):
+        if generic_path_ir is None:
+            raise CodegenError(
+                "CompCert helper evidence requires a guard-directed generic path"
+            )
+        derived_contract = derive_compcert_helper_semantic_contract(
+            rule, generic_path_ir, compcert_evidence
+        )
+        effective_helper_contracts = (
+            derived_contract,
+            *(
+                contract
+                for contract in effective_helper_contracts
+                if not (
+                    contract.source_helper == derived_contract.source_helper
+                    and contract.operation == derived_contract.operation
+                )
+            ),
+        )
     automatic = synthesize_automatic_adapter(
         rule,
         nsir,
         proof_effect_ir,
-        helper_contracts=helper_contracts,
+        helper_contracts=effective_helper_contracts,
     )
     if automatic.status == "rejected":
         raise CodegenError(
@@ -137,6 +208,7 @@ def instantiate_rocq(
                 rule,
                 automatic.contract,
                 c_helper_verification=c_helper_verification,
+                compcert_evidence=compcert_evidence,
             )
             contracts = select_contracts_by_semantic_schema(candidates)
             proof_goal = bind_semantic_contracts(proof_goal, contracts)
@@ -157,6 +229,7 @@ def instantiate_rocq(
             fact_provenance_sha256=fact_provenance_sha256,
             proof_goal=proof_goal,
             generic_path_ir=generic_path_ir,
+            compcert_evidence=compcert_evidence,
         )
         try:
             validate_generated_template_instantiation(
@@ -201,6 +274,7 @@ def instantiate_rocq(
                 structural.contract,
                 construction_evidence,
                 c_helper_verification=c_helper_verification,
+                compcert_evidence=compcert_evidence,
             )
             contracts = select_contracts_by_semantic_schema(candidates)
             proof_goal = bind_semantic_contracts(proof_goal, contracts)
@@ -226,6 +300,7 @@ def instantiate_rocq(
             normalized_rule=nsir,
             proof_goal=proof_goal,
             generic_path_ir=generic_path_ir,
+            compcert_evidence=compcert_evidence,
         )
         try:
             validate_generated_template_instantiation(
@@ -265,7 +340,9 @@ def instantiate_rocq(
         )
         try:
             candidates = requirements_for_direct_contract(
-                rule, direct.contract
+                rule,
+                direct.contract,
+                compcert_evidence=compcert_evidence,
             )
             contracts = select_contracts_by_semantic_schema(candidates)
             proof_goal = bind_semantic_contracts(proof_goal, contracts)
@@ -290,6 +367,7 @@ def instantiate_rocq(
             fact_provenance_sha256=fact_provenance_sha256,
             proof_goal=proof_goal,
             generic_path_ir=generic_path_ir,
+            compcert_evidence=compcert_evidence,
         )
         try:
             validate_generated_template_instantiation(

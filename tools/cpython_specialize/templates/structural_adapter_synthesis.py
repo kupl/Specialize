@@ -42,6 +42,10 @@ from .typed_layout_grammar import (
 )
 from .typed_renderer_bindings import typed_renderer_bindings
 from ..reviewed_atomic_catalog import DEFAULT_ATOMIC_CONTRACT_CATALOG
+from ..guard_prefix_ir import (
+    GUARD_EVALUATION_PREFIX_PROTOCOL,
+    canonical_action_exit_signature,
+)
 
 
 STRUCTURAL_AUTOMATIC_ADAPTER_SCHEMA_VERSION = 3
@@ -94,6 +98,39 @@ def _renderer_witness(template_id: str) -> RendererTerminalWitnessSpec:
             f"soundness profile is not uniquely registered: {template_id}"
         )
     return matches[0]
+
+
+def _action_exit_protocol_matches(
+    rule: NormalizedRule,
+    capability: StructuralRendererCapability,
+) -> bool:
+    """Compare semantic action exits after source-proved guard erasure.
+
+    Guard count and whether those guards live in the action uop are source
+    layout facts.  Non-guard fallbacks, retries, and errors remain exact
+    renderer inputs.  Erasure is enabled only by the content-bound
+    SourceEffect guard-prefix certificate.
+    """
+
+    guard_prefix_proved = (
+        GUARD_EVALUATION_PREFIX_PROTOCOL
+        in rule.construction_source_semantic_atoms
+    )
+    actual = canonical_action_exit_signature(
+        (
+            (item.exit_kind, item.classification)
+            for item in rule.exits
+            if item.role == "action"
+        ),
+        guard_prefix_proved=guard_prefix_proved,
+    )
+    return any(
+        actual == canonical_action_exit_signature(
+            signature,
+            guard_prefix_proved=guard_prefix_proved,
+        )
+        for signature in capability.action_exit_signatures
+    )
 
 
 def lower_structural_adapter_effect_ir(
@@ -338,14 +375,7 @@ def synthesize_structural_adapter(
             rule.selector_operation is None
             or rule.selector_operation in capability.selector_operations
         )
-        and tuple(
-            sorted(
-                (item.exit_kind, item.classification)
-                for item in rule.exits
-                if item.role == "action"
-            )
-        )
-        in capability.action_exit_signatures
+        and _action_exit_protocol_matches(rule, capability)
     )
     if not candidates:
         return StructuralAdapterSynthesisResult("not-applicable", None, None)

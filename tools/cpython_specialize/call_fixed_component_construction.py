@@ -7,12 +7,22 @@ from pathlib import Path
 from typing import Any
 
 from .cache_construction import CacheConstructionError
+from .call_builtin_observable_ir import (
+    BuiltinCallObservableIR,
+    extract_builtin_call_observable_ir,
+)
+from .call_len_observable_ir import (
+    CallLenObservableIR,
+    extract_call_len_observable_ir,
+)
 from .call_frame_component_construction import (
     GenericCallEvidence,
     _all_effects,
     _contracts,
+    _dataflow_closed_effects,
     _fields,
-    _generic_call_component,
+    _selected_line_spans,
+    _selected_non_python_generic_call_component,
 )
 from .extractor import ExtractionError, analyze_cpython, extract_from_session
 from .installations import BranchFact
@@ -26,7 +36,7 @@ from .source_effect_ir import (
 )
 
 
-CALL_FIXED_CONSTRUCTION_SCHEMA_VERSION = 2
+CALL_FIXED_CONSTRUCTION_SCHEMA_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -60,6 +70,8 @@ class FixedPurposeRuleEvidence:
     action_binding_capability: str
     route_binding_capability: str
     context_binding_capability: str
+    observable_ir: BuiltinCallObservableIR | None
+    len_observable_ir: CallLenObservableIR | None
 
 
 @dataclass(frozen=True)
@@ -106,8 +118,14 @@ def build_fixed_purpose_one_arg_call_construction_report(
     if not (session.cpython_root / "Python" / "bytecodes.c").is_file():
         raise ExtractionError("missing CALL bytecode source")
     index = SourceEffectIndex.build_all(session.cpython_root, session.analyzer.lexer)
-    generic, generic_regions, generic_edges, generic_binding = (
-        _generic_call_component(session, index)
+    (
+        generic,
+        generic_regions,
+        generic_edges,
+        generic_binding,
+        generic_selected,
+    ) = (
+        _selected_non_python_generic_call_component(session, index)
     )
     candidates = []
     for target in session.specialization_names():
@@ -130,6 +148,20 @@ def build_fixed_purpose_one_arg_call_construction_report(
             "fixed-purpose semantic action set is incomplete or ambiguous: "
             + repr(tuple((item[0], item[1]) for item in candidates))
         )
+
+    builtin_target, _builtin_kind, _builtin_action, builtin_regions, _edges = (
+        next(item for item in candidates if item[1] == "fixed-builtin-o")
+    )
+    builtin_rule = extract_from_session(session, builtin_target)
+    generic_native_ir = extract_builtin_call_observable_ir(
+        index=index,
+        rule=builtin_rule,
+        variant_id="fixed-builtin-o",
+        fast_regions=builtin_regions,
+        generic_regions=generic_regions,
+        generic_selected=generic_selected,
+        generic_binding=generic_binding,
+    )
 
     rows = []
     bindings = [generic_binding]
@@ -182,16 +214,41 @@ def build_fixed_purpose_one_arg_call_construction_report(
         context_regions = tuple(dict.fromkeys((
             *route.regions, *regions, *generic_regions,
         )))
+        context_selected = tuple(dict.fromkeys((
+            *_all_effects(route.regions),
+            *_all_effects(regions),
+            *generic_selected,
+        )))
+        closed_context = _dataflow_closed_effects(
+            context_regions, context_selected
+        )
         context_binding = index.bind_regions(
             f"call-fixed-context:{kind}",
             context_regions,
-            selected_effects=_all_effects(context_regions),
+            selected_effects=context_selected,
+            selected_source_spans=_selected_line_spans(closed_context),
+            path_predicates=generic_binding.path_predicates,
             call_edges=tuple(dict.fromkeys((
                 *route.call_edges, *edges, *generic_edges,
             ))),
             reject_unknown_calls=True,
         )
         rule = extract_from_session(session, target)
+        observable_ir = (
+            generic_native_ir
+            if kind == "fixed-builtin-o"
+            else None
+        )
+        len_observable_ir = (
+            extract_call_len_observable_ir(
+                index=index,
+                rule=rule,
+                fast_regions=regions,
+                generic_native_ir=generic_native_ir,
+            )
+            if kind == "fixed-len-one"
+            else None
+        )
         rows.append(FixedPurposeRuleEvidence(
             target=target,
             semantic_kind=kind,
@@ -224,6 +281,8 @@ def build_fixed_purpose_one_arg_call_construction_report(
             action_binding_capability=action_binding.capability,
             route_binding_capability=route_binding.capability,
             context_binding_capability=context_binding.capability,
+            observable_ir=observable_ir,
+            len_observable_ir=len_observable_ir,
         ))
         bindings.extend((action_binding, route_binding, context_binding))
     return FixedPurposeOneArgCallConstructionReport(

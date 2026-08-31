@@ -202,15 +202,31 @@ def source_rule_coherence_diagnostics(
         )
         if len(action_parts) != 1:
             diagnostics.append("fast action does not identify one source member")
-        elif action_parts[0].body_text:
-            if not _alpha_equivalent(
-                action_parts[0].body_text, rule.fast_action.body
+        else:
+            action_part = action_parts[0]
+            if (
+                rule.fast_action.inputs
+                != tuple(slot.name for slot in action_part.stack.inputs)
+                or rule.fast_action.outputs
+                != tuple(slot.name for slot in action_part.stack.outputs)
+            ):
+                diagnostics.append(
+                    "fast-action stack projection differs from its "
+                    "source-member witness"
+                )
+            if action_part.body_text and not _alpha_equivalent(
+                action_part.body_text, rule.fast_action.body
             ):
                 diagnostics.append(
                     "fast-action body differs from its source-member witness"
                 )
-        elif action_parts[0].body_sha256 != _sha256(rule.fast_action.body):
-            diagnostics.append("fast-action body differs from its source-member witness")
+            elif (
+                not action_part.body_text
+                and action_part.body_sha256 != _sha256(rule.fast_action.body)
+            ):
+                diagnostics.append(
+                    "fast-action body differs from its source-member witness"
+                )
     elif rule.fast_action.kind == "macro":
         fragments = _macro_body_fragments(rule.fast_action.body)
         if fragments is None or len(fragments) != len(uop_parts):
@@ -223,6 +239,16 @@ def source_rule_coherence_diagnostics(
         ):
             diagnostics.append(
                 "expanded fast-action body differs from macro-member witnesses"
+            )
+        if uop_parts and (
+            rule.fast_action.inputs
+            != tuple(slot.name for slot in uop_parts[0].stack.inputs)
+            or rule.fast_action.outputs
+            != tuple(slot.name for slot in uop_parts[-1].stack.outputs)
+        ):
+            diagnostics.append(
+                "fast-action stack projection differs from its "
+                "macro-member witnesses"
             )
 
     source_parts = tuple(part for part in uop_parts if part.body_text)

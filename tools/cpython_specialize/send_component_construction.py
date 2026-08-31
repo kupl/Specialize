@@ -9,16 +9,22 @@ fail-closed SourceEffectIR slice.
 
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from .cache_construction import CacheConstructionError
-from .extractor import ExtractionError, analyze_cpython
+from .extractor import (
+    ExtractionError,
+    analyze_cpython,
+    analyze_cpython_source_file,
+)
 from .installations import BranchFact
 from .source_effect_ir import (
     CapabilityQuery,
+    GuardSelectedBranchQuery,
     ProofCapabilityQuery,
     SourceCallGraphEdge,
     SourceEffect,
+    SourceEffectError,
     SourceEffectIndex,
     SourceEffectRegion,
     SourceEvidenceBinding,
@@ -55,13 +61,20 @@ SEND_SEMANTIC_PROFILES = (
             "async-generator-send-boundary", "iterator-boundary",
             "tagged-index-codec",
         ),
-        required_field_kinds=("recursion-counter",),
+        required_field_kinds=(
+            "recursion-counter",
+            "exception-link-state",
+            "return-offset",
+            "current-frame",
+            "frame-previous-link",
+        ),
         installation_invariant="exact-generator-or-coroutine-first-selector",
         producer_consumer_protocol=(
             "generic-send-generator-first+inlined-frame-dispatch"
         ),
         stability_protocol=(
-            "runtime-no-pep523+exact-generator-or-coroutine+execution-claim"
+            "runtime-no-pep523+recursion-budget+"
+            "exact-generator-or-coroutine+execution-claim"
         ),
         execution_protocol=(
             "generator-frame-push+exception-state-link+return-offset+recursion-accounting"
@@ -153,6 +166,8 @@ class InstallationPath:
     function: str
     action: SendActionComponentEvidence
     binding_capability: str
+    generic_binding_capability: str
+    generic_atomic_contract_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -354,7 +369,7 @@ def _generic_component(
             action, regions, edges = index.action_graph(
                 target, max_call_depth=0
             )
-        except Exception:
+        except (CacheConstructionError, SourceEffectError):
             continue
         candidates.append((action, regions, edges, binding))
     if len(candidates) != 1:
@@ -398,6 +413,161 @@ def _generic_component(
             atomic_contract_ids=contracts,
             field_kinds=fields,
             binding_capability=capability,
+        ),
+        regions,
+        edges,
+        binding,
+    )
+
+
+def _guard_selected_generator_branch(
+    index: SourceEffectIndex,
+    regions: tuple[SourceEffectRegion, ...],
+) -> tuple[SourceEvidenceBinding, tuple[str, ...]]:
+    """Bind only the generic true branch that performs frame dispatch.
+
+    The selector is semantic: a top-level branch must uniquely contain the
+    checked frame-dispatch and generator-frame effects on its true edge.  No
+    SEND_GEN opcode spelling or fixed source line participates in selection.
+    The exact content receipt is accepted only when the chosen prefix and
+    branch body form one contiguous source slice, so unrelated later SEND
+    cases cannot enter the evidence hash.
+    """
+
+    capability = "send-generic-selected-branch:generator-frame-entry"
+    try:
+        selected, binding = index.bind_guard_selected_branch(
+            capability,
+            regions,
+            GuardSelectedBranchQuery(
+                required_descendant_atomic_contracts=(
+                    "checked-frame-dispatch",
+                    "frame-stack-transition",
+                ),
+                required_selected_atomic_contracts=(
+                    "exact-type-projection",
+                    "generator-frame-predicate",
+                    "stackref-heap-safe",
+                    "checked-frame-dispatch",
+                    "frame-stack-transition",
+                ),
+                forbidden_selected_atomic_contracts=(
+                    "async-generator-send-boundary",
+                    "iterator-boundary",
+                ),
+                prefix_policy="unconditioned-to-first-descendant",
+                require_contiguous_span=True,
+            ),
+            reject_unknown_calls=True,
+            purpose="generic SEND checked-frame branch",
+        )
+    except SourceEffectError as error:
+        raise CacheConstructionError(str(error)) from error
+    return binding, selected.selected_atomic_contracts
+
+
+def _guard_selected_generator_component(
+    session: Any,
+    index: SourceEffectIndex,
+) -> tuple[
+    GenericSendEvidence,
+    tuple[SourceEffectRegion, ...],
+    tuple[SourceCallGraphEdge, ...],
+    SourceEvidenceBinding,
+]:
+    """Discover only the generic branch needed by generator SEND.
+
+    This intentionally does not require the virtual or ordinary iterator
+    branches of the enclosing generic opcode to have reviewed semantics.
+    Their effects remain parsed provenance, but they are outside both the
+    selected binding and its semantic/content hashes.
+    """
+
+    instruction = session.analysis.instructions.get("SEND")
+    if instruction is None:
+        raise CacheConstructionError("generic SEND action is missing")
+    candidates = []
+    for part in instruction.parts:
+        target = getattr(part, "name", None)
+        if target is None:
+            continue
+        try:
+            action, regions, edges = index.action_graph(
+                target, max_call_depth=0
+            )
+            binding, contracts = _guard_selected_generator_branch(
+                index, regions
+            )
+        except Exception:
+            continue
+        selected_effects = []
+        for semantic_hash, ordinal, kind in binding.selected_effects:
+            owners = tuple(
+                region
+                for region in regions
+                if region.semantic_hash == semantic_hash
+                and ordinal < len(region.effects)
+                and region.effects[ordinal].kind == kind
+            )
+            if len(owners) != 1:
+                selected_effects = []
+                break
+            selected_effects.append(owners[0].effects[ordinal])
+        if len(selected_effects) != len(binding.selected_effects):
+            continue
+        branches = tuple(
+            effect
+            for effect in selected_effects
+            if effect.kind == "branch" and not effect.branch_conditions
+        )
+        if len(branches) != 1:
+            continue
+        candidates.append((
+            action,
+            regions,
+            edges,
+            binding,
+            contracts,
+            tuple(selected_effects),
+            branches[0],
+        ))
+    if len(candidates) != 1:
+        raise CacheConstructionError(
+            "guard-selected generator SEND component is ambiguous: "
+            f"{len(candidates)}"
+        )
+    (
+        action,
+        regions,
+        edges,
+        binding,
+        contracts,
+        selected_effects,
+        branch,
+    ) = candidates[0]
+    fields = tuple(sorted({
+        effect.field_kind
+        for effect in selected_effects
+        if effect.field_kind is not None
+    }))
+    return (
+        GenericSendEvidence(
+            source_file=action.span.source_file,
+            op=action.provenance_name,
+            op_source_line=action.span.start_line,
+            generator_condition=branch.value,
+            generator_condition_line=branch.source_line,
+            dispatches_inlined_frame=True,
+            virtual_condition="",
+            virtual_condition_line=0,
+            virtual_helper_call="",
+            distinguishes_virtual_error_from_return=False,
+            iter_send_call="",
+            iter_send_is_virtual_else=False,
+            distinguishes_send_error_from_return=False,
+            atomic_contract_ids=contracts,
+            field_kinds=fields,
+            binding_capability=binding.capability,
         ),
         regions,
         edges,
@@ -480,14 +650,32 @@ def _iterator_marker(
 
 def build_send_construction_report(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
+    selected_targets: Iterable[str] | None = None,
 ) -> SendConstructionReport:
-    session = analyze_cpython(cpython_root)
-    if not (session.cpython_root / "Python" / "bytecodes.c").is_file():
+    session = (
+        analyze_cpython(cpython_root)
+        if bytecodes_source is None
+        else analyze_cpython_source_file(cpython_root, bytecodes_source)
+    )
+    addressed_bytecodes = (
+        session.cpython_root / "Python" / "bytecodes.c"
+        if bytecodes_source is None
+        else bytecodes_source.resolve()
+    )
+    if not addressed_bytecodes.is_file():
         raise ExtractionError("missing SEND bytecode source")
     index = SourceEffectIndex.build_all(
-        session.cpython_root, session.analyzer.lexer
+        session.cpython_root,
+        session.analyzer.lexer,
+        source_overrides=(
+            {"Python/bytecodes.c": addressed_bytecodes}
+            if bytecodes_source is not None
+            else None
+        ),
     )
-    targets = tuple(
+    discovered_targets = tuple(
         target
         for target in session.specialization_names()
         if target in session.analysis.instructions
@@ -495,15 +683,38 @@ def build_send_construction_report(
             session.analysis.instructions[target].family, "name", None
         ) == "SEND"
     )
+    requested_targets = (
+        None
+        if selected_targets is None
+        else tuple(dict.fromkeys(selected_targets))
+    )
+    if requested_targets is not None and not requested_targets:
+        raise CacheConstructionError(
+            "selected SEND construction target set is empty"
+        )
+    requested_set = (
+        frozenset(requested_targets)
+        if requested_targets is not None
+        else None
+    )
+    targets = tuple(
+        target
+        for target in discovered_targets
+        if requested_set is None or target in requested_set
+    )
     if not targets:
         raise CacheConstructionError("no specialized SEND members discovered")
-
-    generic, generic_regions, generic_edges, generic_binding = (
-        _generic_component(session, index)
-    )
+    if (
+        requested_targets is not None
+        and set(targets) != set(requested_targets)
+    ):
+        missing = sorted(set(requested_targets) - set(targets))
+        raise CacheConstructionError(
+            "selected SEND member(s) are not discovered: "
+            + ", ".join(missing)
+        )
     await_marker, marker_bindings = _await_marker(index)
     paths = []
-    bindings = [generic_binding, *marker_bindings]
     selected_kinds = set()
     iterator_marker_region = None
     iterator_marker_binding = None
@@ -511,6 +722,18 @@ def build_send_construction_report(
     for target in targets:
         action_rows.append((target, *_action_component(index, target)))
         selected_kinds.add(action_rows[-1][1].semantic_kind)
+    if (
+        requested_targets is not None
+        and selected_kinds == {"generator-frame-entry"}
+    ):
+        generic, generic_regions, generic_edges, generic_binding = (
+            _guard_selected_generator_component(session, index)
+        )
+    else:
+        generic, generic_regions, generic_edges, generic_binding = (
+            _generic_component(session, index)
+        )
+    bindings = [generic_binding, *marker_bindings]
     if "virtual-indexed-send" in selected_kinds:
         iterator_marker_region, iterator_marker_binding = _iterator_marker(index)
         bindings.append(iterator_marker_binding)
@@ -546,19 +769,21 @@ def build_send_construction_report(
             raise CacheConstructionError(
                 f"SEND install route has no selector evidence for {target}"
             )
-        evidence_regions = tuple(dict.fromkeys((
-            install_region, *action_regions, *generic_regions,
-            *((iterator_marker_region,) if iterator_marker_region else ()),
-        )))
-        capability = f"send-dispatch-safety:{action.semantic_kind}"
+        capability = f"send-install-context:{action.semantic_kind}"
         binding = index.bind_regions(
             capability,
-            evidence_regions,
-            selected_effects=_all_effects(evidence_regions),
-            call_edges=tuple(dict.fromkeys((*action_edges, *generic_edges))),
+            (install_region,),
+            selected_effects=_all_effects((install_region,)),
             reject_unknown_calls=True,
         )
-        bindings.extend((action_binding, binding))
+        if action.semantic_kind == "generator-frame-entry":
+            selected_generic, generic_contracts = (
+                _guard_selected_generator_branch(index, generic_regions)
+            )
+        else:
+            selected_generic = generic_binding
+            generic_contracts = generic.atomic_contract_ids
+        bindings.extend((action_binding, binding, selected_generic))
         paths.append(InstallationPath(
             target=target,
             source_line=installs[0].source_line,
@@ -567,6 +792,8 @@ def build_send_construction_report(
             function=install_region.provenance_name,
             action=action,
             binding_capability=capability,
+            generic_binding_capability=selected_generic.capability,
+            generic_atomic_contract_ids=generic_contracts,
         ))
 
     install_files = tuple(dict.fromkeys(path.source_file for path in paths))

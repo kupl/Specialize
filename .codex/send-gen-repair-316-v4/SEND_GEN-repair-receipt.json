@@ -1,0 +1,244 @@
+{
+  "compcert": {
+    "evidence_id": "04c70654872812dbbadbbe1e9f64004d47d1da071b6fe19c1b80f4cd5086aa60",
+    "fast_observable_effect_profile_sha256": "041275d20cb7c97a32982fe674fb56228a5c22e3f48376f8691f96a0be6cb65c",
+    "fast_observable_effect_source_bindings": [
+      [
+        "stack-value-publication",
+        "Python/bytecodes.c",
+        1725,
+        "29f37f538918a29f8c245efc2f1ab0eb1bb0cd859793608aa844e7f7298e228e",
+        61,
+        "ed399803855fe16650c2f3d4ec0a02b6a5e945ae66a4b0774d46ab99194df8a9"
+      ],
+      [
+        "previous-exception-link",
+        "Python/bytecodes.c",
+        1727,
+        "29f37f538918a29f8c245efc2f1ab0eb1bb0cd859793608aa844e7f7298e228e",
+        81,
+        "3b4ae0091623254f234bd77a1a60b89bae197b025909b335660479876c7cc66b"
+      ],
+      [
+        "current-exception-link",
+        "Python/bytecodes.c",
+        1728,
+        "29f37f538918a29f8c245efc2f1ab0eb1bb0cd859793608aa844e7f7298e228e",
+        89,
+        "30b51573b7628c1adcbaab95f4348611f1bb15bad7ef9a923c991e5b1f077ba4"
+      ],
+      [
+        "return-offset-publication",
+        "Python/bytecodes.c",
+        1730,
+        "29f37f538918a29f8c245efc2f1ab0eb1bb0cd859793608aa844e7f7298e228e",
+        107,
+        "3182a9637e78ecf84f576f8fc3be04425d9074e46f75d37496acfc2127b0dce9"
+      ],
+      [
+        "caller-frame-link",
+        "Python/bytecodes.c",
+        1731,
+        "29f37f538918a29f8c245efc2f1ab0eb1bb0cd859793608aa844e7f7298e228e",
+        120,
+        "96c239eedd02ef9dc057ca4b3ac81135f4eaf4947a2da11d4f667a6a69d5b7a3"
+      ],
+      [
+        "current-frame-publication",
+        "Python/bytecodes.c",
+        4628,
+        "bb3b50a246b6706028c1444a181c9dad7eabf89afaa62cefa0b3c92ba24a0d55",
+        54,
+        "b9fb196bd553194dd74463a0bacecee97fab61c5cb3d859ccc4b7240d5ac9fc4"
+      ],
+      [
+        "recursion-counter-decrement",
+        "Python/bytecodes.c",
+        4629,
+        "bb3b50a246b6706028c1444a181c9dad7eabf89afaa62cefa0b3c92ba24a0d55",
+        60,
+        "19c626fe5e7a5af10de32c84035a27c46e704396303b765d555f0591c50bc6b0"
+      ],
+      [
+        "post-entry-stack-ip-transition",
+        "Python/bytecodes.c",
+        4630,
+        "bb3b50a246b6706028c1444a181c9dad7eabf89afaa62cefa0b3c92ba24a0d55",
+        62,
+        "92954732540953ff48baceba704ab38974e036b2112bd7b91423db983dd723e1"
+      ],
+      [
+        "post-entry-stack-ip-transition",
+        "Python/bytecodes.c",
+        4631,
+        "bb3b50a246b6706028c1444a181c9dad7eabf89afaa62cefa0b3c92ba24a0d55",
+        66,
+        "52581bb6b80e2c252dc428a85a0e0dd94f563c66d1c6138809673139b3af60b3"
+      ]
+    ],
+    "generic_observable_effect_profile_sha256": "5dd8e2b9e793a0b522b46ad2893fc4ad5251544ebbc92cdf284108a9181a7a06",
+    "generic_observable_effect_source_bindings": [
+      [
+        "generic-stack-value-publication",
+        "Python/bytecodes.c",
+        1680,
+        "327921ed8567fa0587dc758527756505d92fb5d174e4498daf6b553295a14fe0",
+        12,
+        "5551851a25cba774db31f2ac083084b65915be8d349fd14fd30f7001e317510d"
+      ],
+      [
+        "generic-stackref-heap-safety",
+        "Python/bytecodes.c",
+        1680,
+        "327921ed8567fa0587dc758527756505d92fb5d174e4498daf6b553295a14fe0",
+        13,
+        "f44b850a1cd3d8f7ca5fa65ebe216c7a2b031626df69fb0230495d1994228e44"
+      ],
+      [
+        "generic-pre-dispatch-stack-sync",
+        "Python/bytecodes.c",
+        1682,
+        "327921ed8567fa0587dc758527756505d92fb5d174e4498daf6b553295a14fe0",
+        15,
+        "957dcc58dd3bd20fe9e94b0237e839b991fc4e0c2b0c2fbe97f21a0c77d3633f"
+      ],
+      [
+        "generic-previous-exception-link",
+        "Python/bytecodes.c",
+        1683,
+        "327921ed8567fa0587dc758527756505d92fb5d174e4498daf6b553295a14fe0",
+        18,
+        "b22fbe59a24eec8e7303c16ebb56798bada38a157f862f817d944c2627723408"
+      ],
+      [
+        "generic-current-exception-link",
+        "Python/bytecodes.c",
+        1684,
+        "327921ed8567fa0587dc758527756505d92fb5d174e4498daf6b553295a14fe0",
+        21,
+        "861f7353f7db1e5f94fda025e543ca1223ba61a75572f880609fc6a180e24ea7"
+      ],
+      [
+        "generic-return-offset-publication",
+        "Python/bytecodes.c",
+        1686,
+        "327921ed8567fa0587dc758527756505d92fb5d174e4498daf6b553295a14fe0",
+        25,
+        "94c37cb10470e98bce230d5b288983d4313555a53a1ea1b89dbbdaa106f16752"
+      ],
+      [
+        "generic-caller-frame-link",
+        "Python/bytecodes.c",
+        1688,
+        "327921ed8567fa0587dc758527756505d92fb5d174e4498daf6b553295a14fe0",
+        29,
+        "c41a5b9c8f5433317a32860aebf05579cb55962a3eeb1cedab5a4863b0e5a075"
+      ],
+      [
+        "generic-checked-frame-dispatch",
+        "Python/bytecodes.c",
+        1689,
+        "327921ed8567fa0587dc758527756505d92fb5d174e4498daf6b553295a14fe0",
+        30,
+        "68bd75803e017005ef7db403d19be1d83592580f42e290f51c0de3de6cdeb44b"
+      ]
+    ],
+    "observation_model_id": "cpython.send.generator-selected-frame-continuation-observation.v1",
+    "relational_theorem": "extracted_guard_selected_frame_transfer_execution_agreement",
+    "runtime_guard_conditions": [
+      "IS_PEP523_HOOKED ( tstate )",
+      "tstate -> py_recursion_remaining <= 1",
+      "Py_TYPE ( gen ) != & PyGen_Type && Py_TYPE ( gen ) != & PyCoro_Type",
+      "! gen_try_set_executing ( ( PyGenObject * ) gen )"
+    ],
+    "semantic_atoms": [
+      "assertion",
+      "await-expression-case",
+      "await-value-compilation",
+      "bytecode-emit-get-awaitable",
+      "bytecode-emit-none-marker",
+      "bytecode-emit-null-marker",
+      "bytecode-emit-yield-from",
+      "caller-frame-link",
+      "checked-frame-dispatch",
+      "current-frame-publication",
+      "exact-type-projection",
+      "exception-boundary",
+      "exception-link-transition",
+      "frame-stack-transition",
+      "generator-continuation-outcome",
+      "generator-frame-predicate",
+      "generator-inline-frame-route",
+      "generator-recursion-balance",
+      "generator-recursion-guard-normalization",
+      "generic-caller-frame-link",
+      "generic-checked-frame-dispatch",
+      "generic-exception-link-transition",
+      "generic-guard-true-effect-slice",
+      "generic-pre-dispatch-stack-sync",
+      "generic-return-offset-publication",
+      "generic-stack-value-publication",
+      "generic-stackref-heap-safety",
+      "guard-control-exit",
+      "guard-selected-generic-source-slice",
+      "inline-cache-layout",
+      "iterator-marker-predicate",
+      "iterator-producer",
+      "lifetime-marker",
+      "monitoring-boundary",
+      "null-marker-write",
+      "post-entry-stack-ip-transition",
+      "predicate-or-lock",
+      "recursion-counter-decrement",
+      "return-offset-publication",
+      "specialization-statistic",
+      "stack-value-publication",
+      "stackref-borrow-projection",
+      "stackref-heap-safe",
+      "stackref-ownership",
+      "stackref-representation-codec",
+      "stackref-type-projection",
+      "tagged-index-codec"
+    ],
+    "source_normalization_profile": "cpython.send.typed-selected-generator-branch+content-rooted-observable-frame-effects+recursion-guarded-continuation.v4",
+    "source_projection_kind": "runtime-no-pep523+recursion-budget+exact-generator-or-coroutine+execution-claim+retained-receiver-null-marker+value-frame-push+typed-selected-generic-frame-effects+exception-link+return-offset+recursion-decrement+yield-return-error-continuation",
+    "variant_id": "generator-frame-entry"
+  },
+  "discharged_obligation": "generator-frame-resumption-observation",
+  "effect_capability": "guard-selected-python-frame-transfer",
+  "evidence_kind": "guard-selected-frame-transfer",
+  "final_rocq": {
+    "axioms": [
+      "ClassicalDedekindReals.sig_forall_dec",
+      "ClassicalDedekindReals.sig_not_dec",
+      "Classical_Prop.classic",
+      "FunctionalExtensionality.functional_extensionality_dep",
+      "external_functions_sem",
+      "inline_assembly_sem"
+    ],
+    "kernel_artifact_sha256": "30d04ebf17fcadaf549054c7990985ec39ee35358f6a8e7b41e4d5d5a0610942",
+    "source_sha256": "57e3f2531a21a427fd8996353015fc78fe76ad6308a3c6f16d6855cdc67fd302",
+    "specialization_schema_kernel_sha256": "22a9788ab221aa5baf4995b36adb3b8bc53f906d79182ac07d9820a88d9316bb",
+    "specialization_schema_source_sha256": "c43bf54c51a3495b82bd37b8c906c08a903ab7113ea2d07d7d813f4d6a9c43a3",
+    "theorem": "extracted_conditional_contextual_refinement"
+  },
+  "helper_semantic_contracts": 0,
+  "materialization_id": "67ad3b4b36b749547d738a9f5358c5a7ae46a8ab303567fcf276080f6990f230",
+  "opcode": "SEND_GEN",
+  "remaining_state_invariants": [
+    "reachable SEND stacks preserve the selected iterator/await marker protocol",
+    "runtime type slots still correspond to the type selected by the specialization installer"
+  ],
+  "rule_family": "SEND",
+  "runtime_evaluation_required": true,
+  "schema_version": 3,
+  "source": {
+    "after_sha256": "64586ff122233c4be0c62be883b4ce877d4116130723b4b7e7b0fccc17fe81b6",
+    "before_sha256": "97f4d86c60a1bc2a1994564a545d3ee694e80a4f5826f301478abe08de586855",
+    "file": "Python/bytecodes.c",
+    "patch_sha256": "6fdeb45b4edf1b302b7117fbd872a4c50053f6b329e5ac48cd7c79e982820f9e",
+    "patched_rule_sha256": "0062f0555b53a03205b228dfa06264efd401fc07dfd026069acbbb28f1ecce57"
+  },
+  "status": "kernel-checked-observable-repair",
+  "upstream_ready": false
+}

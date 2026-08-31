@@ -49,6 +49,7 @@ from tools.cpython_specialize.get_iter_construction import (
     build_get_iter_construction_report,
 )
 from tools.cpython_specialize.installations import build_installation_report
+from tools.cpython_specialize.rocq_codegen import CodegenError
 from tools.cpython_specialize.load_super_attr_construction import (
     build_load_super_attr_construction_report,
 )
@@ -746,8 +747,6 @@ class GenericPathIRTests(unittest.TestCase):
              "exact-builtin-class-one-arg-direct-call"),
             ("CALL_TUPLE_1", one_arg,
              "exact-builtin-class-one-arg-direct-call"),
-            ("CALL_BUILTIN_O", fixed,
-             "fixed-purpose-native-one-arg-call"),
             ("CALL_LEN", fixed,
              "fixed-purpose-native-one-arg-call"),
         )
@@ -839,6 +838,12 @@ class GenericPathIRTests(unittest.TestCase):
                 "exact-cfunction-direct-call-with-periodic-effects",
             ),
             (
+                "CALL_BUILTIN_O",
+                builtin,
+                call_builtin_construction_evidence,
+                "exact-cfunction-direct-call-with-periodic-effects",
+            ),
+            (
                 "CALL_METHOD_DESCRIPTOR_FAST",
                 descriptor,
                 call_method_descriptor_construction_evidence,
@@ -886,6 +891,21 @@ class GenericPathIRTests(unittest.TestCase):
                     generic_path_ir=plan.generic_path_ir,
                 )
                 self.assertIn("generic_path_binding_sha256", generated)
+                if name.startswith("CALL_BUILTIN_FAST"):
+                    self.assertNotIn(
+                        "then extracted_specialized input", generated
+                    )
+                    self.assertIn(
+                        "generic_builtin_call (extracted_state input)",
+                        generated,
+                    )
+                    self.assertIn("apply builtin_refinement", generated)
+                    self.assertIn(
+                        "apply source_builtin_observable_boundary", generated
+                    )
+                    self.assertNotIn(
+                        "source_builtin_runtime_sound", generated
+                    )
                 generated_by_name[name] = generated
 
         repository = Path(__file__).resolve().parents[3]
@@ -1292,45 +1312,15 @@ class GenericPathIRTests(unittest.TestCase):
             plan.generic_path_ir.semantic_operation,
             "descriptor-dispatched-binary-operation",
         )
-        generated = instantiate_rocq(
-            rule,
-            installation_report=self.installations,
-            construction_evidence=evidence,
-            generic_path_ir=plan.generic_path_ir,
-        )
-        self.assertIn("generic_path_binding_sha256", generated)
-
-        repository = Path(__file__).resolve().parents[3]
-        rocq = repository / "_opam/bin/rocq"
-        if not rocq.is_file():
-            self.skipTest("local Rocq kernel is unavailable")
-        with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "GuardDirectedBinaryOpExtend.v"
-            source.write_text(generated)
-            result = subprocess.run(
-                [
-                    str(rocq),
-                    "compile",
-                    "-Q", "CRIS/itreeS", "ITreeS",
-                    "-Q", "CRIS/theories", "CRIS",
-                    "-Q", "CRIS/library", "CRIS",
-                    "-Q", "CRIS/extract", "CRIS",
-                    "-Q", "sequential", "CRIS",
-                    str(source),
-                ],
-                cwd=repository,
-                check=False,
-                capture_output=True,
-                text=True,
-                timeout=120,
-            )
-            self.assertEqual(
-                result.returncode,
-                0,
-                msg=(
-                    "BINARY_OP_EXTEND source-path kernel failure:\n"
-                    f"{result.stdout}\n{result.stderr}"
-                ),
+        with self.assertRaisesRegex(
+            CodegenError,
+            "aggregate relational CompCert evidence is required",
+        ):
+            instantiate_rocq(
+                rule,
+                installation_report=self.installations,
+                construction_evidence=evidence,
+                generic_path_ir=plan.generic_path_ir,
             )
 
     def test_exact_truth_source_paths_bind_generic_evidence(self) -> None:

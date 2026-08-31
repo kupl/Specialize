@@ -8,7 +8,13 @@ from pathlib import Path
 from typing import Iterable
 
 from ..compact_long_c_verification import CompactLongCVerificationReport
+from ..compcert_bridge import CompCertClightEvidence
 from .contracts import PROFILE_EXCLUSIONS
+from .contract_authority import (
+    ContractAuthorityKind,
+    contract_authority_kind,
+    is_source_derived_contract_authority,
+)
 from .manifest import (
     RunManifest,
     _sha256_paths,
@@ -20,7 +26,7 @@ from .schema import ProofPlan
 from .template_soundness import template_soundness_inventory
 
 
-TCB_INVENTORY_SCHEMA_VERSION = 1
+TCB_INVENTORY_SCHEMA_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -39,8 +45,20 @@ class TCBInventory:
     inventory_id: str
     run_id: str
     components: tuple[TrustedComponent, ...]
+    selected_contract_count: int
+    selected_contracts_sha256: str
     selected_trusted_contract_count: int
     selected_trusted_contracts_sha256: str
+    selected_derived_contract_count: int
+    selected_derived_contracts_sha256: str
+    selected_reviewed_helper_contract_count: int
+    selected_reviewed_helper_contracts_sha256: str
+    selected_reviewed_whole_transition_count: int
+    selected_reviewed_whole_transitions_sha256: str
+    selected_reviewed_frontier_count: int
+    selected_reviewed_frontiers_sha256: str
+    selected_reviewed_other_count: int
+    selected_reviewed_other_sha256: str
     excluded_runtime_feature_count: int
     proof_profile_sha256: str
 
@@ -56,13 +74,25 @@ class TCBInventory:
         return asdict(self)
 
 
-def _selected_contract_payloads(plans: Iterable[ProofPlan]) -> tuple[str, ...]:
+def _selected_contract_payloads(
+    plans: Iterable[ProofPlan],
+    *,
+    derived: bool | None = None,
+    authority_kinds: frozenset[ContractAuthorityKind] | None = None,
+) -> tuple[str, ...]:
     return tuple(
         sorted(
             {
                 canonical_json(asdict(contract))
                 for plan in plans
                 for contract in plan.contracts
+                if derived is None
+                or is_source_derived_contract_authority(
+                    contract.source_contract
+                )
+                is derived
+                if authority_kinds is None
+                or contract_authority_kind(contract) in authority_kinds
             }
         )
     )
@@ -79,6 +109,7 @@ def build_tcb_inventory(
     plans: Iterable[ProofPlan],
     project_root: Path,
     c_helper_verification: CompactLongCVerificationReport | None = None,
+    compcert_evidence: Iterable[CompCertClightEvidence] = (),
 ) -> TCBInventory:
     """List every non-source premise trusted by the automated proof result."""
 
@@ -92,7 +123,44 @@ def build_tcb_inventory(
         project_root, "_opam/bin/rocq", Path("/usr/bin/rocq")
     )
     python_binary = Path(sys.executable).resolve()
+    plans = tuple(plans)
+    compcert_evidence = tuple(compcert_evidence)
     contracts = _selected_contract_payloads(plans)
+    trusted_contracts = _selected_contract_payloads(plans, derived=False)
+    derived_contracts = _selected_contract_payloads(plans, derived=True)
+    reviewed_helper_contracts = _selected_contract_payloads(
+        plans, authority_kinds=frozenset({"reviewed-helper-semantics"})
+    )
+    reviewed_whole_transitions = _selected_contract_payloads(
+        plans,
+        authority_kinds=frozenset({
+            "reviewed-whole-uop-transition",
+            "reviewed-whole-macro-transition",
+        }),
+    )
+    reviewed_frontiers = _selected_contract_payloads(
+        plans, authority_kinds=frozenset({"reviewed-observation-frontier"})
+    )
+    reviewed_other = _selected_contract_payloads(
+        plans, authority_kinds=frozenset({"reviewed-other"})
+    )
+    contracts_sha256 = sha256_text(canonical_json(contracts))
+    trusted_contracts_sha256 = sha256_text(
+        canonical_json(trusted_contracts)
+    )
+    derived_contracts_sha256 = sha256_text(
+        canonical_json(derived_contracts)
+    )
+    reviewed_helper_contracts_sha256 = sha256_text(
+        canonical_json(reviewed_helper_contracts)
+    )
+    reviewed_whole_transitions_sha256 = sha256_text(
+        canonical_json(reviewed_whole_transitions)
+    )
+    reviewed_frontiers_sha256 = sha256_text(
+        canonical_json(reviewed_frontiers)
+    )
+    reviewed_other_sha256 = sha256_text(canonical_json(reviewed_other))
     soundness_entries = template_soundness_inventory()
     soundness_payload = tuple(
         {
@@ -160,8 +228,19 @@ def build_tcb_inventory(
             component_id="selected-trusted-contracts",
             category="imaginary-specification",
             trust_role="records the exact contract subset consumed by this run",
-            identity=f"count={len(contracts)}",
-            content_sha256=manifest.selected_contracts_sha256,
+            identity=f"count={len(trusted_contracts)}",
+            content_sha256=trusted_contracts_sha256,
+            tracked_dirty=None,
+        ),
+        TrustedComponent(
+            component_id="selected-derived-evidence-contracts",
+            category="source-translation-evidence",
+            trust_role=(
+                "records contracts backed by content-bound source facts or "
+                "kernel-checked CompCert evidence rather than review"
+            ),
+            identity=f"count={len(derived_contracts)}",
+            content_sha256=derived_contracts_sha256,
             tracked_dirty=None,
         ),
         TrustedComponent(
@@ -242,13 +321,62 @@ def build_tcb_inventory(
                 tracked_dirty=manifest.project_tracked_dirty,
             ),
         )
+    if compcert_evidence:
+        evidence_payload = tuple(
+            sorted(
+                (item.to_dict() for item in compcert_evidence),
+                key=lambda item: str(item["evidence_id"]),
+            )
+        )
+        versions = tuple(
+            sorted({item.compcert_version for item in compcert_evidence})
+        )
+        components.insert(
+            2,
+            TrustedComponent(
+                component_id="compcert-guard-selected-c-evidence",
+                category="source-translation-validator",
+                trust_role=(
+                    "compiles guard-selected fast/generic C observations to "
+                    "Clight and binds their kernel-checked relational proofs"
+                ),
+                identity=(
+                    f"evidence={len(compcert_evidence)};versions="
+                    + ",".join(versions)
+                ),
+                content_sha256=sha256_text(
+                    canonical_json(evidence_payload)
+                ),
+                tracked_dirty=None,
+            ),
+        )
     inventory = TCBInventory(
         schema_version=TCB_INVENTORY_SCHEMA_VERSION,
         inventory_id="",
         run_id=manifest.run_id,
         components=tuple(components),
-        selected_trusted_contract_count=len(contracts),
-        selected_trusted_contracts_sha256=manifest.selected_contracts_sha256,
+        selected_contract_count=len(contracts),
+        selected_contracts_sha256=contracts_sha256,
+        selected_trusted_contract_count=len(trusted_contracts),
+        selected_trusted_contracts_sha256=trusted_contracts_sha256,
+        selected_derived_contract_count=len(derived_contracts),
+        selected_derived_contracts_sha256=derived_contracts_sha256,
+        selected_reviewed_helper_contract_count=(
+            len(reviewed_helper_contracts)
+        ),
+        selected_reviewed_helper_contracts_sha256=(
+            reviewed_helper_contracts_sha256
+        ),
+        selected_reviewed_whole_transition_count=(
+            len(reviewed_whole_transitions)
+        ),
+        selected_reviewed_whole_transitions_sha256=(
+            reviewed_whole_transitions_sha256
+        ),
+        selected_reviewed_frontier_count=len(reviewed_frontiers),
+        selected_reviewed_frontiers_sha256=reviewed_frontiers_sha256,
+        selected_reviewed_other_count=len(reviewed_other),
+        selected_reviewed_other_sha256=reviewed_other_sha256,
         excluded_runtime_feature_count=len(PROFILE_EXCLUSIONS),
         proof_profile_sha256=manifest.proof_profile_sha256,
     )
@@ -259,6 +387,8 @@ def validate_tcb_inventory(
     inventory: TCBInventory, manifest: RunManifest
 ) -> tuple[str, ...]:
     errors: list[str] = []
+    if inventory.schema_version != TCB_INVENTORY_SCHEMA_VERSION:
+        errors.append("TCB inventory schema changed")
     if inventory.inventory_id != inventory.expected_inventory_id():
         errors.append("TCB inventory id does not match its canonical payload")
     if inventory.run_id != manifest.run_id:
@@ -267,10 +397,24 @@ def validate_tcb_inventory(
     if len(component_ids) != len(set(component_ids)):
         errors.append("TCB inventory contains duplicate component ids")
     if (
-        inventory.selected_trusted_contracts_sha256
+        inventory.selected_contracts_sha256
         != manifest.selected_contracts_sha256
     ):
         errors.append("TCB inventory selected contracts differ from run manifest")
+    if (
+        inventory.selected_trusted_contract_count
+        + inventory.selected_derived_contract_count
+        != inventory.selected_contract_count
+    ):
+        errors.append("TCB trusted/derived contract partition is inconsistent")
+    if (
+        inventory.selected_reviewed_helper_contract_count
+        + inventory.selected_reviewed_whole_transition_count
+        + inventory.selected_reviewed_frontier_count
+        + inventory.selected_reviewed_other_count
+        != inventory.selected_trusted_contract_count
+    ):
+        errors.append("TCB reviewed authority partition is inconsistent")
     if inventory.proof_profile_sha256 != manifest.proof_profile_sha256:
         errors.append("TCB inventory proof profile differs from run manifest")
     for component in inventory.components:

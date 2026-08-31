@@ -58,8 +58,12 @@ class HeldoutConsumingMethodDescriptorCallTests(unittest.TestCase):
             session = analyze_cpython(root)
             report = build_method_descriptor_call_construction_report(root)
             assert report.schema_version == 2
-            assert report.remaining_trusted_contracts[1] == (
-                "exact-method-descriptor-direct-call-agrees-with-generic-vectorcall"
+            assert report.remaining_trusted_contracts == (
+                "periodic-check-preserves-method-descriptor-call-outcome",
+                "same-native-method-descriptor-call-payload",
+                "generic-method-descriptor-validation-observation",
+                "generic-recursion-entry-and-restore-observation",
+                "generic-function-result-validation-observation",
             )
 
             expected = {
@@ -97,6 +101,20 @@ class HeldoutConsumingMethodDescriptorCallTests(unittest.TestCase):
                 )
                 assert evidence.variant_id == variant
                 assert "consuming-cleanup" in evidence.execution_protocol
+                observable = evidence.native_call_observable_ir
+                assert observable is not None
+                assert observable.variant_id == variant
+                assert len(observable.generic_path_predicates) == 2
+                assert all(
+                    direction == "false"
+                    for _condition, direction
+                    in observable.generic_path_predicates
+                )
+                assert observable.generic_only_observable_effects == (
+                    "generic-method-descriptor-validation-observation",
+                    "generic-recursion-entry-and-restore-observation",
+                    "generic-function-result-validation-observation",
+                )
 
                 match = match_rule(rule, construction_evidence=evidence)
                 assert match.status is MatchStatus.UNIQUE, match
@@ -115,18 +133,27 @@ class HeldoutConsumingMethodDescriptorCallTests(unittest.TestCase):
                     source_root=root,
                 )
                 assert provisional.trust_status is TrustStatus.CONTRACTS_USED
-                assert [
+                actual_boundaries = {
                     item.semantic_boundary for item in provisional.contracts
-                ] == [
-                    "shared-periodic-exception-observation",
-                    "exact-method-descriptor-consuming-direct-call",
-                ]
+                }
+                expected_boundaries = {
+                    "source-assembled-specialized-transition",
+                    "source-effect-frontier-1",
+                    "source-effect-frontier-2",
+                    "source-effect-frontier-3",
+                    "source-effect-frontier-4",
+                    "source-effect-frontier-5",
+                }
+                assert actual_boundaries == expected_boundaries, (
+                    sorted(actual_boundaries), sorted(expected_boundaries)
+                )
                 generated = instantiate_rocq(
                     rule,
                     construction_evidence=evidence,
                     fact_provenance_sha256=(
                         provisional.fact_provenance_sha256
                     ),
+                    generic_path_ir=provisional.generic_path_ir,
                 )
                 validated = mark_positive_binding_validated(
                     provisional, generated
@@ -172,7 +199,11 @@ class HeldoutConsumingMethodDescriptorCallTests(unittest.TestCase):
                 assert match_rule(
                     renamed, construction_evidence=evidence
                 ).status is MatchStatus.UNIQUE
-                instantiate_rocq(renamed, construction_evidence=evidence)
+                instantiate_rocq(
+                    renamed,
+                    construction_evidence=evidence,
+                    generic_path_ir=provisional.generic_path_ir,
+                )
 
                 mutations = (
                     replace(
@@ -219,10 +250,13 @@ class HeldoutConsumingMethodDescriptorCallTests(unittest.TestCase):
                         ),
                     ),
                 )
-                for changed in mutations:
-                    assert match_rule(
+                for mutation_index, changed in enumerate(mutations):
+                    changed_match = match_rule(
                         changed, construction_evidence=evidence
-                    ).status is MatchStatus.UNSUPPORTED
+                    )
+                    assert changed_match.status is MatchStatus.UNSUPPORTED, (
+                        mutation_index, changed_match
+                    )
 
                 wrong_evidence = replace(
                     evidence,

@@ -79,7 +79,17 @@ Module CPythonCallMethodDescriptor.
         strictly more general subtype-compatible guard. *)
     descriptor_receiver_compatible_type : bool;
     descriptor_recursion_ok : bool;
-    descriptor_direct_completion : call_completion;
+    (** Opaque native behavior indexed by the calling convention carried in
+        the source-derived payload.  The CompCert receipt proves that fast
+        and guard-selected generic C routes expose this same payload; it does
+        not assign a Python denotation to [ml_meth]. *)
+    descriptor_native_completion :
+      MethodDescriptorConvention -> call_completion;
+    (** Observable checks present only around generic descriptor vectorcall.
+        They remain explicit theorem-domain conditions. *)
+    descriptor_generic_validation : bool;
+    descriptor_generic_recursion_entry : bool;
+    descriptor_result_validation_preserves : bool;
   }.
 
   Definition descriptor_machine_state
@@ -130,16 +140,35 @@ Module CPythonCallMethodDescriptor.
        then descriptor_recursion_ok input
        else true) = true.
 
+  Definition descriptor_generic_completion
+      (input : MethodDescriptorState) : call_completion :=
+    if descriptor_generic_validation input then
+      if descriptor_generic_recursion_entry input then
+        if descriptor_result_validation_preserves input then
+          descriptor_native_completion input
+            (descriptor_convention input)
+        else CallRaised EInternalInvariant
+      else CallRaised ERecursionError
+    else CallRaised EInternalInvariant.
+
+  Definition descriptor_generic_non_py_state
+      (input : MethodDescriptorState) : NonPyState :=
+    {| machine_state := machine_state (descriptor_non_py_state input);
+       generic_vectorcall_completion := descriptor_generic_completion input;
+       raw_vectorcall_completion :=
+         raw_vectorcall_completion (descriptor_non_py_state input);
+       periodic_exception :=
+         periodic_exception (descriptor_non_py_state input) |}.
+
   Definition generic_method_descriptor_call
       (input : MethodDescriptorState) : Outcome :=
-    generic_non_py_call (descriptor_non_py_state input).
+    generic_non_py_call (descriptor_generic_non_py_state input).
 
-  (** Imaginary contract for the direct method-descriptor helper or
-      trampoline call versus generic vectorcall of the same descriptor. *)
-  Definition method_descriptor_direct_contract
+  Definition method_descriptor_observable_boundary
       (input : MethodDescriptorState) : Prop :=
-    descriptor_direct_completion input =
-      generic_vectorcall_completion (descriptor_non_py_state input).
+    descriptor_generic_validation input = true /\
+    descriptor_generic_recursion_entry input = true /\
+    descriptor_result_validation_preserves input = true.
 
   Definition descriptor_receiver_subtype_guard
       (kind : MethodDescriptorKind) (input : MethodDescriptorState) : bool :=
@@ -193,7 +222,8 @@ Module CPythonCallMethodDescriptor.
           apply_periodic
             (periodic_exception (descriptor_non_py_state input))
             (complete_external_call (descriptor_machine_state input) view
-              (descriptor_direct_completion input))
+              (descriptor_native_completion input
+                (expected_descriptor_convention kind)))
       | None =>
           raise_without_pop (descriptor_machine_state input) EInternalInvariant
       end
@@ -207,7 +237,8 @@ Module CPythonCallMethodDescriptor.
           apply_periodic
             (periodic_exception (descriptor_non_py_state input))
             (complete_external_call (descriptor_machine_state input) view
-              (descriptor_direct_completion input))
+              (descriptor_native_completion input
+                (expected_descriptor_convention kind)))
       | None =>
           raise_without_pop (descriptor_machine_state input) EInternalInvariant
       end
@@ -266,15 +297,23 @@ Module CPythonCallMethodDescriptor.
     repeat split; assumption.
   Qed.
 
+  Lemma descriptor_convention_eqb_true :
+    forall lhs rhs,
+      descriptor_convention_eqb lhs rhs = true -> lhs = rhs.
+  Proof.
+    intros [] [] Heq; try reflexivity; discriminate.
+  Qed.
+
   Theorem method_descriptor_refinement :
     forall kind input,
-      method_descriptor_direct_contract input ->
+      method_descriptor_observable_boundary input ->
       descriptor_guard kind input = true ->
       contextual_refinement
         (specialized_method_descriptor kind input)
         (generic_method_descriptor_call input).
   Proof.
-    intros kind input Hcontract Hguard.
+    intros kind input
+      [Hvalidation [Hgeneric_recursion Hresult]] Hguard.
     destruct (method_descriptor_guard_sufficient kind input Hguard)
       as (view & callable_tag & receiver_tag & receiver_args & Hdecode &
           Hcallable & Hargs & Htag & Hexact & Hconvention & Harity &
@@ -283,20 +322,46 @@ Module CPythonCallMethodDescriptor.
     rewrite Hguard.
     unfold descriptor_machine_state in Hdecode |- *.
     rewrite Hdecode.
-    unfold generic_method_descriptor_call, generic_non_py_call.
+    unfold generic_method_descriptor_call, generic_non_py_call,
+      descriptor_generic_non_py_state.
+    cbn.
     rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
-    simpl. rewrite Hcontract. reflexivity.
+    simpl. unfold descriptor_generic_completion.
+    rewrite Hvalidation, Hgeneric_recursion, Hresult.
+    apply descriptor_convention_eqb_true in Hconvention.
+    rewrite Hconvention. reflexivity.
+  Qed.
+
+  Theorem method_descriptor_refinement_with_periodic_receipt :
+    forall (native_payload_source_agreement : Prop)
+      (periodic_source_agreement : Prop)
+      (admissible_residual_source_agreement : Prop),
+      native_payload_source_agreement ->
+      periodic_source_agreement ->
+      admissible_residual_source_agreement ->
+      forall kind input,
+        method_descriptor_observable_boundary input ->
+        descriptor_guard kind input = true ->
+        contextual_refinement
+          (specialized_method_descriptor kind input)
+          (generic_method_descriptor_call input).
+  Proof.
+    intros native_payload_source_agreement periodic_source_agreement
+      admissible_residual_source_agreement
+      Hpayload Hperiodic Hresidual kind input Hboundary Hguard.
+    exact (method_descriptor_refinement kind input Hboundary Hguard).
   Qed.
 
   Theorem descriptor_receiver_subtype_refinement :
     forall kind input,
-      method_descriptor_direct_contract input ->
+      method_descriptor_observable_boundary input ->
       descriptor_receiver_subtype_guard kind input = true ->
       contextual_refinement
         (specialized_method_descriptor_receiver_subtype kind input)
         (generic_method_descriptor_call input).
   Proof.
-    intros kind input Hcontract Hguard.
+    intros kind input
+      [Hvalidation [Hgeneric_recursion Hresult]] Hguard.
     destruct (descriptor_receiver_subtype_guard_sufficient kind input Hguard)
       as (view & callable_tag & receiver_tag & receiver_args & Hdecode &
           Hcallable & Hargs & Htag & Hexact & Hconvention & Harity &
@@ -306,9 +371,14 @@ Module CPythonCallMethodDescriptor.
     rewrite Hguard.
     unfold descriptor_machine_state in Hdecode |- *.
     rewrite Hdecode.
-    unfold generic_method_descriptor_call, generic_non_py_call.
+    unfold generic_method_descriptor_call, generic_non_py_call,
+      descriptor_generic_non_py_state.
+    cbn.
     rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
-    simpl. rewrite Hcontract. reflexivity.
+    simpl. unfold descriptor_generic_completion.
+    rewrite Hvalidation, Hgeneric_recursion, Hresult.
+    apply descriptor_convention_eqb_true in Hconvention.
+    rewrite Hconvention. reflexivity.
   Qed.
 
   Theorem method_descriptor_deopt_preservation :
@@ -327,14 +397,14 @@ Module CPythonCallMethodDescriptor.
 
   Theorem dispatch_method_descriptor_matches_generic :
     forall kind input,
-      method_descriptor_direct_contract input ->
+      method_descriptor_observable_boundary input ->
       dispatch_method_descriptor kind input =
         generic_method_descriptor_call input.
   Proof.
-    intros kind input Hcontract.
+    intros kind input Hboundary.
     unfold dispatch_method_descriptor.
     destruct (descriptor_guard kind input) eqn:Hguard.
-    - exact (method_descriptor_refinement kind input Hcontract Hguard).
+    - exact (method_descriptor_refinement kind input Hboundary Hguard).
     - reflexivity.
   Qed.
 
@@ -362,7 +432,10 @@ Module CPythonCallMethodDescriptor.
        descriptor_receiver_exact_type := true;
        descriptor_receiver_compatible_type := true;
        descriptor_recursion_ok := true;
-       descriptor_direct_completion := CallReturned 20 |}.
+       descriptor_native_completion := fun _ => CallReturned 20;
+       descriptor_generic_validation := true;
+       descriptor_generic_recursion_entry := false;
+       descriptor_result_validation_preserves := true |}.
 
   Theorem method_descriptor_runtime_guards_alone_are_unsound :
     descriptor_guard MethodDescriptorFast
@@ -377,6 +450,8 @@ End CPythonCallMethodDescriptor.
 Print Assumptions
   CPythonCallMethodDescriptor.method_descriptor_guard_sufficient.
 Print Assumptions CPythonCallMethodDescriptor.method_descriptor_refinement.
+Print Assumptions
+  CPythonCallMethodDescriptor.method_descriptor_refinement_with_periodic_receipt.
 Print Assumptions
   CPythonCallMethodDescriptor.method_descriptor_deopt_preservation.
 Print Assumptions

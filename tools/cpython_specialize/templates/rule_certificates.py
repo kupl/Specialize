@@ -115,7 +115,7 @@ def _validate_call_core_shape(plan: ProofPlan) -> None:
         ),
         "call.exact-cfunction-fastcall.v1": (
             "call_builtin_kind",
-            frozenset({"BuiltinFast", "BuiltinFastWithKeywords"}),
+            frozenset({"BuiltinFast", "BuiltinFastWithKeywords", "BuiltinO"}),
         ),
         "call.exact-method-descriptor.v1": (
             "call_method_descriptor_kind",

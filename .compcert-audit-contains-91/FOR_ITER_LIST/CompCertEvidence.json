@@ -1,0 +1,201 @@
+{
+  "branch_residualization_kind": "selected-true-for-iter-step",
+  "clight_ast_sha256": "2347fb915b35fb4162a4b45a0314d85102b37156c76ec245c122cc05f4d7a97d",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "f5032cb731e02e9c66707b5910813c5fda3be00acb3f1742016df7819002e25c",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "17af04565c55be0210cdd61de965d98aad609d2bda9cd2f23de6058b81ea757f",
+  "fast_body_sha256": "b8b5c83bc99a0fad4a2b2a0bd6441ef92c309ddcd736a29ea84ccd91ccaba90f",
+  "fast_source_line": 4012,
+  "frontier_contracts": [
+    "the FOR_ITER input state originates from the selected iterator producer and current type slots preserve that protocol"
+  ],
+  "generic_path_binding_sha256": "a8794610c8153347c8b72a6b02c8315a175dfd7e921b7e09e0d655bd95d37bbd",
+  "generic_path_semantic_sha256": "faa37919100b1aa0aee7c3cc20302a87f82109666d37e3edb20e2dc61d47e4f5",
+  "generic_route_source_bindings": [
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:list-iterator-step",
+      "Python/ceval.c",
+      3759,
+      3789,
+      "6dfd35b607d8c5394e93227bc2910d228e19253f5b2e5ab28ab8213719d2d06c"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:list-iterator-step",
+      "Python/specialize.c",
+      2681,
+      2739,
+      "e14f36ec6d3d1067f6cc8ab50744d75e74946bb6078c93aaff4c20fc29ed667d"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:list-iterator-step",
+      "Python/bytecodes.c",
+      3942,
+      3959,
+      "15f5a94c191ae036ae4b03b36c0229830e2d7c58e5afdf1d8052015af67d4dab"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:list-iterator-step",
+      "Python/bytecodes.c",
+      4012,
+      4016,
+      "9a321154df68ab2da32e43c9e2198065b8ef8ef6ec793bd568c0dfa5803d68ea"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:list-iterator-step",
+      "Python/ceval.c",
+      1117,
+      1149,
+      "6d05a474f048918a9293e31e43fb32a8e861fd391d25416fa45f9ca4c3764c95"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:list-iterator-step",
+      "Python/bytecodes.c",
+      3933,
+      3940,
+      "69bb6a2443e6e7a35781d8a2100def83a5f2f3fc4f1b14ca36d6bcb20e7b259f"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:list-iterator-step",
+      "Python/bytecodes.c",
+      3970,
+      3991,
+      "d227cbeaa567740251766f5166c840b37abd2b27d6b31ac5655444740698c857"
+    ],
+    [
+      "generic-transition-provider",
+      "for-iter-exact-sequence-slot-route",
+      "Objects/listobject.c",
+      3914,
+      3918,
+      "526648eb4080b5e8ec8eeed50b44c51acd400d94599d25b62f767cf2db7a2818"
+    ],
+    [
+      "generic-transition-provider",
+      "for-iter-exact-sequence-slot-route",
+      "Objects/listobject.c",
+      3926,
+      3971,
+      "6a618e5da15c5fb143887334764c32d1d8db0c8d497f1f4d7e6892e7c1e6ab0e"
+    ],
+    [
+      "generic-transition-provider",
+      "for-iter-exact-sequence-slot-route",
+      "Objects/listobject.c",
+      381,
+      387,
+      "5aa6d55305e0e31340d3a09901c16d43952ff8f2d119ce7b881af42252d1ca0f"
+    ],
+    [
+      "configured-build",
+      "Makefile:OPT",
+      "Makefile",
+      85,
+      85,
+      "91588231102ad7275e72b531b939f4b264983d705ffb45fda40972c4a6b83bd0"
+    ],
+    [
+      "configured-source-unit",
+      "Objects/listobject.c",
+      "Objects/listobject.c",
+      1,
+      4312,
+      "1158226101d8cc5eccd6143651d614cd4c3d0312255e2f599dbae14fa2df1867"
+    ],
+    [
+      "configured-provider-projection",
+      "compcert-clightgen-E-configured-provider-v2;symbol=list_get_item_ref;cpp=x86_64-linux-gnu-gcc-13;cpp-version=13.3.0;cpp-sha256=1b99826121ae6682a634e5efe09bd3e3df58ce58e0b28f849114ab5b89139c26;translation-sha256=6e61d6f02be394c03307d51f9184c5dce773268a9faee20e4aaffd70f8dac3af",
+      "Objects/listobject.c",
+      381,
+      387,
+      "25f472746804d0c2379db5d0c131ad1082f10a16da9977d6184c4c8434abc7c2"
+    ]
+  ],
+  "helper": null,
+  "macro_effect_semantic_sha256": "3bf491a5b62b11e32bdfc683dd61c56ed9a8464627323f92b1de0472f7e74511",
+  "macro_effect_source_witness_sha256": "70f214f8c5b587bfb285fe372efafd97bbae1cb9bc0980531b59abf0c54a5820",
+  "observation_model_id": "cpython.for-iter.list-selected-item-index-control-error.v1",
+  "operation": "tagged-marker-iteration-dispatch",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedIteratorClightCertificate",
+  "rocq_certificate_sha256": "9708248e692f74df95ba6cd59d28214c3189509de91ccd6ab4885126d5cc4fd1",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "6c65ed3b5f6e555c94d6d445e2ef71227a94211d5b21b0be575ea541d4e6e950",
+  "rocq_fast_function": "extracted_fast_guard_selected_iterator_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_iterator_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_iterator_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_iterator_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_iterator_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_iterator_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_iterator_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_iterator_execution_agreement",
+  "runtime_guard_conditions": [
+    "Py_TYPE ( iter_o ) != & PyList_Type",
+    "result < 0"
+  ],
+  "runtime_guard_source_bindings": [
+    [
+      "_ITER_CHECK_LIST",
+      1,
+      "Python/bytecodes.c",
+      3933,
+      "2f036124d7be7d626c2f8b955b2bfb3e2db54eb68e00fa03881fc4bf6b6a1403"
+    ],
+    [
+      "_ITER_NEXT_LIST",
+      1,
+      "Python/bytecodes.c",
+      3970,
+      "54e0ba5fbc2042ed194349687725cd93e8ebc893fc8dcdbb74354757e8befef5"
+    ]
+  ],
+  "schema_version": 6,
+  "selected_marker_kind": "tagged-index-next-or-popped",
+  "semantic_atoms": [
+    "aggregate-slot-binding",
+    "assertion",
+    "control-transfer",
+    "exact-type-projection",
+    "exception-boundary",
+    "guard-control-exit",
+    "inline-cache-layout",
+    "iterator-boundary",
+    "iterator-producer",
+    "list-item-read",
+    "list-length-read",
+    "monitoring-boundary",
+    "null-marker-write",
+    "predicate-or-lock",
+    "reference-count-transition",
+    "runtime-state-predicate",
+    "specialization-statistic",
+    "stackref-borrow-projection",
+    "stackref-ownership",
+    "stackref-type-projection",
+    "tagged-index-codec",
+    "tagged-index-predicate"
+  ],
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.for-iter.configured-exact-list+selected-yield-or-exhaustion.v1",
+  "source_projection_kind": "runtime-exact-list+configured-gil+installer-tagged-marker+list-slot+yield-or-exhaustion",
+  "status": "guard-selected-iterator-distinct-clight-kernel-checked",
+  "value_domain": "ordered-for-iter-construction",
+  "variant_id": "tagged-list-direct-step"
+}

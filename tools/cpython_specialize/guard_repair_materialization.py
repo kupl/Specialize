@@ -18,11 +18,19 @@ from .extractor import (
     analyze_cpython_source_file,
     extract_from_session,
 )
+from .guard_condition_semantics import bind_guard_condition_semantics
 from .ir import SpecializationRule, UopPart
 from .templates.manifest import canonical_json, sha256_text
 
 
 GUARD_REPAIR_PATCH_SCHEMA_VERSION = 1
+INLINE_EXIT_GUARD_REPAIR_SCHEMA_VERSION = 1
+FRAME_TRANSFER_COMPCERT_REPAIR_SCHEMA_VERSION = 3
+
+_ITERATOR_PRODUCER_STABILITY_FRONTIER = (
+    "the FOR_ITER input state originates from the selected iterator "
+    "producer and current type slots preserve that protocol"
+)
 
 
 class GuardRepairMaterializationError(RuntimeError):
@@ -40,6 +48,44 @@ class _RepairAdapter:
     placement: str
     synthesis_strategy: str
     transfer_uop: str | None = None
+
+
+@dataclass(frozen=True)
+class InlineExitGuardPreflight:
+    """One source-derived insertion and its re-extracted RuleIR."""
+
+    manifest: dict[str, Any]
+    patch: str
+    changed_source: str
+    patched_rule: SpecializationRule
+
+
+@dataclass(frozen=True)
+class GuardInsertionPreflight:
+    """One macro-member insertion and the exact re-extracted source view.
+
+    ``changed_source`` is deliberately kept outside ``manifest`` so a repair
+    receipt stays compact.  The manifest content-addresses the complete text,
+    while ``patched_rule`` is the RuleIR that downstream construction and
+    CompCert evidence must consume.
+    """
+
+    manifest: dict[str, Any]
+    patch: str
+    changed_source: str
+    patched_rule: SpecializationRule
+
+
+@dataclass(frozen=True)
+class FrameTransferCompCertRepairBundle:
+    """Complete source-after proof product for one frame-transfer repair."""
+
+    preflight: GuardInsertionPreflight
+    source_after_path: Path
+    rule_evidence: object
+    proof_plan: object
+    specialization_artifact: object
+    receipt: dict[str, Any]
 
 
 def _digest(data: bytes) -> str:
@@ -400,6 +446,896 @@ def _guard_signature(value: object) -> dict[str, Any]:
     return signature
 
 
+def _statement_condition(statement: object) -> tuple[str, int] | None:
+    tokens = tuple(getattr(statement, "contents", ()))
+    if (
+        len(tokens) < 5
+        or getattr(tokens[0], "text", None) != "EXIT_IF"
+        or getattr(tokens[1], "text", None) != "("
+        or getattr(tokens[-2], "text", None) != ")"
+        or getattr(tokens[-1], "text", None) != ";"
+    ):
+        return None
+    condition = " ".join(str(token.text) for token in tokens[2:-2])
+    return condition, int(tokens[0].line)
+
+
+def _inline_guard_anchor_line(
+    guard_definition: object, anchor_condition: str
+) -> int:
+    matches = tuple(
+        line
+        for statement in getattr(getattr(guard_definition, "body", None), "body", ())
+        if (parsed := _statement_condition(statement)) is not None
+        for condition, line in (parsed,)
+        if condition == anchor_condition
+    )
+    if len(matches) != 1:
+        raise GuardRepairMaterializationError(
+            "inline guard anchor condition is not unique in its source uop"
+        )
+    return matches[0]
+
+
+def _inline_exit_statement(condition: str) -> str:
+    compact = re.sub(r"\s*->\s*", "->", " ".join(condition.split()))
+    compact = re.sub(r"\s*\.\s*", ".", compact)
+    return f"EXIT_IF({compact});"
+
+
+def _rule_without_source_lines(rule: SpecializationRule) -> dict[str, Any]:
+    # Canonical JSON also turns dataclass tuples into mutable lists, which is
+    # useful for deleting exactly the proposed guard/exit during comparison.
+    payload = json.loads(canonical_json(asdict(rule)))
+    payload["source"].pop("line", None)
+    payload["fast_action"].pop("source_line", None)
+    for guard in payload["guards"]:
+        guard.pop("source_line", None)
+    for exit_condition in payload["exits"]:
+        exit_condition.pop("source_line", None)
+    for runtime_effect in payload["runtime_effects"]:
+        runtime_effect.pop("source_line", None)
+    for part in payload["parts"]:
+        part.pop("source_line", None)
+        for access in part.get("state_counter_accesses", ()):
+            access.pop("source_line", None)
+    return payload
+
+
+def preflight_inline_exit_guard_insertion(
+    cpython_root: Path,
+    *,
+    opcode: str,
+    anchor_condition: str,
+    added_condition: str,
+) -> InlineExitGuardPreflight:
+    """Insert one typed ``EXIT_IF`` inside an existing guard uop in memory.
+
+    The target uop is derived from the unique existing guard condition.  The
+    function never selects an opcode/uop-specific rewrite adapter, never
+    writes the CPython checkout, and re-extracts the changed source before
+    returning a patch.
+    """
+
+    root = cpython_root.resolve()
+    session = analyze_cpython(root)
+    original = extract_from_session(session, opcode)
+    anchor_matches = tuple(
+        guard for guard in original.guards
+        if guard.condition == anchor_condition
+    )
+    if len(anchor_matches) != 1:
+        raise GuardRepairMaterializationError(
+            f"{opcode} lacks one unique inline guard anchor"
+        )
+    anchor_guard = anchor_matches[0]
+    if any(guard.condition == added_condition for guard in original.guards):
+        raise GuardRepairMaterializationError(
+            f"{opcode} already contains the proposed inline guard"
+        )
+    semantic_binding = bind_guard_condition_semantics(
+        added_condition, "EXIT_IF"
+    )
+    if semantic_binding is None:
+        raise GuardRepairMaterializationError(
+            "inline guard condition lacks a reviewed typed meaning"
+        )
+    guard_definition = session.analysis.uops.get(anchor_guard.uop)
+    if guard_definition is None:
+        raise GuardRepairMaterializationError(
+            f"missing source definition for {anchor_guard.uop}"
+        )
+    anchor_line = _inline_guard_anchor_line(
+        guard_definition, anchor_condition
+    )
+    relative_source = Path(original.source.file)
+    if relative_source.is_absolute() or ".." in relative_source.parts:
+        raise GuardRepairMaterializationError(
+            f"unsafe extracted source path: {original.source.file}"
+        )
+    source_path = root / relative_source
+    source = source_path.read_text()
+    lines = source.splitlines(keepends=True)
+    if anchor_line < 1 or anchor_line > len(lines):
+        raise GuardRepairMaterializationError(
+            "inline guard source line is outside the source file"
+        )
+    anchor_source_line = lines[anchor_line - 1]
+    indent_match = re.match(r"[ \t]*", anchor_source_line)
+    assert indent_match is not None
+    if "EXIT_IF" not in anchor_source_line:
+        raise GuardRepairMaterializationError(
+            "inline guard anchor line no longer contains EXIT_IF"
+        )
+    insertion = (
+        indent_match.group(0)
+        + _inline_exit_statement(added_condition)
+        + ("\n" if anchor_source_line.endswith("\n") else "")
+    )
+    changed_lines = list(lines)
+    changed_lines.insert(anchor_line - 1, insertion)
+    changed = "".join(changed_lines)
+    with tempfile.TemporaryDirectory(
+        prefix="cpython-inline-guard-repair-"
+    ) as temporary:
+        temporary_source = Path(temporary) / relative_source
+        temporary_source.parent.mkdir(parents=True)
+        temporary_source.write_text(changed)
+        patched = extract_from_session(
+            analyze_cpython_source_file(root, temporary_source), opcode
+        )
+
+    original_conditions = tuple(guard.condition for guard in original.guards)
+    anchor_index = original_conditions.index(anchor_condition)
+    expected_conditions = (
+        original_conditions[:anchor_index]
+        + (added_condition,)
+        + original_conditions[anchor_index:]
+    )
+    patched_conditions = tuple(guard.condition for guard in patched.guards)
+    if patched_conditions != expected_conditions:
+        raise GuardRepairMaterializationError(
+            "re-extracted inline guard sequence differs from the proposal"
+        )
+    added_guard = patched.guards[anchor_index]
+    if (
+        added_guard.uop != anchor_guard.uop
+        or added_guard.exit_kind != "EXIT_IF"
+        or added_guard.condition_semantic_id != semantic_binding.entry_id
+        or added_guard.condition_semantic_sha256
+        != semantic_binding.semantic_sha256
+    ):
+        raise GuardRepairMaterializationError(
+            "re-extracted inline guard lost its typed semantic binding"
+        )
+
+    original_payload = _rule_without_source_lines(original)
+    patched_payload = _rule_without_source_lines(patched)
+    # Remove the intended source changes, then require the complete RuleIR to
+    # be identical.  This is stronger than comparing only macro part names.
+    patched_payload["guards"].pop(anchor_index)
+    patched_payload["exits"].pop(anchor_index)
+    target_part_index = next(
+        index for index, part in enumerate(patched.parts)
+        if isinstance(part, UopPart) and part.name == anchor_guard.uop
+    )
+    original_target = original_payload["parts"][target_part_index]
+    patched_target = patched_payload["parts"][target_part_index]
+    rendered_added = f"EXIT_IF ( {added_condition} ) ; "
+    if patched_target["body_text"].count(rendered_added) != 1:
+        raise GuardRepairMaterializationError(
+            "patched guard uop body lacks one canonical inserted statement"
+        )
+    patched_target["body_text"] = patched_target["body_text"].replace(
+        rendered_added, "", 1
+    )
+    patched_target["body_sha256"] = original_target["body_sha256"]
+    patched_action = patched_payload["fast_action"]
+    original_action = original_payload["fast_action"]
+    if patched_action["body"].count(rendered_added) != 1:
+        raise GuardRepairMaterializationError(
+            "patched macro action lacks one canonical inserted statement"
+        )
+    patched_action["body"] = patched_action["body"].replace(
+        rendered_added, "", 1
+    )
+    patched_action["trusted_contract"] = original_action["trusted_contract"]
+    if patched_payload != original_payload:
+        raise GuardRepairMaterializationError(
+            "inline repair changed RuleIR outside the added guard"
+        )
+
+    patch = "".join(
+        difflib.unified_diff(
+            source.splitlines(keepends=True),
+            changed.splitlines(keepends=True),
+            fromfile=f"a/{relative_source.as_posix()}",
+            tofile=f"b/{relative_source.as_posix()}",
+        )
+    )
+    if not patch:
+        raise GuardRepairMaterializationError(
+            "inline guard repair produced an empty patch"
+        )
+    manifest = {
+        "schema_version": INLINE_EXIT_GUARD_REPAIR_SCHEMA_VERSION,
+        "status": "source-preflight-reextracted",
+        "opcode": opcode,
+        "source_file": relative_source.as_posix(),
+        "source_before_sha256": _digest(source.encode()),
+        "source_after_sha256": _digest(changed.encode()),
+        "source_rule_sha256": sha256_text(
+            canonical_json(asdict(original))
+        ),
+        "patched_rule_sha256": sha256_text(
+            canonical_json(asdict(patched))
+        ),
+        "patch_sha256": _digest(patch.encode()),
+        "guard_uop": anchor_guard.uop,
+        "anchor_condition": anchor_condition,
+        "added_condition": added_condition,
+        "condition_semantic_id": semantic_binding.entry_id,
+        "condition_semantic_sha256": semantic_binding.semantic_sha256,
+        "opcode_lookup_table_used": False,
+    }
+    return InlineExitGuardPreflight(
+        manifest=manifest,
+        patch=patch,
+        changed_source=changed,
+        patched_rule=patched,
+    )
+
+
+def certify_inline_exit_guard_repair(
+    preflight: InlineExitGuardPreflight,
+    *,
+    compcert_evidence: object,
+    specialization_artifact: object,
+    logical_proof_source: Path,
+    logical_kernel_artifact: Path,
+    logical_theorem: str,
+) -> dict[str, Any]:
+    """Bind an inline C diff to both logical and Clight kernel evidence."""
+
+    from .compcert_bridge import (
+        GuardSelectedIteratorClightEvidence,
+        validate_guard_selected_iterator_clight_evidence,
+        validate_guard_selected_iterator_macro_binding,
+    )
+    from .compcert_evidence_factory import CompCertSpecializationArtifact
+
+    if not isinstance(
+        compcert_evidence, GuardSelectedIteratorClightEvidence
+    ):
+        raise GuardRepairMaterializationError(
+            "inline repair received another CompCert evidence kind"
+        )
+    if not isinstance(
+        specialization_artifact, CompCertSpecializationArtifact
+    ):
+        raise GuardRepairMaterializationError(
+            "inline repair lacks a CompCert specialization artifact"
+        )
+    validate_guard_selected_iterator_clight_evidence(compcert_evidence)
+    validate_guard_selected_iterator_macro_binding(
+        preflight.patched_rule, compcert_evidence
+    )
+    manifest = dict(preflight.manifest)
+    if (
+        compcert_evidence.frontier_contracts
+        or manifest["added_condition"]
+        not in compcert_evidence.runtime_guard_conditions
+        or manifest["patched_rule_sha256"]
+        != sha256_text(canonical_json(asdict(preflight.patched_rule)))
+    ):
+        raise GuardRepairMaterializationError(
+            "inline repair did not close the source-effect frontier"
+        )
+    for path, expected_hash in (
+        (specialization_artifact.source_path,
+         specialization_artifact.source_sha256),
+        (specialization_artifact.kernel_path,
+         specialization_artifact.kernel_sha256),
+        (specialization_artifact.specialization_source_path,
+         specialization_artifact.specialization_source_sha256),
+        (specialization_artifact.specialization_kernel_path,
+         specialization_artifact.specialization_kernel_sha256),
+    ):
+        if not path.is_file() or _digest(path.read_bytes()) != expected_hash:
+            raise GuardRepairMaterializationError(
+                f"CompCert specialization artifact hash mismatch: {path}"
+            )
+    logical_proof_source = logical_proof_source.resolve()
+    logical_kernel_artifact = logical_kernel_artifact.resolve()
+    if (
+        not logical_proof_source.is_file()
+        or not logical_kernel_artifact.is_file()
+        or re.search(
+            rf"\bTheorem\s+{re.escape(logical_theorem)}\s*:",
+            logical_proof_source.read_text(),
+        )
+        is None
+    ):
+        raise GuardRepairMaterializationError(
+            "inline repair logical theorem artifact is missing"
+        )
+    certified = {
+        **manifest,
+        "status": "kernel-checked-source-derived",
+        "compcert_evidence_id": compcert_evidence.evidence_id,
+        "source_projection_kind": compcert_evidence.source_projection_kind,
+        "observation_model_id": compcert_evidence.observation_model_id,
+        "frontier_contracts": list(compcert_evidence.frontier_contracts),
+        "runtime_guard_conditions": list(
+            compcert_evidence.runtime_guard_conditions
+        ),
+        "logical_theorem": logical_theorem,
+        "logical_proof_source": str(logical_proof_source),
+        "logical_proof_source_sha256": _digest(
+            logical_proof_source.read_bytes()
+        ),
+        "logical_kernel_artifact": str(logical_kernel_artifact),
+        "logical_kernel_artifact_sha256": _digest(
+            logical_kernel_artifact.read_bytes()
+        ),
+        "specialization_source_sha256": (
+            specialization_artifact.source_sha256
+        ),
+        "specialization_kernel_sha256": (
+            specialization_artifact.kernel_sha256
+        ),
+        "compcert_axioms": list(specialization_artifact.rocq_axioms),
+        "human_semantic_contracts": 0,
+        "materialization_id": "",
+    }
+    certified["materialization_id"] = _identity(certified)
+    return certified
+
+
+def certify_frame_transfer_compcert_repair(
+    preflight: GuardInsertionPreflight,
+    *,
+    compcert_evidence: object,
+    specialization_artifact: object,
+) -> dict[str, Any]:
+    """Bind an exact guard-insertion after-image to its final kernel proof.
+
+    This receipt deliberately distinguishes the eliminated generator
+    frame-resumption contract from the remaining producer/type-slot state
+    invariant.  It certifies the observable refinement of the patched source;
+    it does not claim that an untested C patch is ready for upstreaming.
+    """
+
+    from .compcert_bridge import (
+        GuardSelectedFrameTransferClightEvidence,
+        GuardSelectedIteratorClightEvidence,
+        validate_guard_selected_frame_transfer_clight_evidence,
+        validate_guard_selected_frame_transfer_macro_binding,
+        validate_guard_selected_iterator_clight_evidence,
+        validate_guard_selected_iterator_macro_binding,
+    )
+    from .compcert_evidence_factory import CompCertSpecializationArtifact
+
+    if isinstance(compcert_evidence, GuardSelectedIteratorClightEvidence):
+        validate_guard_selected_iterator_clight_evidence(compcert_evidence)
+        validate_guard_selected_iterator_macro_binding(
+            preflight.patched_rule, compcert_evidence
+        )
+        rule_family = "FOR_ITER"
+        evidence_kind = "guard-selected-iterator"
+        expected_variant = "null-generator-frame-step"
+    elif isinstance(
+        compcert_evidence, GuardSelectedFrameTransferClightEvidence
+    ):
+        validate_guard_selected_frame_transfer_clight_evidence(
+            compcert_evidence
+        )
+        validate_guard_selected_frame_transfer_macro_binding(
+            preflight.patched_rule, compcert_evidence
+        )
+        rule_family = "SEND"
+        evidence_kind = "guard-selected-frame-transfer"
+        expected_variant = "generator-frame-entry"
+    else:
+        raise GuardRepairMaterializationError(
+            "frame-transfer repair received another CompCert evidence kind"
+        )
+    if not isinstance(
+        specialization_artifact, CompCertSpecializationArtifact
+    ):
+        raise GuardRepairMaterializationError(
+            "frame-transfer repair lacks a final specialization artifact"
+        )
+    manifest = preflight.manifest
+    extraction = manifest.get("extraction_postcondition")
+    if (
+        manifest.get("opcode") != preflight.patched_rule.name
+        or preflight.patched_rule.family != rule_family
+        or manifest.get("source_after_sha256")
+        != _digest(preflight.changed_source.encode())
+        or manifest.get("patch_sha256") != _digest(preflight.patch.encode())
+        or not isinstance(extraction, dict)
+        or extraction.get("patched_rule_sha256")
+        != sha256_text(canonical_json(asdict(preflight.patched_rule)))
+    ):
+        raise GuardRepairMaterializationError(
+            "frame-transfer preflight source binding changed"
+        )
+    recursion_condition = "tstate -> py_recursion_remaining <= 1"
+    if (
+        compcert_evidence.variant_id != expected_variant
+        or recursion_condition
+        not in compcert_evidence.runtime_guard_conditions
+        or "generator-recursion-balance"
+        not in compcert_evidence.semantic_atoms
+        or "generator-continuation-outcome"
+        not in compcert_evidence.semantic_atoms
+    ):
+        raise GuardRepairMaterializationError(
+            "CompCert evidence did not close generator frame resumption"
+        )
+    for path, expected_hash in (
+        (specialization_artifact.source_path,
+         specialization_artifact.source_sha256),
+        (specialization_artifact.kernel_path,
+         specialization_artifact.kernel_sha256),
+        (specialization_artifact.specialization_source_path,
+         specialization_artifact.specialization_source_sha256),
+        (specialization_artifact.specialization_kernel_path,
+         specialization_artifact.specialization_kernel_sha256),
+    ):
+        if not path.is_file() or _digest(path.read_bytes()) != expected_hash:
+            raise GuardRepairMaterializationError(
+                f"frame-transfer proof artifact hash mismatch: {path}"
+            )
+    top_theorem = "extracted_conditional_contextual_refinement"
+    generated_source = specialization_artifact.source_path.read_text()
+    if (
+        re.search(
+            rf"\bTheorem\s+{re.escape(top_theorem)}\s*:",
+            generated_source,
+        )
+        is None
+        or compcert_evidence.rocq_relational_theorem
+        not in generated_source
+    ):
+        raise GuardRepairMaterializationError(
+            "final Rocq source does not consume the CompCert relation"
+        )
+    certified: dict[str, Any] = {
+        "schema_version": FRAME_TRANSFER_COMPCERT_REPAIR_SCHEMA_VERSION,
+        "materialization_id": "",
+        "status": "kernel-checked-observable-repair",
+        "opcode": manifest["opcode"],
+        "effect_capability": "guard-selected-python-frame-transfer",
+        "rule_family": rule_family,
+        "evidence_kind": evidence_kind,
+        "source": {
+            "file": manifest["source_file"],
+            "before_sha256": manifest["source_before_sha256"],
+            "after_sha256": manifest["source_after_sha256"],
+            "patch_sha256": manifest["patch_sha256"],
+            "patched_rule_sha256": extraction["patched_rule_sha256"],
+        },
+        "compcert": {
+            "evidence_id": compcert_evidence.evidence_id,
+            "observation_model_id": compcert_evidence.observation_model_id,
+            "source_projection_kind": (
+                compcert_evidence.source_projection_kind
+            ),
+            "variant_id": compcert_evidence.variant_id,
+            "semantic_atoms": list(compcert_evidence.semantic_atoms),
+            "relational_theorem": (
+                compcert_evidence.rocq_relational_theorem
+            ),
+            "runtime_guard_conditions": list(
+                compcert_evidence.runtime_guard_conditions
+            ),
+            "source_normalization_profile": (
+                compcert_evidence.source_normalization_profile
+            ),
+            **(
+                {
+                    "fast_observable_effect_profile_sha256": (
+                        compcert_evidence
+                        .fast_observable_effect_profile_sha256
+                    ),
+                    "fast_observable_effect_source_bindings": [
+                        list(binding)
+                        for binding in (
+                            compcert_evidence
+                            .fast_observable_effect_source_bindings
+                        )
+                    ],
+                    "generic_observable_effect_profile_sha256": (
+                        compcert_evidence
+                        .generic_observable_effect_profile_sha256
+                    ),
+                    "generic_observable_effect_source_bindings": [
+                        list(binding)
+                        for binding in (
+                            compcert_evidence
+                            .generic_observable_effect_source_bindings
+                        )
+                    ],
+                }
+                if rule_family == "SEND"
+                else {}
+            ),
+        },
+        "final_rocq": {
+            "theorem": top_theorem,
+            "source_sha256": specialization_artifact.source_sha256,
+            "kernel_artifact_sha256": specialization_artifact.kernel_sha256,
+            "specialization_schema_source_sha256": (
+                specialization_artifact.specialization_source_sha256
+            ),
+            "specialization_schema_kernel_sha256": (
+                specialization_artifact.specialization_kernel_sha256
+            ),
+            "axioms": list(specialization_artifact.rocq_axioms),
+        },
+        "helper_semantic_contracts": 0,
+        "discharged_obligation": (
+            "generator-frame-resumption-observation"
+        ),
+        "remaining_state_invariants": list(
+            compcert_evidence.frontier_contracts
+        ),
+        "runtime_evaluation_required": True,
+        "upstream_ready": False,
+    }
+    certified["materialization_id"] = _identity(certified)
+    validate_frame_transfer_compcert_repair(certified)
+    return certified
+
+
+def validate_frame_transfer_compcert_repair(
+    manifest: dict[str, Any]
+) -> None:
+    """Fail closed on an overstated positive frame-transfer receipt."""
+
+    if (
+        manifest.get("schema_version")
+        != FRAME_TRANSFER_COMPCERT_REPAIR_SCHEMA_VERSION
+        or manifest.get("materialization_id") != _identity(manifest)
+        or manifest.get("status") != "kernel-checked-observable-repair"
+        or not isinstance(manifest.get("opcode"), str)
+        or not manifest.get("opcode")
+        or manifest.get("effect_capability")
+        != "guard-selected-python-frame-transfer"
+    ):
+        raise GuardRepairMaterializationError(
+            "invalid frame-transfer CompCert repair identity"
+        )
+    source = manifest.get("source")
+    compcert = manifest.get("compcert")
+    final = manifest.get("final_rocq")
+    if not all(isinstance(item, dict) for item in (source, compcert, final)):
+        raise GuardRepairMaterializationError(
+            "frame-transfer CompCert repair lacks proof components"
+        )
+    assert isinstance(source, dict)
+    assert isinstance(compcert, dict)
+    assert isinstance(final, dict)
+    evidence_profile = (
+        manifest.get("rule_family"),
+        manifest.get("evidence_kind"),
+        compcert.get("variant_id"),
+    )
+    if evidence_profile not in {
+        (
+            "FOR_ITER",
+            "guard-selected-iterator",
+            "null-generator-frame-step",
+        ),
+        (
+            "SEND",
+            "guard-selected-frame-transfer",
+            "generator-frame-entry",
+        ),
+    }:
+        raise GuardRepairMaterializationError(
+            "frame-transfer repair has an unsupported effect profile"
+        )
+    for owner, key in (
+        (source, "before_sha256"),
+        (source, "after_sha256"),
+        (source, "patch_sha256"),
+        (source, "patched_rule_sha256"),
+        (compcert, "evidence_id"),
+        (final, "source_sha256"),
+        (final, "kernel_artifact_sha256"),
+        (final, "specialization_schema_source_sha256"),
+        (final, "specialization_schema_kernel_sha256"),
+    ):
+        if not _is_sha256(owner.get(key)):
+            raise GuardRepairMaterializationError(
+                f"invalid positive repair digest: {key}"
+            )
+    runtime_guards = compcert.get("runtime_guard_conditions")
+    semantic_atoms = compcert.get("semantic_atoms")
+    remaining = manifest.get("remaining_state_invariants")
+    source_profile = compcert.get("source_normalization_profile")
+    send_profile = evidence_profile == (
+        "SEND",
+        "guard-selected-frame-transfer",
+        "generator-frame-entry",
+    )
+    fast_effect_bindings = compcert.get(
+        "fast_observable_effect_source_bindings"
+    )
+    generic_effect_bindings = compcert.get(
+        "generic_observable_effect_source_bindings"
+    )
+
+    def valid_effect_bindings(value: object) -> bool:
+        return (
+            isinstance(value, list)
+            and bool(value)
+            and all(
+                isinstance(item, list)
+                and len(item) == 6
+                and isinstance(item[0], str)
+                and bool(item[0])
+                and isinstance(item[1], str)
+                and bool(item[1])
+                and isinstance(item[2], int)
+                and item[2] > 0
+                and _is_sha256(item[3])
+                and isinstance(item[4], int)
+                and item[4] >= 0
+                and _is_sha256(item[5])
+                for item in value
+            )
+        )
+
+    send_effect_receipt_valid = True
+    if send_profile:
+        fast_bindings_valid = valid_effect_bindings(
+            fast_effect_bindings
+        )
+        generic_bindings_valid = valid_effect_bindings(
+            generic_effect_bindings
+        )
+        fast_roles = tuple(
+            item[0] for item in fast_effect_bindings
+        ) if fast_bindings_valid else ()
+        generic_roles = tuple(
+            item[0] for item in generic_effect_bindings
+        ) if generic_bindings_valid else ()
+        fast_prefix = (
+            "stack-value-publication",
+            "previous-exception-link",
+            "current-exception-link",
+            "return-offset-publication",
+            "caller-frame-link",
+            "current-frame-publication",
+            "recursion-counter-decrement",
+        )
+        generic_prefix = (
+            "generic-stack-value-publication",
+            "generic-stackref-heap-safety",
+        )
+        generic_suffix = (
+            "generic-previous-exception-link",
+            "generic-current-exception-link",
+            "generic-return-offset-publication",
+            "generic-caller-frame-link",
+            "generic-checked-frame-dispatch",
+        )
+        expected_fast_profile_sha256 = sha256_text(canonical_json(tuple(
+            (item[0], item[5]) for item in fast_effect_bindings
+        ))) if fast_bindings_valid else ""
+        expected_generic_profile_sha256 = sha256_text(canonical_json(tuple(
+            (item[0], item[5]) for item in generic_effect_bindings
+        ))) if generic_bindings_valid else ""
+        send_effect_receipt_valid = (
+            _is_sha256(compcert.get(
+                "fast_observable_effect_profile_sha256"
+            ))
+            and _is_sha256(compcert.get(
+                "generic_observable_effect_profile_sha256"
+            ))
+            and compcert.get("fast_observable_effect_profile_sha256")
+            == expected_fast_profile_sha256
+            and compcert.get("generic_observable_effect_profile_sha256")
+            == expected_generic_profile_sha256
+            and fast_bindings_valid
+            and generic_bindings_valid
+            and fast_roles[:len(fast_prefix)] == fast_prefix
+            and bool(fast_roles[len(fast_prefix):])
+            and all(
+                role == "post-entry-stack-ip-transition"
+                for role in fast_roles[len(fast_prefix):]
+            )
+            and generic_roles[:len(generic_prefix)] == generic_prefix
+            and generic_roles[-len(generic_suffix):] == generic_suffix
+            and bool(generic_roles[
+                len(generic_prefix):-len(generic_suffix)
+            ])
+            and all(
+                role == "generic-pre-dispatch-stack-sync"
+                for role in generic_roles[
+                    len(generic_prefix):-len(generic_suffix)
+                ]
+            )
+            and isinstance(semantic_atoms, list)
+            and {
+                "generic-guard-true-effect-slice",
+                "generic-exception-link-transition",
+                "generic-checked-frame-dispatch",
+            } <= set(semantic_atoms)
+        )
+    if (
+        not isinstance(runtime_guards, list)
+        or "tstate -> py_recursion_remaining <= 1"
+        not in runtime_guards
+        or not isinstance(semantic_atoms, list)
+        or not {
+            "generator-recursion-balance",
+            "generator-continuation-outcome",
+        } <= set(semantic_atoms)
+        or not isinstance(remaining, list)
+        or any(not isinstance(item, str) or not item for item in remaining)
+        or not isinstance(source_profile, str)
+        or not source_profile
+        or not send_effect_receipt_valid
+        or manifest.get("helper_semantic_contracts") != 0
+        or manifest.get("discharged_obligation")
+        != "generator-frame-resumption-observation"
+        or manifest.get("runtime_evaluation_required") is not True
+        or manifest.get("upstream_ready") is not False
+    ):
+        raise GuardRepairMaterializationError(
+            "frame-transfer repair overstates its semantic closure"
+        )
+
+
+def prove_frame_transfer_recursion_guard_repair(
+    cpython_root: Path,
+    *,
+    opcode: str,
+    project_root: Path,
+    output_dir: Path,
+    toolchain: object,
+    require_clean_source: bool = True,
+) -> FrameTransferCompCertRepairBundle:
+    """Synthesize and kernel-check one exact source-after repair.
+
+    The source file is never changed in the CPython checkout.  The exact
+    after-image is content-addressed below ``output_dir`` and is passed to
+    every source-consuming stage.  Construction dispatch is by extracted
+    family capability, not by an opcode repair table.
+    """
+
+    from .compcert_evidence_factory import (
+        build_guard_selected_compcert_evidence,
+        compile_compcert_specialization_artifact,
+    )
+    from .for_iter_construction import build_for_iter_construction_report
+    from .installations import build_installation_report
+    from .send_construction import build_send_construction_report
+    from .templates import build_proof_plan, instantiate_rocq
+    from .templates.evidence import (
+        for_iter_construction_evidence,
+        send_construction_evidence,
+    )
+
+    root = cpython_root.resolve()
+    project = project_root.resolve()
+    output = output_dir.resolve()
+    _diagnosis, preflight = (
+        preflight_frame_transfer_recursion_guard_insertion(
+            root,
+            opcode=opcode,
+            require_clean_source=require_clean_source,
+        )
+    )
+    source_path = (
+        output
+        / "source-after"
+        / preflight.manifest["source_after_sha256"]
+        / preflight.manifest["source_file"]
+    )
+    source_path.parent.mkdir(parents=True, exist_ok=True)
+    encoded_source = preflight.changed_source.encode()
+    if source_path.exists() and source_path.read_bytes() != encoded_source:
+        raise GuardRepairMaterializationError(
+            "content-addressed frame-transfer after-image changed"
+        )
+    source_path.write_bytes(encoded_source)
+    if _digest(source_path.read_bytes()) != preflight.manifest[
+        "source_after_sha256"
+    ]:
+        raise GuardRepairMaterializationError(
+            "frame-transfer after-image digest mismatch"
+        )
+
+    rule = preflight.patched_rule
+    installations = build_installation_report(
+        root, bytecodes_source=source_path
+    )
+    if rule.family == "FOR_ITER":
+        construction = for_iter_construction_evidence(
+            rule,
+            build_for_iter_construction_report(
+                root, bytecodes_source=source_path
+            ),
+        )
+    elif rule.family == "SEND":
+        construction = send_construction_evidence(
+            rule,
+            build_send_construction_report(
+                root,
+                bytecodes_source=source_path,
+                selected_targets=(rule.name,),
+            ),
+        )
+    else:
+        raise GuardRepairMaterializationError(
+            "frame-transfer repair reached an unsupported extracted family: "
+            f"{rule.family}"
+        )
+    source_overrides = {preflight.manifest["source_file"]: source_path}
+    rule_evidence = build_guard_selected_compcert_evidence(
+        cpython_root=root,
+        project_root=project,
+        rule=rule,
+        installation_report=installations,
+        output_dir=output / "compcert",
+        toolchain=toolchain,
+        construction_evidence=construction,
+        source_overrides=source_overrides,
+    )
+    evidence = rule_evidence.evidence
+    proof_plan = build_proof_plan(
+        rule,
+        construction_evidence=construction,
+        source_root=root,
+        compcert_evidence=evidence,
+        installation_report=installations,
+        helper_contracts=(),
+    )
+    if any(
+        getattr(contract, "source_contract", None)
+        == f"trusted:macro:{rule.name}"
+        for contract in getattr(proof_plan, "contracts", ())
+    ):
+        raise GuardRepairMaterializationError(
+            "frame-transfer source-after proof retained a whole-macro contract"
+        )
+    generated_source = instantiate_rocq(
+        rule,
+        installation_report=installations,
+        construction_evidence=construction,
+        compcert_evidence=evidence,
+        helper_contracts=(),
+        generic_path_ir=rule_evidence.generic_path,
+    )
+    artifact = compile_compcert_specialization_artifact(
+        project_root=project,
+        output_dir=output / "compcert",
+        rule=rule,
+        generated_source=generated_source,
+        toolchain=toolchain,
+        rule_evidence=rule_evidence,
+    )
+    receipt = certify_frame_transfer_compcert_repair(
+        preflight,
+        compcert_evidence=evidence,
+        specialization_artifact=artifact,
+    )
+    return FrameTransferCompCertRepairBundle(
+        preflight=preflight,
+        source_after_path=source_path,
+        rule_evidence=rule_evidence,
+        proof_plan=proof_plan,
+        specialization_artifact=artifact,
+        receipt=receipt,
+    )
+
+
 def _part_signature(value: object) -> dict[str, Any]:
     result = asdict(value)
     result.pop("source_line", None)
@@ -501,25 +1437,53 @@ def _validate_patched_extraction(
     }
 
 
-def preflight_guard_insertion(
-    cpython_root: Path, proposal: dict[str, Any]
-) -> tuple[dict[str, Any], str]:
-    """Syntactically lower and re-extract an unproved guard-insertion proposal.
+def _extract_patched_rule(
+    root: Path, changed_source: str, adapter: _RepairAdapter
+) -> SpecializationRule:
+    """Re-run the real CPython analyzer on one in-memory source override."""
 
-    This is deliberately not a proof or an authorization to apply the patch.
-    Callers must bind the exact proposal to a kernel-passed repair theorem
-    before publishing the returned diff as a source suggestion.
+    with tempfile.TemporaryDirectory(
+        prefix="cpython-guard-repair-rule-"
+    ) as temporary:
+        source_path = Path(temporary) / adapter.source_file
+        source_path.parent.mkdir(parents=True)
+        source_path.write_text(changed_source)
+        return extract_from_session(
+            analyze_cpython_source_file(root, source_path), adapter.opcode
+        )
+
+
+def prepare_guard_insertion(
+    cpython_root: Path,
+    proposal: dict[str, Any],
+    *,
+    require_clean_source: bool = True,
+) -> GuardInsertionPreflight:
+    """Lower a proposal and retain its content-addressed patched RuleIR.
+
+    This is still a preflight, not an authorization to publish the patch.
+    Unlike the legacy tuple API below, it exposes the exact source override
+    and re-extracted rule needed by a later CompCert/Rocq proof.
     """
 
     root = cpython_root.resolve()
     adapter = _synthesize_adapter(root, proposal)
-    _require_clean_source_file(root, adapter.source_file)
+    if require_clean_source:
+        _require_clean_source_file(root, adapter.source_file)
     source_path = root / adapter.source_file
     source = source_path.read_text()
     changed = _replace_in_macro(source, adapter)
     postcondition = _validate_patched_extraction(
         root, changed, proposal, adapter
     )
+    patched_rule = _extract_patched_rule(root, changed, adapter)
+    patched_rule_sha256 = sha256_text(
+        canonical_json(asdict(patched_rule))
+    )
+    if postcondition.get("patched_rule_sha256") != patched_rule_sha256:
+        raise GuardRepairMaterializationError(
+            "guard repair re-extractions produced different RuleIR"
+        )
     patch = "".join(
         difflib.unified_diff(
             source.splitlines(keepends=True),
@@ -532,33 +1496,214 @@ def preflight_guard_insertion(
         raise GuardRepairMaterializationError(
             "guard insertion preflight produced an empty patch"
         )
-    return (
-        {
-            "status": "source-preflight-only-not-proved",
-            "opcode": adapter.opcode,
-            "source_file": adapter.source_file,
-            "source_before_sha256": _digest(source.encode()),
-            "source_after_sha256": _digest(changed.encode()),
-            "patch_sha256": _digest(patch.encode()),
-            "patch_changed_lines": sum(
-                1
-                for line in patch.splitlines()
-                if line.startswith(("+", "-"))
-                and not line.startswith(("+++", "---"))
-            ),
-            "source_synthesis": {
-                "strategy": adapter.synthesis_strategy,
-                "proof_placement": adapter.placement,
-                "anchor_uop": adapter.anchor_uop,
-                "transfer_uop": adapter.transfer_uop,
-                "opcode_lookup_table_used": False,
-            },
-            "extraction_postcondition": postcondition,
-            "proof_required": True,
-            "publishable_patch": False,
+    manifest = {
+        "status": "source-preflight-only-not-proved",
+        "opcode": adapter.opcode,
+        "source_file": adapter.source_file,
+        "source_before_sha256": _digest(source.encode()),
+        "source_after_sha256": _digest(changed.encode()),
+        "patch_sha256": _digest(patch.encode()),
+        "patch_changed_lines": sum(
+            1
+            for line in patch.splitlines()
+            if line.startswith(("+", "-"))
+            and not line.startswith(("+++", "---"))
+        ),
+        "source_synthesis": {
+            "strategy": adapter.synthesis_strategy,
+            "proof_placement": adapter.placement,
+            "anchor_uop": adapter.anchor_uop,
+            "transfer_uop": adapter.transfer_uop,
+            "opcode_lookup_table_used": False,
         },
-        patch,
+        "extraction_postcondition": postcondition,
+        "proof_required": True,
+        "publishable_patch": False,
+    }
+    return GuardInsertionPreflight(
+        manifest=manifest,
+        patch=patch,
+        changed_source=changed,
+        patched_rule=patched_rule,
     )
+
+
+def preflight_guard_insertion(
+    cpython_root: Path, proposal: dict[str, Any]
+) -> tuple[dict[str, Any], str]:
+    """Syntactically lower and re-extract an unproved guard-insertion proposal.
+
+    This is deliberately not a proof or an authorization to apply the patch.
+    Callers must bind the exact proposal to a kernel-passed repair theorem
+    before publishing the returned diff as a source suggestion.
+    """
+
+    prepared = prepare_guard_insertion(cpython_root, proposal)
+    return prepared.manifest, prepared.patch
+
+
+def preflight_frame_transfer_recursion_guard_insertion(
+    cpython_root: Path,
+    *,
+    opcode: str,
+    require_clean_source: bool = True,
+) -> tuple[dict[str, Any], GuardInsertionPreflight]:
+    """Discover and re-extract one missing frame-transfer guard repair."""
+
+    from .compcert_bridge import frame_transfer_recursion_guard_proposal
+
+    root = cpython_root.resolve()
+    rule = extract_from_session(analyze_cpython(root), opcode)
+    diagnosis = frame_transfer_recursion_guard_proposal(root, rule)
+    proposal = diagnosis.get("proposal")
+    if (
+        diagnosis.get("status") != "missing-source-guard"
+        or not isinstance(proposal, dict)
+    ):
+        raise GuardRepairMaterializationError(
+            f"{opcode} has no source-derived missing recursion guard"
+        )
+    return diagnosis, prepare_guard_insertion(
+        root,
+        proposal,
+        require_clean_source=require_clean_source,
+    )
+
+
+def certify_frame_transfer_recursion_guard_repair(
+    cpython_root: Path,
+    *,
+    opcode: str,
+    project_root: Path,
+) -> tuple[dict[str, Any], str]:
+    """Bind a source-derived recursion repair to the common Rocq schema.
+
+    Unlike the historical guard-report path, this route starts from current
+    RuleIR counter dataflow.  It is therefore usable for iterator, SEND, and
+    future frame-transfer specializations without registering an opcode
+    adapter.  The result is still not marked upstream-ready until runtime and
+    whole-specialization validation are attached.
+    """
+
+    root = cpython_root.resolve()
+    project = project_root.resolve()
+    from .compcert_bridge import frame_transfer_recursion_guard_proposal
+
+    rule = extract_from_session(analyze_cpython(root), opcode)
+    diagnosis = frame_transfer_recursion_guard_proposal(root, rule)
+    proposal = diagnosis.get("proposal")
+    if (
+        diagnosis.get("status") != "missing-source-guard"
+        or not isinstance(proposal, dict)
+    ):
+        raise GuardRepairMaterializationError(
+            f"{opcode} has no source-derived missing recursion guard"
+        )
+    preflight, patch = preflight_guard_insertion(root, proposal)
+    proof_source = (
+        project / "sequential/cpython_common/FrameTransferRecursion.v"
+    )
+    proof_kernel = proof_source.with_suffix(".vo")
+    theorem = (
+        "CPythonFrameTransferRecursion."
+        "guarded_fast_generic_agreement"
+    )
+    deopt_theorem = (
+        "CPythonFrameTransferRecursion.recursion_deopt_preservation"
+    )
+    dispatch_theorem = (
+        "CPythonFrameTransferRecursion."
+        "repaired_conditional_dispatch_refinement"
+    )
+    if (
+        not proof_source.is_file()
+        or not proof_kernel.is_file()
+        or "Theorem guarded_fast_generic_agreement" not in proof_source.read_text()
+        or "Theorem repaired_conditional_dispatch_refinement"
+        not in proof_source.read_text()
+    ):
+        raise GuardRepairMaterializationError(
+            "frame-transfer recursion repair proof is not kernel-compiled"
+        )
+    source_guard = proposal.get("added_source_guard")
+    extraction = preflight.get("extraction_postcondition")
+    if not isinstance(source_guard, dict) or not isinstance(extraction, dict):
+        raise GuardRepairMaterializationError(
+            "recursion repair preflight lacks a source binding"
+        )
+    prefix_payload = {
+        "opcode": opcode,
+        "placement": source_guard.get("placement"),
+        "anchor_uop": extraction.get("anchor_uop"),
+        "transfer_uop": extraction.get("transfer_uop"),
+        "added_guard": extraction.get("added_guard"),
+        "observation": "python-value-stack-exception-control",
+        "deopt_before_stateful_frame-producer": True,
+    }
+    prefix_hash = _digest(canonical_json(prefix_payload).encode())
+    proof_payload = {
+        "source_sha256": _digest(proof_source.read_bytes()),
+        "kernel_artifact_sha256": _digest(proof_kernel.read_bytes()),
+        "theorem": theorem,
+        "deopt_theorem": deopt_theorem,
+        "dispatch_theorem": dispatch_theorem,
+        "diagnosis": diagnosis,
+    }
+    evidence_id = _digest(canonical_json(proof_payload).encode())
+    rule_hash = _rule_hash(root, opcode)
+    repair_id = _digest(canonical_json({
+        "source_commit": _git_commit(root),
+        "source_rule_sha256": rule_hash,
+        "proposal": proposal,
+        "evidence_id": evidence_id,
+    }).encode())
+    source_manifest = preflight["source_synthesis"]
+    assert isinstance(source_manifest, dict)
+    manifest: dict[str, Any] = {
+        "schema_version": GUARD_REPAIR_PATCH_SCHEMA_VERSION,
+        "materialization_id": "",
+        "status": "materialized-not-runtime-validated",
+        "repair_id": repair_id,
+        "adapter_kind": proposal.get("adapter_kind"),
+        "opcode": opcode,
+        "source_version": rule.source.cpython_version,
+        "source_commit": _git_commit(root),
+        "proof": {
+            "status": "proved",
+            "theorem": theorem,
+            "evidence_id": evidence_id,
+            "kernel_artifact": str(proof_kernel.relative_to(project)),
+            "kernel_artifact_sha256": proof_payload[
+                "kernel_artifact_sha256"
+            ],
+            "deopt_prefix_preservation_theorem": deopt_theorem,
+            "conditional_dispatch_reconstruction_theorem": dispatch_theorem,
+            "deopt_prefix_analysis_sha256": prefix_hash,
+        },
+        "source": {
+            "file": rule.source.file,
+            "before_sha256": preflight["source_before_sha256"],
+            "after_sha256": preflight["source_after_sha256"],
+            "source_rule_sha256": rule_hash,
+            "current_extractor_rule_sha256": rule_hash,
+            "patch_sha256": preflight["patch_sha256"],
+            "touched_files": [rule.source.file],
+        },
+        "added_source_guard": source_guard,
+        "deopt_prefix_safety": {
+            "generic_restart_state_preserved": True,
+            "analysis_sha256": prefix_hash,
+            "analysis": prefix_payload,
+        },
+        "source_synthesis": source_manifest,
+        "extraction_postcondition": extraction,
+        "runtime_evaluation_required": True,
+        "whole_specialization_certificate_required": True,
+        "upstream_ready": False,
+    }
+    manifest["materialization_id"] = _identity(manifest)
+    validate_guard_repair_manifest(manifest, patch=patch)
+    return manifest, patch
 
 
 def materialize_guard_repair(

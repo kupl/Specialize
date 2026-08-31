@@ -30,7 +30,7 @@ from .source_effect_ir import (
 )
 
 
-CALL_CONSTRUCTION_SCHEMA_VERSION = 8
+CALL_CONSTRUCTION_SCHEMA_VERSION = 9
 TARGET = "CALL_PY_EXACT_ARGS"
 BOUND_METHOD_TARGET = "CALL_BOUND_METHOD_EXACT_ARGS"
 GENERAL_TARGET = "CALL_PY_GENERAL"
@@ -2588,9 +2588,13 @@ def build_call_construction_report(cpython_root: Path) -> CallConstructionReport
             "return or Python-exception outcome",
             "the shared _CHECK_PERIODIC_AT_END contract preserves its "
             "post-call Python exception outcome",
-            "for an exact PyCFunction with matching METH_FASTCALL flags, "
-            "_Py_BuiltinCallFast*_StackRef has the same return or "
-            "Python-exception outcome as generic vectorcall",
+            "the exact-C-function fast and guard-selected generic routes "
+            "present the same native entrypoint, self, argument vector, "
+            "positional arity, and keyword names",
+            "generic vectorcall recursion entry succeeds and its recursion "
+            "state restoration is observationally balanced",
+            "generic vectorcall function-result validation preserves the "
+            "native result or produces an equivalent Python exception",
             "for an exact PyMethodDescr_Type callable, matching receiver "
             "type, arity, flags, and recursion guard make the direct "
             "method-descriptor helper equivalent to generic vectorcall",

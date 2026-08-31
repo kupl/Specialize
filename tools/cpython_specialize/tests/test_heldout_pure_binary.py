@@ -174,11 +174,16 @@ class HeldoutPureBinaryTests(unittest.TestCase):
         completed = subprocess.run(
             [sys.executable, "-c", program, str(cpython_root)],
             cwd=repository,
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
             timeout=180,
         )
+        if completed.returncode != 0:
+            self.fail(
+                "held-out extraction subprocess failed:\n"
+                + completed.stderr
+            )
         result = json.loads(completed.stdout)
         self.assertEqual(
             set(result["templates"].values()),

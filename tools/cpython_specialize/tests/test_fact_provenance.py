@@ -150,6 +150,30 @@ class FactProvenanceTests(unittest.TestCase):
         self.assertEqual(contract_facts[0].contract_id, "compact-long-add.v1")
         self.assertEqual(contract_facts[0].source_spans, ())
 
+    def test_configured_build_receipt_accepts_root_makefile(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            python = root / "Python"
+            python.mkdir()
+            (python / "bytecodes.c").write_text(
+                "macro(BINARY_OP_ADD_INT)\n"
+            )
+            (root / "Makefile").write_text("OPT=-DNDEBUG\n")
+            facts = build_fact_provenance(
+                self._rule(),
+                _SyntheticNSIR(),  # type: ignore[arg-type]
+                contracts=(),
+                source_evidence=(
+                    "Makefile:1-1:configured-build:Makefile:OPT",
+                ),
+                source_root=root,
+            )
+            validate_fact_provenance(
+                facts,
+                expected_sha256=fact_provenance_sha256(facts),
+                source_root=root,
+            )
+
     def test_source_mutation_invalidates_recorded_fact(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

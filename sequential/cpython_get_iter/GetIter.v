@@ -201,6 +201,68 @@ Module CPythonGetIter.
   Proof.
     repeat split; simpl; try reflexivity; discriminate.
   Qed.
+
+  (** Source-level repair candidate for [GET_ITER_SELF]: reject the virtual
+      route before applying the existing self-iterator guard.  This is the
+      logical image of adding
+
+        [EXIT_IF(tp->_tp_iteritem != NULL);]
+
+      before the existing [tp_iter != PyObject_SelfIter] exit. *)
+  Definition guard_get_iter_self_with_virtual_precedence
+      (s : State) : bool :=
+    match stack s with
+    | VIterable _ has_virtual self_iter :: _ =>
+        andb (negb has_virtual) self_iter
+    | _ => false
+    end.
+
+  Theorem self_precedence_guard_establishes_installation_precondition :
+    forall s,
+      guard_get_iter_self_with_virtual_precedence s = true ->
+      installation_precondition IterSelf s.
+  Proof.
+    intros [stk pc pending] Hguard.
+    destruct stk as [|value rest]; simpl in Hguard; try discriminate.
+    destruct value as [tag has_virtual self_iter| |index|other];
+      simpl in Hguard; try discriminate.
+    destruct has_virtual; simpl in Hguard; try discriminate.
+    reflexivity.
+  Qed.
+
+  Theorem self_precedence_guard_implies_runtime_guard :
+    forall s,
+      guard_get_iter_self_with_virtual_precedence s = true ->
+      guard_get_iter IterSelf s = true.
+  Proof.
+    intros [stk pc pending] Hguard.
+    destruct stk as [|value rest]; simpl in Hguard; try discriminate.
+    destruct value as [tag has_virtual self_iter| |index|other];
+      simpl in Hguard; try discriminate.
+    destruct has_virtual; simpl in Hguard; try discriminate.
+    destruct self_iter; simpl in Hguard; try discriminate.
+    reflexivity.
+  Qed.
+
+  Theorem self_precedence_guard_refinement :
+    forall s,
+      guard_get_iter_self_with_virtual_precedence s = true ->
+      contextual_refinement
+        (specialized_get_iter IterSelf s)
+        (generic_get_iter s).
+  Proof.
+    intros s Hguard.
+    apply get_iter_refinement.
+    - exact
+        (self_precedence_guard_establishes_installation_precondition
+          s Hguard).
+    - exact (self_precedence_guard_implies_runtime_guard s Hguard).
+  Qed.
+
+  Theorem self_precedence_guard_rejects_counterexample :
+    guard_get_iter_self_with_virtual_precedence
+      self_precedence_counterexample = false.
+  Proof. reflexivity. Qed.
 End CPythonGetIter.
 
 Print Assumptions CPythonGetIter.get_iter_guard_sufficient.
@@ -208,3 +270,5 @@ Print Assumptions CPythonGetIter.get_iter_refinement.
 Print Assumptions CPythonGetIter.get_iter_deopt_preservation.
 Print Assumptions CPythonGetIter.dispatch_get_iter_matches_generic.
 Print Assumptions CPythonGetIter.self_runtime_guard_misses_virtual_precedence.
+Print Assumptions CPythonGetIter.self_precedence_guard_refinement.
+Print Assumptions CPythonGetIter.self_precedence_guard_rejects_counterexample.

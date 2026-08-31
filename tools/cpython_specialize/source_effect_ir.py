@@ -32,7 +32,7 @@ from .reviewed_atomic_catalog import (
 )
 
 
-SOURCE_EFFECT_IR_SCHEMA_VERSION = 3
+SOURCE_EFFECT_IR_SCHEMA_VERSION = 5
 
 
 _SOURCE_EFFECT_INDEX_CACHE: dict[
@@ -284,9 +284,62 @@ class SourceEvidenceBinding:
     atomic_contract_hash: str
     source_content_hash: str
     interprocedural_binding_hash: str
+    # When a capability selects one guarded branch of a larger C region,
+    # ``source_spans`` retains the enclosing parser-region provenance while
+    # this field records the exact source slice on which the capability
+    # depends.  Empty means that the whole enclosing regions are selected.
+    selected_source_spans: tuple[SourceSpan, ...] = ()
+    # Explicit path assumptions used to residualize a larger source region.
+    # Effects inside an ordinary C ``else`` already carry this information,
+    # but CPython's bytecode DSL also uses terminal dispatch macros followed
+    # by an implicit fallthrough branch.  Recording the predicate here keeps
+    # that semantic choice in both evidence hashes without inventing an
+    # ``else`` that is absent from the source.
+    path_predicates: tuple[tuple[str, str], ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+@dataclass(frozen=True)
+class GuardSelectedBranchQuery:
+    """Semantic request for one residualized C branch.
+
+    A query does not name a specialized member, helper/provider function, or
+    source line.  It identifies a branch by reviewed effects reachable on one
+    direction, then specifies how much path prefix is needed.  An optional
+    generic instruction join key may evaluate a source-present
+    ``opcode == TARGET`` selector; it never selects the branch itself.
+    """
+
+    direction: str = "true"
+    branch_depth: int = 0
+    required_descendant_atomic_contracts: tuple[str, ...] = ()
+    required_selected_atomic_contracts: tuple[str, ...] = ()
+    forbidden_selected_atomic_contracts: tuple[str, ...] = ()
+    prefix_policy: str = "unconditioned-to-first-descendant"
+    require_contiguous_span: bool = False
+    # When a retained generic helper receives a DSL ``opcode == TARGET``
+    # selector, the generic instruction join key decides that predicate
+    # without interpreting the helper.  The expression is still required to
+    # occur in a selected branch or reviewed effect argument.
+    selected_instruction: str | None = None
+
+
+@dataclass(frozen=True)
+class GuardSelectedBranchSlice:
+    """The exact SourceEffectIR residual selected by one guard direction."""
+
+    region: SourceEffectRegion
+    branch: SourceEffect
+    condition: str
+    direction: str
+    descendants: tuple[SourceEffect, ...]
+    selected_effects: tuple[tuple[SourceEffectRegion, SourceEffect], ...]
+    selected_source_spans: tuple[SourceSpan, ...]
+    selected_atomic_contracts: tuple[str, ...]
+    selected_call_edges: tuple[SourceCallGraphEdge, ...]
+    path_predicates: tuple[tuple[str, str], ...]
 
 
 @dataclass(frozen=True)
@@ -319,6 +372,10 @@ class SourceEffectIndex:
     call_graph_edges: tuple[SourceCallGraphEdge, ...]
     index_hash: str
     source_index_hash: str
+    # Exact source-content receipts must read the same override files that
+    # were parsed into this index.  Paths are provenance only and are not
+    # included in semantic hashes.
+    source_override_paths: tuple[tuple[str, str], ...] = ()
 
     @classmethod
     def build(
@@ -475,6 +532,9 @@ class SourceEffectIndex:
             call_graph_edges=call_edges,
             index_hash=_hash_json(semantic_payload),
             source_index_hash=_hash_json(source_payload),
+            source_override_paths=tuple(sorted(
+                (relative, str(path)) for relative, path in overrides.items()
+            )),
         )
 
     @classmethod
@@ -561,6 +621,10 @@ class SourceEffectIndex:
                 call_graph_edges=call_edges,
                 index_hash=_hash_json(semantic_payload),
                 source_index_hash=_hash_json(source_payload),
+                source_override_paths=tuple(sorted(
+                    (relative, str(path))
+                    for relative, path in overrides.items()
+                )),
             )
         source_fingerprint = _source_files_fingerprint(
             root, relative_files, source_overrides=overrides
@@ -1383,6 +1447,8 @@ class SourceEffectIndex:
         regions: Sequence[SourceEffectRegion],
         *,
         selected_effects: Sequence[tuple[SourceEffectRegion, SourceEffect]],
+        selected_source_spans: Sequence[SourceSpan] = (),
+        path_predicates: Sequence[tuple[str, str]] = (),
         call_edges: Sequence[SourceCallGraphEdge] = (),
         reject_unknown_calls: bool = True,
     ) -> SourceEvidenceBinding:
@@ -1423,6 +1489,52 @@ class SourceEffectIndex:
             for region in ordered_regions
             for index in sorted(selected_indices.get(region, ()))
         )
+        exact_spans = tuple(dict.fromkeys(selected_source_spans))
+        normalized_path_predicates = tuple(dict.fromkeys(
+            (condition.strip(), direction.strip().lower())
+            for condition, direction in path_predicates
+        ))
+        if any(
+            not condition or direction not in {"true", "false"}
+            for condition, direction in normalized_path_predicates
+        ):
+            raise SourceEffectError(
+                "path predicates require a non-empty condition and a "
+                "true/false direction"
+            )
+        if exact_spans:
+            for span in exact_spans:
+                owners = tuple(
+                    region
+                    for region in ordered_regions
+                    if span.source_file == region.span.source_file
+                    and region.span.start_line <= span.start_line
+                    and span.end_line <= region.span.end_line
+                    and span.start_line <= span.end_line
+                )
+                if not owners:
+                    raise SourceEffectError(
+                        "selected source span is outside its evidence region: "
+                        f"{span.source_file}:{span.start_line}-{span.end_line}"
+                    )
+            uncovered = tuple(
+                (region, effect)
+                for region, effect in selected
+                if not any(
+                    span.source_file == region.span.source_file
+                    and span.start_line <= effect.source_line <= span.end_line
+                    for span in exact_spans
+                )
+            )
+            if uncovered:
+                raise SourceEffectError(
+                    "selected source span does not cover selected effect(s): "
+                    + ", ".join(
+                        f"{region.span.source_file}:{effect.source_line}:"
+                        f"{effect.kind}"
+                        for region, effect in uncovered[:6]
+                    )
+                )
         if reject_unknown_calls:
             unknown = tuple(
                 effect
@@ -1518,7 +1630,50 @@ class SourceEffectIndex:
             "order": sorted(normalized_order),
             "calls": sorted(normalized_calls),
             "selected": semantic_effects,
+            "selected_source_spans": tuple(
+                (span.source_file, span.start_line, span.end_line)
+                for span in exact_spans
+            ),
+            "path_predicates": normalized_path_predicates,
         }
+        if exact_spans:
+            exact_content = []
+            root = Path(self.cpython_root).resolve()
+            overrides = dict(self.source_override_paths)
+            for span in exact_spans:
+                override = overrides.get(span.source_file)
+                source = (
+                    Path(override).resolve()
+                    if override is not None
+                    else (root / span.source_file).resolve()
+                )
+                if override is None:
+                    try:
+                        source.relative_to(root)
+                    except ValueError as error:
+                        raise SourceEffectError(
+                            "selected source span escapes CPython root: "
+                            f"{source}"
+                        ) from error
+                lines = source.read_text(
+                    errors="surrogateescape"
+                ).splitlines(keepends=True)
+                if span.end_line > len(lines):
+                    raise SourceEffectError(
+                        "selected source span exceeds source file: "
+                        f"{span.source_file}:{span.start_line}-{span.end_line}"
+                    )
+                exact_content.append((
+                    span.source_file,
+                    span.start_line,
+                    span.end_line,
+                    "".join(lines[span.start_line - 1 : span.end_line]),
+                ))
+            selected_content_hash = _hash_json(exact_content)
+        else:
+            selected_content_hash = _hash_json(
+                sorted(region.source_hash for region in ordered_regions)
+            )
         return SourceEvidenceBinding(
             capability=capability,
             region_semantic_hashes=tuple(
@@ -1534,14 +1689,411 @@ class SourceEffectIndex:
                 for region, effect in selected
             ),
             source_effect_semantic_hash=_hash_json(
-                {"capability": capability, "effects": semantic_effects}
+                {
+                    "capability": capability,
+                    "effects": semantic_effects,
+                    "path_predicates": normalized_path_predicates,
+                }
             ),
             atomic_contract_hash=_hash_json(contracts),
-            source_content_hash=_hash_json(
-                sorted(region.source_hash for region in ordered_regions)
-            ),
+            source_content_hash=selected_content_hash,
             interprocedural_binding_hash=_hash_json(binding_payload),
+            selected_source_spans=exact_spans,
+            path_predicates=normalized_path_predicates,
         )
+
+    def guard_selected_branch_slice(
+        self,
+        regions: Sequence[SourceEffectRegion],
+        query: GuardSelectedBranchQuery,
+        *,
+        call_edges: Sequence[SourceCallGraphEdge] = (),
+        purpose: str = "guard-selected branch",
+    ) -> GuardSelectedBranchSlice:
+        """Residualize the unique branch selected by semantic capabilities.
+
+        Only the common prefix needed by ``query.prefix_policy`` and effects
+        below the requested branch direction are retained.  Effects on the
+        complementary branch or after a terminal selected branch do not enter
+        the semantic, source-content, or call-edge receipt.
+        """
+
+        direction = query.direction.strip().lower()
+        if direction not in {"true", "false"}:
+            raise SourceEffectError(
+                f"{purpose} direction must be true or false"
+            )
+        if query.branch_depth < 0:
+            raise SourceEffectError(
+                f"{purpose} branch depth must be non-negative"
+            )
+        prefix_policies = {
+            "unconditioned-to-first-descendant",
+            "pre-branch-and-condition-evaluation",
+            "terminal-complement-fallthrough",
+        }
+        if query.prefix_policy not in prefix_policies:
+            raise SourceEffectError(
+                f"{purpose} has unknown prefix policy: "
+                f"{query.prefix_policy}"
+            )
+
+        required_descendants = frozenset(
+            query.required_descendant_atomic_contracts
+        )
+        required_selected = frozenset(
+            query.required_selected_atomic_contracts
+        )
+        forbidden_selected = frozenset(
+            query.forbidden_selected_atomic_contracts
+        )
+        candidates: list[
+            tuple[
+                SourceEffectRegion,
+                SourceEffect,
+                str,
+                tuple[SourceEffect, ...],
+                tuple[tuple[SourceEffectRegion, SourceEffect], ...],
+                tuple[SourceSpan, ...],
+                tuple[str, ...],
+                tuple[SourceCallGraphEdge, ...],
+                tuple[tuple[str, str], ...],
+            ]
+        ] = []
+
+        for region in tuple(dict.fromkeys(regions)):
+            effects = region.effects
+            for branch_index, branch in enumerate(effects):
+                if (
+                    branch.kind != "branch"
+                    or len(branch.branch_conditions) != query.branch_depth
+                    or len(branch.branch_directions) != query.branch_depth
+                ):
+                    continue
+                condition = branch.value.strip()
+                if not condition:
+                    continue
+                if query.prefix_policy == (
+                    "terminal-complement-fallthrough"
+                ):
+                    anchor_direction = (
+                        "false" if direction == "true" else "true"
+                    )
+                else:
+                    anchor_direction = direction
+                parent_conditions = branch.branch_conditions
+                parent_directions = branch.branch_directions
+                descendants = tuple(
+                    effect
+                    for effect in effects[branch_index + 1 :]
+                    if len(effect.branch_conditions) > query.branch_depth
+                    and len(effect.branch_directions) > query.branch_depth
+                    and effect.branch_conditions[: query.branch_depth]
+                    == parent_conditions
+                    and effect.branch_directions[: query.branch_depth]
+                    == parent_directions
+                    and effect.branch_conditions[query.branch_depth]
+                    == condition
+                    and effect.branch_directions[query.branch_depth]
+                    == anchor_direction
+                )
+                if not descendants:
+                    continue
+                descendant_contracts = frozenset(
+                    effect.atomic_contract_id
+                    for effect in descendants
+                    if effect.atomic_contract_id is not None
+                )
+                if not required_descendants <= descendant_contracts:
+                    continue
+
+                descendant_indexes = tuple(
+                    index
+                    for index in range(branch_index + 1, len(effects))
+                    if effects[index] in descendants
+                )
+                first_descendant_index = min(descendant_indexes)
+                if query.prefix_policy == (
+                    "unconditioned-to-first-descendant"
+                ):
+                    prefix = tuple(
+                        effect
+                        for effect in effects[:first_descendant_index]
+                        if effect.branch_conditions == parent_conditions
+                        and effect.branch_directions == parent_directions
+                    )
+                    initially_selected = tuple(dict.fromkeys((
+                        *prefix,
+                        *descendants,
+                    )))
+                elif query.prefix_policy == (
+                    "pre-branch-and-condition-evaluation"
+                ):
+                    prefix = tuple(
+                        effect
+                        for index, effect in enumerate(
+                            effects[:first_descendant_index]
+                        )
+                        if index < branch_index
+                        or effect is branch
+                        or (
+                            index > branch_index
+                            and effect.branch_conditions == parent_conditions
+                            and effect.branch_directions == parent_directions
+                        )
+                    )
+                    initially_selected = tuple(dict.fromkeys((
+                        *prefix,
+                        *descendants,
+                    )))
+                else:
+                    # The anchor direction terminates (for CPython this is
+                    # commonly DISPATCH_INLINED on true).  Source after that
+                    # terminal body is the semantic complementary direction,
+                    # even when C has no written ``else``.
+                    initially_selected = tuple(
+                        effect
+                        for index, effect in enumerate(effects)
+                        if index < branch_index
+                        or effect is branch
+                        or (
+                            index > branch_index
+                            and effect not in descendants
+                        )
+                    )
+
+                path_predicates: list[tuple[str, str]] = [
+                    (condition, direction)
+                ]
+                selected_instruction = query.selected_instruction
+                if selected_instruction is not None:
+                    if re.fullmatch(
+                        r"[A-Za-z_]\w*", selected_instruction
+                    ) is None:
+                        raise SourceEffectError(
+                            f"{purpose} has invalid instruction join key"
+                        )
+                    selector_conditions: list[tuple[str, str]] = []
+                    for effect in initially_selected:
+                        expressions = (
+                            *((effect.value,) if effect.kind == "branch" else ()),
+                            *effect.arguments,
+                        )
+                        for expression in expressions:
+                            match = re.fullmatch(
+                                r"\s*opcode\s*==\s*"
+                                r"([A-Za-z_]\w*)\s*",
+                                expression,
+                            )
+                            reversed_match = re.fullmatch(
+                                r"\s*([A-Za-z_]\w*)\s*==\s*opcode\s*",
+                                expression,
+                            )
+                            target = (
+                                match.group(1)
+                                if match is not None
+                                else reversed_match.group(1)
+                                if reversed_match is not None
+                                else None
+                            )
+                            if target is None:
+                                continue
+                            selector_conditions.append((
+                                expression.strip(),
+                                "true"
+                                if target == selected_instruction
+                                else "false",
+                            ))
+                    if not selector_conditions:
+                        continue
+                    for predicate in tuple(dict.fromkeys(
+                        selector_conditions
+                    )):
+                        path_predicates.append(predicate)
+                    initially_selected = tuple(
+                        effect
+                        for effect in initially_selected
+                        if all(
+                            not any(
+                                branch_condition == predicate
+                                and index < len(effect.branch_directions)
+                                and effect.branch_directions[index]
+                                != predicate_direction
+                                for index, branch_condition in enumerate(
+                                    effect.branch_conditions
+                                )
+                            )
+                            for predicate, predicate_direction in (
+                                path_predicates[1:]
+                            )
+                        )
+                    )
+                selected_indices = {
+                    next(
+                        index
+                        for index, item in enumerate(effects)
+                        if item is effect
+                    )
+                    for effect in initially_selected
+                }
+                changed = True
+                while changed:
+                    changed = False
+                    for edge in region.dataflow_edges:
+                        if (
+                            edge.use_order in selected_indices
+                            and edge.definition_order >= 0
+                            and edge.definition_order not in selected_indices
+                        ):
+                            selected_indices.add(edge.definition_order)
+                            changed = True
+                selected_effects = tuple(
+                    (region, effects[index])
+                    for index in sorted(selected_indices)
+                )
+                selected_contracts = tuple(sorted({
+                    effect.atomic_contract_id
+                    for _owner, effect in selected_effects
+                    if effect.atomic_contract_id is not None
+                }))
+                selected_contract_set = frozenset(selected_contracts)
+                if not required_selected <= selected_contract_set:
+                    continue
+                if forbidden_selected & selected_contract_set:
+                    continue
+
+                by_file: dict[str, set[int]] = {}
+                for owner, effect in selected_effects:
+                    by_file.setdefault(owner.span.source_file, set()).add(
+                        effect.source_line
+                    )
+                selected_spans: list[SourceSpan] = []
+                for source_file, lines in sorted(by_file.items()):
+                    ordered_lines = sorted(lines)
+                    start = previous = ordered_lines[0]
+                    for line in ordered_lines[1:]:
+                        if line == previous + 1:
+                            previous = line
+                            continue
+                        selected_spans.append(SourceSpan(
+                            source_file, start, previous
+                        ))
+                        start = previous = line
+                    selected_spans.append(SourceSpan(
+                        source_file, start, previous
+                    ))
+                spans = tuple(selected_spans)
+                if query.require_contiguous_span:
+                    source_files = {
+                        owner.span.source_file
+                        for owner, _effect in selected_effects
+                    }
+                    if len(source_files) != 1:
+                        continue
+                    start_line = min(
+                        effect.source_line
+                        for _owner, effect in selected_effects
+                    )
+                    end_line = max(
+                        effect.source_line
+                        for _owner, effect in selected_effects
+                    )
+                    selected_set = frozenset(
+                        effect for _owner, effect in selected_effects
+                    )
+                    if any(
+                        start_line <= effect.source_line <= end_line
+                        and effect not in selected_set
+                        for effect in effects
+                    ):
+                        continue
+                    spans = (SourceSpan(
+                        next(iter(source_files)), start_line, end_line
+                    ),)
+
+                selected_call_sites = {
+                    (owner.semantic_hash, effect.source_line)
+                    for owner, effect in selected_effects
+                    if effect.kind in {"call", "compose"}
+                }
+                selected_edges = tuple(
+                    edge
+                    for edge in call_edges
+                    if (edge.caller_semantic_hash, edge.source_line)
+                    in selected_call_sites
+                )
+                candidates.append((
+                    region,
+                    branch,
+                    condition,
+                    descendants,
+                    selected_effects,
+                    spans,
+                    selected_contracts,
+                    selected_edges,
+                    tuple(dict.fromkeys(path_predicates)),
+                ))
+
+        if len(candidates) != 1:
+            state = "missing" if not candidates else "ambiguous"
+            raise SourceEffectError(
+                f"{purpose} is {state}: {len(candidates)} candidate(s)"
+            )
+        (
+            region,
+            branch,
+            condition,
+            descendants,
+            selected_effects,
+            spans,
+            selected_contracts,
+            selected_edges,
+            path_predicates,
+        ) = candidates[0]
+        return GuardSelectedBranchSlice(
+            region=region,
+            branch=branch,
+            condition=condition,
+            direction=direction,
+            descendants=descendants,
+            selected_effects=selected_effects,
+            selected_source_spans=spans,
+            selected_atomic_contracts=selected_contracts,
+            selected_call_edges=selected_edges,
+            path_predicates=path_predicates,
+        )
+
+    def bind_guard_selected_branch(
+        self,
+        capability: str,
+        regions: Sequence[SourceEffectRegion],
+        query: GuardSelectedBranchQuery,
+        *,
+        call_edges: Sequence[SourceCallGraphEdge] = (),
+        reject_unknown_calls: bool = True,
+        purpose: str = "guard-selected branch",
+    ) -> tuple[GuardSelectedBranchSlice, SourceEvidenceBinding]:
+        """Residualize and bind one selected branch as exact evidence."""
+
+        selected = self.guard_selected_branch_slice(
+            regions,
+            query,
+            call_edges=call_edges,
+            purpose=purpose,
+        )
+        selected_regions = tuple(dict.fromkeys(
+            owner for owner, _effect in selected.selected_effects
+        ))
+        binding = self.bind_regions(
+            capability,
+            selected_regions,
+            selected_effects=selected.selected_effects,
+            selected_source_spans=selected.selected_source_spans,
+            path_predicates=selected.path_predicates,
+            call_edges=selected.selected_call_edges,
+            reject_unknown_calls=reject_unknown_calls,
+        )
+        return selected, binding
 
     def _capability_candidates(
         self, query: ProofCapabilityQuery
@@ -2048,6 +2600,23 @@ def _aggregate_fields(tokens: Sequence[Any]) -> tuple[str, ...]:
     fields: list[str] = []
     for declaration in _split_top_level(tokens, ";"):
         for declarator in _split_top_level(declaration, ","):
+            # In a function-pointer member such as
+            # ``void (*release)(void *ctx, void *value)``, the field is the
+            # identifier in ``(*release)``, not the final parameter name.
+            # Recognize the declarator grammar before applying the ordinary
+            # last-identifier rule below.
+            function_pointer_fields = tuple(
+                declarator[index].text
+                for index in range(2, len(declarator) - 2)
+                if declarator[index - 2].text == "("
+                and declarator[index - 1].text == "*"
+                and _is_identifier(declarator[index].text)
+                and declarator[index + 1].text == ")"
+                and declarator[index + 2].text == "("
+            )
+            if len(function_pointer_fields) == 1:
+                fields.append(function_pointer_fields[0])
+                continue
             identifiers = tuple(
                 item.text for item in declarator if _is_identifier(item.text)
             )
@@ -2230,7 +2799,12 @@ def _initializer_regions_from_tokens(
                 source_line=value[0].line,
                 subject=field,
                 value=target,
-                arguments=(type_name,),
+                # Keep the complete initializer expression as source evidence
+                # as well as the legacy provider target.  A flags field such
+                # as ``A | B | C`` cannot be proved from the last identifier
+                # alone; downstream CompCert projections need the whole C
+                # expression to establish bit/slot facts automatically.
+                arguments=(type_name, rendered),
             ))
         if not effects:
             continue
@@ -2733,7 +3307,15 @@ def _effects_from_body(tokens: list[Any]) -> tuple[SourceEffect, ...]:
                     )
                 )
         if _is_identifier(token.text) and tokens[index + 1].text == "(":
-            if token.text in _CONTROL_WORDS:
+            if (
+                token.text in _CONTROL_WORDS
+                or index > 0
+                and tokens[index - 1].text in {".", "->"}
+            ):
+                # Aggregate function-pointer calls are recorded by the field
+                # call case below.  Treating ``obj.free(...)`` as both an
+                # indirect field call and a direct global ``free(...)`` call
+                # invents a second, nonexistent frontier edge.
                 continue
             try:
                 close = _matching(tokens, index + 1, "(", ")")
@@ -3132,8 +3714,25 @@ def _canonicalize_region(
             )
             else _normalize_expression(effect.value, local_map)
         )
+        argument_map = local_map
+        if (
+            region.region_kind == "initializer"
+            and effect.kind == "bind"
+            and effect.value in local_function_names
+        ):
+            # The complete designated-initializer expression is retained in
+            # ``arguments`` as source evidence.  When that expression merely
+            # names (or takes the address of) another source-local region,
+            # normalize the target exactly as ``semantic_value`` does.  This
+            # keeps alpha-renaming of provider/table declarations from
+            # changing the semantic graph while still preserving flag and
+            # arithmetic expressions that CompCert projections consume.
+            argument_map = {
+                **local_map,
+                effect.value: "source-local-binding",
+            }
         semantic_arguments = tuple(
-            _normalize_expression(argument, local_map)
+            _normalize_expression(argument, argument_map)
             for argument in effect.arguments
         )
         semantic_conditions = tuple(
@@ -3360,6 +3959,14 @@ def _field_kind(value: str) -> str | None:
         return "method-descriptor-state"
     if any(marker in compact for marker in ("recursion_remaining", "remaining_recursion")):
         return "recursion-counter"
+    if any(member in {"exc_info", "previous_item"} for member in members):
+        return "exception-link-state"
+    if members and members[-1] == "return_offset":
+        return "return-offset"
+    if members and members[-1] == "current_frame":
+        return "current-frame"
+    if members and members[-1] == "previous":
+        return "frame-previous-link"
     if "frame_state" in compact or "gi_frame_state" in compact:
         return "frame-state"
     if any(marker in compact for marker in ("it_index", "iterator", "tp_iternext")):

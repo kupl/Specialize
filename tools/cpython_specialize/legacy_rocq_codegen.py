@@ -24,9 +24,8 @@ def _backends(
 
 
 LEGACY_ROCQ_BACKENDS: dict[str, _codegen.RocqBackend] = {
-    **_backends(_codegen._generate_final_rule, (
-        "BINARY_OP_EXTEND", "CALL_ALLOC_AND_ENTER_INIT",
-    )),
+    "BINARY_OP_EXTEND": _codegen._generate_binary_extend_certificate_wrapper,
+    "CALL_ALLOC_AND_ENTER_INIT": _codegen._generate_final_rule,
     **_backends(_codegen._generate_float_binary, (
         "BINARY_OP_ADD_FLOAT", "BINARY_OP_MULTIPLY_FLOAT",
         "BINARY_OP_SUBTRACT_FLOAT",

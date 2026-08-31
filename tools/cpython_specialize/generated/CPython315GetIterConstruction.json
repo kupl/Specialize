@@ -1,22 +1,22 @@
 {
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
+  "commit": "87b120fdb58afd8f7cb79daa87122334e295b70c",
+  "cpython_version": "3.16.0a0",
   "generic_helper": {
     "function": "_PyEval_GetIter",
-    "function_source_line": 1118,
-    "null_assignment_line": 1126,
+    "function_source_line": 1117,
+    "null_assignment_line": 1125,
     "self_branch": {
       "body": "return iterable ;",
       "condition": "tp -> tp_iter == PyObject_SelfIter",
       "direct_return_expression": "iterable",
-      "source_line": 1127
+      "source_line": 1126
     },
     "source_file": "Python/ceval.c",
     "virtual_branch": {
       "body": "* index_or_null = PyStackRef_TagInt ( 0 ) ; return iterable ;",
       "condition": "tp -> _tp_iteritem != NULL",
       "direct_return_expression": "iterable",
-      "source_line": 1121
+      "source_line": 1120
     }
   },
   "installation_function": "_Py_Specialize_GetIter",
@@ -52,14 +52,15 @@
     ],
     "generic_binding_capability": "get-iter-generic:self-after-virtual",
     "route_binding_capability": "get-iter-install-route:self",
-    "source_line": 2968,
+    "source_line": 2946,
     "target": "GET_ITER_SELF"
   },
   "source_effect_bindings": [
     {
       "atomic_contract_hash": "6362c59117872f635cce437f5761df88d5b66515efc492aa2bfd2df4b64ba42e",
       "capability": "get-iter-generic:virtual-first",
-      "interprocedural_binding_hash": "29523c74b9e65c0e4a87f299d467094be050ea22f75861a68d5b7f32741339aa",
+      "interprocedural_binding_hash": "b2792cff32b50c51e881994fa6cf51cd48d5559bd98f7527319c7ec94c601106",
+      "path_predicates": [],
       "region_semantic_hashes": [
         "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6"
       ],
@@ -105,20 +106,22 @@
           "return"
         ]
       ],
-      "source_content_hash": "e4e66eec7cb28a33a7f2a97fac5a5e0916d882a9ba205f71471c619fc683936b",
-      "source_effect_semantic_hash": "94d8381a1ce281b414dd31e8a97002cb143d60c9593182043d9a263c5b6c2712",
+      "selected_source_spans": [],
+      "source_content_hash": "4561280543f6ba105ffd32777f31ff641c52c287be678972160bec2270ed60f0",
+      "source_effect_semantic_hash": "3c1f6e552efcf8b3e981d7d031c822ef9393494cd9bf61d2a21e88c483901eb1",
       "source_spans": [
         {
-          "end_line": 1150,
+          "end_line": 1149,
           "source_file": "Python/ceval.c",
-          "start_line": 1118
+          "start_line": 1117
         }
       ]
     },
     {
       "atomic_contract_hash": "ec67c8e0ba7649d17ca1ecf0ee12df1cbe5219cd481f369eb1fbcd2aca3bb7d1",
       "capability": "get-iter-action:virtual-marker",
-      "interprocedural_binding_hash": "1bf6210479a2c90cab05de996076afa5e40747e988ff807ae041c690020e3fa3",
+      "interprocedural_binding_hash": "4cdb12776b7cdd90a36dbec1584fe3fb0198e1dc112ca494d409731e20c0a77d",
+      "path_predicates": [],
       "region_semantic_hashes": [
         "251e0a974fb0e1d09bcabcb996c02cf30a13729b272b0a192b89b946c13d52fe",
         "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
@@ -202,35 +205,37 @@
           "compose"
         ]
       ],
-      "source_content_hash": "8b73e39a49a73ff12b2578be28cfa662d43ed6e173c677b2ab55af624e0cf0e1",
-      "source_effect_semantic_hash": "52abd5c7a43d7c66933b9747081ec6188e2408e137cfcb158cec50bb145497f3",
+      "selected_source_spans": [],
+      "source_content_hash": "6e3e655180a8e1d7a9da36bc6b26a4350197d08023b73ce7e59a4c6541d3068d",
+      "source_effect_semantic_hash": "3e29d38b2111c614393bfa15d2c30912933383de34a844735a8e8764bbc7177e",
       "source_spans": [
         {
-          "end_line": 3801,
+          "end_line": 3774,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3799
+          "start_line": 3772
         },
         {
-          "end_line": 6417,
+          "end_line": 6381,
           "source_file": "Python/bytecodes.c",
-          "start_line": 6415
+          "start_line": 6379
         },
         {
-          "end_line": 3797,
+          "end_line": 3770,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3793
+          "start_line": 3766
         },
         {
-          "end_line": 3807,
+          "end_line": 3780,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3803
+          "start_line": 3776
         }
       ]
     },
     {
       "atomic_contract_hash": "00ab99b419e2115547f3e600a2eb9f57a3fa3c6ec7581e96efadbe8c35bf8936",
       "capability": "get-iter-install-route:virtual",
-      "interprocedural_binding_hash": "f7376609347c4941b0156edb6efc7d8dcfe4a8497878e3ffc4c5395547868f31",
+      "interprocedural_binding_hash": "8a462a37f5492db14f21bb1fc48da7d2fd55d95e36ea42037dd04853ee48a0c7",
+      "path_predicates": [],
       "region_semantic_hashes": [
         "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b"
       ],
@@ -311,20 +316,22 @@
           "call"
         ]
       ],
-      "source_content_hash": "0ff6946fd3aa54316f23a9323905016c9ca8f287602aef40f3ba37f6f53c6a23",
-      "source_effect_semantic_hash": "8e4d687bebed76bd37f725c7000b9ab91e4a889e2d9e1efe9618987a7f688a9c",
+      "selected_source_spans": [],
+      "source_content_hash": "2cdd4f7570d5233e31c004bf345a13370e9dba1ef0d825f3c40d191b25a048f7",
+      "source_effect_semantic_hash": "aabb340a82973d765833c2ee2b3ffc57cce4aeac9226d9a0255fbd84bd343740",
       "source_spans": [
         {
-          "end_line": 2974,
+          "end_line": 2952,
           "source_file": "Python/specialize.c",
-          "start_line": 2959
+          "start_line": 2937
         }
       ]
     },
     {
       "atomic_contract_hash": "c2079707afcda0435ca0a03a6c55f4754d5e9c6dcea486489b6d423f9c79e2ea",
       "capability": "get-iter-generic:self-after-virtual",
-      "interprocedural_binding_hash": "784011b9615625026d34f32633665e838b8d6ff8f22c80703360141fceb24924",
+      "interprocedural_binding_hash": "749bdc114215e149c3ade50daa6ed05c66a5753f6621768b42a9450b1fb2011f",
+      "path_predicates": [],
       "region_semantic_hashes": [
         "7a970992658a7837f34fcfd1784e6d28bf0bae2a528b3a2badde4b707216d1e6"
       ],
@@ -375,20 +382,22 @@
           "return"
         ]
       ],
-      "source_content_hash": "e4e66eec7cb28a33a7f2a97fac5a5e0916d882a9ba205f71471c619fc683936b",
-      "source_effect_semantic_hash": "356c84c0e627569ed11bf612290d25d7b50508a750889a06d500037d7c0f2c2e",
+      "selected_source_spans": [],
+      "source_content_hash": "4561280543f6ba105ffd32777f31ff641c52c287be678972160bec2270ed60f0",
+      "source_effect_semantic_hash": "26cbfd7235f8495efc83d7edd9bef9b2035e5aa49e9ecf8d9e3f98b6bc3a5c24",
       "source_spans": [
         {
-          "end_line": 1150,
+          "end_line": 1149,
           "source_file": "Python/ceval.c",
-          "start_line": 1118
+          "start_line": 1117
         }
       ]
     },
     {
       "atomic_contract_hash": "8958017d7e86bdafa6de5a4fd7c5661fc6d763d11fc8f9fdb9d158860a16c5e8",
       "capability": "get-iter-action:self-marker",
-      "interprocedural_binding_hash": "1bbbcfcf26db35ef7cd7f127a28e55ff8d153c5f78215d7f65ac4f1dc0e2f154",
+      "interprocedural_binding_hash": "37338016dd63567431139457eae404fa5741595268f966ffa61c5fc4b69465cd",
+      "path_predicates": [],
       "region_semantic_hashes": [
         "3ed06fc9aece9c724bcde214f02eafc47c5661531705540b6015c055b1e86c5a",
         "733572d12a76dffdf6a0f7e495621281abf06eb1a12be9393291c08fec44d0a1",
@@ -467,35 +476,37 @@
           "compose"
         ]
       ],
-      "source_content_hash": "e9e595a0f89dfd279b6bafa60d3ecc155bc431241f08f8fb45d34d62c94005ed",
-      "source_effect_semantic_hash": "69cf4b1ebbeacd0c519d9f7034f8ba1ac92441d704e5be0fc6fc936d8f2605b2",
+      "selected_source_spans": [],
+      "source_content_hash": "95ced997fef4964a2ba71dcafa881f974a5d0cf94015267bd18f510061488486",
+      "source_effect_semantic_hash": "41fbcebd814a3b97dd048c320727b0948fc7eafdd148eb456f84664904cec915",
       "source_spans": [
         {
-          "end_line": 3785,
+          "end_line": 3758,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3781
+          "start_line": 3754
         },
         {
-          "end_line": 6417,
+          "end_line": 6381,
           "source_file": "Python/bytecodes.c",
-          "start_line": 6415
+          "start_line": 6379
         },
         {
-          "end_line": 391,
+          "end_line": 392,
           "source_file": "Python/bytecodes.c",
-          "start_line": 389
+          "start_line": 390
         },
         {
-          "end_line": 3791,
+          "end_line": 3764,
           "source_file": "Python/bytecodes.c",
-          "start_line": 3787
+          "start_line": 3760
         }
       ]
     },
     {
       "atomic_contract_hash": "00ab99b419e2115547f3e600a2eb9f57a3fa3c6ec7581e96efadbe8c35bf8936",
       "capability": "get-iter-install-route:self",
-      "interprocedural_binding_hash": "f7376609347c4941b0156edb6efc7d8dcfe4a8497878e3ffc4c5395547868f31",
+      "interprocedural_binding_hash": "8a462a37f5492db14f21bb1fc48da7d2fd55d95e36ea42037dd04853ee48a0c7",
+      "path_predicates": [],
       "region_semantic_hashes": [
         "41cea53734a0359a0dc8d5c860bd82c6a262658764760cbf32b6ea72bc79f39b"
       ],
@@ -576,13 +587,14 @@
           "call"
         ]
       ],
-      "source_content_hash": "0ff6946fd3aa54316f23a9323905016c9ca8f287602aef40f3ba37f6f53c6a23",
-      "source_effect_semantic_hash": "8e4d687bebed76bd37f725c7000b9ab91e4a889e2d9e1efe9618987a7f688a9c",
+      "selected_source_spans": [],
+      "source_content_hash": "2cdd4f7570d5233e31c004bf345a13370e9dba1ef0d825f3c40d191b25a048f7",
+      "source_effect_semantic_hash": "aabb340a82973d765833c2ee2b3ffc57cce4aeac9226d9a0255fbd84bd343740",
       "source_spans": [
         {
-          "end_line": 2974,
+          "end_line": 2952,
           "source_file": "Python/specialize.c",
-          "start_line": 2959
+          "start_line": 2937
         }
       ]
     }
@@ -609,7 +621,7 @@
     ],
     "generic_binding_capability": "get-iter-generic:virtual-first",
     "route_binding_capability": "get-iter-install-route:virtual",
-    "source_line": 2964,
+    "source_line": 2942,
     "target": "GET_ITER_VIRTUAL"
   }
 }

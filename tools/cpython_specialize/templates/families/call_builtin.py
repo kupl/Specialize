@@ -26,6 +26,16 @@ _ACTION_CALL = (
     _slot(peek=True),
     _slot("oparg", peek=True),
 )
+_BUILTIN_O_GUARD = (
+    _slot(peek=True),
+    _slot(peek=True),
+    _slot("oparg", peek=True, used=False),
+)
+_BUILTIN_O_ACTION = (
+    _slot(),
+    _slot(),
+    _slot("oparg"),
+)
 
 
 RETAINED_EXPECTED_PARTS = (
@@ -63,6 +73,37 @@ CONSUMING_EXPECTED_PARTS = (
         None,
     ),
     NormalizedPart("uop", "auxiliary", (), (), (), (), None),
+)
+
+
+BUILTIN_O_EXPECTED_PARTS = (
+    NormalizedPart(
+        "uop", "auxiliary", ("tier2",), _PEEK_CALL, _PEEK_CALL, (), None
+    ),
+    NormalizedPart("skip", "inline-cache-skip", (), (), (), (), 1),
+    NormalizedPart("skip", "inline-cache-skip", (), (), (), (), 2),
+    NormalizedPart(
+        "uop",
+        "guard:2,1",
+        (),
+        _BUILTIN_O_GUARD,
+        _BUILTIN_O_GUARD,
+        (),
+        None,
+    ),
+    NormalizedPart("uop", "guard:", (), (), (), (), None),
+    NormalizedPart(
+        "uop", "action", (), _BUILTIN_O_ACTION, (_slot(),) * 3, (), None
+    ),
+    NormalizedPart(
+        "uop", "cleanup-pop", (), (_slot(),), (), (), None
+    ),
+    NormalizedPart(
+        "uop", "cleanup-pop", (), (_slot(),), (), (), None
+    ),
+    NormalizedPart(
+        "uop", "auxiliary", ("replaced",), (), (), (), None
+    ),
 )
 
 
@@ -209,6 +250,62 @@ BUILTIN_FAST_WITH_KEYWORDS_CONSUMING = _variant(
 )
 
 
+BUILTIN_O = CallBuiltinVariantSpec(
+    variant_id="builtin-o",
+    rocq_kind="BuiltinO",
+    construction_kind="exact-cfunction-direct-call",
+    installation_invariant=(
+        "nonnull-cfunction+nargs-one+METH_O+negative-len-selector"
+    ),
+    cache_protocol="no-semantic-cache+specialize-c-call-route",
+    stability_protocol=(
+        "runtime-exact-cfunction+flags-revalidation+arity+"
+        "recursion-revalidation"
+    ),
+    execution_protocol="METH_O-trampoline+recursion-leave+periodic-exception",
+    guard_predicates=("PyCFunction_CheckExact", None, None, None),
+    guard_conditions=(
+        None,
+        "PyCFunction_GET_FLAGS ( callable_o ) != METH_O",
+        "total_args != 1",
+        "_Py_ReachedRecursionLimit ( tstate )",
+    ),
+    guard_semantic_kinds=(
+        "exact-cfunction",
+        "cfunction-flags-match",
+        "call-total-arity",
+        "recursion-limit",
+    ),
+    guard_exit_kinds=("EXIT_IF",) * 4,
+    guard_offsets=((2, 1), (2, 1), (2, 1), ()),
+    guard_physical_offsets=(
+        ("oparg + 1", "oparg"),
+        ("oparg + 1", "oparg"),
+        ("oparg + 1", "oparg"),
+        (),
+    ),
+    action_input_arity=3,
+    action_output_arity=3,
+    action_features=(
+        "call-method-descriptor-leave-recursion",
+        "call-builtin-o-function-load",
+        "call-builtin-o-trampoline",
+        "call-general-binding-error",
+    ),
+    runtime_effects=(
+        ("ERROR_NO_POP", "python_exception"),
+        ("ERROR_IF", "python_exception"),
+    ),
+    part_protocol=(
+        "callable-record+two-cache-skips+exact-cfunction-flags-arity-and-"
+        "recursion-guards+trampoline+two-pop-cleanup+periodic-check"
+    ),
+    exit_protocol=tuple(
+        ("guard", "EXIT_IF", "specialization_guard") for _ in range(4)
+    ),
+)
+
+
 CALL_BUILTIN = renderer_terminal_by_id('call.exact-cfunction-fastcall.v1').materialize_renderer_witness()
 
 
@@ -268,9 +365,13 @@ def match_call_builtin(
     if tuple(guard.physical_offsets for guard in rule.guards) != variant.guard_physical_offsets:
         return False, "builtin physical guard offsets changed"
     expected_parts = (
-        CONSUMING_EXPECTED_PARTS
-        if variant.variant_id.endswith("-consuming")
-        else RETAINED_EXPECTED_PARTS
+        BUILTIN_O_EXPECTED_PARTS
+        if variant.variant_id == "builtin-o"
+        else (
+            CONSUMING_EXPECTED_PARTS
+            if variant.variant_id.endswith("-consuming")
+            else RETAINED_EXPECTED_PARTS
+        )
     )
     if rule.parts != expected_parts:
         return False, "builtin stack/action part protocol changed"

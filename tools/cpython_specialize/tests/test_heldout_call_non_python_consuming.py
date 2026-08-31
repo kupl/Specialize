@@ -79,7 +79,7 @@ class HeldoutConsumingNonPythonCallTests(unittest.TestCase):
                     "variant": "general-vectorcall-consuming",
                     "template": "call.non-python-general-vectorcall.v1",
                     "kind_binding": ("call_non_python_kind", "GeneralVectorcall"),
-                    "direct_boundary": "specialized-consuming-pyobject-vectorcall",
+                    "direct_boundary": "source-assembled-specialized-transition",
                 },
                 "CALL_KW_NON_PY": {
                     "capability": CALL_KW_NON_PYTHON_CAPABILITY,
@@ -90,9 +90,7 @@ class HeldoutConsumingNonPythonCallTests(unittest.TestCase):
                     "variant": "keyword-non-python-vectorcall-consuming",
                     "template": "call.keyword-non-python-vectorcall.v1",
                     "kind_binding": ("call_extended_kind", "KeywordNonPython"),
-                    "direct_boundary": (
-                        "specialized-consuming-pyobject-keyword-vectorcall"
-                    ),
+                    "direct_boundary": "source-assembled-specialized-transition",
                 },
             }
 
@@ -126,6 +124,7 @@ class HeldoutConsumingNonPythonCallTests(unittest.TestCase):
                     rule,
                     construction_evidence=evidence,
                     fact_provenance_sha256=provisional.fact_provenance_sha256,
+                    generic_path_ir=provisional.generic_path_ir,
                 )
                 validated = mark_positive_binding_validated(provisional, generated)
                 assert artifact_for_plan(validated) is not None
@@ -143,6 +142,7 @@ class HeldoutConsumingNonPythonCallTests(unittest.TestCase):
                     renamed,
                     construction_evidence=evidence,
                     fact_provenance_sha256=provisional.fact_provenance_sha256,
+                    generic_path_ir=provisional.generic_path_ir,
                 )
 
                 mutations = (

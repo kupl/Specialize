@@ -1,0 +1,143 @@
+{
+  "components": [
+    {
+      "category": "source-front-end",
+      "component_id": "cpython-cases-generator",
+      "content_sha256": "66d15caa59f0a420af94262a5d1a28831fa5130042516fdeae20f55ffc28f3a7",
+      "identity": "87b120fdb58afd8f7cb79daa87122334e295b70c",
+      "tracked_dirty": true,
+      "trust_role": "parses bytecodes.c into the analyzer model consumed by the extractor"
+    },
+    {
+      "category": "custom-verifier",
+      "component_id": "specialization-proof-implementation",
+      "content_sha256": "07f79f21a544a2e92fb76e39ad85555ed2a84d1da6d90b415d8995297d9656ef",
+      "identity": "af2852f65eb5dafedcfa6b8895493155f2279d3e",
+      "tracked_dirty": true,
+      "trust_role": "extracts, normalizes, matches, generates, and validates proof plans"
+    },
+    {
+      "category": "source-translation-validator",
+      "component_id": "compcert-guard-selected-c-evidence",
+      "content_sha256": "88eda0cabe8b635871705faa673312b3aba04529367a871a779204efcfb2ad94",
+      "identity": "evidence=29;versions=3.17",
+      "tracked_dirty": null,
+      "trust_role": "compiles guard-selected fast/generic C observations to Clight and binds their kernel-checked relational proofs"
+    },
+    {
+      "category": "source-translation-validator",
+      "component_id": "integer-helper-c-translation-validator",
+      "content_sha256": "8030a9e2c189cb0ae4e9c41874ccecc6f71f8c92a0c460fc24e0fed5a541dee0",
+      "identity": "source-bound-receipts:3",
+      "tracked_dirty": true,
+      "trust_role": "binds compact helper fragments and legacy integer dispatches to kernel-checked arithmetic plus explicit big-int frontier contracts"
+    },
+    {
+      "category": "proof-schema",
+      "component_id": "structural-template-registry",
+      "content_sha256": "0cf6e6624183a8327d52c7a5eeafd6ad69d3f2f550a9867f5a75a01dddbe119a",
+      "identity": "registered-templates",
+      "tracked_dirty": true,
+      "trust_role": "supplies parameterized renderer capabilities after source atoms have assembled the proof blueprint"
+    },
+    {
+      "category": "proof-schema",
+      "component_id": "template-soundness-theorems",
+      "content_sha256": "55302b148b8a19ec1447f5881def432c2a75f0371dbb3b5d6899b0cf8d6fc96d",
+      "identity": "registered-template-soundness:49",
+      "tracked_dirty": true,
+      "trust_role": "supplies parameterized obligation-lifting and structural template soundness theorems"
+    },
+    {
+      "category": "imaginary-specification",
+      "component_id": "trusted-contract-registry",
+      "content_sha256": "ef92493bfb8d4f5eeb9a7c61fef3dd60952aaeaada82753e510da45d0d511736",
+      "identity": "approved-helper-and-common-atomic-contracts",
+      "tracked_dirty": true,
+      "trust_role": "axiomatizes approved predicate/action-precondition meanings, C helper semantics and Rocq bindings, and the common atomic catalog consumed by direct, stateful, and source evidence"
+    },
+    {
+      "category": "imaginary-specification",
+      "component_id": "selected-trusted-contracts",
+      "content_sha256": "e9457a93a486e7b632cd85a68fc338a9f914c7d232d9821f86798605b3f26342",
+      "identity": "count=187",
+      "tracked_dirty": null,
+      "trust_role": "records the exact contract subset consumed by this run"
+    },
+    {
+      "category": "source-translation-evidence",
+      "component_id": "selected-derived-evidence-contracts",
+      "content_sha256": "701be99d893f43dfdb9a22138fe5614d8dda8c698094fdf1cb448ae02a095cec",
+      "identity": "count=45",
+      "tracked_dirty": null,
+      "trust_role": "records contracts backed by content-bound source facts or kernel-checked CompCert evidence rather than review"
+    },
+    {
+      "category": "scope-assumption",
+      "component_id": "proof-profile",
+      "content_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
+      "identity": "cpython-specialization-initial-exclusions.v1",
+      "tracked_dirty": true,
+      "trust_role": "defines runtime features excluded from the initial model"
+    },
+    {
+      "category": "semantic-definition",
+      "component_id": "contextual-observation-boundary",
+      "content_sha256": "c43bf54c51a3495b82bd37b8c906c08a903ab7113ea2d07d7d813f4d6a9c43a3",
+      "identity": "cris-conditional-contextual-refinement.v1",
+      "tracked_dirty": true,
+      "trust_role": "defines conditional contextual refinement and dispatch"
+    },
+    {
+      "category": "semantic-definition",
+      "component_id": "template-core-interface",
+      "content_sha256": "e0906a968f252417183a5caa5c713e299f70b120d1555c5f36c048ca5b0036f1",
+      "identity": "TemplateCore.v",
+      "tracked_dirty": true,
+      "trust_role": "defines state/outcome/observation and reusable conditional specialization refinement"
+    },
+    {
+      "category": "proof-framework",
+      "component_id": "cris-framework",
+      "content_sha256": "c0f0c00821ba5fab77d0a793a86299fb3322b85d19d16e7e007b98d8666a91fe",
+      "identity": "adcc126604a37dd70e7f29ac3ce083242bc059d2",
+      "tracked_dirty": false,
+      "trust_role": "supplies contextual-refinement definitions and lemmas"
+    },
+    {
+      "category": "proof-kernel",
+      "component_id": "rocq-kernel",
+      "content_sha256": "5948052d31c665228b388974b87a376eda3925867651fe0ba707d9d6616170c5",
+      "identity": "The Rocq Prover, version 9.0.0\ncompiled with OCaml 5.2.1",
+      "tracked_dirty": null,
+      "trust_role": "checks generated theorem and witness artifacts"
+    },
+    {
+      "category": "generator-runtime",
+      "component_id": "python-runtime",
+      "content_sha256": "1643dacd9feaedc58f3cc581e4d22577dfe25c09b10282936186ccf0f2e61118",
+      "identity": "3.12.3",
+      "tracked_dirty": null,
+      "trust_role": "executes analyzer, extractor, matcher, and validators"
+    }
+  ],
+  "excluded_runtime_feature_count": 6,
+  "inventory_id": "b4fb7ee005cf792e7ed6a5c044b69d127d242c1b4654bb125b6f5ef658ef367d",
+  "proof_profile_sha256": "e747ec4ea3925d533c2daf9c7e49bed5263f532e9e403bc95c23df804cd0ac1d",
+  "run_id": "fa6a9814960ea7cb03d7b48bc88bc9eecae947c4b785f1cd3e9e7c0e42d822be",
+  "schema_version": 3,
+  "selected_contract_count": 232,
+  "selected_contracts_sha256": "888d6f6f4a3afc6f7054bebb8e5bec4812112d08f094e963adff21b55ba269f4",
+  "selected_derived_contract_count": 45,
+  "selected_derived_contracts_sha256": "701be99d893f43dfdb9a22138fe5614d8dda8c698094fdf1cb448ae02a095cec",
+  "selected_reviewed_frontier_count": 126,
+  "selected_reviewed_frontiers_sha256": "d524c307ab4af6400db42430b2df7921f45985ba4185ef351c107654c5d974db",
+  "selected_reviewed_helper_contract_count": 0,
+  "selected_reviewed_helper_contracts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "selected_reviewed_other_count": 0,
+  "selected_reviewed_other_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "selected_reviewed_whole_transition_count": 61,
+  "selected_reviewed_whole_transitions_sha256": "4383860965f6cdac6eafe4bb4ab5cf97cc1d674307ed4aa87055f4856dfd98f1",
+  "selected_trusted_contract_count": 187,
+  "selected_trusted_contracts_sha256": "e9457a93a486e7b632cd85a68fc338a9f914c7d232d9821f86798605b3f26342"
+}

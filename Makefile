@@ -3,13 +3,33 @@ CRISMODULE	 := CRIS
 ROCQ         ?= rocq
 PYTHON       ?= python3
 CPYTHON_ROOT ?= ../cpython-3.15.0b4
-COQTHEORIES  := $(shell find . \( -path "./deprecated" -o -path "./_opam" -o -path "./$(CRISMODULE)" \) -prune -o -type f -not -name '.*.v' -iname '*.v' -print)
-COQDIRS      := $(sort $(patsubst ./%,%,$(shell find . \( -path "./deprecated" -o -path "./_opam" -o -path "./$(CRISMODULE)" \) -prune -o -type f -not -name '.*.v' -iname '*.v' -printf '%h\n' | while IFS= read -r d; do while [ "$$d" != "." ]; do printf "%s\n" "$$d"; d=$${d%/*}; done; done)))
+COQTHEORIES  := $(shell find . \( -path "./deprecated" -o -path "./_opam" -o -path "./.codex" -o -path "./$(CRISMODULE)" -o -path "./tools/cpython_specialize/compcert" \) -prune -o -type f -not -name '.*.v' -iname '*.v' -print)
+COQDIRS      := $(sort $(patsubst ./%,%,$(shell find . \( -path "./deprecated" -o -path "./_opam" -o -path "./.codex" -o -path "./$(CRISMODULE)" -o -path "./tools/cpython_specialize/compcert" \) -prune -o -type f -not -name '.*.v' -iname '*.v' -printf '%h\n' | while IFS= read -r d; do while [ "$$d" != "." ]; do printf "%s\n" "$$d"; d=$${d%/*}; done; done)))
 COQDIR_THEORIES = $(filter ./$@/%.v,$(COQTHEORIES))
 COQGOALS     := $(filter %.vo %.vos,$(MAKECMDGOALS))
 CRISGOAL     := $(if $(filter %.vo,$(COQGOALS)),cris,$(if $(filter %.vos,$(COQGOALS)),cris-quick))
 
-.PHONY: all all-quick cris cris-quick FORCE $(COQDIRS)
+.PHONY: all all-quick cris cris-quick compcert-binary-observations \
+	compcert-compact-binary-observation compcert-shared-leaf-observation \
+	compcert-identical-action-observation \
+	FORCE $(COQDIRS)
+
+COMPCERT_COQC ?= coqc
+
+compcert-compact-binary-observation:
+	$(COMPCERT_COQC) -Q tools/cpython_specialize/compcert CRISCompCert \
+		tools/cpython_specialize/compcert/CompCertBinaryObservation.v
+
+compcert-shared-leaf-observation:
+	$(COMPCERT_COQC) -Q tools/cpython_specialize/compcert CRISCompCert \
+		tools/cpython_specialize/compcert/CompCertSharedLeafObservation.v
+
+compcert-identical-action-observation:
+	$(COMPCERT_COQC) -Q tools/cpython_specialize/compcert CRISCompCert \
+		tools/cpython_specialize/compcert/CompCertIdenticalActionObservation.v
+
+compcert-binary-observations: compcert-compact-binary-observation \
+	compcert-shared-leaf-observation compcert-identical-action-observation
 
 CPYTHON_ADD_INT_JSON := sequential/cpython_add_int/generated/BinaryOpAddInt.json
 CPYTHON_ADD_INT_ROCQ := sequential/cpython_add_int/generated/BinaryOpAddIntExtracted.v

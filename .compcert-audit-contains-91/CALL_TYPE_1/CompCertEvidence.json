@@ -1,0 +1,209 @@
+{
+  "branch_residualization_kind": "selected-true-exact-builtin-one-arg-vectorcall",
+  "clight_ast_sha256": "bb3b021af16a0bb64d2719333bc733ace18d37925ae2d691347fb88ae63d999c",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "e53d03c374c348febf02b12c2ec93d8c7a050a71d75ba63243b84d64961d7e32",
+  "compcert_version": "3.17",
+  "conditionally_discharged_obligations": [
+    "generic-function-result-validation-observation"
+  ],
+  "context_frontiers": [
+    "generic-periodic-quiescence"
+  ],
+  "contract_derivation_ready": true,
+  "discharged_obligation": "same-selected-one-argument-result-observation",
+  "evidence_id": "f4e9dd29fdd4c148a8bfd2e8d9cda128e8d1fcde5cec35600730daa5b5ac0a3a",
+  "generic_path_binding_sha256": "f8dabce39412faa567c174c15d88abdd7f5ea95f6dd259d7b54221958cd4e1a7",
+  "generic_path_semantic_sha256": "31423a778467386df093c6b76b6d1508559ec72803b7bef54fe1d0966692f4c7",
+  "helper": null,
+  "observable_ir": {
+    "binding_sha256": "0c69329dbaec02987dca285add803f8a8b7e76b8fe45e3aef4b25a4c2e1d3fe2",
+    "common_action_provider": "Py_TYPE",
+    "context_frontiers": [
+      "generic-periodic-quiescence"
+    ],
+    "dataflow_kind": "same-exact-type-projection-on-argument-zero",
+    "fast_provider": "_CALL_TYPE_1",
+    "fast_stackref_provider": "PyStackRef_FromPyObjectNew",
+    "generic_entry_provider": "_Py_VectorCallInstrumentation_StackRefSteal",
+    "generic_only_observable_effects": [
+      "generic-function-result-validation-observation",
+      "generic-periodic-quiescence"
+    ],
+    "generic_path_predicates": [
+      [
+        "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+        "false"
+      ],
+      [
+        "opcode == INSTRUMENTED_CALL",
+        "false"
+      ],
+      [
+        "nargs == 1 && metatype == ( PyObject * ) & PyType_Type",
+        "true"
+      ],
+      [
+        "! _PyArg_NoKwnames ( \"type\" , kwnames )",
+        "false"
+      ]
+    ],
+    "generic_stackref_provider": "PyStackRef_FromPyObjectSteal",
+    "grammar_id": "cpython.call.exact-builtin-one-arg.guard-selected-observation.v1",
+    "installed_type_symbol": "PyType_Type",
+    "observable_preconditions": [
+      {
+        "binding_sha256": "49181075f94d8d03d842797256d7239991b8b57552110ead412a94cc43aa91e0",
+        "normalized_condition": "result-nonnull-xor-error-set",
+        "semantic_kind": "native-result-error-coherence",
+        "semantic_sha256": "de6d8a98f4c70c0dd01340d20763c26c89be963b7220a2c34471fdd3389a97c1",
+        "source_expression": "( res != NULL ) ^ ( PyErr_Occurred ( ) != NULL )",
+        "source_roles": [
+          "generic-entry",
+          "vectorcall-tstate",
+          "result-validation"
+        ]
+      }
+    ],
+    "observation_components": [
+      "result-object",
+      "success-or-python-exception",
+      "stack-result-shape",
+      "periodic-outcome"
+    ],
+    "ownership_observation_kind": "python-value-and-owned-result-reference-quotient",
+    "periodic_alignment_kind": "generic-only",
+    "periodic_provider": "_CHECK_PERIODIC_AT_END",
+    "result_validation_provider": "_Py_CheckFunctionResult",
+    "route_kind": "direct-projection",
+    "schema_version": 1,
+    "selected_constructor_provider": null,
+    "selected_vectorcall_provider": "type_vectorcall",
+    "semantic_sha256": "6233baadcd8ff9ca19d9a76c1bcc9b2c53358544cf55ddaaa611276996bcbc93",
+    "source_slices": [
+      {
+        "end_line": 7178,
+        "role": "type-vectorcall-initializer",
+        "semantic_sha256": "12e687ecfd3eb8a0f2d4e7e68b6e58419a6cf37739e6aecd9d62e63821ddcfa8",
+        "source_file": "Objects/typeobject.c",
+        "source_sha256": "b1e3eb76a65a7734f5f83776db5226e7a56e2fac921b37d92beeb25e2cb5ebe5",
+        "start_line": 7131,
+        "symbol": "PyType_Type"
+      },
+      {
+        "end_line": 4686,
+        "role": "fast-action",
+        "semantic_sha256": "4e5357bd312c562d5153ae8e520da58997d79fbee21ecb70e9b7ae2b07d70af4",
+        "source_file": "Python/bytecodes.c",
+        "source_sha256": "82e0f7f471554635214f310d4a5ce042376007182f2fa63aad88131fadc23044",
+        "start_line": 4678,
+        "symbol": "_CALL_TYPE_1"
+      },
+      {
+        "end_line": 4426,
+        "role": "generic-call-transition",
+        "semantic_sha256": "acd172f8cb3e21ae4c05d54afcf402a3420697d67708ae3926de3c6b634b6960",
+        "source_file": "Python/bytecodes.c",
+        "source_sha256": "77318a08ff06ebf5431c49a373f74122b793a1f12a56a5a81caa914980d37896",
+        "start_line": 4378,
+        "symbol": "_DO_CALL"
+      },
+      {
+        "end_line": 802,
+        "role": "generic-entry",
+        "semantic_sha256": "9181570591218634c8e39a0995b7cee2286dc7a5e580ff8503ee4016bf9c8366",
+        "source_file": "Python/ceval.c",
+        "source_sha256": "1801b3a28db61f4d40c4552ac3e7a11a50eac75a034eba8ddd036d94f6cca227",
+        "start_line": 746,
+        "symbol": "_Py_VectorCallInstrumentation_StackRefSteal"
+      },
+      {
+        "end_line": 329,
+        "role": "vectorcall-provider",
+        "semantic_sha256": "cc5d1ec026dfae2cebcde392e02fa0de75662a85161017411108b6e424195fb5",
+        "source_file": "Objects/call.c",
+        "source_sha256": "2e0ba658e6f3836c762df0198fd64f4b72d246c7cbebc3203339c2edefb1ac63",
+        "start_line": 323,
+        "symbol": "PyObject_Vectorcall"
+      },
+      {
+        "end_line": 146,
+        "role": "vectorcall-tstate",
+        "semantic_sha256": "8c397c722bee795c531315c43ede622717102a15e971c32df787b63bf88036c8",
+        "source_file": "Include/internal/pycore_call.h",
+        "source_sha256": "36a5c4102885b91596ab0c95725843cd3758d8397a390c7cb879fac8d61d6ff3",
+        "start_line": 129,
+        "symbol": "_PyObject_VectorcallTstate"
+      },
+      {
+        "end_line": 107,
+        "role": "vectorcall-selector",
+        "semantic_sha256": "0594459df4b9a5a891b0460bb8075ead6b01515c179af9f4aa8d21e7afdf8af3",
+        "source_file": "Include/internal/pycore_call.h",
+        "source_sha256": "fd227c7cf4692f4eb7d9d2abc2d4104adaffcc33ebff3e8e0baed4aed2966d78",
+        "start_line": 91,
+        "symbol": "_PyVectorcall_FunctionInline"
+      },
+      {
+        "end_line": 5064,
+        "role": "selected-vectorcall",
+        "semantic_sha256": "6a4fd7673a535b508625a61c39eda2c0e9c010102c409a371735fbfd9595fde8",
+        "source_file": "Objects/typeobject.c",
+        "source_sha256": "fd91f4f9dd989386d27003e214785c4d69ad416cf0b0c9693abcdf35cbcbd2c3",
+        "start_line": 5050,
+        "symbol": "type_vectorcall"
+      },
+      {
+        "end_line": 71,
+        "role": "result-validation",
+        "semantic_sha256": "42a0bb4388362cf6e1c054f0e0f358a42f76d44e58f71724e3fbd8cfb416b4c2",
+        "source_file": "Objects/call.c",
+        "source_sha256": "687a7c96de80ee6bf01e68ce4aea6e58fe2eac9e750e244fa62767720692f125",
+        "start_line": 25,
+        "symbol": "_Py_CheckFunctionResult"
+      },
+      {
+        "end_line": 166,
+        "role": "generic-periodic-suffix",
+        "semantic_sha256": "031b9ad7f87daf72b2fbfc69cb9809f82ad8908fe80a5b2b359eb49a3c0a8e65",
+        "source_file": "Python/bytecodes.c",
+        "source_sha256": "edddfdd607526edc4bba10cceb25f2dbea8e77e61aff09d556164333f2d502b0",
+        "start_line": 163,
+        "symbol": "_CHECK_PERIODIC_AT_END"
+      }
+    ],
+    "variant_id": "builtin-class-type-one",
+    "vectorcall_provider": "PyObject_Vectorcall",
+    "vectorcall_selector_provider": "_PyVectorcall_FunctionInline",
+    "vectorcall_tstate_provider": "_PyObject_VectorcallTstate"
+  },
+  "observation_model_id": "cpython.call.one-arg.result-exception-stack-periodic-quotient.v1",
+  "operation": "exact-builtin-one-arg-guard-selected-observation",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedOneArgCallClightCertificate",
+  "rocq_certificate_sha256": "6245f8749531a2581fbb5edd52311dfa6392e825fe18d1ce6cf420d4e193ba51",
+  "rocq_checked_pair": "extracted_checked_one_arg_observation_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "6c65ed3b5f6e555c94d6d445e2ef71227a94211d5b21b0be575ea541d4e6e950",
+  "rocq_identity_theorem": "extracted_one_arg_observation_clight_identity",
+  "rocq_relational_theorem": "extracted_one_arg_observation_execution_agreement",
+  "rocq_residual_checked_pair": "extracted_checked_one_arg_residual_pair",
+  "rocq_residual_identity_theorem": "extracted_one_arg_residual_clight_identity",
+  "rocq_residual_relational_theorem": "extracted_one_arg_residual_execution_agreement",
+  "route_kind": "direct-projection",
+  "schema_version": 1,
+  "source_normalization_profile": "cpython.call.exact-builtin-one-arg+same-selected-unary-observation.v1",
+  "source_projection_kind": "exact-type-initializer-selected-vectorcall+same-argument-zero-action+same-result-null-observation+typed-result-validation-residual",
+  "status": "guard-selected-one-arg-call-clight-kernel-checked",
+  "value_domain": "exact-builtin-class-one-arg",
+  "variant_id": "builtin-class-type-one"
+}

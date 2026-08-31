@@ -1,6 +1,6 @@
 (** Generated from one source-isolated CPython CALL capability.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
-From Stdlib Require Import List String Bool.
+    3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c).  Do not edit. *)
+From Stdlib Require Import List String Bool Arith Lia.
 From CRIS.cpython_call Require Import CallNonPyGeneral.
 
 Import ListNotations.
@@ -9,8 +9,8 @@ Open Scope string_scope.
 Module CallNonPythonGeneralConstructionExtracted.
   Import CPythonCallNonPyGeneral.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
 
   Inductive NonPyInstallationRoute : Type :=
   | ClassFallback | MethodDescriptorFallback

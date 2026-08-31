@@ -1,5 +1,5 @@
 (** Generated from CPython installation target provenance.
-    Source: Python/specialize.c:2569
+    Source: Python/specialize.c:2547
     (_Py_Specialize_CompareOp); do not edit. *)
 From Stdlib Require Import String Bool.
 From CRIS.cpython_compare_op Require Import CompareOp.
@@ -9,11 +9,11 @@ Open Scope string_scope.
 Module CompareOpInstallationExtracted.
   Import CPythonCompareOp.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
   Definition source_file : string := "Python/specialize.c".
-  Definition install_call_line : nat := 2578.
-  Definition assignment_line : nat := 2569.
+  Definition install_call_line : nat := 2556.
+  Definition assignment_line : nat := 2547.
   Definition source_condition : string :=
     "cmp != Py_EQ && cmp != Py_NE".
   Definition source_branch_taken : bool := false.

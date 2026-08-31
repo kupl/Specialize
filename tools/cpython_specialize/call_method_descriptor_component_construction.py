@@ -8,17 +8,28 @@ predicates.  Concrete provider names are retained only as provenance.
 
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from .cache_construction import CacheConstructionError
+from .call_builtin_observable_ir import GuardSelectedNativeCallObservableIR
+from .call_method_descriptor_observable_ir import (
+    extract_method_descriptor_call_observable_ir,
+)
 from .call_frame_component_construction import (
     GenericCallEvidence,
     _all_effects,
     _contracts,
+    _dataflow_closed_effects,
     _fields,
-    _generic_call_component,
+    _selected_line_spans,
+    _selected_non_python_generic_call_component,
 )
-from .extractor import ExtractionError, analyze_cpython, extract_from_session
+from .extractor import (
+    ExtractionError,
+    analyze_cpython,
+    analyze_cpython_source_file,
+    extract_from_session,
+)
 from .installations import BranchFact
 from .ir import RuntimeEffect
 from .source_effect_ir import (
@@ -64,6 +75,7 @@ class MethodDescriptorRuleEvidence:
     action_binding_capability: str
     route_binding_capability: str
     context_binding_capability: str
+    observable_ir: GuardSelectedNativeCallObservableIR
 
 
 @dataclass(frozen=True)
@@ -213,13 +225,37 @@ def _profile(kind: str, consuming: bool) -> tuple[str, str, str]:
 
 def build_method_descriptor_call_construction_report(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
+    source_overrides: Mapping[str, Path] | None = None,
 ) -> MethodDescriptorCallConstructionReport:
-    session = analyze_cpython(cpython_root)
+    overrides = dict(source_overrides or {})
+    if bytecodes_source is not None:
+        existing = overrides.get("Python/bytecodes.c")
+        if existing is not None and existing != bytecodes_source:
+            raise ValueError("conflicting method-descriptor bytecode overrides")
+        overrides["Python/bytecodes.c"] = bytecodes_source
+    selected_bytecodes = overrides.get("Python/bytecodes.c")
+    session = (
+        analyze_cpython(cpython_root)
+        if selected_bytecodes is None
+        else analyze_cpython_source_file(cpython_root, selected_bytecodes)
+    )
     if not (session.cpython_root / "Python" / "bytecodes.c").is_file():
         raise ExtractionError("missing CALL bytecode source")
-    index = SourceEffectIndex.build_all(session.cpython_root, session.analyzer.lexer)
-    generic, generic_regions, generic_edges, generic_binding = (
-        _generic_call_component(session, index)
+    index = SourceEffectIndex.build_all(
+        session.cpython_root,
+        session.analyzer.lexer,
+        source_overrides=overrides,
+    )
+    (
+        generic,
+        generic_regions,
+        generic_edges,
+        generic_binding,
+        generic_selected,
+    ) = (
+        _selected_non_python_generic_call_component(session, index)
     )
     candidates = []
     for target in session.specialization_names():
@@ -285,10 +321,20 @@ def build_method_descriptor_call_construction_report(
         context_regions = tuple(dict.fromkeys((
             *route.regions, *regions, *generic_regions,
         )))
+        context_selected = tuple(dict.fromkeys((
+            *_all_effects(route.regions),
+            *_all_effects(regions),
+            *generic_selected,
+        )))
+        closed_context = _dataflow_closed_effects(
+            context_regions, context_selected
+        )
         context_binding = index.bind_regions(
             f"call-method-descriptor-context:{kind}",
             context_regions,
-            selected_effects=_all_effects(context_regions),
+            selected_effects=context_selected,
+            selected_source_spans=_selected_line_spans(closed_context),
+            path_predicates=generic_binding.path_predicates,
             call_edges=tuple(dict.fromkeys((
                 *route.call_edges, *edges, *generic_edges,
             ))),
@@ -296,6 +342,21 @@ def build_method_descriptor_call_construction_report(
         )
         consuming = rule.fast_action.outputs == ("res",)
         variant, invariant, execution = _profile(kind, consuming)
+        try:
+            observable_ir = extract_method_descriptor_call_observable_ir(
+                index=index,
+                rule=rule,
+                variant_id=variant,
+                fast_regions=regions,
+                generic_regions=generic_regions,
+                generic_selected=generic_selected,
+                generic_binding=generic_binding,
+            )
+        except SourceEffectError as error:
+            raise CacheConstructionError(
+                f"method-descriptor observable payload for {target} is "
+                f"not derivable: {error}"
+            ) from error
         rows.append(MethodDescriptorRuleEvidence(
             target=target,
             semantic_kind=kind,
@@ -331,6 +392,7 @@ def build_method_descriptor_call_construction_report(
             action_binding_capability=action_binding.capability,
             route_binding_capability=route_binding.capability,
             context_binding_capability=context_binding.capability,
+            observable_ir=observable_ir,
         ))
         bindings.extend((action_binding, route_binding, context_binding))
     return MethodDescriptorCallConstructionReport(
@@ -341,7 +403,10 @@ def build_method_descriptor_call_construction_report(
         generic_call=generic,
         remaining_trusted_contracts=(
             "periodic-check-preserves-method-descriptor-call-outcome",
-            "exact-method-descriptor-direct-call-agrees-with-generic-vectorcall",
+            "same-native-method-descriptor-call-payload",
+            "generic-method-descriptor-validation-observation",
+            "generic-recursion-entry-and-restore-observation",
+            "generic-function-result-validation-observation",
         ),
         source_effect_bindings=tuple(bindings),
     )

@@ -1,5 +1,5 @@
 (** Generated from semantic STORE_ATTR construction components
-    in CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    in CPython 3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c). Do not edit. *)
 From Stdlib Require Import List String Arith.
 From CRIS.cpython_store_attr Require Import StoreAttr.
 
@@ -9,8 +9,8 @@ Open Scope string_scope.
 Module StoreAttrConstructionExtracted.
   Import CPythonStoreAttr.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
   Definition construction_source_files : list string :=
     ["Python/specialize.c"].
   Definition execution_source_file : string :=
@@ -20,7 +20,7 @@ Module StoreAttrConstructionExtracted.
   Definition semantic_variants : list string :=
     ["managed-inline-mutation"; "materialized-dict-hint-mutation"; "object-slot-mutation"].
   Definition installation_lines : list nat :=
-    [658; 690; 1087].
+    [658; 690; 1090].
   Definition cache_field_names : list string :=
     ["counter"; "version"; "index"].
   Definition cache_offsets : list nat :=

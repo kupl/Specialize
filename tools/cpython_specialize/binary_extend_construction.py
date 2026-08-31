@@ -463,19 +463,18 @@ def build_binary_extend_construction_report(
         for region in relation_regions
         for effect in region.unknown_calls
     }
-    required_indirect = {
-        "d -> guard",
-        "guard",
-        "d -> action",
-        "action",
-    }
-    allowed_indirect = required_indirect | {
+    guard_indirect_aliases = {"d -> guard", "guard"}
+    action_indirect_aliases = {"d -> action", "action"}
+    selected_guard_aliases = relation_unknown & guard_indirect_aliases
+    selected_action_aliases = relation_unknown & action_indirect_aliases
+    allowed_indirect = guard_indirect_aliases | action_indirect_aliases | {
         "_Py_IsImmortal",
         "rewind / -4",
         "rewind / - 4",
     }
     if (
-        not required_indirect.issubset(relation_unknown)
+        len(selected_guard_aliases) != 1
+        or len(selected_action_aliases) != 1
         or not relation_unknown.issubset(allowed_indirect)
     ):
         raise CacheConstructionError(
@@ -492,8 +491,9 @@ def build_binary_extend_construction_report(
             for effect in region.effects
         ),
         call_edges=action_edges,
-        # The four descriptor-indirect calls are exactly the reviewed
-        # descriptor-row agreement frontier checked above.
+        # SourceEffect retains one of two equivalent spellings for each of
+        # the two descriptor-indirect calls.  Those guard/action calls are
+        # exactly the descriptor-row agreement frontier checked above.
         reject_unknown_calls=False,
     )
 

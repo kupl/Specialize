@@ -15,6 +15,9 @@ from tools.cpython_specialize.cache_construction import (
 from tools.cpython_specialize.call_construction import (
     build_call_construction_report,
 )
+from tools.cpython_specialize.call_builtin_component_construction import (
+    build_builtin_fast_call_construction_report,
+)
 from tools.cpython_specialize.call_kw_capability_construction import (
     build_bound_method_call_kw_construction_report,
     build_non_python_call_kw_construction_report,
@@ -255,6 +258,7 @@ CALL_NON_PYTHON_NAMES = ("CALL_NON_PY_GENERAL",)
 CALL_BUILTIN_NAMES = (
     "CALL_BUILTIN_FAST",
     "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+    "CALL_BUILTIN_O",
 )
 
 CALL_METHOD_DESCRIPTOR_NAMES = (
@@ -268,7 +272,6 @@ CALL_FIXED_PURPOSE_NAMES = (
     "CALL_TYPE_1",
     "CALL_STR_1",
     "CALL_TUPLE_1",
-    "CALL_BUILTIN_O",
     "CALL_LEN",
 )
 
@@ -511,10 +514,13 @@ class PureBinaryTemplateTests(unittest.TestCase):
             name: extract_from_session(cls.session, name)
             for name in CALL_BUILTIN_NAMES
         }
+        cls.call_builtin_construction = (
+            build_builtin_fast_call_construction_report(cls.cpython_root)
+        )
         cls.call_builtin_evidence = {
             name: call_builtin_construction_evidence(
                 rule,
-                cls.call_construction,
+                cls.call_builtin_construction,
             )
             for name, rule in cls.call_builtin_rules.items()
         }
@@ -1433,7 +1439,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
             "CALL_BUILTIN_FAST": CALL_BUILTIN_FAST_CAPABILITY,
             "CALL_METHOD_DESCRIPTOR_O": CALL_METHOD_DESCRIPTOR_CAPABILITY,
             "CALL_TYPE_1": CALL_ONE_ARG_BUILTIN_CLASS_CAPABILITY,
-            "CALL_BUILTIN_O": CALL_FIXED_PURPOSE_ONE_ARG_CAPABILITY,
+            "CALL_BUILTIN_O": CALL_BUILTIN_FAST_CAPABILITY,
             "CALL_LEN": CALL_FIXED_PURPOSE_ONE_ARG_CAPABILITY,
             "CALL_ISINSTANCE": CALL_PURPOSE_CAPABILITY,
             "CALL_ALLOC_AND_ENTER_INIT": CALL_ALLOC_INIT_CAPABILITY,
@@ -1855,6 +1861,34 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 failure["source_commit"],
                 self.session.commit,
             )
+
+    def test_new_invocation_clears_stale_run_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            failure_path = root / "pipeline-failure.json"
+            failure_path.write_text('{"status": "stale"}\n')
+
+            result = template_cli_main(
+                [
+                    "--cpython-root",
+                    str(self.cpython_root),
+                    "--opcode",
+                    "BINARY_OP_ADD_INT",
+                    "--proof-plan-out",
+                    str(root / "plans.json"),
+                    "--report-out",
+                    str(root / "report.json"),
+                    "--rocq-root",
+                    str(root),
+                    "--compcert-clightgen",
+                    str(root / "clightgen"),
+                    "--run-failure-out",
+                    str(failure_path),
+                ]
+            )
+
+            self.assertEqual(result, 2)
+            self.assertFalse(failure_path.exists())
 
     def test_hybrid_getitem_matches_construction_and_shadow(self) -> None:
         rule = self.getitem_rule
@@ -3497,12 +3531,14 @@ class PureBinaryTemplateTests(unittest.TestCase):
         kinds = {
             "CALL_BUILTIN_FAST": "BuiltinFast",
             "CALL_BUILTIN_FAST_WITH_KEYWORDS": "BuiltinFastWithKeywords",
+            "CALL_BUILTIN_O": "BuiltinO",
         }
         variants = {
             "CALL_BUILTIN_FAST": "builtin-fastcall",
             "CALL_BUILTIN_FAST_WITH_KEYWORDS": (
                 "builtin-fastcall-keywords"
             ),
+            "CALL_BUILTIN_O": "builtin-o",
         }
         for name, rule in self.call_builtin_rules.items():
             with self.subTest(name=name):
@@ -3538,9 +3574,15 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     installation_report=self.installations,
                     construction_evidence=evidence,
                 )
-                self.assert_shadow_parity(
-                    generated, generate_legacy_rocq(rule, self.installations)
-                )
+                if name == "CALL_BUILTIN_O":
+                    self.assertIn("CallBuiltinFast.", generated)
+                    self.assertIn("CPythonCallBuiltinFast", generated)
+                    self.assertNotIn("CallFixedPurpose", generated)
+                else:
+                    self.assert_shadow_parity(
+                        generated,
+                        generate_legacy_rocq(rule, self.installations),
+                    )
 
     def test_builtin_fast_calls_are_alpha_invariant(self) -> None:
         for name, rule in self.call_builtin_rules.items():
@@ -3970,11 +4012,6 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 "builtin-class-tuple-one",
                 "CallTupleOne",
             ),
-            "CALL_BUILTIN_O": (
-                "call.fixed-purpose-native-one-arg.v1",
-                "fixed-builtin-o",
-                "CallBuiltinO",
-            ),
             "CALL_LEN": (
                 "call.fixed-purpose-native-one-arg.v1",
                 "fixed-len-one",
@@ -4146,7 +4183,7 @@ class PureBinaryTemplateTests(unittest.TestCase):
                 len_rule, changed_report
             )
 
-        for name in ("CALL_TYPE_1", "CALL_BUILTIN_O"):
+        for name in ("CALL_TYPE_1", "CALL_LEN"):
             rule = self.call_fixed_purpose_rules[name]
             evidence = self.call_fixed_purpose_evidence[name]
             for changed in (
@@ -4198,8 +4235,8 @@ class PureBinaryTemplateTests(unittest.TestCase):
                     MatchStatus.UNSUPPORTED,
                 )
 
-        builtin_rule = self.call_fixed_purpose_rules["CALL_BUILTIN_O"]
-        builtin_evidence = self.call_fixed_purpose_evidence[
+        builtin_rule = self.call_builtin_rules["CALL_BUILTIN_O"]
+        builtin_evidence = self.call_builtin_evidence[
             builtin_rule.name
         ]
         changed_recursion = replace(

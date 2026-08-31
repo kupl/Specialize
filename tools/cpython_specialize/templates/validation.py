@@ -29,6 +29,7 @@ from .schema import (
     RuntimeReproductionStatus,
     TrustStatus,
 )
+from .contract_authority import is_source_derived_contract_authority
 from .witness_validation import (
     FailureWitnessValidationError,
     validate_failure_binding_plan,
@@ -543,8 +544,15 @@ def validation_errors(
             if not plan.contracts:
                 errors.append(f"{prefix} contracts-used has no approved contracts")
         elif plan.trust_status is TrustStatus.SOURCE_DERIVED:
-            if plan.contracts:
-                errors.append(f"{prefix} source-derived proof contains contracts")
+            if any(
+                not is_source_derived_contract_authority(
+                    contract.source_contract
+                )
+                for contract in plan.contracts
+            ):
+                errors.append(
+                    f"{prefix} source-derived proof contains a reviewed contract"
+                )
         elif plan.trust_status is TrustStatus.CONTRACT_REQUIRED:
             if plan.proof_status is not ProofStatus.OPEN:
                 errors.append(f"{prefix} missing contract is not an open obligation")

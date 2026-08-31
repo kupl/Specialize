@@ -2,37 +2,43 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from .source_effect_ir import SourceEvidenceBinding
 from .call_frame_component_construction import (
+    CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION,
     PythonFrameCallConstructionReport,
     build_python_frame_call_construction_report as _build_python_frame_component,
 )
 from .call_non_python_component_construction import (
+    CALL_NON_PYTHON_CONSTRUCTION_SCHEMA_VERSION,
     NonPythonGeneralCallConstructionReport,
     build_non_python_general_call_construction_report as _build_non_python_component,
 )
 from .call_builtin_component_construction import (
+    CALL_BUILTIN_CONSTRUCTION_SCHEMA_VERSION,
     BuiltinFastCallConstructionReport,
     build_builtin_fast_call_construction_report as _build_builtin_component,
 )
 from .call_method_descriptor_component_construction import (
+    CALL_METHOD_DESCRIPTOR_CONSTRUCTION_SCHEMA_VERSION,
     MethodDescriptorCallConstructionReport,
     build_method_descriptor_call_construction_report as _build_method_descriptor_component,
 )
 from .call_one_arg_component_construction import (
+    CALL_ONE_ARG_CONSTRUCTION_SCHEMA_VERSION,
     OneArgBuiltinClassCallConstructionReport,
     build_one_arg_builtin_class_call_construction_report as _build_one_arg_component,
 )
 from .call_fixed_component_construction import (
+    CALL_FIXED_CONSTRUCTION_SCHEMA_VERSION,
     FixedPurposeOneArgCallConstructionReport,
     build_fixed_purpose_one_arg_call_construction_report as _build_fixed_component,
 )
 
 
 CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION = 2
-CALL_COMBINED_CONSTRUCTION_SCHEMA_VERSION = 8
+CALL_COMBINED_CONSTRUCTION_SCHEMA_VERSION = 11
 
 FUNCTION_VERSION_CONTRACT = (
     "matching function versions preserve the default Python vectorcall path "
@@ -164,14 +170,25 @@ def build_non_python_general_call_construction_report(
 
 def build_builtin_fast_call_construction_report(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
 ) -> BuiltinFastCallConstructionReport:
-    return _build_builtin_component(cpython_root)
+    return _build_builtin_component(
+        cpython_root, bytecodes_source=bytecodes_source
+    )
 
 
 def build_method_descriptor_call_construction_report(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
+    source_overrides: Mapping[str, Path] | None = None,
 ) -> MethodDescriptorCallConstructionReport:
-    return _build_method_descriptor_component(cpython_root)
+    return _build_method_descriptor_component(
+        cpython_root,
+        bytecodes_source=bytecodes_source,
+        source_overrides=source_overrides,
+    )
 
 
 def build_one_arg_builtin_class_call_construction_report(
@@ -196,9 +213,16 @@ def combine_call_capability_reports(
 ) -> CombinedCallCapabilityReport:
     reports = (frame, non_python, builtin, method_descriptor, one_arg, fixed)
     identities = {(report.cpython_version, report.commit) for report in reports}
-    if len(identities) != 1 or any(
-        report.schema_version != CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION
-        for report in reports
+    if (
+        len(identities) != 1
+        or frame.schema_version != CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION
+        or non_python.schema_version
+        != CALL_NON_PYTHON_CONSTRUCTION_SCHEMA_VERSION
+        or builtin.schema_version != CALL_BUILTIN_CONSTRUCTION_SCHEMA_VERSION
+        or method_descriptor.schema_version
+        != CALL_METHOD_DESCRIPTOR_CONSTRUCTION_SCHEMA_VERSION
+        or one_arg.schema_version != CALL_ONE_ARG_CONSTRUCTION_SCHEMA_VERSION
+        or fixed.schema_version != CALL_FIXED_CONSTRUCTION_SCHEMA_VERSION
     ):
         raise ValueError("CALL capability reports do not share one source identity")
     return CombinedCallCapabilityReport(

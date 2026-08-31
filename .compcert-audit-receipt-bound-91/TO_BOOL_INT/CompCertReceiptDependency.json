@@ -1,0 +1,33 @@
+{
+  "capability": "guarded-unary-observation",
+  "dependency_sha256": "6b4b6681c300fea8b2d913404f9656bd7fcd2f8f00aa6d20633a0575f1aed320",
+  "generated_kernel_sha256": "d2a0f113e1c9db88215c2ee36b912923329c64367ad15ca23b7ff208904c8899",
+  "generated_source_sha256": "b74b80a2711f6be8dc31d9550324c542194e4e74e4073da00c069fcc26836636",
+  "receipt_paths": [
+    [
+      "GuardedUnaryObservationClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ],
+    [
+      "GuardSelectedCleanupClightCertificate",
+      "extracted_guard_selected_cleanup_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement",
+        "extracted_guard_selected_cleanup_same_state_execution_agreement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "TO_BOOL_INT",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

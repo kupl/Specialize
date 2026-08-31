@@ -14,6 +14,13 @@ from ..cache_construction import (
     CacheConstructionError,
     build_cache_construction_report,
 )
+from ..compcert_bridge import CompCertClightEvidence, CompCertToolchain
+from ..compcert_evidence_factory import (
+    CompCertEvidenceFactoryError,
+    build_guard_selected_compcert_evidence,
+    compile_compcert_specialization_artifact,
+    compcert_capability,
+)
 from ..cache_rocq_codegen import (
     CacheConstructionCodegenError,
     generate_cache_construction_capability_rocq,
@@ -188,6 +195,7 @@ from .instantiate import instantiate_rocq
 from .artifacts import artifact_for_plan
 from .parameterized_artifacts import (
     ParameterizedArtifactError,
+    artifact_identity_for_plan,
     route_rule_artifact,
 )
 from .discovery import (
@@ -236,6 +244,7 @@ from .pipeline import (
 from .kernel_binding import (
     DEPENDENCY_FILE,
     KernelBindingError,
+    mark_compcert_kernel_binding_validated,
     mark_kernel_binding_validated,
 )
 from .manifest import (
@@ -747,6 +756,57 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--compcert-clightgen",
+        type=Path,
+        default=(
+            None
+            if not os.environ.get("COMPCERT_CLIGHTGEN")
+            else Path(os.environ["COMPCERT_CLIGHTGEN"])
+        ),
+        help=(
+            "enable automatic per-rule CompCert evidence with this "
+            "clightgen executable (defaults to COMPCERT_CLIGHTGEN)"
+        ),
+    )
+    parser.add_argument(
+        "--compcert-coqc",
+        type=Path,
+        default=(
+            None
+            if not os.environ.get("COMPCERT_COQC")
+            else Path(os.environ["COMPCERT_COQC"])
+        ),
+        help=(
+            "Rocq compiler paired with --compcert-clightgen (defaults to "
+            "COMPCERT_COQC)"
+        ),
+    )
+    parser.add_argument(
+        "--compcert-evidence-out",
+        type=Path,
+        help=(
+            "directory for content-bound per-rule C/Clight evidence; defaults "
+            "next to --report-out"
+        ),
+    )
+    parser.add_argument(
+        "--require-compcert-for-supported",
+        action="store_true",
+        help=(
+            "fail closed instead of using a reviewed action/helper contract "
+            "when a supported source shape lacks CompCert evidence"
+        ),
+    )
+    parser.add_argument(
+        "--require-compcert-for-helper-actions",
+        action="store_true",
+        help=(
+            "fail closed unless every selected RuleIR action with an extracted "
+            "C helper receives CompCert-derived evidence; never use a reviewed "
+            "helper contract for such an action"
+        ),
+    )
+    parser.add_argument(
         "--check",
         action="store_true",
         help="fail if generated Rocq, ProofPlan, or report artifacts differ",
@@ -778,8 +838,41 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _compcert_proof_kwargs(
+    evidence: CompCertClightEvidence | None,
+) -> dict[str, object]:
+    if evidence is None:
+        return {}
+    return {"compcert_evidence": evidence, "helper_contracts": ()}
+
+
+def _clear_stale_run_failure(args: argparse.Namespace) -> bool:
+    """Remove failure evidence left by an earlier pipeline invocation.
+
+    ``--run-failure-out`` describes the current invocation, so retaining an
+    older payload when this run reaches a report (or exits through a path that
+    has no run-level failure payload) makes the audit directory internally
+    inconsistent.  Clear it under the project run lock before doing any work;
+    a later call to ``_emit_run_failure`` will recreate it when appropriate.
+    """
+
+    if args.run_failure_out is None:
+        return True
+    try:
+        args.run_failure_out.unlink(missing_ok=True)
+    except OSError as error:
+        print(
+            f"cannot clear stale run failure artifact: {error}",
+            file=sys.stderr,
+        )
+        return False
+    return True
+
+
 def _main_unlocked(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if not _clear_stale_run_failure(args):
+        return 2
     frozen_policy: dict[str, object] | None = None
     if args.frozen_policy is not None:
         try:
@@ -827,6 +920,49 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
     artifact_owners: dict[str, str] = {}
     provider_status_by_id: dict[str, EvidenceProviderStatus] = {}
     compact_long_c_verification: CompactLongCVerificationReport | None = None
+    compcert_toolchain: CompCertToolchain | None = None
+    compcert_evidence_by_rule: dict[str, CompCertClightEvidence] = {}
+    compcert_requirement_failures: set[str] = set()
+    if (args.compcert_clightgen is None) != (args.compcert_coqc is None):
+        print(
+            "--compcert-clightgen and --compcert-coqc must be supplied together",
+            file=sys.stderr,
+        )
+        return 2
+    if (
+        args.require_compcert_for_supported
+        or args.require_compcert_for_helper_actions
+    ) and args.compcert_clightgen is None:
+        print(
+            "the requested CompCert requirement needs a CompCert toolchain",
+            file=sys.stderr,
+        )
+        return 2
+    if args.compcert_clightgen is not None:
+        try:
+            compcert_toolchain = CompCertToolchain.discover(
+                clightgen=args.compcert_clightgen,
+                coqc=args.compcert_coqc,
+            )
+        except (OSError, ValueError) as error:
+            print(f"cannot initialize CompCert evidence: {error}", file=sys.stderr)
+            return 2
+    compcert_output = (
+        args.compcert_evidence_out
+        if args.compcert_evidence_out is not None
+        else args.rocq_root
+        / "tools/cpython_specialize/compcert/inventory"
+    ).resolve()
+    if compcert_toolchain is not None:
+        try:
+            compcert_output.relative_to(args.rocq_root.resolve())
+        except ValueError:
+            print(
+                "--compcert-evidence-out must be inside --rocq-root so its "
+                "kernel artifacts can be bound into the inventory",
+                file=sys.stderr,
+            )
+            return 2
     try:
         session = analyze_cpython(args.cpython_root)
     except (ExtractionError, OSError, subprocess.SubprocessError) as error:
@@ -2258,6 +2394,8 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             compare_evidence = None
             direct_subscript_evidence = None
             construction_evidence = None
+            compcert_evidence: CompCertClightEvidence | None = None
+            compcert_bundle = None
             try:
                 if rule.family == "BINARY_OP":
                     if "d -> action ( left_o , right_o )" in rule.fast_action.body:
@@ -2686,6 +2824,85 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     construction_evidence = contains_op_construction_evidence(
                         rule, contains_op_report
                     )
+                c_observation_capability = compcert_capability(
+                    rule,
+                    generic_evidence=generic_evidence,
+                    truth_evidence=truth_evidence,
+                    subscript_evidence=direct_subscript_evidence,
+                    construction_evidence=construction_evidence,
+                )
+                if (
+                    args.require_compcert_for_helper_actions
+                    and rule.fast_action.helper is not None
+                    and c_observation_capability is None
+                ):
+                    compcert_requirement_failures.add(rule.name)
+                    raise ValueError(
+                        "helper-bearing action has no source-shaped CompCert "
+                        f"capability: {rule.fast_action.helper}"
+                    )
+                if (
+                    c_observation_capability is not None
+                    and compcert_toolchain is not None
+                ):
+                    try:
+                        compcert_bundle = (
+                            build_guard_selected_compcert_evidence(
+                                cpython_root=args.cpython_root,
+                                project_root=args.rocq_root,
+                                rule=rule,
+                                installation_report=installation_report,
+                                output_dir=compcert_output / rule.name,
+                                toolchain=compcert_toolchain,
+                                generic_evidence=generic_evidence,
+                                truth_evidence=truth_evidence,
+                                subscript_evidence=direct_subscript_evidence,
+                                construction_evidence=construction_evidence,
+                                contains_op_report=contains_op_report,
+                            )
+                        )
+                    except CompCertEvidenceFactoryError as error:
+                        if (
+                            args.require_compcert_for_supported
+                            or (
+                                args.require_compcert_for_helper_actions
+                                and rule.fast_action.helper is not None
+                            )
+                        ):
+                            compcert_requirement_failures.add(rule.name)
+                        raise ValueError(str(error)) from error
+                    compcert_evidence = compcert_bundle.evidence
+                    compcert_evidence_by_rule[rule.name] = compcert_evidence
+                    evidence_path = (
+                        compcert_output / rule.name / "CompCertEvidence.json"
+                    )
+                    evidence_path.write_text(
+                        json.dumps(
+                            compcert_evidence.to_dict(),
+                            indent=2,
+                            sort_keys=True,
+                        )
+                        + "\n"
+                    )
+                    _record_provider_success(
+                        provider_status_by_id,
+                        provider_id=f"compcert-evidence:{rule.name}",
+                        consumer_families=(rule.family,),
+                        consumer_capabilities=(c_observation_capability,),
+                    )
+                elif (
+                    c_observation_capability is not None
+                    and (
+                        args.require_compcert_for_supported
+                        or (
+                            args.require_compcert_for_helper_actions
+                            and rule.fast_action.helper is not None
+                        )
+                    )
+                ):
+                    raise ValueError(
+                        "supported source shape lacks required CompCert evidence"
+                    )
             except ValueError as error:
                 provisional = build_proof_plan(
                     rule,
@@ -2698,6 +2915,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     source_root=args.cpython_root,
                     c_helper_verification=compact_long_c_verification,
                     installation_report=installation_report,
+                    **_compcert_proof_kwargs(compcert_evidence),
                 )
                 if frozen_policy is not None:
                     provisional = reject_provisional_plan(
@@ -2722,6 +2940,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 source_root=args.cpython_root,
                 c_helper_verification=compact_long_c_verification,
                 installation_report=installation_report,
+                **_compcert_proof_kwargs(compcert_evidence),
             )
             if frozen_policy is not None:
                 provisional = reject_provisional_plan(
@@ -2763,8 +2982,17 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     ),
                     c_helper_verification=compact_long_c_verification,
                     generic_path_ir=provisional.generic_path_ir,
+                    **_compcert_proof_kwargs(compcert_evidence),
                 )
             except (CodegenError, ValueError) as error:
+                if compcert_evidence is not None and (
+                    args.require_compcert_for_supported
+                    or (
+                        args.require_compcert_for_helper_actions
+                        and rule.fast_action.helper is not None
+                    )
+                ):
+                    compcert_requirement_failures.add(rule.name)
                 plans.append(
                     replace(
                         provisional,
@@ -2772,6 +3000,97 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                         shadow_status="not-run",
                     )
                 )
+                continue
+            if compcert_evidence is not None:
+                assert compcert_toolchain is not None
+                try:
+                    compiled = compile_compcert_specialization_artifact(
+                        project_root=args.rocq_root,
+                        output_dir=compcert_output / rule.name,
+                        rule=rule,
+                        generated_source=rocq,
+                        toolchain=compcert_toolchain,
+                        rule_evidence=compcert_bundle,
+                    )
+                    rocq_relative = compiled.source_path.relative_to(
+                        args.rocq_root.resolve()
+                    ).as_posix()
+                    kernel_relative = compiled.kernel_path.relative_to(
+                        args.rocq_root.resolve()
+                    ).as_posix()
+                    specialization_source_relative = (
+                        compiled.specialization_source_path.relative_to(
+                            args.rocq_root.resolve()
+                        ).as_posix()
+                    )
+                    specialization_kernel_relative = (
+                        compiled.specialization_kernel_path.relative_to(
+                            args.rocq_root.resolve()
+                        ).as_posix()
+                    )
+                    plan = build_proof_plan(
+                        rule,
+                        generic_evidence=generic_evidence,
+                        unpack_evidence=unpack_evidence,
+                        truth_evidence=truth_evidence,
+                        comparison_evidence=compare_evidence,
+                        subscript_evidence=direct_subscript_evidence,
+                        construction_evidence=construction_evidence,
+                        generated_rocq=rocq_relative,
+                        kernel_artifact=kernel_relative,
+                        generated_rocq_sha256=compiled.source_sha256,
+                        source_root=args.cpython_root,
+                        c_helper_verification=compact_long_c_verification,
+                        installation_report=installation_report,
+                        **_compcert_proof_kwargs(compcert_evidence),
+                    )
+                    plan = replace(
+                        plan,
+                        artifact_identity=artifact_identity_for_plan(plan),
+                    )
+                    plan = mark_positive_binding_validated(plan, rocq)
+                    plan = mark_compcert_kernel_binding_validated(
+                        plan,
+                        args.rocq_root,
+                        specialization_source=(
+                            specialization_source_relative
+                        ),
+                        specialization_kernel=(
+                            specialization_kernel_relative
+                        ),
+                    )
+                    plan = mark_kernel_proved(
+                        plan,
+                        kernel_artifact_sha256=compiled.kernel_sha256,
+                        kernel_checker=(
+                            f"CompCert {compcert_toolchain.version} / "
+                            f"{compcert_toolchain.coqc}"
+                        ),
+                    )
+                except (
+                    CompCertEvidenceFactoryError,
+                    KernelBindingError,
+                    PositiveProofValidationError,
+                    ValueError,
+                ) as error:
+                    if (
+                        args.require_compcert_for_supported
+                        or (
+                            args.require_compcert_for_helper_actions
+                            and rule.fast_action.helper is not None
+                        )
+                    ):
+                        compcert_requirement_failures.add(rule.name)
+                    plans.append(
+                        replace(
+                            provisional,
+                            diagnostics=provisional.diagnostics
+                            + (f"CompCert top-level proof failed: {error}",),
+                            shadow_status="not-run",
+                        )
+                    )
+                    continue
+                plans.append(replace(plan, shadow_status="not-run"))
                 continue
             try:
                 routed = route_rule_artifact(
@@ -2820,6 +3139,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 source_root=args.cpython_root,
                 c_helper_verification=compact_long_c_verification,
                 installation_report=installation_report,
+                **_compcert_proof_kwargs(compcert_evidence),
             )
             plan = replace(plan, artifact_identity=artifact_identity)
             if plan.claim_kind is ProofClaimKind.REFINEMENT:
@@ -2925,7 +3245,8 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
     kernel_candidates = [
         plan
         for plan in plans
-        if plan.extraction_status is ExtractionStatus.OK
+        if plan.opcode not in compcert_evidence_by_rule
+        and plan.extraction_status is ExtractionStatus.OK
         and plan.match_status is MatchStatus.UNIQUE
         and plan.trust_status is not TrustStatus.CONTRACT_REQUIRED
         and plan.generated_rocq is not None
@@ -3041,14 +3362,21 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         source_version=discovery.source_version,
         source_commit=discovery.source_commit,
         selection_mode=selection_mode,
-        kernel_check_requested=args.kernel_check,
+        kernel_check_requested=(
+            args.kernel_check or bool(compcert_evidence_by_rule)
+        ),
         plans=plans,
+        compcert_supported_required=args.require_compcert_for_supported,
+        compcert_helper_actions_required=(
+            args.require_compcert_for_helper_actions
+        ),
     )
     tcb_inventory = build_tcb_inventory(
         manifest=run_manifest,
         plans=plans,
         project_root=project_root,
         c_helper_verification=compact_long_c_verification,
+        compcert_evidence=tuple(compcert_evidence_by_rule.values()),
     )
     tcb_errors = validate_tcb_inventory(tcb_inventory, run_manifest)
     if tcb_errors:
@@ -3160,6 +3488,16 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         )
     if not discovery.selection_complete:
         print("source discovery/report accounting is incomplete", file=sys.stderr)
+        return 2
+    if compcert_requirement_failures:
+        for plan in plans:
+            if plan.opcode not in compcert_requirement_failures:
+                continue
+            print(
+                f"{plan.opcode}: required CompCert evidence failed: "
+                + "; ".join(plan.diagnostics),
+                file=sys.stderr,
+            )
         return 2
     if incomplete and not args.all_discovered:
         for plan in incomplete:

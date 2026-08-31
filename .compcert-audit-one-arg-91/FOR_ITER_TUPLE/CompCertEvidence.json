@@ -1,0 +1,159 @@
+{
+  "branch_residualization_kind": "selected-true-for-iter-step",
+  "clight_ast_sha256": "2347fb915b35fb4162a4b45a0314d85102b37156c76ec245c122cc05f4d7a97d",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "6b4ba516152590ba6806826ceb254dd2e87e2f00675e207984bff93d95d09e8e",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "1b7164641f2b1e92bcf572ae3936cf10ed69e19ce72d24e38583729307287280",
+  "fast_body_sha256": "19ea6f7a33edaf9bb118d4d6f3006a36611627f5e03bd5b11e2f0306987b5849",
+  "fast_source_line": 4053,
+  "frontier_contracts": [
+    "the FOR_ITER input state originates from the selected iterator producer and current type slots preserve that protocol"
+  ],
+  "generic_path_binding_sha256": "ab8ceb2e85fb3369da86d461f71a301e6699061d1626bad11d33ac282dc94d85",
+  "generic_path_semantic_sha256": "67e2f2c384564cd583de1dac8191b3136f0bb14ba0d54069185e1e642434d9d6",
+  "generic_route_source_bindings": [
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:tuple-iterator-step",
+      "Python/ceval.c",
+      3759,
+      3789,
+      "6dfd35b607d8c5394e93227bc2910d228e19253f5b2e5ab28ab8213719d2d06c"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:tuple-iterator-step",
+      "Python/bytecodes.c",
+      4044,
+      4051,
+      "b3e7e77e9342c460121f9a9c8fef84d8f6763da5d7552287daa7537f3d881edd"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:tuple-iterator-step",
+      "Python/bytecodes.c",
+      4024,
+      4035,
+      "016bfe54f6ff03c2997d2b1f1d89151b1c8d705b5e12530f48d3c128b110a1b2"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:tuple-iterator-step",
+      "Python/specialize.c",
+      2681,
+      2739,
+      "e14f36ec6d3d1067f6cc8ab50744d75e74946bb6078c93aaff4c20fc29ed667d"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:tuple-iterator-step",
+      "Python/bytecodes.c",
+      4053,
+      4057,
+      "49b2faee8120796709cd367ed1712236b7b005739564e15077570cbea732373d"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:tuple-iterator-step",
+      "Python/ceval.c",
+      1117,
+      1149,
+      "6d05a474f048918a9293e31e43fb32a8e861fd391d25416fa45f9ca4c3764c95"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:tuple-iterator-step",
+      "Python/bytecodes.c",
+      4018,
+      4022,
+      "080f60684457e14cefc5d28ce6b9cf7dfc7c515ce9ca165f95a421276d2a1c6c"
+    ],
+    [
+      "generic-transition-provider",
+      "for-iter-exact-sequence-slot-route",
+      "Objects/tupleobject.c",
+      981,
+      1026,
+      "81ad0b929c60140bc21ef2a6003f6fa427914e05f5be2fe854d9ec84183068f1"
+    ],
+    [
+      "generic-transition-provider",
+      "for-iter-exact-sequence-slot-route",
+      "Objects/tupleobject.c",
+      880,
+      888,
+      "341a80db7ce1f3cd241545e7dd163a65ab6daa8d948697d5f3e7b359d997c92f"
+    ]
+  ],
+  "helper": null,
+  "macro_effect_semantic_sha256": "3bf491a5b62b11e32bdfc683dd61c56ed9a8464627323f92b1de0472f7e74511",
+  "macro_effect_source_witness_sha256": "d1979ec78c453c40dedc9186053fa6922baf079eb247468fac5cfe8ece56eb71",
+  "observation_model_id": "cpython.for-iter.tuple-selected-item-index-control-error.v1",
+  "operation": "tagged-marker-iteration-dispatch",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedIteratorClightCertificate",
+  "rocq_certificate_sha256": "9708248e692f74df95ba6cd59d28214c3189509de91ccd6ab4885126d5cc4fd1",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "9f1b09a74ad1f164d09f28d790e293344e0a320d859d839555c296d9278c19f6",
+  "rocq_fast_function": "extracted_fast_guard_selected_iterator_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_iterator_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_iterator_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_iterator_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_iterator_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_iterator_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_iterator_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_iterator_execution_agreement",
+  "runtime_guard_conditions": [
+    "Py_TYPE ( iter_o ) != & PyTuple_Type"
+  ],
+  "runtime_guard_source_bindings": [
+    [
+      "_ITER_CHECK_TUPLE",
+      1,
+      "Python/bytecodes.c",
+      4018,
+      "bc803a16911c0f664e4aee163a16016fe30c343f48b7d9c57f9c1b325f1dffff"
+    ]
+  ],
+  "schema_version": 6,
+  "selected_marker_kind": "tagged-index-next-or-popped",
+  "semantic_atoms": [
+    "aggregate-slot-binding",
+    "assertion",
+    "control-transfer",
+    "exact-type-projection",
+    "exception-boundary",
+    "guard-control-exit",
+    "inline-cache-layout",
+    "iterator-boundary",
+    "iterator-producer",
+    "monitoring-boundary",
+    "null-marker-write",
+    "reference-count-transition",
+    "specialization-statistic",
+    "stackref-borrow-projection",
+    "stackref-ownership",
+    "stackref-type-projection",
+    "tagged-index-codec",
+    "tagged-index-predicate",
+    "tuple-item-read",
+    "tuple-length-read"
+  ],
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.for-iter.exact-tuple-slot+selected-yield-or-exhaustion.v1",
+  "source_projection_kind": "runtime-exact-tuple+installer-tagged-marker+tuple-slot+yield-or-exhaustion",
+  "status": "guard-selected-iterator-distinct-clight-kernel-checked",
+  "value_domain": "ordered-for-iter-construction",
+  "variant_id": "tagged-tuple-direct-step"
+}

@@ -9,6 +9,15 @@ from .call_capability_construction import (
     OneArgBuiltinClassCallConstructionReport,
     PythonFrameCallConstructionReport,
 )
+from .call_frame_component_construction import (
+    CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION,
+)
+from .call_fixed_component_construction import (
+    CALL_FIXED_CONSTRUCTION_SCHEMA_VERSION,
+)
+from .call_one_arg_component_construction import (
+    CALL_ONE_ARG_CONSTRUCTION_SCHEMA_VERSION,
+)
 
 
 def _rocq_string(value: str) -> str:
@@ -17,13 +26,27 @@ def _rocq_string(value: str) -> str:
 
 def _header(report: object, module: str, imports: str) -> str:
     schema = getattr(report, "schema_version")
-    if schema != CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION:
+    expected_schema = (
+        CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION
+        if module == "CallPythonFrameConstructionExtracted"
+        else (
+            CALL_FIXED_CONSTRUCTION_SCHEMA_VERSION
+            if module == "CallFixedPurposeOneArgConstructionExtracted"
+            else (
+                CALL_ONE_ARG_CONSTRUCTION_SCHEMA_VERSION
+                if module
+                == "CallOneArgBuiltinClassConstructionExtracted"
+                else CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION
+            )
+        )
+    )
+    if schema != expected_schema:
         raise ValueError(f"CALL capability construction schema changed: {schema}")
     version = getattr(report, "cpython_version")
     commit = getattr(report, "commit")
     return f'''(** Generated from one source-isolated CPython CALL capability.
     {version} ({commit}).  Do not edit. *)
-From Stdlib Require Import List String Bool.
+From Stdlib Require Import List String Bool Arith Lia.
 From CRIS.cpython_call Require Import {imports}.
 
 Import ListNotations.
@@ -72,6 +95,7 @@ def generate_python_frame_call_construction_rocq(
           source_function_arity <> source_oparg + 1
       end;
     source_function_version_nonzero : source_function_version <> 0;
+    source_function_version_first_valid : 2 <= source_function_version;
     source_exact_python_function : bool;
     source_exact_python_function_valid : source_exact_python_function = true;
     source_simple_function : bool;
@@ -108,44 +132,70 @@ def generate_python_frame_call_construction_rocq(
         (installed_function (certify_initial_construction path)).
   Proof. intros path; apply installed_function_call_contract. Qed.
 
-  Definition remaining_runtime_contract
-      (world : RuntimeWorld) (cached_version : nat) : Prop :=
-    runtime_call_contract world cached_version.
-
   Record InstalledInput : Type := {
     installed_source_path : SuccessfulSourcePath;
-    installed_world : RuntimeWorld;
     installed_state : State;
-    installed_callable_reachable :
+    installed_cache_matches_source :
+      cached_function_version installed_state =
+        source_function_version installed_source_path;
+    installed_cache_history :
       forall view normalized_view function,
         decode_call installed_state = Some view ->
         normalize_call_view view = Some (normalized_view, function) ->
-        reachable_function installed_world function;
-    installed_runtime_contract :
-      remaining_runtime_contract
-        installed_world (cached_function_version installed_state);
+        function_version_cache_history
+          (cached_function_version installed_state)
+          (source_default_vectorcall installed_source_path)
+          function;
+    installed_frame_contract : call_frame_sound installed_state;
   }.
 
-  Definition certify_input (input : InstalledInput) : CertifiedInput :=
-    {| input_world := installed_world input;
-       input_state := installed_state input;
-       input_callable_reachable := installed_callable_reachable input;
-       input_runtime_contract := installed_runtime_contract input |}.
+  Theorem source_cached_version_first_valid :
+    forall input, 2 <= cached_function_version (installed_state input).
+  Proof.
+    intros input.
+    rewrite (installed_cache_matches_source input).
+    exact (source_function_version_first_valid
+      (installed_source_path input)).
+  Qed.
 
-  Theorem certified_state_preserved :
-    forall input, input_state (certify_input input) = installed_state input.
-  Proof. reflexivity. Qed.
+  Theorem source_runtime_version_cache_sound :
+    forall input, call_version_cache_sound (installed_state input).
+  Proof.
+    intros input view normalized_view function
+      Hdecode Hnormalized Hversion.
+    pose proof (installed_cache_history input
+      view normalized_view function Hdecode Hnormalized) as Hhistory.
+    inversion Hhistory as
+      [current Hlive Hdefault | current Hcleared]; subst.
+    - unfold function_cache_contract.
+      rewrite Hdefault.
+      exact (source_default_vectorcall_valid
+        (installed_source_path input)).
+    - apply Nat.eqb_eq in Hversion.
+      pose proof (source_cached_version_first_valid input) as Hvalid.
+      lia.
+  Qed.
+
+  Theorem source_runtime_frame_sound :
+    forall input, call_frame_sound (installed_state input).
+  Proof. intros input; exact (installed_frame_contract input). Qed.
 
   Theorem source_runtime_call_sound :
     forall input, call_cache_sound (installed_state input).
   Proof.
-    intros input; rewrite <- (certified_state_preserved input).
-    apply input_call_cache_sound.
+    intros input.
+    apply call_cache_sound_from_components.
+    - apply source_runtime_version_cache_sound.
+    - apply source_runtime_frame_sound.
   Qed.
 End CallPythonFrameConstructionExtracted.
 
 Print Assumptions
   CallPythonFrameConstructionExtracted.source_initial_call_contract.
+Print Assumptions
+  CallPythonFrameConstructionExtracted.source_runtime_version_cache_sound.
+Print Assumptions
+  CallPythonFrameConstructionExtracted.source_runtime_frame_sound.
 Print Assumptions
   CallPythonFrameConstructionExtracted.source_runtime_call_sound.
 '''
@@ -184,21 +234,24 @@ def generate_builtin_fast_call_construction_rocq(
     module = "CallBuiltinFastConstructionExtracted"
     return _header(report, module, "CallBuiltinFast") + r'''
   Inductive BuiltinInstallationRoute : Type :=
-  | BuiltinFastRoute | BuiltinFastWithKeywordsRoute.
+  | BuiltinFastRoute | BuiltinFastWithKeywordsRoute | BuiltinORoute.
   Record SuccessfulBuiltinSourcePath : Type := {
     source_builtin_route : BuiltinInstallationRoute;
   }.
   Record BuiltinInstalledInput : Type := {
     installed_builtin_source_path : SuccessfulBuiltinSourcePath;
     installed_builtin_state : BuiltinState;
-    installed_builtin_direct_contract :
-      builtin_direct_contract installed_builtin_state;
+    installed_builtin_observable_boundary :
+      builtin_observable_boundary installed_builtin_state;
   }.
-  Theorem source_builtin_runtime_sound :
-    forall input, builtin_direct_contract (installed_builtin_state input).
-  Proof. intros input; exact (installed_builtin_direct_contract input). Qed.
+  Theorem source_builtin_observable_boundary :
+    forall input, builtin_observable_boundary (installed_builtin_state input).
+  Proof.
+    intros input; exact (installed_builtin_observable_boundary input).
+  Qed.
 End CallBuiltinFastConstructionExtracted.
-Print Assumptions CallBuiltinFastConstructionExtracted.source_builtin_runtime_sound.
+Print Assumptions
+  CallBuiltinFastConstructionExtracted.source_builtin_observable_boundary.
 '''
 
 
@@ -217,19 +270,20 @@ def generate_method_descriptor_call_construction_rocq(
     installed_method_descriptor_source_path :
       SuccessfulMethodDescriptorSourcePath;
     installed_method_descriptor_state : MethodDescriptorState;
-    installed_method_descriptor_direct_contract :
-      method_descriptor_direct_contract installed_method_descriptor_state;
+    installed_method_descriptor_observable_boundary :
+      method_descriptor_observable_boundary installed_method_descriptor_state;
   }.
-  Theorem source_method_descriptor_runtime_sound :
+  Theorem source_method_descriptor_observable_boundary :
     forall input,
-      method_descriptor_direct_contract
+      method_descriptor_observable_boundary
         (installed_method_descriptor_state input).
   Proof.
-    intros input; exact (installed_method_descriptor_direct_contract input).
+    intros input.
+    exact (installed_method_descriptor_observable_boundary input).
   Qed.
 End CallMethodDescriptorConstructionExtracted.
 Print Assumptions
-  CallMethodDescriptorConstructionExtracted.source_method_descriptor_runtime_sound.
+  CallMethodDescriptorConstructionExtracted.source_method_descriptor_observable_boundary.
 '''
 
 
@@ -262,9 +316,45 @@ def generate_one_arg_builtin_class_call_construction_rocq(
     forall kind (input : OneArgInstalledInput kind),
       one_arg_direct_contract kind (installed_one_arg_state input).
   Proof. intros kind input; exact (installed_one_arg_direct_contract input). Qed.
+
+  (** The CompCert path does not inherit the historical whole-call equality
+      above.  It carries only source-installed arity plus the observable
+      result-validation/periodic boundary selected for this exact builtin. *)
+  Record OneArgObservableInstalledInput (kind : OneArgKind) : Type := {
+    installed_observable_one_arg_source_path :
+      SuccessfulOneArgSourcePath kind;
+    installed_observable_one_arg_state : OneArgState;
+    installed_observable_one_arg_arity :
+      oparg
+        (one_arg_machine_state installed_observable_one_arg_state) = 1;
+    installed_observable_one_arg_boundary :
+      one_arg_observable_boundary
+        kind installed_observable_one_arg_state;
+  }.
+  Arguments installed_observable_one_arg_source_path {kind} _.
+  Arguments installed_observable_one_arg_state {kind} _.
+  Arguments installed_observable_one_arg_arity {kind} _.
+  Arguments installed_observable_one_arg_boundary {kind} _.
+  Theorem source_observable_one_arg_arity_sound :
+    forall kind (input : OneArgObservableInstalledInput kind),
+      oparg
+        (one_arg_machine_state
+          (installed_observable_one_arg_state input)) = 1.
+  Proof.
+    intros kind input. exact (installed_observable_one_arg_arity input).
+  Qed.
+  Theorem source_one_arg_observable_boundary_sound :
+    forall kind (input : OneArgObservableInstalledInput kind),
+      one_arg_observable_boundary kind
+        (installed_observable_one_arg_state input).
+  Proof.
+    intros kind input. exact (installed_observable_one_arg_boundary input).
+  Qed.
 End CallOneArgBuiltinClassConstructionExtracted.
 Print Assumptions
   CallOneArgBuiltinClassConstructionExtracted.source_one_arg_runtime_sound.
+Print Assumptions
+  CallOneArgBuiltinClassConstructionExtracted.source_one_arg_observable_boundary_sound.
 '''
 
 
@@ -272,7 +362,9 @@ def generate_fixed_purpose_one_arg_call_construction_rocq(
     report: FixedPurposeOneArgCallConstructionReport,
 ) -> str:
     module = "CallFixedPurposeOneArgConstructionExtracted"
-    return _header(report, module, "CallFixedPurpose") + r'''
+    return _header(
+        report, module, "CallNonPyGeneral CallFixedPurpose"
+    ) + r'''
   Inductive SuccessfulFixedPurposeSourcePath : FixedPurposeKind -> Type :=
   | BuiltinOSourcePath : SuccessfulFixedPurposeSourcePath CallBuiltinO
   | LenSourcePath : SuccessfulFixedPurposeSourcePath CallLen.
@@ -296,9 +388,45 @@ def generate_fixed_purpose_one_arg_call_construction_rocq(
     forall kind (input : FixedPurposeInstalledInput kind),
       fixed_direct_contract kind (installed_fixed_state input).
   Proof. intros kind input; exact (installed_fixed_direct_contract input). Qed.
+
+  (** CALL_LEN's CompCert path must not inherit the historical whole-call
+      equality stored in [FixedPurposeInstalledInput].  Its input carries
+      only the extracted arity fact, the cache-identity adequacy frontier,
+      the two source-derived generic residual conditions, and periodic
+      quiescence. *)
+  Record FixedPurposeLenInstalledInput : Type := {
+    installed_len_source_path : SuccessfulFixedPurposeSourcePath CallLen;
+    installed_len_state : FixedPurposeState;
+    installed_len_source_precondition :
+      fixed_source_precondition CallLen installed_len_state;
+    installed_len_cache_adequacy :
+      fixed_len_cache_adequate installed_len_state = true;
+    installed_len_recursion_entry :
+      fixed_len_generic_recursion_entry installed_len_state = true;
+    installed_len_result_validation :
+      fixed_len_result_validation_preserves installed_len_state = true;
+    installed_len_periodic_quiescence :
+      periodic_exception (fixed_non_py_state installed_len_state) = None;
+  }.
+  Theorem source_fixed_len_precondition_sound :
+    forall input : FixedPurposeLenInstalledInput,
+      fixed_source_precondition CallLen (installed_len_state input).
+  Proof. intros input; exact (installed_len_source_precondition input). Qed.
+  Theorem source_fixed_len_observable_boundary_sound :
+    forall input : FixedPurposeLenInstalledInput,
+      fixed_len_observable_boundary (installed_len_state input).
+  Proof.
+    intros input. repeat split.
+    - exact (installed_len_cache_adequacy input).
+    - exact (installed_len_recursion_entry input).
+    - exact (installed_len_result_validation input).
+    - exact (installed_len_periodic_quiescence input).
+  Qed.
 End CallFixedPurposeOneArgConstructionExtracted.
 Print Assumptions
   CallFixedPurposeOneArgConstructionExtracted.source_fixed_runtime_sound.
+Print Assumptions
+  CallFixedPurposeOneArgConstructionExtracted.source_fixed_len_observable_boundary_sound.
 '''
 
 
@@ -345,15 +473,15 @@ Module CallPyExactArgsConstructionExtracted.
     CallBuiltinFastConstructionExtracted.BuiltinInstalledInput.
   Definition installed_builtin_state :=
     CallBuiltinFastConstructionExtracted.installed_builtin_state.
-  Definition source_builtin_runtime_sound :=
-    CallBuiltinFastConstructionExtracted.source_builtin_runtime_sound.
+  Definition source_builtin_observable_boundary :=
+    CallBuiltinFastConstructionExtracted.source_builtin_observable_boundary.
 
   Definition MethodDescriptorInstalledInput :=
     CallMethodDescriptorConstructionExtracted.MethodDescriptorInstalledInput.
   Definition installed_method_descriptor_state :=
     CallMethodDescriptorConstructionExtracted.installed_method_descriptor_state.
-  Definition source_method_descriptor_runtime_sound :=
-    CallMethodDescriptorConstructionExtracted.source_method_descriptor_runtime_sound.
+  Definition source_method_descriptor_observable_boundary :=
+    CallMethodDescriptorConstructionExtracted.source_method_descriptor_observable_boundary.
 
   Definition OneArgInstalledInput :=
     CallOneArgBuiltinClassConstructionExtracted.OneArgInstalledInput.
@@ -374,5 +502,13 @@ Module CallPyExactArgsConstructionExtracted.
     CallFixedPurposeOneArgConstructionExtracted.source_fixed_precondition_sound.
   Definition source_fixed_runtime_sound :=
     CallFixedPurposeOneArgConstructionExtracted.source_fixed_runtime_sound.
+  Definition FixedPurposeLenInstalledInput :=
+    CallFixedPurposeOneArgConstructionExtracted.FixedPurposeLenInstalledInput.
+  Definition installed_len_state :=
+    CallFixedPurposeOneArgConstructionExtracted.installed_len_state.
+  Definition source_fixed_len_precondition_sound :=
+    CallFixedPurposeOneArgConstructionExtracted.source_fixed_len_precondition_sound.
+  Definition source_fixed_len_observable_boundary_sound :=
+    CallFixedPurposeOneArgConstructionExtracted.source_fixed_len_observable_boundary_sound.
 End CallPyExactArgsConstructionExtracted.
 '''

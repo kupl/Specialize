@@ -5621,7 +5621,10 @@ Module {module}.
        fixed_meth_o := {meth_o};
        fixed_cfunction_nonnull := true;
        fixed_recursion_ok := {recursion};
-       fixed_direct_completion := CallReturned 20 |}}.
+       fixed_direct_completion := CallReturned 20;
+       fixed_len_cache_adequate := true;
+       fixed_len_generic_recursion_entry := true;
+       fixed_len_result_validation_preserves := true |}}.
 
   Definition mutated_guard (input : FixedPurposeState) : bool :=
     {mutated_guard}.
@@ -5862,7 +5865,13 @@ Module {module}.
        builtin_callable_tag := 7;
        builtin_exact_cfunction := true;
        builtin_convention := MethOther;
-       builtin_direct_completion := CallReturned 20 |}}.
+       builtin_native_completion := fun convention =>
+         match convention with
+         | MethOther => CallReturned 10
+         | _ => CallReturned 20
+         end;
+       builtin_generic_recursion_entry := true;
+       builtin_result_validation_preserves := true |}}.
 
   Definition mutated_guard (input : BuiltinState) : bool :=
     match decode_call (builtin_machine_state input) with
@@ -5883,7 +5892,8 @@ Module {module}.
           apply_periodic
             (periodic_exception (builtin_non_py_state input))
             (complete_external_call (builtin_machine_state input) view
-              (builtin_direct_completion input))
+              (builtin_native_completion input
+                (expected_convention {kind})))
       | None => raise_without_pop
           (builtin_machine_state input) EInternalInvariant
       end

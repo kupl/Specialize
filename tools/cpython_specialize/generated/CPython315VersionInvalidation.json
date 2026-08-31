@@ -1,9 +1,9 @@
 {
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
+  "commit": "87b120fdb58afd8f7cb79daa87122334e295b70c",
+  "cpython_version": "3.16.0a0",
   "function_invalidation": {
     "clear_function": "func_clear_version",
-    "clear_protocol": "synchronized-wrapper-delegation",
+    "clear_protocol": "direct-interpreter-clear",
     "cleared_assignment": {
       "function": "func_clear_version",
       "source_line": 349,
@@ -17,116 +17,200 @@
           "func"
         ],
         "callee": "func_clear_version",
-        "function": "_PyFunction_ClearVersion",
-        "source_line": 362
+        "function": "PyFunction_SetDefaults",
+        "source_line": 441
+      },
+      {
+        "arguments": [
+          "interp",
+          "func"
+        ],
+        "callee": "func_clear_version",
+        "function": "PyFunction_SetVectorcall",
+        "source_line": 455
+      },
+      {
+        "arguments": [
+          "interp",
+          "func"
+        ],
+        "callee": "func_clear_version",
+        "function": "PyFunction_SetKwDefaults",
+        "source_line": 491
+      },
+      {
+        "arguments": [
+          "interp",
+          "func"
+        ],
+        "callee": "func_clear_version",
+        "function": "PyFunction_SetClosure",
+        "source_line": 530
+      },
+      {
+        "arguments": [
+          "interp",
+          "op"
+        ],
+        "callee": "func_clear_version",
+        "function": "func_set_code",
+        "source_line": 700
+      },
+      {
+        "arguments": [
+          "interp",
+          "op"
+        ],
+        "callee": "func_clear_version",
+        "function": "func_set_defaults",
+        "source_line": 852
+      },
+      {
+        "arguments": [
+          "interp",
+          "op"
+        ],
+        "callee": "func_clear_version",
+        "function": "func_set_kwdefaults",
+        "source_line": 900
+      },
+      {
+        "arguments": [
+          "_PyInterpreterState_GET ( )",
+          "op"
+        ],
+        "callee": "func_clear_version",
+        "function": "func_clear",
+        "source_line": 1184
       }
     ],
     "mutators": [
       {
         "clear_version_lines": [
-          453
+          441
         ],
         "function": "PyFunction_SetDefaults",
         "relevant_fields": [
           "func_defaults"
         ],
-        "source_line": 436
+        "source_line": 422
       },
       {
         "clear_version_lines": [
-          462
+          455
         ],
         "function": "PyFunction_SetVectorcall",
         "relevant_fields": [
           "vectorcall"
         ],
-        "source_line": 459
+        "source_line": 450
       },
       {
         "clear_version_lines": [
-          495
+          491
         ],
         "function": "PyFunction_SetKwDefaults",
         "relevant_fields": [
           "func_kwdefaults"
         ],
-        "source_line": 477
+        "source_line": 471
       },
       {
         "clear_version_lines": [
-          528
+          530
         ],
         "function": "PyFunction_SetClosure",
         "relevant_fields": [
           "func_closure"
         ],
-        "source_line": 511
+        "source_line": 510
       },
       {
         "clear_version_lines": [
-          688
+          700
         ],
         "function": "func_set_code",
         "relevant_fields": [
           "func_closure",
           "func_code"
         ],
-        "source_line": 645
+        "source_line": 655
       },
       {
         "clear_version_lines": [
-          775
+          852
         ],
         "function": "func_set_defaults",
         "relevant_fields": [
           "func_defaults"
         ],
-        "source_line": 752
+        "source_line": 827
       },
       {
         "clear_version_lines": [
-          818
+          900
         ],
         "function": "func_set_kwdefaults",
         "relevant_fields": [
           "func_kwdefaults"
         ],
-        "source_line": 795
+        "source_line": 875
+      },
+      {
+        "clear_version_lines": [
+          1184
+        ],
+        "function": "func_clear",
+        "relevant_fields": [
+          "func_closure",
+          "func_defaults",
+          "func_kwdefaults"
+        ],
+        "source_line": 1181
       }
     ],
     "source_file": "Objects/funcobject.c",
-    "synchronized_clear_function": "_PyFunction_ClearVersion"
+    "synchronized_clear_function": "func_clear_version"
   },
   "schema_version": 4,
   "type_invalidation": {
     "guarded_version_returns": [
       {
         "function": "_PyType_LookupStackRefAndVersion",
-        "source_line": 6324,
+        "source_line": 6182,
         "target": "return",
         "value": "entry_version"
       },
       {
         "function": "_PyType_LookupStackRefAndVersion",
-        "source_line": 6385,
+        "source_line": 6223,
         "target": "return",
         "value": "version_tag"
       }
     ],
-    "invalidator_function": "type_modified_unlocked",
+    "invalidator_function": "_PyType_Modified_Unlocked",
     "lookup_function": "_PyType_LookupStackRefAndVersion",
     "recursive_calls": [
       {
         "arguments": [
           "subclass"
         ],
-        "callee": "type_modified_unlocked",
-        "function": "type_modified_unlocked",
-        "source_line": 1206
+        "callee": "_PyType_Modified_Unlocked",
+        "function": "_PyType_Modified_Unlocked",
+        "source_line": 1134
       }
     ],
     "shared_keys_mutator_function": "insert_split_key",
-    "shared_keys_owner_invalidation_calls": [],
+    "shared_keys_owner_invalidation_calls": [
+      {
+        "arguments": [
+          "type"
+        ],
+        "callee": "_PyType_Modified_Unlocked",
+        "function": "insert_split_key",
+        "source_line": 1971
+      }
+    ],
     "shared_keys_source_file": "Objects/dictobject.c",
     "source_file": "Objects/typeobject.c",
     "version_clear_calls": [
@@ -136,8 +220,8 @@
           "0"
         ],
         "callee": "set_version_unlocked",
-        "function": "type_modified_unlocked",
-        "source_line": 1233
+        "function": "_PyType_Modified_Unlocked",
+        "source_line": 1161
       }
     ]
   }

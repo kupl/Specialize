@@ -1,36 +1,45 @@
 {
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-  "cpython_version": "3.15.0b4",
+  "commit": "87b120fdb58afd8f7cb79daa87122334e295b70c",
+  "cpython_version": "3.16.0a0",
   "schema_version": 4,
   "type_invalidation": {
     "guarded_version_returns": [
       {
         "function": "_PyType_LookupStackRefAndVersion",
-        "source_line": 6324,
+        "source_line": 6182,
         "target": "return",
         "value": "entry_version"
       },
       {
         "function": "_PyType_LookupStackRefAndVersion",
-        "source_line": 6385,
+        "source_line": 6223,
         "target": "return",
         "value": "version_tag"
       }
     ],
-    "invalidator_function": "type_modified_unlocked",
+    "invalidator_function": "_PyType_Modified_Unlocked",
     "lookup_function": "_PyType_LookupStackRefAndVersion",
     "recursive_calls": [
       {
         "arguments": [
           "subclass"
         ],
-        "callee": "type_modified_unlocked",
-        "function": "type_modified_unlocked",
-        "source_line": 1206
+        "callee": "_PyType_Modified_Unlocked",
+        "function": "_PyType_Modified_Unlocked",
+        "source_line": 1134
       }
     ],
     "shared_keys_mutator_function": "insert_split_key",
-    "shared_keys_owner_invalidation_calls": [],
+    "shared_keys_owner_invalidation_calls": [
+      {
+        "arguments": [
+          "type"
+        ],
+        "callee": "_PyType_Modified_Unlocked",
+        "function": "insert_split_key",
+        "source_line": 1971
+      }
+    ],
     "shared_keys_source_file": "Objects/dictobject.c",
     "source_file": "Objects/typeobject.c",
     "version_clear_calls": [
@@ -40,8 +49,8 @@
           "0"
         ],
         "callee": "set_version_unlocked",
-        "function": "type_modified_unlocked",
-        "source_line": 1233
+        "function": "_PyType_Modified_Unlocked",
+        "source_line": 1161
       }
     ]
   }

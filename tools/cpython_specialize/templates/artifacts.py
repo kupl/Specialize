@@ -462,6 +462,7 @@ def artifact_for_plan(plan: ProofPlan) -> ArtifactTarget | None:
         suffixes = {
             "BuiltinFast": "CallBuiltinFast",
             "BuiltinFastWithKeywords": "CallBuiltinFastWithKeywords",
+            "BuiltinO": "CallBuiltinO",
         }
         suffix = suffixes.get(kind or "")
         if suffix is None:

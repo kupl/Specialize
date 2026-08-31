@@ -56,8 +56,11 @@ class HeldoutConsumingBuiltinCallTests(unittest.TestCase):
             session = analyze_cpython(root)
             report = build_builtin_fast_call_construction_report(root)
             assert report.schema_version == 2
-            assert report.remaining_trusted_contracts[1] == (
-                "exact-builtin-fastcall-agrees-with-generic-vectorcall"
+            assert report.remaining_trusted_contracts == (
+                "periodic-check-preserves-call-outcome",
+                "same-native-cfunction-call-payload",
+                "generic-recursion-entry-and-restore-observation",
+                "generic-function-result-validation-observation",
             )
 
             expected = {
@@ -69,6 +72,10 @@ class HeldoutConsumingBuiltinCallTests(unittest.TestCase):
                     "builtin-fastcall-keywords-consuming",
                     "BuiltinFastWithKeywords",
                 ),
+                "CALL_BUILTIN_O": (
+                    "builtin-o",
+                    "BuiltinO",
+                ),
             }
             results = {}
             for name, (variant, kind) in expected.items():
@@ -76,7 +83,17 @@ class HeldoutConsumingBuiltinCallTests(unittest.TestCase):
                 assert call_capability(rule) == CALL_BUILTIN_FAST_CAPABILITY
                 evidence = call_builtin_construction_evidence(rule, report)
                 assert evidence.variant_id == variant
-                assert "consuming-cleanup" in evidence.execution_protocol
+                if name == "CALL_BUILTIN_O":
+                    assert "METH_O-trampoline" in evidence.execution_protocol
+                else:
+                    assert "consuming-cleanup" in evidence.execution_protocol
+                assert evidence.builtin_call_observable_ir is not None
+                assert evidence.builtin_call_observable_ir.fast_guard_effect_protocol == (
+                    "guard-evaluation-prefix-before-native-action"
+                )
+                assert evidence.builtin_call_observable_ir.fast_guard_layout_kind == (
+                    "inline-action-prefix"
+                )
 
                 match = match_rule(rule, construction_evidence=evidence)
                 assert match.status is MatchStatus.UNIQUE, match
@@ -94,18 +111,22 @@ class HeldoutConsumingBuiltinCallTests(unittest.TestCase):
                     source_root=root,
                 )
                 assert provisional.trust_status is TrustStatus.CONTRACTS_USED
-                assert [
+                assert {
                     item.semantic_boundary for item in provisional.contracts
-                ] == [
-                    "shared-periodic-exception-observation",
-                    "exact-cfunction-consuming-direct-call",
-                ]
+                } == {
+                    "source-assembled-specialized-transition",
+                    "source-effect-frontier-1",
+                    "source-effect-frontier-2",
+                    "source-effect-frontier-3",
+                    "source-effect-frontier-4",
+                }
                 generated = instantiate_rocq(
                     rule,
                     construction_evidence=evidence,
                     fact_provenance_sha256=(
                         provisional.fact_provenance_sha256
                     ),
+                    generic_path_ir=provisional.generic_path_ir,
                 )
                 validated = mark_positive_binding_validated(
                     provisional, generated
@@ -141,7 +162,9 @@ class HeldoutConsumingBuiltinCallTests(unittest.TestCase):
                         fast_action=replace(
                             rule.fast_action,
                             body=rule.fast_action.body.replace(
-                                (
+                                "_PyCFunction_TrampolineCall"
+                                if name == "CALL_BUILTIN_O"
+                                else (
                                     "_PyCFunctionFastWithKeywords_CAST"
                                     if "WITH_KEYWORDS" in name
                                     else "_PyCFunctionFast_CAST"
@@ -240,6 +263,7 @@ class HeldoutConsumingBuiltinCallTests(unittest.TestCase):
         self.assertEqual(set(result), {
             "CALL_BUILTIN_FAST",
             "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+            "CALL_BUILTIN_O",
         })
         self.assertNotEqual(
             result["CALL_BUILTIN_FAST"]["fingerprint"],

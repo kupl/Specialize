@@ -32,8 +32,8 @@ Module CallPyExactArgsConstructionExtracted.
     CallBuiltinFastConstructionExtracted.BuiltinInstalledInput.
   Definition installed_builtin_state :=
     CallBuiltinFastConstructionExtracted.installed_builtin_state.
-  Definition source_builtin_runtime_sound :=
-    CallBuiltinFastConstructionExtracted.source_builtin_runtime_sound.
+  Definition source_builtin_observable_boundary :=
+    CallBuiltinFastConstructionExtracted.source_builtin_observable_boundary.
 
   Definition MethodDescriptorInstalledInput :=
     CallMethodDescriptorConstructionExtracted.MethodDescriptorInstalledInput.

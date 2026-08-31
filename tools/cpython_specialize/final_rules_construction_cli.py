@@ -1,8 +1,12 @@
 from __future__ import annotations
 import argparse, json
 from pathlib import Path
+from .binary_extend_construction import build_binary_extend_construction_report
+from .binary_extend_construction_rocq_codegen import (
+    generate_binary_extend_construction_rocq,
+)
 from .final_rules_construction import build_final_rules_report
-from .final_rules_construction_rocq_codegen import generate_final_rules_rocq
+from .final_rules_construction_rocq_codegen import generate_call_alloc_init_rocq
 
 
 def _put(path: Path, data: str, check: bool) -> None:
@@ -23,7 +27,9 @@ def main() -> None:
     p.add_argument("--check", action="store_true")
     a = p.parse_args()
     report = build_final_rules_report(a.cpython_root)
-    binary, call = generate_final_rules_rocq(report)
+    binary_report = build_binary_extend_construction_report(a.cpython_root)
+    binary = generate_binary_extend_construction_rocq(binary_report)
+    call = generate_call_alloc_init_rocq(report)
     _put(a.report_out, json.dumps(report.to_dict(), indent=2, sort_keys=True) + "\n", a.check)
     _put(a.binary_rocq_out, binary, a.check)
     _put(a.call_rocq_out, call, a.check)

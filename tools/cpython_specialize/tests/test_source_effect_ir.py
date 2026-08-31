@@ -8,9 +8,12 @@ from tools.cpython_specialize.extractor import analyze_cpython_source_file
 from tools.cpython_specialize.source_effect_ir import (
     AtomicContract,
     CapabilityQuery,
+    GuardSelectedBranchQuery,
     ProofCapabilityQuery,
+    SourceCallGraphEdge,
     SourceEffectError,
     SourceEffectIndex,
+    SourceSpan,
     extend_source_primitive_catalog,
 )
 from tools.cpython_specialize.reviewed_atomic_catalog import (
@@ -185,6 +188,61 @@ class SourceEffectIRTests(unittest.TestCase):
                 ("SELECT_FIRST", "first"),
                 ("SELECT_SECOND", "second"),
             ),
+        )
+
+    def test_designated_initializer_keeps_complete_value_expression(
+        self,
+    ) -> None:
+        index = self._index(
+            """
+            typedef struct { unsigned long tp_flags; } RuntimeType;
+            enum { FEATURE_A = 1, FEATURE_B = 2 };
+            RuntimeType exact_type = {
+                .tp_flags = FEATURE_A | (1UL << 7) | FEATURE_B,
+            };
+            """
+        )
+        regions = tuple(
+            region
+            for region in index.regions
+            if region.region_kind == "initializer"
+            and region.provenance_name == "exact_type"
+        )
+        self.assertEqual(len(regions), 1)
+        bindings = regions[0].effects_of("bind")
+        self.assertEqual(len(bindings), 1)
+        self.assertEqual(bindings[0].subject, "tp_flags")
+        self.assertEqual(bindings[0].arguments[0], "RuntimeType")
+        self.assertEqual(
+            bindings[0].arguments[1].replace(" ", ""),
+            "FEATURE_A|(1UL<<7)|FEATURE_B",
+        )
+
+    def test_function_pointer_member_uses_declarator_name_in_layout(
+        self,
+    ) -> None:
+        index = self._index(
+            """
+            typedef struct {
+                void *ctx;
+                void (*release)(void *ctx, void *value);
+            } CallbackRecord;
+            void callback(void *ctx, void *value) {}
+            CallbackRecord callbacks = { 0, callback };
+            """
+        )
+        regions = tuple(
+            region
+            for region in index.regions
+            if region.region_kind == "initializer"
+            and region.provenance_name == "callbacks"
+        )
+        self.assertEqual(len(regions), 1)
+        self.assertEqual(
+            tuple(
+                effect.subject for effect in regions[0].effects_of("bind")
+            ),
+            ("release",),
         )
 
     def test_protocol_slot_field_mutation_fails_closed(self) -> None:
@@ -511,6 +569,172 @@ class SourceEffectIRTests(unittest.TestCase):
         )
         self.assertEqual(
             len(region.order_edges), max(0, len(region.effects) - 1)
+        )
+
+    def test_exact_selected_span_ignores_unselected_branch_mutation(
+        self,
+    ) -> None:
+        def bind(unselected_call: str):
+            index = self._index(
+                f"""static int selected_send(int guard) {{
+    int result = 0;
+    if (guard) {{
+        result = selected_step();
+        return result;
+    }}
+    result = {unselected_call}();
+    return result;
+}}
+"""
+            )
+            region = index.matching(CapabilityQuery(minimum_returns=2))[0]
+            selected = tuple(
+                (region, effect)
+                for effect in region.effects
+                if 4 <= effect.source_line <= 5
+            )
+            return index.bind_regions(
+                "guard-selected-branch",
+                (region,),
+                selected_effects=selected,
+                selected_source_spans=(SourceSpan("probe.c", 4, 5),),
+                reject_unknown_calls=False,
+            )
+
+        first = bind("unselected_step")
+        second = bind("mutated_unselected_step")
+        self.assertNotEqual(
+            first.region_semantic_hashes, second.region_semantic_hashes
+        )
+        self.assertEqual(
+            first.selected_source_spans,
+            (SourceSpan("probe.c", 4, 5),),
+        )
+        self.assertEqual(
+            first.source_effect_semantic_hash,
+            second.source_effect_semantic_hash,
+        )
+        self.assertEqual(
+            first.source_content_hash, second.source_content_hash
+        )
+        self.assertEqual(
+            first.interprocedural_binding_hash,
+            second.interprocedural_binding_hash,
+        )
+
+    def test_explicit_path_predicate_is_part_of_binding_identity(self) -> None:
+        index = self._index(
+            """static int choose(int guard) {
+    if (guard) {
+        return 1;
+    }
+    return 0;
+}
+"""
+        )
+        region = index.matching(CapabilityQuery(minimum_returns=2))[0]
+        fallback = tuple(
+            (region, effect)
+            for effect in region.effects
+            if effect.kind == "return" and effect.subject == "0"
+        )
+        self.assertEqual(len(fallback), 1)
+        false_path = index.bind_regions(
+            "selected-fallthrough",
+            (region,),
+            selected_effects=fallback,
+            path_predicates=(("guard", "false"),),
+            reject_unknown_calls=False,
+        )
+        true_path = index.bind_regions(
+            "selected-fallthrough",
+            (region,),
+            selected_effects=fallback,
+            path_predicates=(("guard", "true"),),
+            reject_unknown_calls=False,
+        )
+        self.assertEqual(
+            false_path.path_predicates, (("guard", "false"),)
+        )
+        self.assertNotEqual(
+            false_path.source_effect_semantic_hash,
+            true_path.source_effect_semantic_hash,
+        )
+        self.assertNotEqual(
+            false_path.interprocedural_binding_hash,
+            true_path.interprocedural_binding_hash,
+        )
+        self.assertEqual(
+            false_path.source_content_hash, true_path.source_content_hash
+        )
+
+    def test_exact_selected_span_hash_reads_source_override(self) -> None:
+        import os
+
+        cpython_root = Path(os.environ["CPYTHON_ROOT"]).resolve()
+        session = analyze_cpython_source_file(
+            cpython_root, cpython_root / "Python" / "bytecodes.c"
+        )
+        original_directory = tempfile.TemporaryDirectory()
+        override_directory = tempfile.TemporaryDirectory()
+        self.addCleanup(original_directory.cleanup)
+        self.addCleanup(override_directory.cleanup)
+        original = Path(original_directory.name) / "probe.c"
+        override = Path(override_directory.name) / "probe.c"
+        source = """static int selected_send(int guard) {
+    int result = 0;
+    if (guard) {
+        result = selected_step();
+        return result;
+    }
+    return 0;
+}
+"""
+        original.write_text(source)
+        override.write_text(source.replace(
+            "result = selected_step();",
+            "result = selected_step(); /* receipt mutation */",
+        ))
+
+        def binding(index: SourceEffectIndex):
+            region = index.matching(
+                CapabilityQuery(minimum_returns=2)
+            )[0]
+            selected = tuple(
+                (region, effect)
+                for effect in region.effects
+                if 4 <= effect.source_line <= 5
+            )
+            return index.bind_regions(
+                "guard-selected-branch",
+                (region,),
+                selected_effects=selected,
+                selected_source_spans=(SourceSpan("probe.c", 4, 5),),
+                reject_unknown_calls=False,
+            )
+
+        baseline = binding(SourceEffectIndex.build(
+            Path(original_directory.name),
+            session.analyzer.lexer,
+            ("probe.c",),
+        ))
+        changed = binding(SourceEffectIndex.build(
+            Path(original_directory.name),
+            session.analyzer.lexer,
+            ("probe.c",),
+            source_overrides={"probe.c": override},
+        ))
+        self.assertEqual(
+            baseline.source_effect_semantic_hash,
+            changed.source_effect_semantic_hash,
+        )
+        self.assertEqual(
+            baseline.interprocedural_binding_hash,
+            changed.interprocedural_binding_hash,
+        )
+        self.assertNotEqual(
+            baseline.source_content_hash,
+            changed.source_content_hash,
         )
 
     def test_wrapper_move_is_followed_interprocedurally(self) -> None:
@@ -1082,6 +1306,48 @@ class SourceEffectIRTests(unittest.TestCase):
         self.assertEqual(len(index.matching(CapabilityQuery(
             required_field_kinds=("bound-method-state",),
         ))), 1)
+
+    def test_frame_transfer_observable_fields_are_typed(self) -> None:
+        index = self._index(
+            """
+            static void transfer(State *tstate, Frame *frame,
+                                 Frame *pushed, Gen *gen, int oparg) {
+                gen->gi_exc_state.previous_item = tstate->exc_info;
+                tstate->exc_info = &gen->gi_exc_state;
+                frame->return_offset = oparg;
+                pushed->previous = frame;
+                frame = tstate->current_frame = pushed;
+                tstate->py_recursion_remaining--;
+            }
+            """
+        )
+        required = (
+            "exception-link-state",
+            "return-offset",
+            "frame-previous-link",
+            "current-frame",
+            "recursion-counter",
+        )
+        region = index.unique(
+            CapabilityQuery(
+                region_kinds=("function",),
+                required_field_kinds=required,
+            ),
+            purpose="observable frame-transfer fields",
+        )
+        definitions = {
+            (definition, effect.field_kind)
+            for effect in region.effects_of("write")
+            for definition in effect.definitions
+        }
+        self.assertTrue({
+            ("field:previous_item", "exception-link-state"),
+            ("field:exc_info", "exception-link-state"),
+            ("field:return_offset", "return-offset"),
+            ("field:previous", "frame-previous-link"),
+            ("field:current_frame", "current-frame"),
+            ("field:py_recursion_remaining", "recursion-counter"),
+        } <= definitions)
 
     def test_scoped_recursion_capability_rejects_deleted_decrement(self) -> None:
         index = self._index(
@@ -1670,6 +1936,369 @@ class SourceEffectIRTests(unittest.TestCase):
         self.assertFalse(
             any(region.effects_of("install") for region in index.regions)
         )
+
+    @staticmethod
+    def _guard_selected_contracts() -> dict[str, AtomicContract]:
+        return {
+            "prepare": AtomicContract(
+                "path-prefix", "pure", False, "test path prefix"
+            ),
+            "selected": AtomicContract(
+                "path-selector", "predicate", False,
+                "test selected-path predicate",
+            ),
+            "enter": AtomicContract(
+                "frame-entry", "frame", True, "test frame entry"
+            ),
+            "dispatch": AtomicContract(
+                "checked-frame-dispatch", "control", True,
+                "test checked dispatch",
+            ),
+            "fallback": AtomicContract(
+                "generic-call-boundary", "call", True,
+                "test unselected fallback",
+            ),
+            "prior": AtomicContract(
+                "prior-selector", "predicate", False,
+                "test prior selector",
+            ),
+            "noise": AtomicContract(
+                "unrelated-side-effect", "write", True,
+                "test unrelated observable effect",
+            ),
+        }
+
+    @staticmethod
+    def _guard_selected_query(
+        *,
+        prefix_policy: str = "pre-branch-and-condition-evaluation",
+        require_contiguous_span: bool = False,
+    ) -> GuardSelectedBranchQuery:
+        return GuardSelectedBranchQuery(
+            required_descendant_atomic_contracts=(
+                "frame-entry", "checked-frame-dispatch",
+            ),
+            required_selected_atomic_contracts=(
+                "path-prefix", "path-selector", "frame-entry",
+                "checked-frame-dispatch",
+            ),
+            forbidden_selected_atomic_contracts=(
+                "generic-call-boundary",
+            ),
+            prefix_policy=prefix_policy,
+            require_contiguous_span=require_contiguous_span,
+        )
+
+    @staticmethod
+    def _terminal_fallthrough_query(
+        *, selected_instruction: str = "CALL",
+    ) -> GuardSelectedBranchQuery:
+        return GuardSelectedBranchQuery(
+            direction="false",
+            required_descendant_atomic_contracts=(
+                "frame-entry", "checked-frame-dispatch",
+            ),
+            required_selected_atomic_contracts=(
+                "path-prefix", "path-selector",
+                "generic-call-boundary",
+            ),
+            forbidden_selected_atomic_contracts=(
+                "frame-entry", "checked-frame-dispatch",
+            ),
+            prefix_policy="terminal-complement-fallthrough",
+            selected_instruction=selected_instruction,
+        )
+
+    def test_guard_selected_branch_excludes_later_fallback(self) -> None:
+        base = """
+            static void route(void *value) {
+                prepare(value);
+                if (selected(value)) {
+                    enter(value);
+                    dispatch(value);
+                }
+                fallback(value);
+            }
+        """
+        changed = base.replace("fallback(value)", "unreviewed(value)")
+        before_index = self._index(
+            base, source_contracts=self._guard_selected_contracts()
+        )
+        after_index = self._index(
+            changed, source_contracts=self._guard_selected_contracts()
+        )
+        before_region = next(
+            region for region in before_index.regions
+            if region.provenance_name == "route"
+        )
+        after_region = next(
+            region for region in after_index.regions
+            if region.provenance_name == "route"
+        )
+        def selected_and_fallback_edges(region):
+            by_subject = {
+                effect.subject: effect
+                for effect in region.effects_of("call")
+            }
+            selected_subject = "enter"
+            fallback_subject = (
+                "fallback"
+                if "fallback" in by_subject
+                else "unreviewed"
+            )
+            return tuple(
+                SourceCallGraphEdge(
+                    caller_semantic_hash=region.semantic_hash,
+                    callee_semantic_hash=f"callee-{subject}",
+                    call_order=index,
+                    argument_bindings=(),
+                    source_file=region.span.source_file,
+                    source_line=by_subject[subject].source_line,
+                )
+                for index, subject in enumerate((
+                    selected_subject, fallback_subject
+                ))
+            )
+        before_slice, before = before_index.bind_guard_selected_branch(
+            "test-selected-frame-path",
+            (before_region,),
+            self._guard_selected_query(),
+            call_edges=selected_and_fallback_edges(before_region),
+        )
+        after_slice, after = after_index.bind_guard_selected_branch(
+            "test-selected-frame-path",
+            (after_region,),
+            self._guard_selected_query(),
+            call_edges=selected_and_fallback_edges(after_region),
+        )
+        self.assertEqual(before_slice.direction, "true")
+        self.assertEqual(
+            before.path_predicates,
+            ((before_slice.condition, "true"),),
+        )
+        self.assertNotIn(
+            "generic-call-boundary",
+            before_slice.selected_atomic_contracts,
+        )
+        self.assertEqual(len(before_slice.selected_call_edges), 1)
+        self.assertEqual(
+            before_slice.selected_call_edges[0].source_line,
+            next(
+                effect.source_line
+                for effect in before_region.effects_of("call")
+                if effect.subject == "enter"
+            ),
+        )
+        self.assertEqual(
+            before.source_effect_semantic_hash,
+            after.source_effect_semantic_hash,
+        )
+        self.assertEqual(
+            before.interprocedural_binding_hash,
+            after.interprocedural_binding_hash,
+        )
+        self.assertEqual(before.source_content_hash, after.source_content_hash)
+        self.assertEqual(
+            before_slice.selected_source_spans,
+            after_slice.selected_source_spans,
+        )
+
+    def test_guard_selected_branch_requires_selected_prefix_contract(self) -> None:
+        index = self._index(
+            """
+            static void route(void *value) {
+                if (selected(value)) {
+                    enter(value);
+                    dispatch(value);
+                }
+                fallback(value);
+            }
+            """,
+            source_contracts=self._guard_selected_contracts(),
+        )
+        region = next(
+            item for item in index.regions
+            if item.provenance_name == "route"
+        )
+        with self.assertRaisesRegex(SourceEffectError, "missing"):
+            index.guard_selected_branch_slice(
+                (region,), self._guard_selected_query()
+            )
+
+    def test_guard_selected_contiguous_slice_rejects_enclosed_effect(self) -> None:
+        index = self._index(
+            """
+            static void route(void *value) {
+                prepare(value);
+                if (prior(value)) {
+                    noise(value);
+                }
+                if (selected(value)) {
+                    enter(value);
+                    dispatch(value);
+                }
+                fallback(value);
+            }
+            """,
+            source_contracts=self._guard_selected_contracts(),
+        )
+        region = next(
+            item for item in index.regions
+            if item.provenance_name == "route"
+        )
+        with self.assertRaisesRegex(SourceEffectError, "missing"):
+            index.guard_selected_branch_slice(
+                (region,),
+                self._guard_selected_query(
+                    prefix_policy="unconditioned-to-first-descendant",
+                    require_contiguous_span=True,
+                ),
+            )
+
+    def test_terminal_complement_selects_implicit_false_fallthrough(
+        self,
+    ) -> None:
+        base = """
+            static void route(void *value) {
+                prepare(value);
+                if (selected(value)) {
+                    enter(value);
+                    unselected_detail(value);
+                    dispatch(value);
+                }
+                fallback(value, opcode == INSTRUMENTED_CALL);
+            }
+        """
+        changed = base.replace(
+            "unselected_detail(value)",
+            "unknown_frame_detail(value)",
+        )
+        indexes = tuple(
+            self._index(
+                source,
+                source_contracts=self._guard_selected_contracts(),
+            )
+            for source in (base, changed)
+        )
+        bound = []
+        slices = []
+        for index in indexes:
+            region = next(
+                item for item in index.regions
+                if item.provenance_name == "route"
+            )
+            selected, binding = index.bind_guard_selected_branch(
+                "test-terminal-complement",
+                (region,),
+                self._terminal_fallthrough_query(),
+            )
+            slices.append(selected)
+            bound.append(binding)
+        selected = slices[0]
+        self.assertEqual(selected.direction, "false")
+        self.assertEqual(len(selected.path_predicates), 2)
+        self.assertEqual(selected.path_predicates[-1], (
+            "opcode == INSTRUMENTED_CALL", "false"
+        ))
+        self.assertIn(
+            "generic-call-boundary", selected.selected_atomic_contracts
+        )
+        self.assertNotIn(
+            "frame-entry", selected.selected_atomic_contracts
+        )
+        self.assertNotIn(
+            "checked-frame-dispatch", selected.selected_atomic_contracts
+        )
+        self.assertGreaterEqual(len(selected.selected_source_spans), 2)
+        self.assertEqual(
+            bound[0].source_effect_semantic_hash,
+            bound[1].source_effect_semantic_hash,
+        )
+        self.assertEqual(
+            bound[0].interprocedural_binding_hash,
+            bound[1].interprocedural_binding_hash,
+        )
+        self.assertEqual(
+            bound[0].source_content_hash,
+            bound[1].source_content_hash,
+        )
+
+    def test_terminal_complement_instruction_selector_uses_join_key(
+        self,
+    ) -> None:
+        index = self._index(
+            """
+            static void route(void *value) {
+                prepare(value);
+                if (selected(value)) {
+                    enter(value);
+                    dispatch(value);
+                }
+                fallback(value, opcode == INSTRUMENTED_CALL);
+            }
+            """,
+            source_contracts=self._guard_selected_contracts(),
+        )
+        region = next(
+            item for item in index.regions
+            if item.provenance_name == "route"
+        )
+        selected = index.guard_selected_branch_slice(
+            (region,),
+            self._terminal_fallthrough_query(
+                selected_instruction="INSTRUMENTED_CALL"
+            ),
+        )
+        self.assertEqual(selected.path_predicates[-1], (
+            "opcode == INSTRUMENTED_CALL", "true"
+        ))
+
+    def test_terminal_complement_requires_terminal_capability(self) -> None:
+        index = self._index(
+            """
+            static void route(void *value) {
+                prepare(value);
+                if (selected(value)) {
+                    enter(value);
+                }
+                fallback(value, opcode == INSTRUMENTED_CALL);
+            }
+            """,
+            source_contracts=self._guard_selected_contracts(),
+        )
+        region = next(
+            item for item in index.regions
+            if item.provenance_name == "route"
+        )
+        with self.assertRaisesRegex(SourceEffectError, "missing"):
+            index.guard_selected_branch_slice(
+                (region,), self._terminal_fallthrough_query()
+            )
+
+    def test_terminal_complement_requires_instruction_selector_evidence(
+        self,
+    ) -> None:
+        index = self._index(
+            """
+            static void route(void *value) {
+                prepare(value);
+                if (selected(value)) {
+                    enter(value);
+                    dispatch(value);
+                }
+                fallback(value);
+            }
+            """,
+            source_contracts=self._guard_selected_contracts(),
+        )
+        region = next(
+            item for item in index.regions
+            if item.provenance_name == "route"
+        )
+        with self.assertRaisesRegex(SourceEffectError, "missing"):
+            index.guard_selected_branch_slice(
+                (region,), self._terminal_fallthrough_query()
+            )
 
 
 if __name__ == "__main__":

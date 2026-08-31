@@ -6,6 +6,10 @@ from enum import Enum
 import re
 from typing import Iterable
 
+from .contract_authority import (
+    derived_contract_authority_digest,
+    is_source_derived_contract_authority,
+)
 from .schema import ContractPredicate, ContractRequirement, ProofPlan
 
 
@@ -153,6 +157,17 @@ PURE_BINARY_CONTRACT_CATALOG = tuple(
 _VERSIONED_CONTRACT_ID = re.compile(
     r"^[a-z0-9][a-z0-9._-]*\.v[1-9][0-9]*$"
 )
+def _has_valid_contract_authority(contract: ContractRequirement) -> bool:
+    if contract.source_contract.startswith(("trusted:", "trusted-hybrid:")):
+        return True
+    if not is_source_derived_contract_authority(contract.source_contract):
+        return False
+    digest = derived_contract_authority_digest(contract.source_contract)
+    if digest is None or digest not in contract.provenance:
+        return False
+    if contract.source_contract.startswith("compcert-"):
+        return "CompCert " in contract.provenance
+    return "source" in contract.provenance.lower()
 
 
 def _diagnostic(
@@ -248,9 +263,7 @@ def lint_selected_contracts(
                         ),
                     )
                 )
-            if not contract.source_contract.startswith(
-                ("trusted:", "trusted-hybrid:")
-            ):
+            if not _has_valid_contract_authority(contract):
                 diagnostics.append(
                     _diagnostic(
                         ContractLintCode.MISSING_TRUSTED_SOURCE,
@@ -258,7 +271,8 @@ def lint_selected_contracts(
                         source_contract=source_contract,
                         opcodes=(plan.opcode,),
                         message=(
-                            f"{plan.opcode}: contract has no trusted source annotation"
+                            f"{plan.opcode}: contract has neither a reviewed "
+                            "source nor checked CompCert evidence annotation"
                         ),
                     )
                 )

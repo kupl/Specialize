@@ -37,22 +37,27 @@ SEND_GEN = SendVariantSpec(
     construction_kind="ordered-send-construction",
     installation_invariant="exact-generator-or-coroutine-first-selector",
     producer_consumer_protocol="generic-send-generator-first+inlined-frame-dispatch",
-    stability_protocol="runtime-no-pep523+exact-generator-or-coroutine+execution-claim",
+    stability_protocol=(
+        "runtime-no-pep523+recursion-budget+"
+        "exact-generator-or-coroutine+execution-claim"
+    ),
     execution_protocol="generator-frame-push+exception-state-link+return-offset+recursion-accounting",
-    guard_predicates=(None, None, "gen_try_set_executing"),
+    guard_predicates=(None, None, None, "gen_try_set_executing"),
     guard_conditions=(
         "IS_PEP523_HOOKED ( tstate )",
+        "tstate -> py_recursion_remaining <= 1",
         "Py_TYPE ( gen ) != & PyGen_Type && Py_TYPE ( gen ) != & PyCoro_Type",
         None,
     ),
     guard_semantic_kinds=(
         "no-pep523-hook",
+        "recursion-budget",
         "exact-generator-or-coroutine",
         "generator-execution-claim",
     ),
-    guard_exit_kinds=("DEOPT_IF", "EXIT_IF", "EXIT_IF"),
-    guard_offsets=((), (2, 0), (2, 0)),
-    guard_physical_offsets=((), ("2", "0"), ("2", "0")),
+    guard_exit_kinds=("DEOPT_IF", "DEOPT_IF", "EXIT_IF", "EXIT_IF"),
+    guard_offsets=((), (), (2, 0), (2, 0)),
+    guard_physical_offsets=((), (), ("2", "0"), ("2", "0")),
     action_kind="macro",
     action_input_arity=3,
     action_output_arity=0,
@@ -65,8 +70,11 @@ SEND_GEN = SendVariantSpec(
         "send-recursion-decrement",
     ),
     runtime_effects=(),
-    part_protocol="cache-skip+record+pep523-guard+generator-frame+frame-push",
-    exit_protocol=(("guard", "DEOPT_IF", "specialization_guard"),)
+    part_protocol=(
+        "cache-skip+record+pep523-guard+recursion-guard+"
+        "generator-frame+frame-push"
+    ),
+    exit_protocol=(("guard", "DEOPT_IF", "specialization_guard"),) * 2
     + (("guard", "EXIT_IF", "specialization_guard"),) * 2,
 )
 
@@ -130,6 +138,7 @@ _PARTS = {
     SEND_GEN.variant_id: (
         _skip(),
         _uop("auxiliary", ("tier2",), _THREE_PEEK, _THREE_PEEK),
+        _uop("guard:"),
         _uop("guard:"),
         _uop("guard:2,0", (), _GEN_FRAME_INPUTS, _GEN_FRAME_INPUTS),
         _uop("cleanup-pop", (), (_slot(),), ()),
@@ -199,10 +208,10 @@ def match_send(template: ExtractionAdapterSpec, rule: NormalizedRule) -> tuple[b
     if any(g.exit_kind not in {"EXIT_IF", "DEOPT_IF"} for g in rule.guards):
         return False, "SEND guard exits changed"
     if variant is SEND_GEN and (
-        rule.guards[0].stack_offsets
+        any(guard.stack_offsets for guard in rule.guards[:2])
         or any(
             guard.stack_offsets not in {(1, 0), (2, 0)}
-            for guard in rule.guards[1:]
+            for guard in rule.guards[2:]
         )
     ):
         return False, "SEND logical guard offsets changed"
@@ -211,10 +220,10 @@ def match_send(template: ExtractionAdapterSpec, rule: NormalizedRule) -> tuple[b
     ) != variant.guard_offsets:
         return False, "SEND logical guard offsets changed"
     if variant is SEND_GEN and (
-        rule.guards[0].physical_offsets
+        any(guard.physical_offsets for guard in rule.guards[:2])
         or any(
             guard.physical_offsets not in {("1", "0"), ("2", "0")}
-            for guard in rule.guards[1:]
+            for guard in rule.guards[2:]
         )
     ):
         return False, "SEND physical guard offsets changed"
@@ -225,7 +234,7 @@ def match_send(template: ExtractionAdapterSpec, rule: NormalizedRule) -> tuple[b
     roles = tuple(part.role for part in rule.parts)
     generator_parts_ok = (
         roles.count("inline-cache-skip") == 1
-        and sum(role.startswith("guard:") for role in roles) == 2
+        and sum(role.startswith("guard:") for role in roles) == 3
         and roles.count("cleanup-pop") == 1
         and roles.count("auxiliary") <= 1
         and all(

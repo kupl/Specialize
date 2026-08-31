@@ -8,14 +8,14 @@
       "classification": "specialization_guard",
       "condition": "! PyCFunction_CheckExact ( callable_o )",
       "exit_kind": "EXIT_IF",
-      "source_line": 4987,
+      "source_line": 4948,
       "uop": "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS"
     },
     {
       "classification": "specialization_guard",
       "condition": "PyCFunction_GET_FLAGS ( callable_o ) != ( METH_FASTCALL | METH_KEYWORDS )",
       "exit_kind": "EXIT_IF",
-      "source_line": 4987,
+      "source_line": 4948,
       "uop": "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS"
     }
   ],
@@ -34,20 +34,34 @@
       "self_or_null",
       "args"
     ],
+    "preconditions": [],
     "semantic_operation": null,
-    "source_line": 4993,
+    "source_line": 4954,
     "trusted_contract": "trusted:uop:_CALL_BUILTIN_FAST_WITH_KEYWORDS",
     "uop": "_CALL_BUILTIN_FAST_WITH_KEYWORDS"
   },
   "guards": [
     {
       "condition": "! PyCFunction_CheckExact ( callable_o )",
+      "condition_semantic_id": null,
+      "condition_semantic_sha256": null,
       "exit_kind": "EXIT_IF",
       "operands": [
         "callable"
       ],
       "predicate": "PyCFunction_CheckExact",
-      "source_line": 4987,
+      "predicate_logical_bindings": [
+        "callable"
+      ],
+      "predicate_operands": [
+        "callable_o"
+      ],
+      "predicate_physical_bindings": [
+        "oparg + 1"
+      ],
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
+      "source_line": 4948,
       "stack_offset_expressions": [
         "oparg + 1"
       ],
@@ -58,12 +72,19 @@
     },
     {
       "condition": "PyCFunction_GET_FLAGS ( callable_o ) != ( METH_FASTCALL | METH_KEYWORDS )",
+      "condition_semantic_id": null,
+      "condition_semantic_sha256": null,
       "exit_kind": "EXIT_IF",
       "operands": [
         "callable"
       ],
       "predicate": null,
-      "source_line": 4987,
+      "predicate_logical_bindings": [],
+      "predicate_operands": [],
+      "predicate_physical_bindings": [],
+      "predicate_semantic_id": null,
+      "predicate_semantic_sha256": null,
+      "source_line": 4948,
       "stack_offset_expressions": [
         "oparg + 1"
       ],
@@ -80,10 +101,12 @@
       "annotations": [
         "tier2"
       ],
+      "body_sha256": "1ef18a37679270ab4fa9385606d184254cd049583d7190b425e47a54ae1ce069",
+      "body_text": "{ RECORD_VALUE ( PyStackRef_AsPyObjectBorrow ( func ) ) ; }",
       "caches": [],
       "kind": "uop",
       "name": "_RECORD_CALLABLE",
-      "source_line": 6453,
+      "source_line": 6417,
       "stack": {
         "inputs": [
           {
@@ -125,7 +148,8 @@
             "used": false
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "kind": "skip",
@@ -139,10 +163,12 @@
     },
     {
       "annotations": [],
+      "body_sha256": "9458f256a3ea97d017a5d651c68b1058baf7224ff3b0580e34eab79f5c10ed3a",
+      "body_text": "{ PyObject * callable_o = PyStackRef_AsPyObjectBorrow ( callable ) ; EXIT_IF ( ! PyCFunction_CheckExact ( callable_o ) ) ; EXIT_IF ( PyCFunction_GET_FLAGS ( callable_o ) != ( METH_FASTCALL | METH_KEYWORDS ) ) ; }",
       "caches": [],
       "kind": "uop",
       "name": "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS",
-      "source_line": 4987,
+      "source_line": 4948,
       "stack": {
         "inputs": [
           {
@@ -184,14 +210,17 @@
             "used": false
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "9ed0061486333c09ac22ffa24463a90d0531a04d43842da0476e144ee3c63760",
+      "body_text": "{ int total_args = oparg ; _PyStackRef * arguments = args ; if ( ! PyStackRef_IsNull ( self_or_null ) ) { arguments -- ; total_args ++ ; } STAT_INC ( CALL , hit ) ; PyObject * res_o = _Py_BuiltinCallFastWithKeywords_StackRef ( callable , arguments , total_args ) ; if ( res_o == NULL ) { ERROR_NO_POP ( ) ; } _PyStackRef temp = callable ; callable = PyStackRef_FromPyObjectSteal ( res_o ) ; PyStackRef_CLOSE ( temp ) ; }",
       "caches": [],
       "kind": "uop",
       "name": "_CALL_BUILTIN_FAST_WITH_KEYWORDS",
-      "source_line": 4993,
+      "source_line": 4954,
       "stack": {
         "inputs": [
           {
@@ -233,14 +262,17 @@
             "used": true
           }
         ]
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [],
+      "body_sha256": "c3ba5f2d004c0729e1c893b2df72af707b34ac4e301a89f074b538c0e18222ce",
+      "body_text": "{ _PyStackRef_CloseStack ( args , oparg ) ; DEAD ( args ) ; }",
       "caches": [],
       "kind": "uop",
       "name": "_POP_TOP_OPARG",
-      "source_line": 384,
+      "source_line": 385,
       "stack": {
         "inputs": [
           {
@@ -251,16 +283,19 @@
           }
         ],
         "outputs": []
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [
         "pure"
       ],
+      "body_sha256": "ab037ff96d1a526883a1ef141e2d173f5e8c2e45de1283b1d8f7ff8932a7d59d",
+      "body_text": "{ PyStackRef_XCLOSE ( value ) ; }",
       "caches": [],
       "kind": "uop",
       "name": "_POP_TOP",
-      "source_line": 359,
+      "source_line": 360,
       "stack": {
         "inputs": [
           {
@@ -271,12 +306,15 @@
           }
         ],
         "outputs": []
-      }
+      },
+      "state_counter_accesses": []
     },
     {
       "annotations": [
         "replaced"
       ],
+      "body_sha256": "96af1aca5cb47a99e31a96c302f882ff2c68d9183f6fa6be8f0286a03beac2c5",
+      "body_text": "{ int err = check_periodics_at_end ( tstate , frame ) ; ERROR_IF ( err != 0 ) ; }",
       "caches": [],
       "kind": "uop",
       "name": "_CHECK_PERIODIC_AT_END",
@@ -284,7 +322,8 @@
       "stack": {
         "inputs": [],
         "outputs": []
-      }
+      },
+      "state_counter_accesses": []
     }
   ],
   "runtime_effects": [
@@ -292,7 +331,7 @@
       "classification": "python_exception",
       "condition": null,
       "primitive": "ERROR_NO_POP",
-      "source_line": 4993,
+      "source_line": 4954,
       "uop": "_CALL_BUILTIN_FAST_WITH_KEYWORDS"
     },
     {
@@ -303,11 +342,11 @@
       "uop": "_CHECK_PERIODIC_AT_END"
     }
   ],
-  "schema_version": 7,
+  "schema_version": 11,
   "source": {
-    "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
-    "cpython_version": "3.15.0b4",
+    "commit": "87b120fdb58afd8f7cb79daa87122334e295b70c",
+    "cpython_version": "3.16.0a0",
     "file": "Python/bytecodes.c",
-    "line": 5011
+    "line": 4972
   }
 }

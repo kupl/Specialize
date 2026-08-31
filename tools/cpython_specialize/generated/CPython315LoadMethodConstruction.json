@@ -42,7 +42,7 @@
     }
   ],
   "cache_size": 9,
-  "commit": "0a6fa6274a6c0ab38758302e85e1625920dbd2ad",
+  "commit": "87b120fdb58afd8f7cb79daa87122334e295b70c",
   "construction_source_file": "Python/specialize.c",
   "constructions": [
     {
@@ -63,15 +63,6 @@
           "written_value": "tp_version"
         },
         {
-          "execution_name": "keys_version",
-          "execution_uop": "_GUARD_KEYS_VERSION",
-          "layout_field": "keys_version",
-          "offset": 3,
-          "size": 2,
-          "writer": "write_u32",
-          "written_value": "shared_keys_version"
-        },
-        {
           "execution_name": "descr",
           "execution_uop": "_LOAD_ATTR_METHOD_WITH_VALUES",
           "layout_field": "descr",
@@ -88,23 +79,15 @@
           "cache_variable": "cache",
           "field": "type_version",
           "size": 2,
-          "source_line": 1341,
+          "source_line": 1343,
           "value": "tp_version",
-          "writer": "write_u32"
-        },
-        {
-          "cache_variable": "cache",
-          "field": "keys_version",
-          "size": 2,
-          "source_line": 1289,
-          "value": "shared_keys_version",
           "writer": "write_u32"
         },
         {
           "cache_variable": "cache",
           "field": "descr",
           "size": 4,
-          "source_line": 1342,
+          "source_line": 1344,
           "value": "descr",
           "writer": "write_ptr"
         }
@@ -119,30 +102,22 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2895,
+          "source_line": 2868,
           "uop": "_GUARD_TYPE_VERSION"
-        },
-        {
-          "name": "keys_version",
-          "offset": 3,
-          "size": 2,
-          "source_line": 4268,
-          "uop": "_GUARD_KEYS_VERSION"
         },
         {
           "name": "descr",
           "offset": 5,
           "size": 4,
-          "source_line": 4275,
+          "source_line": 4234,
           "uop": "_LOAD_ATTR_METHOD_WITH_VALUES"
         }
       ],
       "execution_guards": [
         "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
-        "! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid )",
-        "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version"
+        "! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )"
       ],
-      "execution_source_line": 4286,
+      "execution_source_line": 4245,
       "failure_checks": [
         {
           "condition": "! _PyObject_HasDeferredRefcount ( descr )",
@@ -150,7 +125,7 @@
           "feature_condition": [
             "defined(Py_GIL_DISABLED)"
           ],
-          "source_line": 1273,
+          "source_line": 1276,
           "specialization_failure": "SPEC_FAIL_ATTR_DESCR_NOT_DEFERRED",
           "success_assumption": "not (! _PyObject_HasDeferredRefcount ( descr ))"
         },
@@ -158,7 +133,7 @@
           "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1280,
+          "source_line": 1283,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (tp_flags & Py_TPFLAGS_INLINE_VALUES)"
         },
@@ -166,7 +141,7 @@
           "condition": "shared_keys_version == 0",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1285,
+          "source_line": 1288,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (shared_keys_version == 0)"
         },
@@ -174,7 +149,7 @@
           "condition": "dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1299,
+          "source_line": 1301,
           "specialization_failure": "SPEC_FAIL_OUT_OF_RANGE",
           "success_assumption": "not (dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET)"
         },
@@ -182,7 +157,7 @@
           "condition": "is_method",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1307,
+          "source_line": 1309,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (is_method)"
         },
@@ -190,13 +165,13 @@
           "condition": "dict",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1310,
+          "source_line": 1312,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (dict)"
         }
       ],
       "fast_contract": "trusted:uop:_LOAD_ATTR_METHOD_WITH_VALUES",
-      "install_source_line": 1290,
+      "install_source_line": 1292,
       "installation_branch_facts": [
         {
           "branch_taken": true,
@@ -215,32 +190,32 @@
         {
           "expression": "Py_TYPE ( owner )",
           "name": "owner_cls",
-          "source_line": 1267
+          "source_line": 1270
         },
         {
           "expression": "PyType_GetFlags ( owner_cls )",
           "name": "tp_flags",
-          "source_line": 1279
+          "source_line": 1282
         },
         {
           "expression": "MANAGED_DICT_OFFSET",
           "name": "dictoffset",
-          "source_line": 1295
+          "source_line": 1297
         },
         {
           "expression": "owner_cls -> tp_dictoffset",
           "name": "dictoffset",
-          "source_line": 1298
+          "source_line": 1300
         },
         {
           "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
           "name": "dict",
-          "source_line": 1309
+          "source_line": 1311
         }
       ],
       "target_expression": "is_method ? LOAD_ATTR_METHOD_WITH_VALUES : LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
       "target_opcode": "LOAD_ATTR_METHOD_WITH_VALUES",
-      "target_origin_line": 1290
+      "target_origin_line": 1292
     },
     {
       "assertions": [
@@ -260,15 +235,6 @@
           "written_value": "tp_version"
         },
         {
-          "execution_name": "keys_version",
-          "execution_uop": "_GUARD_KEYS_VERSION",
-          "layout_field": "keys_version",
-          "offset": 3,
-          "size": 2,
-          "writer": "write_u32",
-          "written_value": "shared_keys_version"
-        },
-        {
           "execution_name": "descr",
           "execution_uop": "_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
           "layout_field": "descr",
@@ -285,23 +251,15 @@
           "cache_variable": "cache",
           "field": "type_version",
           "size": 2,
-          "source_line": 1341,
+          "source_line": 1343,
           "value": "tp_version",
-          "writer": "write_u32"
-        },
-        {
-          "cache_variable": "cache",
-          "field": "keys_version",
-          "size": 2,
-          "source_line": 1289,
-          "value": "shared_keys_version",
           "writer": "write_u32"
         },
         {
           "cache_variable": "cache",
           "field": "descr",
           "size": 4,
-          "source_line": 1342,
+          "source_line": 1344,
           "value": "descr",
           "writer": "write_ptr"
         }
@@ -316,30 +274,22 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2895,
+          "source_line": 2868,
           "uop": "_GUARD_TYPE_VERSION"
-        },
-        {
-          "name": "keys_version",
-          "offset": 3,
-          "size": 2,
-          "source_line": 4268,
-          "uop": "_GUARD_KEYS_VERSION"
         },
         {
           "name": "descr",
           "offset": 5,
           "size": 4,
-          "source_line": 4312,
+          "source_line": 4271,
           "uop": "_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES"
         }
       ],
       "execution_guards": [
         "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
-        "! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid )",
-        "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version"
+        "! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )"
       ],
-      "execution_source_line": 4320,
+      "execution_source_line": 4279,
       "failure_checks": [
         {
           "condition": "! _PyObject_HasDeferredRefcount ( descr )",
@@ -347,7 +297,7 @@
           "feature_condition": [
             "defined(Py_GIL_DISABLED)"
           ],
-          "source_line": 1273,
+          "source_line": 1276,
           "specialization_failure": "SPEC_FAIL_ATTR_DESCR_NOT_DEFERRED",
           "success_assumption": "not (! _PyObject_HasDeferredRefcount ( descr ))"
         },
@@ -355,7 +305,7 @@
           "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1280,
+          "source_line": 1283,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (tp_flags & Py_TPFLAGS_INLINE_VALUES)"
         },
@@ -363,7 +313,7 @@
           "condition": "shared_keys_version == 0",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1285,
+          "source_line": 1288,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (shared_keys_version == 0)"
         },
@@ -371,7 +321,7 @@
           "condition": "dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1299,
+          "source_line": 1301,
           "specialization_failure": "SPEC_FAIL_OUT_OF_RANGE",
           "success_assumption": "not (dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET)"
         },
@@ -379,7 +329,7 @@
           "condition": "is_method",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1307,
+          "source_line": 1309,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (is_method)"
         },
@@ -387,13 +337,13 @@
           "condition": "dict",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1310,
+          "source_line": 1312,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (dict)"
         }
       ],
       "fast_contract": "trusted:uop:_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
-      "install_source_line": 1290,
+      "install_source_line": 1292,
       "installation_branch_facts": [
         {
           "branch_taken": true,
@@ -412,32 +362,32 @@
         {
           "expression": "Py_TYPE ( owner )",
           "name": "owner_cls",
-          "source_line": 1267
+          "source_line": 1270
         },
         {
           "expression": "PyType_GetFlags ( owner_cls )",
           "name": "tp_flags",
-          "source_line": 1279
+          "source_line": 1282
         },
         {
           "expression": "MANAGED_DICT_OFFSET",
           "name": "dictoffset",
-          "source_line": 1295
+          "source_line": 1297
         },
         {
           "expression": "owner_cls -> tp_dictoffset",
           "name": "dictoffset",
-          "source_line": 1298
+          "source_line": 1300
         },
         {
           "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
           "name": "dict",
-          "source_line": 1309
+          "source_line": 1311
         }
       ],
       "target_expression": "is_method ? LOAD_ATTR_METHOD_WITH_VALUES : LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
       "target_opcode": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
-      "target_origin_line": 1290
+      "target_origin_line": 1292
     },
     {
       "assertions": [
@@ -473,7 +423,7 @@
           "cache_variable": "cache",
           "field": "type_version",
           "size": 2,
-          "source_line": 1341,
+          "source_line": 1343,
           "value": "tp_version",
           "writer": "write_u32"
         },
@@ -481,7 +431,7 @@
           "cache_variable": "cache",
           "field": "descr",
           "size": 4,
-          "source_line": 1342,
+          "source_line": 1344,
           "value": "descr",
           "writer": "write_ptr"
         }
@@ -496,21 +446,21 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2895,
+          "source_line": 2868,
           "uop": "_GUARD_TYPE_VERSION"
         },
         {
           "name": "descr",
           "offset": 5,
           "size": 4,
-          "source_line": 4294,
+          "source_line": 4253,
           "uop": "_LOAD_ATTR_METHOD_NO_DICT"
         }
       ],
       "execution_guards": [
         "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
       ],
-      "execution_source_line": 4305,
+      "execution_source_line": 4264,
       "failure_checks": [
         {
           "condition": "! _PyObject_HasDeferredRefcount ( descr )",
@@ -518,7 +468,7 @@
           "feature_condition": [
             "defined(Py_GIL_DISABLED)"
           ],
-          "source_line": 1273,
+          "source_line": 1276,
           "specialization_failure": "SPEC_FAIL_ATTR_DESCR_NOT_DEFERRED",
           "success_assumption": "not (! _PyObject_HasDeferredRefcount ( descr ))"
         },
@@ -526,7 +476,7 @@
           "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1280,
+          "source_line": 1283,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (tp_flags & Py_TPFLAGS_INLINE_VALUES)"
         },
@@ -534,7 +484,7 @@
           "condition": "shared_keys_version == 0",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1285,
+          "source_line": 1288,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (shared_keys_version == 0)"
         },
@@ -542,7 +492,7 @@
           "condition": "dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1299,
+          "source_line": 1301,
           "specialization_failure": "SPEC_FAIL_OUT_OF_RANGE",
           "success_assumption": "not (dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET)"
         },
@@ -550,7 +500,7 @@
           "condition": "is_method",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1307,
+          "source_line": 1309,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (is_method)"
         },
@@ -558,13 +508,13 @@
           "condition": "dict",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1310,
+          "source_line": 1312,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (dict)"
         }
       ],
       "fast_contract": "trusted:uop:_LOAD_ATTR_METHOD_NO_DICT",
-      "install_source_line": 1305,
+      "install_source_line": 1307,
       "installation_branch_facts": [
         {
           "branch_taken": false,
@@ -588,32 +538,32 @@
         {
           "expression": "Py_TYPE ( owner )",
           "name": "owner_cls",
-          "source_line": 1267
+          "source_line": 1270
         },
         {
           "expression": "PyType_GetFlags ( owner_cls )",
           "name": "tp_flags",
-          "source_line": 1279
+          "source_line": 1282
         },
         {
           "expression": "MANAGED_DICT_OFFSET",
           "name": "dictoffset",
-          "source_line": 1295
+          "source_line": 1297
         },
         {
           "expression": "owner_cls -> tp_dictoffset",
           "name": "dictoffset",
-          "source_line": 1298
+          "source_line": 1300
         },
         {
           "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
           "name": "dict",
-          "source_line": 1309
+          "source_line": 1311
         }
       ],
       "target_expression": "is_method ? LOAD_ATTR_METHOD_NO_DICT : LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
       "target_opcode": "LOAD_ATTR_METHOD_NO_DICT",
-      "target_origin_line": 1305
+      "target_origin_line": 1307
     },
     {
       "assertions": [
@@ -649,7 +599,7 @@
           "cache_variable": "cache",
           "field": "type_version",
           "size": 2,
-          "source_line": 1341,
+          "source_line": 1343,
           "value": "tp_version",
           "writer": "write_u32"
         },
@@ -657,7 +607,7 @@
           "cache_variable": "cache",
           "field": "descr",
           "size": 4,
-          "source_line": 1342,
+          "source_line": 1344,
           "value": "descr",
           "writer": "write_ptr"
         }
@@ -672,21 +622,21 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2895,
+          "source_line": 2868,
           "uop": "_GUARD_TYPE_VERSION"
         },
         {
           "name": "descr",
           "offset": 5,
           "size": 4,
-          "source_line": 4328,
+          "source_line": 4287,
           "uop": "_LOAD_ATTR_NONDESCRIPTOR_NO_DICT"
         }
       ],
       "execution_guards": [
         "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"
       ],
-      "execution_source_line": 4337,
+      "execution_source_line": 4296,
       "failure_checks": [
         {
           "condition": "! _PyObject_HasDeferredRefcount ( descr )",
@@ -694,7 +644,7 @@
           "feature_condition": [
             "defined(Py_GIL_DISABLED)"
           ],
-          "source_line": 1273,
+          "source_line": 1276,
           "specialization_failure": "SPEC_FAIL_ATTR_DESCR_NOT_DEFERRED",
           "success_assumption": "not (! _PyObject_HasDeferredRefcount ( descr ))"
         },
@@ -702,7 +652,7 @@
           "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1280,
+          "source_line": 1283,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (tp_flags & Py_TPFLAGS_INLINE_VALUES)"
         },
@@ -710,7 +660,7 @@
           "condition": "shared_keys_version == 0",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1285,
+          "source_line": 1288,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (shared_keys_version == 0)"
         },
@@ -718,7 +668,7 @@
           "condition": "dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1299,
+          "source_line": 1301,
           "specialization_failure": "SPEC_FAIL_OUT_OF_RANGE",
           "success_assumption": "not (dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET)"
         },
@@ -726,7 +676,7 @@
           "condition": "is_method",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1307,
+          "source_line": 1309,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (is_method)"
         },
@@ -734,13 +684,13 @@
           "condition": "dict",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1310,
+          "source_line": 1312,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (dict)"
         }
       ],
       "fast_contract": "trusted:uop:_LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
-      "install_source_line": 1305,
+      "install_source_line": 1307,
       "installation_branch_facts": [
         {
           "branch_taken": false,
@@ -764,32 +714,32 @@
         {
           "expression": "Py_TYPE ( owner )",
           "name": "owner_cls",
-          "source_line": 1267
+          "source_line": 1270
         },
         {
           "expression": "PyType_GetFlags ( owner_cls )",
           "name": "tp_flags",
-          "source_line": 1279
+          "source_line": 1282
         },
         {
           "expression": "MANAGED_DICT_OFFSET",
           "name": "dictoffset",
-          "source_line": 1295
+          "source_line": 1297
         },
         {
           "expression": "owner_cls -> tp_dictoffset",
           "name": "dictoffset",
-          "source_line": 1298
+          "source_line": 1300
         },
         {
           "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
           "name": "dict",
-          "source_line": 1309
+          "source_line": 1311
         }
       ],
       "target_expression": "is_method ? LOAD_ATTR_METHOD_NO_DICT : LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
       "target_opcode": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
-      "target_origin_line": 1305
+      "target_origin_line": 1307
     },
     {
       "assertions": [
@@ -834,7 +784,7 @@
           "cache_variable": "cache",
           "field": "type_version",
           "size": 2,
-          "source_line": 1341,
+          "source_line": 1343,
           "value": "tp_version",
           "writer": "write_u32"
         },
@@ -842,7 +792,7 @@
           "cache_variable": "cache",
           "field": "dict_offset",
           "size": 1,
-          "source_line": 1319,
+          "source_line": 1321,
           "value": "( uint16_t ) dictoffset",
           "writer": "direct_uint16"
         },
@@ -850,7 +800,7 @@
           "cache_variable": "cache",
           "field": "descr",
           "size": 4,
-          "source_line": 1342,
+          "source_line": 1344,
           "value": "descr",
           "writer": "write_ptr"
         }
@@ -865,21 +815,21 @@
           "name": "type_version",
           "offset": 1,
           "size": 2,
-          "source_line": 2895,
+          "source_line": 2868,
           "uop": "_GUARD_TYPE_VERSION"
         },
         {
           "name": "dictoffset",
           "offset": 3,
           "size": 1,
-          "source_line": 4344,
+          "source_line": 4303,
           "uop": "_CHECK_ATTR_METHOD_LAZY_DICT"
         },
         {
           "name": "descr",
           "offset": 5,
           "size": 4,
-          "source_line": 4351,
+          "source_line": 4310,
           "uop": "_LOAD_ATTR_METHOD_LAZY_DICT"
         }
       ],
@@ -887,7 +837,7 @@
         "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version",
         "dict != NULL"
       ],
-      "execution_source_line": 4361,
+      "execution_source_line": 4320,
       "failure_checks": [
         {
           "condition": "! _PyObject_HasDeferredRefcount ( descr )",
@@ -895,7 +845,7 @@
           "feature_condition": [
             "defined(Py_GIL_DISABLED)"
           ],
-          "source_line": 1273,
+          "source_line": 1276,
           "specialization_failure": "SPEC_FAIL_ATTR_DESCR_NOT_DEFERRED",
           "success_assumption": "not (! _PyObject_HasDeferredRefcount ( descr ))"
         },
@@ -903,7 +853,7 @@
           "condition": "tp_flags & Py_TPFLAGS_INLINE_VALUES",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1280,
+          "source_line": 1283,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (tp_flags & Py_TPFLAGS_INLINE_VALUES)"
         },
@@ -911,7 +861,7 @@
           "condition": "shared_keys_version == 0",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1285,
+          "source_line": 1288,
           "specialization_failure": "SPEC_FAIL_OUT_OF_VERSIONS",
           "success_assumption": "not (shared_keys_version == 0)"
         },
@@ -919,7 +869,7 @@
           "condition": "dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1299,
+          "source_line": 1301,
           "specialization_failure": "SPEC_FAIL_OUT_OF_RANGE",
           "success_assumption": "not (dictoffset < 0 || dictoffset > INT16_MAX + MANAGED_DICT_OFFSET)"
         },
@@ -927,7 +877,7 @@
           "condition": "is_method",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1307,
+          "source_line": 1309,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (is_method)"
         },
@@ -935,13 +885,13 @@
           "condition": "dict",
           "failure_return": "0",
           "feature_condition": [],
-          "source_line": 1310,
+          "source_line": 1312,
           "specialization_failure": "SPEC_FAIL_ATTR_NOT_MANAGED_DICT",
           "success_assumption": "not (dict)"
         }
       ],
       "fast_contract": "trusted:uop:_LOAD_ATTR_METHOD_LAZY_DICT",
-      "install_source_line": 1320,
+      "install_source_line": 1322,
       "installation_branch_facts": [
         {
           "branch_taken": false,
@@ -965,35 +915,35 @@
         {
           "expression": "Py_TYPE ( owner )",
           "name": "owner_cls",
-          "source_line": 1267
+          "source_line": 1270
         },
         {
           "expression": "PyType_GetFlags ( owner_cls )",
           "name": "tp_flags",
-          "source_line": 1279
+          "source_line": 1282
         },
         {
           "expression": "MANAGED_DICT_OFFSET",
           "name": "dictoffset",
-          "source_line": 1295
+          "source_line": 1297
         },
         {
           "expression": "owner_cls -> tp_dictoffset",
           "name": "dictoffset",
-          "source_line": 1298
+          "source_line": 1300
         },
         {
           "expression": "FT_ATOMIC_LOAD_PTR_ACQUIRE ( * addr )",
           "name": "dict",
-          "source_line": 1309
+          "source_line": 1311
         }
       ],
       "target_expression": "LOAD_ATTR_METHOD_LAZY_DICT",
       "target_opcode": "LOAD_ATTR_METHOD_LAZY_DICT",
-      "target_origin_line": 1320
+      "target_origin_line": 1322
     }
   ],
-  "cpython_version": "3.15.0b4",
+  "cpython_version": "3.16.0a0",
   "layout_source_file": "Include/internal/pycore_code.h",
   "remaining_trusted_contracts": [
     "descriptor-classification+type-version-invalidation",

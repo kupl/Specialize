@@ -227,12 +227,34 @@ def _positive_dispatch_theorem(
     template_id: str | None = None,
 ) -> tuple[str, str, str]:
     declarations = _theorem_declarations(source)
+    positive_refinement_markers = (
+        "contextual_refinement",
+        "contextual_relational_refinement",
+        # This record contains both exact source/Clight receipts and the
+        # one-argument [contextual_refinement] field.  Treating only the
+        # projected field as a local refinement would make the dependency
+        # walker stop before the checked receipt constructor.
+        "OneArgSourceCheckedRefinement",
+        "FixedLenSourceCheckedRefinement",
+    )
+
+    def is_positive_refinement(statement: str) -> bool:
+        return (
+            any(
+                marker in statement
+                for marker in positive_refinement_markers
+            )
+            and not any(
+                f"~ {marker}" in statement
+                for marker in positive_refinement_markers
+            )
+        )
+
     candidates = tuple(
         (name, statement, proof)
         for name, statement, proof in declarations
-        if "contextual_refinement" in statement
+        if is_positive_refinement(statement)
         and "dispatch" in statement
-        and "~ contextual_refinement" not in statement
     )
     canonical = tuple(
         candidate
@@ -288,8 +310,7 @@ def _positive_dispatch_theorem(
     local_refinements = {
         local_name: local_proof
         for local_name, local_statement, local_proof in declarations
-        if "contextual_refinement" in local_statement
-        and "~ contextual_refinement" not in local_statement
+        if is_positive_refinement(local_statement)
     }
 
     def reaches_allowed_dependency(

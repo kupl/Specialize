@@ -18,7 +18,9 @@ SOURCE_DERIVED = "source-derived"
 CONTRACT_DERIVED = "contract-derived"
 
 _SOURCE_PATH = re.compile(
-    r"^(?P<path>[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\.(?:c|h|py))(?::|$)"
+    r"^(?P<path>(?:Makefile|"
+    r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\."
+    r"(?:h\.in|c|h|py)))(?::|$)"
 )
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 

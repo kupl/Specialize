@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import re
 import subprocess
 import sys
@@ -30,6 +31,10 @@ from .ir import (
 from .predicate_semantics import (
     PREDICATE_SEMANTIC_CATALOG,
     PredicateSemanticError,
+)
+from .guard_condition_semantics import (
+    GuardConditionSemanticError,
+    bind_guard_condition_semantics,
 )
 
 
@@ -89,9 +94,31 @@ def _load_cases_analyzer(cpython_root: Path) -> ModuleType:
     generator_dir = cpython_root / "Tools" / "cases_generator"
     if not generator_dir.is_dir():
         raise ExtractionError(f"missing CPython cases generator: {generator_dir}")
+
+    # CPython's cases generator uses top-level imports such as ``import lexer``
+    # and ``import parser``.  Consequently Python's normal module cache would
+    # silently combine the analyzer from one CPython checkout with the parser
+    # from another when several revisions are inspected in one process.  Keep
+    # already-created ExtractionSession objects valid, but evict cached
+    # cases-generator modules before loading a different checkout.
+    generator_dir = generator_dir.resolve()
+    cached_analyzer = sys.modules.get("analyzer")
+    cached_file = getattr(cached_analyzer, "__file__", None)
+    if cached_file is not None and Path(cached_file).resolve().parent == generator_dir:
+        return cached_analyzer
+    for name, module in tuple(sys.modules.items()):
+        module_file = getattr(module, "__file__", None)
+        if module_file is None:
+            continue
+        module_parent = Path(module_file).resolve().parent
+        if (
+            module_parent.name == "cases_generator"
+            and module_parent != generator_dir
+        ):
+            del sys.modules[name]
     sys.path.insert(0, str(generator_dir))
     try:
-        import analyzer  # type: ignore[import-not-found]
+        analyzer = importlib.import_module("analyzer")
     finally:
         sys.path.pop(0)
     return analyzer
@@ -807,14 +834,14 @@ def _uop_part(uop: Any) -> UopPart:
 
 
 def _classify_exit(condition: list[str]) -> str:
-    # A null result from the compact-int helpers is an allocation failure.
-    # Merely mentioning PyStackRef_IsNull is not sufficient: CALL and iterator
-    # specializations use it extensively to guard the interpreter's NULL
-    # stack sentinel (and exact-argument arithmetic contains a nested null
-    # test).  Treating all of those as allocation failures silently removed
-    # real specialization guards from the proof IR.
+    # The compact-int helpers document their null result as a non-raising
+    # signal: it can mean either that the result is not compact or that the
+    # opportunistic allocation failed.  In both cases EXIT_IF lowers to the
+    # family deopt target; it is not a Python allocation exception.  Merely
+    # mentioning PyStackRef_IsNull is not sufficient: CALL and iterator
+    # specializations also use the NULL stack sentinel as an input guard.
     if condition == ["PyStackRef_IsNull", "(", "res", ")"]:
-        return "allocation_failure"
+        return "non_raising_fallback"
     if "increfed" in condition or "_Py_IsOwnedByCurrentThread" in condition:
         return "free_threaded_retry"
     if condition == ["true"]:
@@ -869,11 +896,19 @@ def _extract_exits_and_guards(
                     )
             except PredicateSemanticError as error:
                 raise ExtractionError(f"{uop.name}: {error}") from error
+            condition_text = " ".join(condition)
+            try:
+                condition_semantic_binding = bind_guard_condition_semantics(
+                    condition_text,
+                    exit_kind,
+                )
+            except GuardConditionSemanticError as error:
+                raise ExtractionError(f"{uop.name}: {error}") from error
             guards.append(
                 GuardAtom(
                     uop=uop.name,
                     exit_kind=exit_kind,
-                    condition=" ".join(condition),
+                    condition=condition_text,
                     predicate=predicate,
                     operands=operands,
                     stack_offsets=offsets,
@@ -885,6 +920,16 @@ def _extract_exits_and_guards(
                     predicate_semantic_sha256=(
                         semantic_binding.semantic_sha256
                         if semantic_binding
+                        else None
+                    ),
+                    condition_semantic_id=(
+                        condition_semantic_binding.entry_id
+                        if condition_semantic_binding
+                        else None
+                    ),
+                    condition_semantic_sha256=(
+                        condition_semantic_binding.semantic_sha256
+                        if condition_semantic_binding
                         else None
                     ),
                     predicate_operands=predicate_operands,

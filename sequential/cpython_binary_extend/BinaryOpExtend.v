@@ -2,9 +2,11 @@ From Stdlib Require Import List Bool Arith.
 Import ListNotations.
 
 (** Logical observation boundary for CPython's descriptor-driven
-    [BINARY_OP_EXTEND].  Concrete descriptor helpers remain an explicit
-    imaginary-specification boundary: [action_contract] states that the
-    selected descriptor action implements the generic operation at its oparg. *)
+    [BINARY_OP_EXTEND].  The final positive theorem uses relations of
+    observable completions: CompCert supplies equality of the selected fast
+    and generic C execution relations, and an arbitrary observation quotient
+    is lifted through that equality.  The older deterministic completion
+    fields remain only for the guard-deletion counterexample below. *)
 Module CPythonBinaryOpExtend.
   Inductive value := VObject (identity : nat).
   Inductive exception := EHelper (identity : nat) | EStackUnderflow.
@@ -58,6 +60,104 @@ Module CPythonBinaryOpExtend.
 
   Definition action_contract (s : State) : Prop :=
     action_completion s = generic_completion s.
+
+  (** Relation-valued execution is the positive proof interface.  It avoids
+      choosing one result from a possibly nondeterministic external C call.
+      A CompCert certificate may therefore establish agreement without a
+      handwritten denotation for the opaque helper. *)
+  Definition completion_relation : Type := completion -> Prop.
+  Definition outcome_relation : Type := Outcome -> Prop.
+
+  Definition run_relation
+      (s : State) (completions : completion_relation) : outcome_relation :=
+    fun outcome =>
+      exists completed,
+        completions completed /\ run s completed = outcome.
+
+  Definition generic_binary_op_relation
+      (s : State) (generic_completions : completion_relation)
+      : outcome_relation :=
+    run_relation s generic_completions.
+
+  Definition specialized_extend_relation
+      (s : State) (fast_completions : completion_relation)
+      : outcome_relation :=
+    if guard_extend s
+    then run_relation s fast_completions
+    else fun outcome => outcome = Deoptimized s.
+
+  Definition deopt_relation (s : State) : State := s.
+
+  Definition contextual_relational_refinement
+      (implementation specification : outcome_relation) : Prop :=
+    forall outcome, implementation outcome <-> specification outcome.
+
+  Definition action_relational_contract
+      (fast_completions generic_completions : completion_relation) : Prop :=
+    forall completed,
+      fast_completions completed <-> generic_completions completed.
+
+  Theorem run_relation_agreement :
+    forall s fast_completions generic_completions,
+      action_relational_contract fast_completions generic_completions ->
+      contextual_relational_refinement
+        (run_relation s fast_completions)
+        (run_relation s generic_completions).
+  Proof.
+    intros s fast_completions generic_completions Hagreement outcome.
+    unfold run_relation.
+    split; intros [completed [Hcompleted Houtcome]].
+    - exists completed. split.
+      + apply (proj1 (Hagreement completed)). exact Hcompleted.
+      + exact Houtcome.
+    - exists completed. split.
+      + apply (proj2 (Hagreement completed)). exact Hcompleted.
+      + exact Houtcome.
+  Qed.
+
+  Theorem relational_refinement :
+    forall s fast_completions generic_completions,
+      action_relational_contract fast_completions generic_completions ->
+      guard_extend s = true ->
+      contextual_relational_refinement
+        (specialized_extend_relation s fast_completions)
+        (generic_binary_op_relation s generic_completions).
+  Proof.
+    intros s fast_completions generic_completions Hagreement Hguard.
+    unfold specialized_extend_relation, generic_binary_op_relation.
+    rewrite Hguard.
+    apply run_relation_agreement. exact Hagreement.
+  Qed.
+
+  Theorem relational_deopt_preservation :
+    forall s generic_completions,
+      guard_extend s = false ->
+      contextual_relational_refinement
+        (generic_binary_op_relation (deopt_relation s) generic_completions)
+        (generic_binary_op_relation s generic_completions).
+  Proof. intros s generic_completions _. intros outcome. reflexivity. Qed.
+
+  Definition dispatch_extend_relation
+      (s : State)
+      (fast_completions generic_completions : completion_relation)
+      : outcome_relation :=
+    if guard_extend s
+    then specialized_extend_relation s fast_completions
+    else generic_binary_op_relation (deopt_relation s) generic_completions.
+
+  Theorem relational_dispatch_matches_generic :
+    forall s fast_completions generic_completions,
+      action_relational_contract fast_completions generic_completions ->
+      contextual_relational_refinement
+        (dispatch_extend_relation s fast_completions generic_completions)
+        (generic_binary_op_relation s generic_completions).
+  Proof.
+    intros s fast_completions generic_completions Hagreement.
+    unfold dispatch_extend_relation.
+    destruct (guard_extend s) eqn:Hguard.
+    - apply relational_refinement; assumption.
+    - apply relational_deopt_preservation. exact Hguard.
+  Qed.
 
   Theorem guard_sufficient : forall s,
     guard_extend s = true ->

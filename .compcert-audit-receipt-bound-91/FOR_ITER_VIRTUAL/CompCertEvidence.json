@@ -1,0 +1,131 @@
+{
+  "branch_residualization_kind": "selected-true-for-iter-step",
+  "clight_ast_sha256": "cf8d8e5238d1827258d21c8a5ac84e2ce467b6f5663508736c03210e7b602fb9",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "32d7c6db2cb2f9ed684bfffd86919511a1ebf50f6a949274b5d758e15d0a8ca6",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "a0d3b4c8efbf8ecc75b3fe33ff7510db0c7d5be01af6fac1d87a614f9b2ea395",
+  "fast_body_sha256": "4269a82d5c6c0a56788fc72a7e2160c221cfcba713f5c27c39f52f4621d09aea",
+  "fast_source_line": 3878,
+  "frontier_contracts": [
+    "the FOR_ITER input state originates from the selected iterator producer and current type slots preserve that protocol"
+  ],
+  "generic_path_binding_sha256": "c775d8b9cc540366cebe4120cc8d7000d06f7f8decbade0e99948dd393ad1676",
+  "generic_path_semantic_sha256": "feec7874b666a82e2d583970db7910f9bd4b2abe515c631428f13adbe0bd22ea",
+  "generic_route_source_bindings": [
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:virtual-iteritem-step",
+      "Python/ceval.c",
+      3759,
+      3789,
+      "6dfd35b607d8c5394e93227bc2910d228e19253f5b2e5ab28ab8213719d2d06c"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:virtual-iteritem-step",
+      "Python/bytecodes.c",
+      3878,
+      3894,
+      "1cb329b7f8734f55b558c8460cb0966927c8101f832194af3dbf731a8ab31c3e"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:virtual-iteritem-step",
+      "Python/specialize.c",
+      2681,
+      2739,
+      "e14f36ec6d3d1067f6cc8ab50744d75e74946bb6078c93aaff4c20fc29ed667d"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:virtual-iteritem-step",
+      "Python/bytecodes.c",
+      3896,
+      3899,
+      "5518942bb3d1a546ccac81e130dc2f040228960da0a7459e1d72e081d03c12b8"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:virtual-iteritem-step",
+      "Python/ceval.c",
+      1117,
+      1149,
+      "6d05a474f048918a9293e31e43fb32a8e861fd391d25416fa45f9ca4c3764c95"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:virtual-iteritem-step",
+      "Python/bytecodes.c",
+      3874,
+      3876,
+      "c5b8e4a75a82b1dfdfa97b560edf4e0a6364977fc407ed5a53c2665e0301d39b"
+    ]
+  ],
+  "helper": null,
+  "macro_effect_semantic_sha256": "3bf491a5b62b11e32bdfc683dd61c56ed9a8464627323f92b1de0472f7e74511",
+  "macro_effect_source_witness_sha256": "bff8551037faa06764d7da86f86ec04c9f1690a5d45acffb8378e5213646c64b",
+  "observation_model_id": "cpython.for-iter.virtual-selected-item-index-control-error.v1",
+  "operation": "tagged-marker-iteration-dispatch",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedIteratorClightCertificate",
+  "rocq_certificate_sha256": "9708248e692f74df95ba6cd59d28214c3189509de91ccd6ab4885126d5cc4fd1",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "9f1b09a74ad1f164d09f28d790e293344e0a320d859d839555c296d9278c19f6",
+  "rocq_fast_function": "extracted_fast_guard_selected_iterator_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_iterator_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_iterator_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_iterator_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_iterator_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_iterator_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_iterator_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_iterator_execution_agreement",
+  "runtime_guard_conditions": [
+    "PyStackRef_IsNull ( null_or_index )"
+  ],
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_TOS_NOT_NULL",
+      0,
+      "Python/bytecodes.c",
+      3874,
+      "8b73519634ba0690683d1c4065071b7e7e8e0373b0b2eb32b124f68dac08face"
+    ]
+  ],
+  "schema_version": 6,
+  "selected_marker_kind": "tagged-index-next-or-popped",
+  "semantic_atoms": [
+    "assertion",
+    "control-transfer",
+    "exact-type-projection",
+    "exception-boundary",
+    "guard-control-exit",
+    "inline-cache-layout",
+    "iterator-boundary",
+    "iterator-marker-predicate",
+    "iterator-producer",
+    "monitoring-boundary",
+    "null-marker-write",
+    "stackref-borrow-projection",
+    "stackref-ownership",
+    "stackref-type-projection",
+    "tagged-index-codec",
+    "tagged-index-predicate"
+  ],
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.for-iter.dynamic-iteritem+selected-yield-exhaust-error.v1",
+  "source_projection_kind": "runtime-tagged-marker+shared-dynamic-iteritem+yield-or-exhaustion-or-error",
+  "status": "guard-selected-iterator-distinct-clight-kernel-checked",
+  "value_domain": "ordered-for-iter-construction",
+  "variant_id": "tagged-virtual-iteritem-step"
+}

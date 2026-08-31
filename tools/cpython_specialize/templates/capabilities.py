@@ -265,6 +265,7 @@ def call_capability(rule: SpecializationRule) -> str | None:
             {
                 "call-builtin-fast-direct-cast",
                 "call-builtin-fast-keywords-direct-cast",
+                "call-builtin-o-trampoline",
             }
         )
     ):
@@ -294,7 +295,6 @@ def call_capability(rule: SpecializationRule) -> str | None:
         return CALL_ONE_ARG_BUILTIN_CLASS_CAPABILITY
     if features.intersection(
         {
-            "call-builtin-o-trampoline",
             "call-len-helper",
         }
     ):

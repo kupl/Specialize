@@ -264,6 +264,8 @@ def build_run_manifest(
     selection_mode: str,
     kernel_check_requested: bool,
     plans: Iterable[ProofPlan],
+    compcert_supported_required: bool = False,
+    compcert_helper_actions_required: bool = False,
 ) -> RunManifest:
     cris_root = project_root / "CRIS"
     manifest = RunManifest(
@@ -277,6 +279,16 @@ def build_run_manifest(
             "tools.cpython_specialize.templates.cli",
             f"--{selection_mode}",
             *(('--kernel-check',) if kernel_check_requested else ()),
+            *(
+                ('--require-compcert-for-supported',)
+                if compcert_supported_required
+                else ()
+            ),
+            *(
+                ('--require-compcert-for-helper-actions',)
+                if compcert_helper_actions_required
+                else ()
+            ),
         ),
         source_version=source_version,
         source_commit=source_commit,

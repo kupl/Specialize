@@ -215,6 +215,18 @@ _C_OPERATOR_SEMANTICS = {
 }
 
 
+# These labels identify fields of CPython's public ``PyNumberMethods`` C ABI.
+# They are used only to keep the selected generic dispatch route distinct; for
+# exact (not necessarily compact) integers they do *not* assign a mathematical
+# meaning to the implementation leaf.  The proof authority for that case is
+# the shared C leaf reached by both paths.
+_NUMBER_SLOT_OPERATION = {
+    "nb_add": "add",
+    "nb_subtract": "subtract",
+    "nb_multiply": "multiply",
+}
+
+
 _RELEVANT_SOURCE_FILES = (
     "Include/pytypedefs.h",
     "Include/cpython/object.h",
@@ -542,6 +554,96 @@ def _region_text(
     return "\n".join(lines[region.span.start_line - 1 : region.span.end_line])
 
 
+def _matching_source_brace(text: str, opening: int) -> int:
+    """Return the matching brace while ignoring comments and literals."""
+
+    if opening < 0 or opening >= len(text) or text[opening] != "{":
+        raise GenericPathExtractionError("guarded source block has no opening brace")
+    depth = 0
+    index = opening
+    quoted: str | None = None
+    escaped = False
+    while index < len(text):
+        character = text[index]
+        following = text[index + 1] if index + 1 < len(text) else ""
+        if quoted is not None:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == quoted:
+                quoted = None
+            index += 1
+            continue
+        if character in {'"', "'"}:
+            quoted = character
+            index += 1
+            continue
+        if character == "/" and following == "/":
+            newline = text.find("\n", index + 2)
+            index = len(text) if newline < 0 else newline + 1
+            continue
+        if character == "/" and following == "*":
+            closing = text.find("*/", index + 2)
+            if closing < 0:
+                raise GenericPathExtractionError(
+                    "unterminated comment in guarded source block"
+                )
+            index = closing + 2
+            continue
+        if character == "{":
+            depth += 1
+        elif character == "}":
+            depth -= 1
+            if depth == 0:
+                return index
+        index += 1
+    raise GenericPathExtractionError("unterminated guarded source block")
+
+
+def _compact_long_guarded_block(
+    root: Path,
+    leaf: SourceEffectRegion,
+    overrides: Mapping[str, Path],
+) -> tuple[str, ContentAddressedSourceSpan]:
+    """Select only the true branch implied by the compact-pair guard."""
+
+    text = _region_text(root, leaf, overrides)
+    guard = re.search(
+        r"if\s*\(\s*_PyLong_BothAreCompact\s*\([^)]*\)\s*\)\s*\{",
+        text,
+    )
+    if guard is None:
+        raise GenericPathExtractionError(
+            "exact-compact context does not select one compact long branch"
+        )
+    opening = text.find("{", guard.start())
+    closing = _matching_source_brace(text, opening)
+    start_line = leaf.span.start_line + text.count("\n", 0, guard.start())
+    end_line = leaf.span.start_line + text.count("\n", 0, closing)
+    selected = text[guard.start() : closing + 1]
+    span = _line_span(
+        root,
+        leaf.span.source_file,
+        start_line,
+        end_line,
+        overrides,
+    )
+    # The line-addressed receipt may include indentation before the guard and
+    # trailing text after the closing brace.  Re-read and require that it has
+    # exactly one structurally selected compact block; downstream extraction
+    # binds the precise branch body as well.
+    selected_lines = _read_source(
+        root, leaf.span.source_file, overrides
+    ).splitlines()[start_line - 1 : end_line]
+    selected_line_text = "\n".join(selected_lines)
+    if selected.strip() not in selected_line_text:
+        raise GenericPathExtractionError(
+            "guarded compact branch line receipt is inconsistent"
+        )
+    return selected, span
+
+
 def _located_regex(
     root: Path,
     relative: str,
@@ -729,6 +831,8 @@ def extract_construction_guard_directed_generic_path(
     rule: SpecializationRule,
     cpython_root: Path,
     evidence: Any,
+    *,
+    source_overrides: Mapping[str, Path] | None = None,
 ) -> GenericPathIR:
     """Promote typed SourceEffect construction evidence to GenericPathIR.
 
@@ -753,7 +857,12 @@ def extract_construction_guard_directed_generic_path(
         raise GenericPathExtractionError(
             "construction generic path lacks generic/context bindings"
         )
-    if not source.semantic_atoms or not source.frontier_contracts:
+    relational_evidence_required = bool(
+        getattr(source, "relational_evidence_required", False)
+    )
+    if not source.semantic_atoms or (
+        not source.frontier_contracts and not relational_evidence_required
+    ):
         raise GenericPathExtractionError(
             "construction generic path lacks semantic atoms/frontier contracts"
         )
@@ -767,6 +876,10 @@ def extract_construction_guard_directed_generic_path(
             "construction generic/context source slices overlap"
         )
     root = cpython_root.resolve()
+    overrides = {
+        relative: path.resolve()
+        for relative, path in (source_overrides or {}).items()
+    }
     steps: list[GenericPathStep] = []
     content_hashes: list[str] = []
     for role, bindings in (
@@ -775,12 +888,17 @@ def extract_construction_guard_directed_generic_path(
         ("generic-specialized-relation", relational_bindings),
     ):
         for binding in bindings:
-            if not binding.source_spans:
+            evidence_spans = (
+                binding.selected_source_spans
+                if binding.selected_source_spans
+                else binding.source_spans
+            )
+            if not evidence_spans:
                 raise GenericPathExtractionError(
                     f"source binding {binding.capability} has no spans"
                 )
-            for span in binding.source_spans:
-                addressed = _content_span(root, span, {})
+            for span in evidence_spans:
+                addressed = _content_span(root, span, overrides)
                 content_hashes.append(addressed.content_sha256)
                 steps.append(_step(
                     kind=role,
@@ -841,6 +959,7 @@ def extract_construction_guard_directed_generic_path(
         "context": context.semantic_sha256,
         "transition_kind": source.transition_kind,
         "semantic_atoms": tuple(sorted(source.semantic_atoms)),
+        "relational_evidence_required": relational_evidence_required,
         "semantic_operation": operation,
         "value_domain": evidence.evidence_kind,
         "input_arity": len(rule.fast_action.inputs),
@@ -892,7 +1011,81 @@ def extract_construction_guard_directed_generic_path(
         source_content_hash=source_content_hash,
         semantic_sha256=semantic_sha256,
         binding_sha256=binding_sha256,
-        diagnostics=(),
+        diagnostics=(
+            ("relational-c-evidence-required",)
+            if relational_evidence_required
+            else ()
+        ),
+    )
+
+
+def extract_contains_guard_directed_generic_path(
+    rule: SpecializationRule,
+    cpython_root: Path,
+    evidence: Any,
+    *,
+    defer_action_agreement_to_c: bool = False,
+    source_overrides: Mapping[str, Path] | None = None,
+) -> GenericPathIR:
+    """Promote only the guard-selected membership protocol route.
+
+    The ordinary construction path retains the reviewed direct-membership
+    helper contract.  When the caller supplies relational C evidence, that
+    contract is unnecessary: fast and generic are routed to one opaque leaf,
+    so its hash/equality/unhashable implementation is never interpreted.
+    Context/profile frontiers remain explicit.
+    """
+
+    if (
+        rule.family != "CONTAINS_OP"
+        or rule.deopt.target != "CONTAINS_OP"
+        or evidence.evidence_kind != "contains-op-construction"
+        or evidence.guard_directed_source is None
+    ):
+        raise GenericPathExtractionError(
+            "membership generic path lacks construction evidence"
+        )
+    if not defer_action_agreement_to_c:
+        return extract_construction_guard_directed_generic_path(
+            rule,
+            cpython_root,
+            evidence,
+            source_overrides=source_overrides,
+        )
+
+    helper_frontier_marker = (
+        "reviewed dict/set membership helper contracts"
+    )
+    retained_frontier = tuple(
+        statement
+        for statement in evidence.remaining_contracts
+        if helper_frontier_marker not in statement
+    )
+    if (
+        evidence.variant_id == "exact-set-family-direct-membership"
+        and len(retained_frontier) != 1
+    ) or (
+        evidence.variant_id == "exact-dict-family-direct-membership"
+        and retained_frontier != evidence.remaining_contracts
+    ):
+        raise GenericPathExtractionError(
+            "membership helper frontier projection changed"
+        )
+    source = replace(
+        evidence.guard_directed_source,
+        frontier_contracts=retained_frontier,
+        relational_evidence_required=True,
+    )
+    promoted = replace(
+        evidence,
+        remaining_contracts=retained_frontier,
+        guard_directed_source=source,
+    )
+    return extract_construction_guard_directed_generic_path(
+        rule,
+        cpython_root,
+        promoted,
+        source_overrides=source_overrides,
     )
 
 
@@ -1185,6 +1378,8 @@ def extract_truthiness_guard_directed_generic_path(
     rule: SpecializationRule,
     cpython_root: Path,
     evidence: Any,
+    *,
+    defer_action_agreement_to_c: bool = False,
 ) -> GenericPathIR:
     """Extract only the generic truth branch reachable under an exact guard.
 
@@ -1290,7 +1485,11 @@ def extract_truthiness_guard_directed_generic_path(
         if effect.atomic_contract_id is not None
     } | {
         "exact-value-truth-slot-resolution",
-        "exact-value-truth-action-agreement",
+        *(
+            ()
+            if defer_action_agreement_to_c
+            else ("exact-value-truth-action-agreement",)
+        ),
     }))
     source = SimpleNamespace(
         transition_kind="guarded-exact-value-truth-transition",
@@ -1299,9 +1498,14 @@ def extract_truthiness_guard_directed_generic_path(
         context_bindings=(action_binding, route_binding),
         relational_bindings=(),
         frontier_contracts=(
-            "the selected exact-value truth leaf and direct specialized "
-            "primitive share the reviewed payload/result representation",
+            ()
+            if defer_action_agreement_to_c
+            else (
+                "the selected exact-value truth leaf and direct specialized "
+                "primitive share the reviewed payload/result representation",
+            )
         ),
+        relational_evidence_required=defer_action_agreement_to_c,
     )
     promoted_evidence = SimpleNamespace(
         guard_directed_source=source,
@@ -2236,8 +2440,17 @@ def extract_subscript_guard_directed_generic_path(
     rule: SpecializationRule,
     cpython_root: Path,
     evidence: Any,
+    *,
+    defer_action_agreement_to_c: bool = False,
 ) -> GenericPathIR:
-    """Follow NB_SUBSCR through ``PyObject_GetItem`` to one exact slot."""
+    """Follow NB_SUBSCR through ``PyObject_GetItem`` to one exact slot.
+
+    When ``defer_action_agreement_to_c`` is true, the selected slot provider
+    is retained only as an opaque routing symbol.  Its implementation body is
+    deliberately excluded from the generic slice: a later CompCert receipt
+    proves that fast and generic wrappers call that same C leaf and observes
+    only their common result/error/stack postlude.
+    """
 
     boundary = _SUBSCRIPT_BOUNDARIES.get(evidence.variant_id)
     if boundary is None or rule.family != "BINARY_OP":
@@ -2280,35 +2493,47 @@ def extract_subscript_guard_directed_generic_path(
         if len(selectors) != 1:
             raise GenericPathExtractionError("NB_SUBSCR provider changed")
 
-        type_region = _unique_region(index, type_name, kinds=("initializer",))
-        table_links = tuple(
-            effect
-            for effect in type_region.effects_of("bind")
-            if effect.subject == "tp_as_mapping"
-        )
-        if len(table_links) != 1:
-            raise GenericPathExtractionError(
-                "exact subscript type lost tp_as_mapping"
+        type_region = None
+        table = None
+        leaf = None
+        table_links = ()
+        slot_links = ()
+        leaf_effects = ()
+        if not defer_action_agreement_to_c:
+            type_region = _unique_region(
+                index, type_name, kinds=("initializer",)
             )
-        table = _unique_region(
-            index, table_links[0].value, kinds=("initializer",)
-        )
-        slot_links = tuple(
-            effect
-            for effect in table.effects_of("bind")
-            if effect.subject == "mp_subscript"
-        )
-        accepted_leaves = _SUBSCRIPT_LEAF_DIALECTS.get(
-            expected_leaf, frozenset({expected_leaf})
-        )
-        if len(slot_links) != 1 or slot_links[0].value not in accepted_leaves:
-            raise GenericPathExtractionError(
-                "exact subscript mapping slot provider changed"
+            table_links = tuple(
+                effect
+                for effect in type_region.effects_of("bind")
+                if effect.subject == "tp_as_mapping"
             )
-        leaf = _unique_region(
-            index, slot_links[0].value, kinds=("function",)
-        )
-        leaf_effects = _subscript_leaf_effects(leaf, mode)
+            if len(table_links) != 1:
+                raise GenericPathExtractionError(
+                    "exact subscript type lost tp_as_mapping"
+                )
+            table = _unique_region(
+                index, table_links[0].value, kinds=("initializer",)
+            )
+            slot_links = tuple(
+                effect
+                for effect in table.effects_of("bind")
+                if effect.subject == "mp_subscript"
+            )
+            accepted_leaves = _SUBSCRIPT_LEAF_DIALECTS.get(
+                expected_leaf, frozenset({expected_leaf})
+            )
+            if (
+                len(slot_links) != 1
+                or slot_links[0].value not in accepted_leaves
+            ):
+                raise GenericPathExtractionError(
+                    "exact subscript mapping slot provider changed"
+                )
+            leaf = _unique_region(
+                index, slot_links[0].value, kinds=("function",)
+            )
+            leaf_effects = _subscript_leaf_effects(leaf, mode)
 
         mapping_branches = tuple(
             effect
@@ -2342,15 +2567,28 @@ def extract_subscript_guard_directed_generic_path(
             )
         )
         generic_regions = (
-            generic_uop, dispatch, wrapper, type_region, table, leaf,
+            generic_uop,
+            dispatch,
+            wrapper,
+            *(
+                (type_region, table, leaf)
+                if not defer_action_agreement_to_c
+                else ()
+            ),
         )
         selected_generic = (
             *((generic_uop, effect) for effect in generic_uop.effects),
             (dispatch, selectors[0]),
             *((wrapper, effect) for effect in wrapper_effects),
-            (type_region, table_links[0]),
-            (table, slot_links[0]),
-            *((leaf, effect) for effect in leaf_effects),
+            *(
+                (
+                    (type_region, table_links[0]),
+                    (table, slot_links[0]),
+                    *((leaf, effect) for effect in leaf_effects),
+                )
+                if not defer_action_agreement_to_c
+                else ()
+            ),
         )
         generic_binding = index.bind_regions(
             "subscript-generic-exact-mapping-slot",
@@ -2359,8 +2597,14 @@ def extract_subscript_guard_directed_generic_path(
             call_edges=tuple(dict.fromkeys((
                 *_internal_call_edges(index, generic_regions),
                 _binding_edge(dispatch, selectors[0], wrapper),
-                _binding_edge(type_region, table_links[0], table),
-                _binding_edge(table, slot_links[0], leaf),
+                *(
+                    (
+                        _binding_edge(type_region, table_links[0], table),
+                        _binding_edge(table, slot_links[0], leaf),
+                    )
+                    if not defer_action_agreement_to_c
+                    else ()
+                ),
             ))),
             reject_unknown_calls=False,
         )
@@ -2404,7 +2648,11 @@ def extract_subscript_guard_directed_generic_path(
         if effect.atomic_contract_id is not None
     } | {
         "exact-mapping-slot-resolution",
-        "subscript-fast-slot-agreement",
+        *(
+            ()
+            if defer_action_agreement_to_c
+            else ("subscript-fast-slot-agreement",)
+        ),
     }))
     source = SimpleNamespace(
         transition_kind="guarded-exact-container-subscript",
@@ -2412,9 +2660,15 @@ def extract_subscript_guard_directed_generic_path(
         generic_bindings=(generic_binding,),
         context_bindings=(action_binding, route_binding),
         relational_bindings=(),
+        relational_evidence_required=defer_action_agreement_to_c,
         frontier_contracts=(
-            "the selected exact-container mp_subscript leaf and the direct "
-            "fast primitive agree on value, exception, and ownership results",
+            ()
+            if defer_action_agreement_to_c
+            else (
+                "the selected exact-container mp_subscript leaf and the "
+                "direct fast primitive agree on value, exception, and "
+                "ownership results",
+            )
         ),
     )
     promoted_evidence = SimpleNamespace(
@@ -3209,19 +3463,43 @@ def _arithmetic_primitive(
     root: Path,
     leaf: SourceEffectRegion,
     boundary: PredicateTypeBoundary,
+    normal_slot: str,
     overrides: Mapping[str, Path],
 ) -> tuple[str, GenericPathStep, tuple[SemanticFrontierItem, ...]]:
     text = _region_text(root, leaf, overrides)
     compact_integer = boundary.value_domain == "exact-compact-int"
     if boundary.exact_type_object == "PyLong_Type":
-        if compact_integer and "_PyLong_BothAreCompact" not in text:
-            raise GenericPathExtractionError(
-                "exact-compact context does not select a compact long branch"
-            )
+        if not compact_integer:
+            try:
+                operation = _NUMBER_SLOT_OPERATION[normal_slot]
+            except KeyError as error:
+                raise GenericPathExtractionError(
+                    "selected exact-int number slot has no relational "
+                    f"binary identity: {normal_slot}"
+                ) from error
+            # An exact-int guard does not imply the compact sub-branch inside
+            # long_add/long_sub/long_mul.  Do not inspect that sub-branch and
+            # do not request a contract for the arbitrary-precision body.
+            # Instead record the implementation leaf as an opaque transition;
+            # CompCert later checks that the specialized wrapper and this
+            # guard-selected generic route call this same leaf with the same
+            # operands.
+            return operation, _step(
+                kind="primitive-transition",
+                transition="shared-c-implementation-leaf",
+                source_symbol=leaf.provenance_name,
+                source_span=_content_span(root, leaf.span, overrides),
+                branch_outcomes=("exact-type-number-slot-selected",),
+                input_roles=("left-object", "right-object"),
+                output_roles=("opaque-python-result",),
+            ), ()
+        selected_text, selected_span = _compact_long_guarded_block(
+            root, leaf, overrides
+        )
         expression = re.search(
             r"medium_value\s*\([^)]*\)\s*(?P<operator>[+*\-])\s*"
             r"medium_value\s*\([^)]*\)",
-            text,
+            selected_text,
         )
         if expression is None:
             # Exact-but-not-compact operations legitimately reach the full
@@ -3232,7 +3510,7 @@ def _arithmetic_primitive(
                 "selected long implementation has no source-derived "
                 "single arithmetic primitive under this context"
             )
-        boxer = re.search(r"_PyLong_FromSTwoDigits\s*\(", text)
+        boxer = re.search(r"_PyLong_FromSTwoDigits\s*\(", selected_text)
         if boxer is None:
             raise GenericPathExtractionError(
                 "compact long path lacks its result boxing boundary"
@@ -3240,14 +3518,19 @@ def _arithmetic_primitive(
         selected_calls = tuple(
             effect
             for effect in leaf.effects_of("call")
-            if not effect.branch_conditions
-            or any(
-                "_PyLong_BothAreCompact" in condition
-                and direction == "true"
-                for condition, direction in zip(
-                    effect.branch_conditions,
-                    effect.branch_directions,
-                    strict=True,
+            if selected_span.start_line
+            <= effect.source_line
+            <= selected_span.end_line
+            and (
+                not effect.branch_conditions
+                or any(
+                    "_PyLong_BothAreCompact" in condition
+                    and direction == "true"
+                    for condition, direction in zip(
+                        effect.branch_conditions,
+                        effect.branch_directions,
+                        strict=True,
+                    )
                 )
             )
         )
@@ -3268,7 +3551,7 @@ def _arithmetic_primitive(
             )
         operator = expression.group("operator")
         operation = _C_OPERATOR_SEMANTICS[operator]
-        span = _content_span(root, leaf.span, overrides)
+        span = selected_span
         step = _step(
             kind="primitive-transition",
             transition=f"c-arithmetic:{operation}",
@@ -3480,7 +3763,7 @@ def extract_guard_directed_generic_path(
     )
     steps.extend(wrapper_steps)
     operation, primitive_step, frontier = _arithmetic_primitive(
-        root, leaf, type_boundary, overrides
+        root, leaf, type_boundary, normal_slot, overrides
     )
     steps.append(primitive_step)
 

@@ -223,15 +223,25 @@ def parse_typed_effect_grammar(
     production cannot reinterpret the same rule as a weaker transition.
     """
 
-    helper = _helper_result(
-        synthesize_automatic_adapter(
+    try:
+        helper_synthesis = synthesize_automatic_adapter(
             source_rule,
             normalized,
             proof_effect_ir,
             helper_contracts=helper_contracts,
-        ),
-        normalized,
-    )
+        )
+    except ValueError as error:
+        production = TYPED_EFFECT_PRODUCTIONS[0]
+        return TypedEffectGrammarResult(
+            status="rejected",
+            production_id=production.production_id,
+            adapter_kind=production.adapter_kind,
+            renderer_id=None,
+            adapter=None,
+            contract=None,
+            diagnostics=(str(error),),
+        )
+    helper = _helper_result(helper_synthesis, normalized)
     if helper.status != "not-applicable":
         layout = parse_typed_layout(normalized)
         if layout.status != "ready" or layout.layout is None:

@@ -112,6 +112,32 @@ Proof. exact extracted_conditional_contextual_refinement. Qed.
             name, "extracted_conditional_contextual_refinement"
         )
 
+    def test_positive_validator_accepts_relational_observation_theorem(
+        self,
+    ) -> None:
+        source = """
+Theorem extracted_conditional_contextual_refinement :
+  forall input,
+    contextual_relational_refinement
+      (extracted_dispatch input) (extracted_generic input).
+Proof.
+  exact (CPythonSpecialization.conditional_contextual_refinement
+    extracted_semantics extracted_proof_obligations).
+Qed.
+
+Theorem extracted_dispatch_matches_generic : forall input outcome,
+  extracted_dispatch input outcome <-> extracted_generic input outcome.
+Proof.
+  intros input outcome.
+  exact (extracted_conditional_contextual_refinement input outcome).
+Qed.
+"""
+        name, statement, _ = _positive_dispatch_theorem(source)
+        self.assertEqual(
+            name, "extracted_conditional_contextual_refinement"
+        )
+        self.assertIn("contextual_relational_refinement", statement)
+
     def test_call_kw_python_soundness_selects_direct_and_bound_variants(
         self,
     ) -> None:
@@ -126,6 +152,107 @@ Proof. exact extracted_conditional_contextual_refinement. Qed.
                     ),
                     project_root=self.project_root,
                 )
+
+    def test_one_arg_call_soundness_selects_compcert_observation_variant(
+        self,
+    ) -> None:
+        entry = soundness_for("call.exact-builtin-class-one-arg.v1")
+        variants = {
+            variant.theorem_name: variant
+            for variant in entry.theorem_variants
+        }
+        theorem = (
+            "CPythonCallOneArg.one_arg_refinement_with_clight_receipt"
+        )
+        self.assertIn(theorem, variants)
+        variant = variants[theorem]
+        source = "\n".join(
+            entry.generated_markers + variant.generated_markers
+        )
+        self.assertIs(selected_theorem_variant(entry, source), variant)
+        validate_generated_template_instantiation(
+            entry.template_id,
+            source,
+            project_root=self.project_root,
+        )
+
+    def test_positive_validator_follows_one_arg_checked_receipt_record(
+        self,
+    ) -> None:
+        source = """
+Theorem extracted_source_checked_refinement :
+  forall input, OneArgSourceCheckedRefinement action residual kind input.
+Proof. intros input. eapply one_arg_refinement_with_clight_receipt. Qed.
+
+Theorem extracted_refinement :
+  forall input, contextual_refinement (specialized input) (generic input).
+Proof.
+  intros input. destruct (extracted_source_checked_refinement input).
+  exact one_arg_checked_outcome_refinement0.
+Qed.
+
+Theorem extracted_conditional_contextual_refinement :
+  forall input, contextual_refinement (dispatch input) (generic input).
+Proof. intros input. apply extracted_refinement. Qed.
+
+Theorem extracted_dispatch_matches_generic :
+  forall input, contextual_refinement (dispatch input) (generic input).
+Proof. exact extracted_conditional_contextual_refinement. Qed.
+"""
+        name, _, _ = _positive_dispatch_theorem(
+            source, "call.exact-builtin-class-one-arg.v1"
+        )
+        self.assertEqual(name, "extracted_dispatch_matches_generic")
+
+    def test_positive_validator_follows_fixed_len_checked_receipt_record(
+        self,
+    ) -> None:
+        source = """
+Theorem extracted_source_checked_refinement :
+  forall input, FixedLenSourceCheckedRefinement action residual input.
+Proof. intros input. eapply fixed_len_refinement_with_clight_receipt. Qed.
+
+Theorem extracted_refinement :
+  forall input, contextual_refinement (specialized input) (generic input).
+Proof.
+  intros input. destruct (extracted_source_checked_refinement input).
+  exact fixed_len_checked_outcome_refinement0.
+Qed.
+
+Theorem extracted_conditional_contextual_refinement :
+  forall input, contextual_refinement (dispatch input) (generic input).
+Proof. intros input. apply extracted_refinement. Qed.
+
+Theorem extracted_dispatch_matches_generic :
+  forall input, contextual_refinement (dispatch input) (generic input).
+Proof. exact extracted_conditional_contextual_refinement. Qed.
+"""
+        name, _, _ = _positive_dispatch_theorem(
+            source, "call.fixed-purpose-native-one-arg.v1"
+        )
+        self.assertEqual(name, "extracted_dispatch_matches_generic")
+
+    def test_fixed_len_soundness_selects_checked_compcert_variant(
+        self,
+    ) -> None:
+        entry = soundness_for("call.fixed-purpose-native-one-arg.v1")
+        theorem = (
+            "CPythonCallFixedPurpose."
+            "fixed_len_refinement_with_clight_receipt"
+        )
+        variant = next(
+            item for item in entry.theorem_variants
+            if item.theorem_name == theorem
+        )
+        source = "\n".join(
+            entry.generated_markers + variant.generated_markers
+        )
+        self.assertIs(selected_theorem_variant(entry, source), variant)
+        validate_generated_template_instantiation(
+            entry.template_id,
+            source,
+            project_root=self.project_root,
+        )
 
     def test_load_attr_soundness_selects_each_dependency_artifact(self) -> None:
         entry = soundness_for("load-attr.versioned-direct-cache.v1")
@@ -204,6 +331,7 @@ Proof. exact extracted_conditional_contextual_refinement. Qed.
                     len(entry.source_sha256(self.project_root) or ""),
                     64,
                 )
+                self.assertEqual(len(entry.theorem_variants), 3)
 
     def test_consuming_exact_int_uses_structural_parameterized_theorem(self) -> None:
         entry = soundness_for("pure.exact-int-consuming-binary.v1")
@@ -219,16 +347,25 @@ Proof. exact extracted_conditional_contextual_refinement. Qed.
             entry.certificate_kind,
             "ExactIntBinaryTemplate.Instance",
         )
+        self.assertEqual(len(entry.theorem_variants), 2)
+        self.assertEqual(
+            entry.theorem_variants[1].theorem_name,
+            "CPythonSpecialization.conditional_contextual_refinement",
+        )
 
     def test_consuming_exact_int_marker_tamper_is_consumer_local(self) -> None:
         exact_entry = soundness_for("pure.exact-int-consuming-binary.v1")
-        exact_source = "\n".join(exact_entry.generated_markers)
+        legacy_variant = exact_entry.theorem_variants[0]
+        exact_source = "\n".join(
+            (*exact_entry.generated_markers, *legacy_variant.generated_markers)
+        )
         changed = exact_source.replace(
             "ExactIntBinaryTemplate.dispatch_matches_generic",
             "ExactIntBinaryTemplate.changed_dispatch_observation",
         )
         with self.assertRaisesRegex(
-            TemplateSoundnessError, "omits soundness dependency"
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
         ):
             validate_generated_template_instantiation(
                 "pure.exact-int-consuming-binary.v1",
@@ -236,15 +373,280 @@ Proof. exact extracted_conditional_contextual_refinement. Qed.
                 project_root=self.project_root,
             )
         float_entry = soundness_for("pure.exact-float-consuming-binary.v1")
+        float_legacy_variant = float_entry.theorem_variants[0]
         sibling = validate_generated_template_instantiation(
             "pure.exact-float-consuming-binary.v1",
-            "\n".join(float_entry.generated_markers),
+            "\n".join((
+                *float_entry.generated_markers,
+                *float_legacy_variant.generated_markers,
+            )),
             project_root=self.project_root,
         )
         self.assertIs(
             sibling.soundness_kind,
             SoundnessKind.STRUCTURAL_PARAMETERIZED,
         )
+
+    def test_compcert_exact_int_observation_cannot_be_weakened(self) -> None:
+        entry = soundness_for("pure.exact-int-consuming-binary.v1")
+        compcert_variant = entry.theorem_variants[1]
+        source = "\n".join(
+            (*entry.generated_markers, *compcert_variant.generated_markers)
+        )
+        changed = source.replace(
+            "generated_exact_int_binary_postlude",
+            "fun _ _ => True",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_compcert_float_clight_relation_cannot_be_weakened(self) -> None:
+        entry = soundness_for("pure.exact-float-binary.v1")
+        compcert_variant = entry.theorem_variants[1]
+        source = "\n".join(
+            (*entry.generated_markers, *compcert_variant.generated_markers)
+        )
+        changed = source.replace(
+            "Definition extracted_clight_function_identity",
+            "Definition unchecked_float_function_similarity",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_compcert_consuming_float_observation_cannot_be_weakened(
+        self,
+    ) -> None:
+        entry = soundness_for("pure.exact-float-consuming-binary.v1")
+        compcert_variant = entry.theorem_variants[2]
+        source = "\n".join(
+            (*entry.generated_markers, *compcert_variant.generated_markers)
+        )
+        changed = source.replace(
+            "generated_resource_abstracted_float_boxing_postlude",
+            "fun _ _ => True",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_compcert_unicode_observation_cannot_be_weakened(self) -> None:
+        entry = soundness_for("binary.unicode-add-exact.v1")
+        compcert_variant = entry.theorem_variants[2]
+        source = "\n".join(
+            (*entry.generated_markers, *compcert_variant.generated_markers)
+        )
+        changed = source.replace(
+            "generated_retained_binary_postlude",
+            "fun _ _ => True",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_compcert_int_truth_observation_cannot_be_weakened(self) -> None:
+        entry = soundness_for("truthiness.exact-value.v1")
+        compcert_variant = entry.theorem_variants[2]
+        source = "\n".join(
+            (*entry.generated_markers, *compcert_variant.generated_markers)
+        )
+        changed = source.replace(
+            "unary_truth_postlude observed_outcome",
+            "fun _ _ => True",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_generated_unary_target_receipt_cannot_be_omitted(self) -> None:
+        entry = soundness_for("truthiness.exact-value.v1")
+        generated_variant = entry.theorem_variants[3]
+        source = "\n".join(
+            (*entry.generated_markers, *generated_variant.generated_markers)
+        )
+        changed = source.replace(
+            "Theorem extracted_generated_unary_postlude_valid_checked",
+            "Theorem unchecked_generated_unary_postlude",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_guard_selected_cleanup_composition_cannot_be_omitted(
+        self,
+    ) -> None:
+        entry = soundness_for("truthiness.exact-value.v1")
+        selected_cleanup_variant = next(
+            variant
+            for variant in entry.theorem_variants
+            if (
+                "action_postlude_cleanup_observation_bind_congruence"
+                in variant.generated_markers
+                and "unary_truth_postlude observed_outcome"
+                in variant.generated_markers
+            )
+        )
+        source = "\n".join((
+            *entry.generated_markers,
+            *selected_cleanup_variant.generated_markers,
+        ))
+        changed = source.replace(
+            "action_postlude_cleanup_observation_bind_congruence",
+            "action_postlude_observation_bind_congruence",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_guard_selected_cleanup_memory_link_cannot_be_omitted(
+        self,
+    ) -> None:
+        entry = soundness_for("truthiness.exact-value.v1")
+        selected_cleanup_variant = next(
+            variant
+            for variant in entry.theorem_variants
+            if (
+                "action_postlude_cleanup_observation_bind_congruence"
+                in variant.generated_markers
+                and "singleton_measure_postlude_agreement"
+                in variant.generated_markers
+            )
+        )
+        source = "\n".join((
+            *entry.generated_markers,
+            *selected_cleanup_variant.generated_markers,
+        ))
+        changed = source.replace(
+            "observed_memory action_observation",
+            "initial_memory s",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_guard_selected_cleanup_projection_cannot_be_omitted(
+        self,
+    ) -> None:
+        entry = soundness_for("truthiness.exact-value.v1")
+        selected_cleanup_variant = next(
+            variant
+            for variant in entry.theorem_variants
+            if (
+                "Definition extracted_guard_selected_cleanup_projection"
+                in variant.generated_markers
+                and "unary_truth_postlude observed_outcome"
+                in variant.generated_markers
+            )
+        )
+        source = "\n".join((
+            *entry.generated_markers,
+            *selected_cleanup_variant.generated_markers,
+        ))
+        changed = source.replace(
+            "extracted_guard_selected_cleanup_projection",
+            "unchecked_guard_selected_cleanup_projection",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
+
+    def test_guard_selected_cleanup_residualized_guard_cannot_be_omitted(
+        self,
+    ) -> None:
+        entry = soundness_for("truthiness.exact-value.v1")
+        selected_cleanup_variant = next(
+            variant
+            for variant in entry.theorem_variants
+            if (
+                "Definition generated_unary_cleanup_selected_route_"
+                "guard_residualization"
+                in variant.generated_markers
+                and "singleton_measure_postlude_agreement"
+                in variant.generated_markers
+            )
+        )
+        source = "\n".join((
+            *entry.generated_markers,
+            *selected_cleanup_variant.generated_markers,
+        ))
+        changed = source.replace(
+            "generated_unary_cleanup_selected_route_guard_residualization",
+            "unchecked_cleanup_selected_route_guard_residualization",
+        )
+        self.assertNotEqual(changed, source)
+        with self.assertRaisesRegex(
+            TemplateSoundnessError,
+            "selects 0 soundness theorem variants|omits soundness dependency",
+        ):
+            validate_generated_template_instantiation(
+                entry.template_id,
+                changed,
+                project_root=self.project_root,
+            )
 
     def test_generated_float_rules_instantiate_recorded_theorem(self) -> None:
         generated = self.project_root / "sequential/cpython_float_binary/generated"
@@ -500,16 +902,18 @@ Proof. exact extracted_conditional_contextual_refinement. Qed.
                 "Theorem conditional_contextual_refinement : True. "
                 "Proof. exact I. Qed.\n"
             )
+            compact_entry = soundness_for(
+                "pure.exact-compact-int-binary.v1"
+            )
             compact_source = "\n".join(
-                soundness_for(
-                    "pure.exact-compact-int-binary.v1"
-                ).generated_markers
+                compact_entry.generated_markers
+                + compact_entry.theorem_variants[0].generated_markers
             )
-            generic_source = "\n".join(
-                soundness_for(
-                    "pure.exact-float-binary.v1"
-                ).generated_markers
-            )
+            float_entry = soundness_for("pure.exact-float-binary.v1")
+            generic_source = "\n".join((
+                *float_entry.generated_markers,
+                *float_entry.theorem_variants[0].generated_markers,
+            ))
             validate_generated_template_instantiation(
                 "pure.exact-compact-int-binary.v1",
                 compact_source,

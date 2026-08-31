@@ -1,7 +1,7 @@
 (** Generated from name-independent typed SourceEffectIR
     membership action, protocol-slot, installer, and dataflow evidence.
     Concrete provider names are diagnostic provenance only.
-    CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    CPython 3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_contains_op Require Import ContainsOp.
 
@@ -12,26 +12,26 @@ Module ContainsOpConstructionExtracted.
   Import CPythonContainsOp.
 
   Definition source_version : string :=
-    "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+    "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition bytecode_source_file : string :=
     "Python/bytecodes.c".
   Definition target_names : list string :=
     ["CONTAINS_OP_DICT"; "CONTAINS_OP_SET"].
-  Definition installation_lines : list nat := [2945; 2949].
-  Definition action_lines : list nat := [3432; 3413].
+  Definition installation_lines : list nat := [2923; 2927].
+  Definition action_lines : list nat := [3405; 3386].
   Definition protocol_provider_lines : list nat :=
-    [5225; 2567].
+    [5276; 2577].
   Definition source_effect_semantic_hashes : list string :=
-    ["b34ef679be7b636953f0533f4970e3a398ff37e19a4d7ad4edb49cc63e4589a0"; "71e6bd979b638ff936d3bb9d94462bcbc8a2140c645d713372e1a43f8aa1da9e"; "9ed60d298390fbf26d06ab6f43abb862c3a306822d18541a7c44aa8812407c7e"; "766cb878e1e74c60cfbcdc17028dba2db48da82e2d7ce2647149a7b48a14c8b6"; "8a96210e7ae75c16079cd1dba3fb279d4a9748e0ebc22dd7cd220b4071ef126f"; "db3dd839d9d7dd8354fbe09133668dc5c8089aa6a22c494e3c4b27c66cab80cd"; "3b61ab5d7631f506d0ba92f654112e19d8a43ba6a59295df719484957bcba4a7"].
+    ["aae946d48ec215d387d8dc3c9d905285cf1315ac2cad9cfebd533f48909d3a33"; "c361b2069886b90114013288e0fdc370e1b39ba476c952d6e96114c00ef8a327"; "d2c8e01703fd5365f7ea1733a7967ee8b24291fb4d073db11c34f24c7e17651b"; "1370f40f227f01d88c7754afa7727ea722bf38e904ef9320231fc0f593c6427f"; "2356622250a182555f54e5699db5cad1f1bba1921c0e61383b28d120d7f07749"; "cc3f329e5240eddab9866c1d97b7bfedb9b60c90e050f20df591065a1f306a86"; "83df2fb2a462152a3a5a3d9843f4a869db4746f7e5625d1a8260cd6a27adecce"].
   Definition atomic_contract_hashes : list string :=
     ["9fdb1b8eed6411e0486ab2edadf092e7858d07dfdb92cbc8691e4ed13b24556c"; "37aac6783cca5f8245f09a1363e95e3c73da50ae3f7b70e7442e592f56b207c6"; "d75e31daec380837e281e40cca89ec547ed9d9955052423ffbc2b3ba015af1c8"; "cc8cd550e2e617b36fa02d04004aa291bcf8984dd4cf9926fcbbf549833bb9b4"; "5b1693bb7d4fed4f31ee91394b6090cdcf15e5081ad510410915ab8e478fde9c"; "789e0c80fdc5970a82dba27c45be06f5fe25a7d85306df8fd3d072fd336afc38"; "baa81a91220504fd5f3be51a2279386ae54c09740e2c4559044831e3124db715"].
   Definition source_content_hashes : list string :=
-    ["57674e75774e6fa6f197dfb9dd4df8b5b2e26dda6d464729fd9a80b4c0e65146"; "0bed3c95f2745b93c4292872e35dc19ec19a734836368d91b7a3201d7f5841c1"; "3cc006671465fc9720f74498d535fbfcc6d2376ef1d2bd601b0850235963a85f"; "8d0f6b2af4269c88ce431da0e9962634c44878d115ec2f86fbd8cd9b1ff12582"; "dd1c36c629af760ae3a1a4b3c080df0067680b79a1a9efadf0e3b862ac89fc72"; "65d9301a08fe3830a477dd793ee813beefab7591ad69640f04215eaf22c1b69a"; "5cf2a8d50954ce05dfa8a998a81b3e0e4aa5fdfe59774d3d0ea87b72873de612"].
+    ["506c96c233dc4957b9bfa395c1b779aff6c121b4c2942a55a6eae3a1f3fe8c03"; "a99557de968217e7ee630d7e89268b9e610e75066ae25a1fa33e59da0b9a21f0"; "9b5fb10dbce79146d8049f7515ed317bf09796cf1e040cc9cd3e25df3e1f3a7f"; "2f0f92ac6761f05526d8d38915267d73e2a6af2e1fa3550e2843da93552f9b23"; "a90dc40761334632b48598d89ceb69143c3eb8d892ffdf8e43af9331187fe8b0"; "b1050da88b1909bd68e80866f7b95465808345d321b72d2c77157e40ef795dd1"; "0af3109d16e1341051bda1b06ec383530c28fd4bcd5108796c2134e1e8c9dae5"].
   Definition interprocedural_binding_hashes : list string :=
-    ["3f720fb18eed71805025f7d7ab2182892df2b28232c8f7adc4409fb6f5b30435"; "1b60cf2dc4cd7ed3257ddc0518a9f98c20ea1af538e55fd6569042649a820150"; "74587a1160fb8665cea9ca4a456599d6b3d55bc4edc61878e9606b9571b71120"; "4cf3f9e93feb572c662807c569ca5cacdd78518d67787b287e3d3fdfa5a24dd8"; "2ae19dbebc6147812db482a63824a5eef358b0f51549768f241546ce27c30154"; "1811892fb88483d1a5bfa4f025b8ce34c05a651335f874f239c310c1e609d4b6"; "cca0f6a2c440846a7e9bf26c86f7d3a9240ee8f5cd4406388cc4c5fa4c89fbdb"].
+    ["d851a1970fd52bb555c0c1ba84529549ba7e4fcaa6cf70e77020e2e52e059a1b"; "41d41c21b788f9986b22ae5a6296829d99de3839d9197dd1f7e0855576ee6686"; "6f547206d723f84f5444a7d30508715bd595ff01d0566111bd79d23cddab7b16"; "3fe2f0ab161dc2b1690936f55a4ecd8fd72a56c26513b8540d086db6c43c350b"; "80932cbcc881309c01830152c39c5382112d0ff06ffefc59ee591b9eb35362b7"; "13d0b2b070bf44d9fd8322f69c0c035acbb480e4195d1b7723dd693259e97dba"; "f701695350be8195ccb666ed4870c984c972f999a374df98dc80b2111330eef8"].
   Definition remaining_trusted_contracts : list string :=
     ["the reviewed exact-container predicates select the source-extracted type objects that consume the certified sequence table"; "the reviewed dict/set membership helper contracts include their hash, equality, and unhashable-set callback behavior"; "reference ownership, allocation failure, free-threaded interference, tracing, profiling, Tier 2/JIT, and signals are outside the current profile"].
 

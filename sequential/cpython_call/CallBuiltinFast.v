@@ -4,8 +4,9 @@ From CRIS.cpython_call Require Import
 
 Import ListNotations.
 
-(** Shared Outcome semantics for CPython 3.15.0b4's
-    [CALL_BUILTIN_FAST] and [CALL_BUILTIN_FAST_WITH_KEYWORDS].  Opaque
+(** Shared Outcome semantics for CPython's exact builtin C-function
+    specializations, including FASTCALL, FASTCALL-with-keywords, and METH_O.
+    Opaque
     [VOther] values denote extension callables; the surrounding snapshot
     records the exact-C-function and calling-convention facts read by the
     extracted guards. *)
@@ -15,17 +16,20 @@ Module CPythonCallBuiltinFast.
   Inductive BuiltinConvention : Type :=
   | MethFastcall
   | MethFastcallKeywords
+  | MethO
   | MethOther.
 
   Inductive BuiltinKind : Type :=
   | BuiltinFast
-  | BuiltinFastWithKeywords.
+  | BuiltinFastWithKeywords
+  | BuiltinO.
 
   Definition convention_eqb
       (lhs rhs : BuiltinConvention) : bool :=
     match lhs, rhs with
     | MethFastcall, MethFastcall
     | MethFastcallKeywords, MethFastcallKeywords
+    | MethO, MethO
     | MethOther, MethOther => true
     | _, _ => false
     end.
@@ -34,6 +38,7 @@ Module CPythonCallBuiltinFast.
     match kind with
     | BuiltinFast => MethFastcall
     | BuiltinFastWithKeywords => MethFastcallKeywords
+    | BuiltinO => MethO
     end.
 
   Record BuiltinState : Type := {
@@ -41,7 +46,19 @@ Module CPythonCallBuiltinFast.
     builtin_callable_tag : nat;
     builtin_exact_cfunction : bool;
     builtin_convention : BuiltinConvention;
-    builtin_direct_completion : call_completion;
+    (** Result of the opaque native C entry point.  The generated CompCert
+        receipt proves that fast and guard-selected generic source expose the
+        same entry point and payload, so this is shared rather than duplicated
+        as unrelated fast/generic completions. *)
+    (** Opaque native behavior indexed by the calling convention carried in
+        the payload.  Under the extracted guard the specialized convention
+        and generic selector convention coincide; outside that domain they
+        may observably differ, which keeps guard-mutation counterexamples
+        meaningful without assuming a handwritten helper equality. *)
+    builtin_native_completion : BuiltinConvention -> call_completion;
+    (** Observable effects present only around generic vectorcall. *)
+    builtin_generic_recursion_entry : bool;
+    builtin_result_validation_preserves : bool;
   }.
 
   Definition builtin_machine_state (input : BuiltinState) : State :=
@@ -71,14 +88,30 @@ Module CPythonCallBuiltinFast.
       convention_eqb
         (builtin_convention input) (expected_convention kind) = true.
 
-  Definition generic_builtin_call (input : BuiltinState) : Outcome :=
-    generic_non_py_call (builtin_non_py_state input).
+  Definition builtin_generic_completion
+      (input : BuiltinState) : call_completion :=
+    if builtin_generic_recursion_entry input then
+      if builtin_result_validation_preserves input then
+        builtin_native_completion input (builtin_convention input)
+      else CallRaised EInternalInvariant
+    else CallRaised ERecursionError.
 
-  (** Imaginary contract for the direct [_Py_BuiltinCallFast*_StackRef]
-      helper versus generic vectorcall of the same exact C function. *)
-  Definition builtin_direct_contract (input : BuiltinState) : Prop :=
-    builtin_direct_completion input =
-      generic_vectorcall_completion (builtin_non_py_state input).
+  Definition builtin_generic_non_py_state
+      (input : BuiltinState) : NonPyState :=
+    {| machine_state := machine_state (builtin_non_py_state input);
+       generic_vectorcall_completion := builtin_generic_completion input;
+       raw_vectorcall_completion :=
+         raw_vectorcall_completion (builtin_non_py_state input);
+       periodic_exception := periodic_exception (builtin_non_py_state input) |}.
+
+  Definition generic_builtin_call (input : BuiltinState) : Outcome :=
+    generic_non_py_call (builtin_generic_non_py_state input).
+
+  (** These are not helper meanings.  They are exactly the two observable
+      effects that source extraction finds only on generic vectorcall. *)
+  Definition builtin_observable_boundary (input : BuiltinState) : Prop :=
+    builtin_generic_recursion_entry input = true /\
+    builtin_result_validation_preserves input = true.
 
   Definition specialized_builtin
       (kind : BuiltinKind) (input : BuiltinState) : Outcome :=
@@ -88,7 +121,7 @@ Module CPythonCallBuiltinFast.
           apply_periodic
             (periodic_exception (builtin_non_py_state input))
             (complete_external_call (builtin_machine_state input) view
-              (builtin_direct_completion input))
+              (builtin_native_completion input (expected_convention kind)))
       | None =>
           raise_without_pop (builtin_machine_state input) EInternalInvariant
       end
@@ -113,24 +146,61 @@ Module CPythonCallBuiltinFast.
     exists view, tag. repeat split; assumption.
   Qed.
 
+  Lemma convention_eqb_true :
+    forall lhs rhs,
+      convention_eqb lhs rhs = true -> lhs = rhs.
+  Proof.
+    intros [] [] Heq; try reflexivity; discriminate.
+  Qed.
+
   Theorem builtin_refinement :
     forall kind input,
-      builtin_direct_contract input ->
+      builtin_observable_boundary input ->
       guard_builtin kind input = true ->
       contextual_refinement
         (specialized_builtin kind input)
         (generic_builtin_call input).
   Proof.
-    intros kind input Hcontract Hguard.
+    intros kind input [Hrecursion Hresult] Hguard.
     destruct (builtin_guard_sufficient kind input Hguard)
       as (view & tag & Hdecode & Hcallable & Htag & Hexact & Hconvention).
     unfold contextual_refinement, specialized_builtin.
     rewrite Hguard.
     unfold builtin_machine_state in Hdecode |- *.
     rewrite Hdecode.
-    unfold generic_builtin_call, generic_non_py_call.
+    unfold generic_builtin_call, generic_non_py_call,
+      builtin_generic_non_py_state.
+    cbn.
     rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
-    simpl. rewrite Hcontract. reflexivity.
+    simpl. unfold builtin_generic_completion.
+    rewrite Hrecursion, Hresult.
+    apply convention_eqb_true in Hconvention.
+    rewrite Hconvention. reflexivity.
+  Qed.
+
+  (** The high-level model applies the same periodic suffix on both sides.
+      A generated source proof must additionally carry a Clight receipt that
+      the two source macros really end in the same observable C action.  The
+      receipt is intentionally abstract here: its concrete CompCert theorem
+      is supplied by the generated specialization module. *)
+  Theorem builtin_refinement_with_periodic_receipt :
+    forall (native_payload_source_agreement : Prop)
+      (periodic_source_agreement : Prop)
+      (admissible_residual_source_agreement : Prop),
+      native_payload_source_agreement ->
+      periodic_source_agreement ->
+      admissible_residual_source_agreement ->
+      forall kind input,
+        builtin_observable_boundary input ->
+        guard_builtin kind input = true ->
+        contextual_refinement
+          (specialized_builtin kind input)
+          (generic_builtin_call input).
+  Proof.
+    intros native_payload_source_agreement periodic_source_agreement
+      admissible_residual_source_agreement
+      Hpayload Hperiodic Hresidual kind input Hboundary Hguard.
+    exact (builtin_refinement kind input Hboundary Hguard).
   Qed.
 
   Theorem builtin_deopt_preservation :
@@ -149,13 +219,13 @@ Module CPythonCallBuiltinFast.
 
   Theorem dispatch_builtin_matches_generic :
     forall kind input,
-      builtin_direct_contract input ->
+      builtin_observable_boundary input ->
       dispatch_builtin kind input = generic_builtin_call input.
   Proof.
-    intros kind input Hcontract.
+    intros kind input Hboundary.
     unfold dispatch_builtin.
     destruct (guard_builtin kind input) eqn:Hguard.
-    - exact (builtin_refinement kind input Hcontract Hguard).
+    - exact (builtin_refinement kind input Hboundary Hguard).
     - reflexivity.
   Qed.
 
@@ -170,7 +240,7 @@ Module CPythonCallBuiltinFast.
        frame_stack_space := true;
        recursion_remaining := 2 |}.
 
-  Definition builtin_contract_counterexample : BuiltinState :=
+  Definition builtin_recursion_counterexample : BuiltinState :=
     {| builtin_non_py_state :=
          {| machine_state := builtin_counterexample_state;
             generic_vectorcall_completion := CallReturned 10;
@@ -179,18 +249,22 @@ Module CPythonCallBuiltinFast.
        builtin_callable_tag := 7;
        builtin_exact_cfunction := true;
        builtin_convention := MethFastcall;
-       builtin_direct_completion := CallReturned 20 |}.
+       builtin_native_completion := fun _ => CallReturned 20;
+       builtin_generic_recursion_entry := false;
+       builtin_result_validation_preserves := true |}.
 
   Theorem builtin_runtime_guards_alone_are_unsound :
-    guard_builtin BuiltinFast builtin_contract_counterexample = true /\
+    guard_builtin BuiltinFast builtin_recursion_counterexample = true /\
     ~ contextual_refinement
-        (specialized_builtin BuiltinFast builtin_contract_counterexample)
-        (generic_builtin_call builtin_contract_counterexample).
+        (specialized_builtin BuiltinFast builtin_recursion_counterexample)
+        (generic_builtin_call builtin_recursion_counterexample).
   Proof. split; [reflexivity|intros H; discriminate H]. Qed.
 End CPythonCallBuiltinFast.
 
 Print Assumptions CPythonCallBuiltinFast.builtin_guard_sufficient.
 Print Assumptions CPythonCallBuiltinFast.builtin_refinement.
+Print Assumptions
+  CPythonCallBuiltinFast.builtin_refinement_with_periodic_receipt.
 Print Assumptions CPythonCallBuiltinFast.builtin_deopt_preservation.
 Print Assumptions CPythonCallBuiltinFast.dispatch_builtin_matches_generic.
 Print Assumptions

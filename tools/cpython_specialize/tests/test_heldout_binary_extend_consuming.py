@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import textwrap
 import unittest
 from pathlib import Path
@@ -18,20 +19,45 @@ class HeldoutConsumingBinaryExtendTests(unittest.TestCase):
         cpython_root = Path(os.environ.get("CPYTHON_HELDOUT_ROOT", default))
         if not cpython_root.is_dir():
             self.skipTest(f"held-out CPython checkout not found: {cpython_root}")
+        clightgen = Path(os.environ.get(
+            "COMPCERT_CLIGHTGEN",
+            "/tmp/cris-compcert-switch/_opam/bin/clightgen",
+        ))
+        coqc = Path(os.environ.get(
+            "COMPCERT_COQC",
+            "/tmp/cris-compcert-switch/_opam/bin/coqc",
+        ))
+        if not clightgen.is_file() or not coqc.is_file():
+            self.skipTest("CompCert toolchain is unavailable")
 
         program = textwrap.dedent(
             """
             import json
             import sys
+            import tempfile
             from dataclasses import replace
             from pathlib import Path
 
             from tools.cpython_specialize.binary_extend_construction import (
+                BINARY_EXTEND_CONSTRUCTION_SCHEMA_VERSION,
                 build_binary_extend_construction_report,
+            )
+            from tools.cpython_specialize.binary_extend_relational_ir import (
+                build_binary_extend_relational_ir,
+            )
+            from tools.cpython_specialize.compcert_bridge import (
+                CompCertToolchain,
+            )
+            from tools.cpython_specialize.compcert_evidence_factory import (
+                build_guard_selected_compcert_evidence,
+                compile_compcert_specialization_artifact,
             )
             from tools.cpython_specialize.extractor import (
                 analyze_cpython,
                 extract_from_session,
+            )
+            from tools.cpython_specialize.installations import (
+                build_installation_report,
             )
             from tools.cpython_specialize.templates import (
                 MatchStatus,
@@ -49,12 +75,19 @@ class HeldoutConsumingBinaryExtendTests(unittest.TestCase):
             )
 
             root = Path(sys.argv[1])
+            project = Path(sys.argv[2])
+            output = Path(sys.argv[3])
+            toolchain = CompCertToolchain.discover(
+                clightgen=Path(sys.argv[4]),
+                coqc=Path(sys.argv[5]),
+            )
             session = analyze_cpython(root)
+            installations = build_installation_report(root)
             rule = extract_from_session(session, "BINARY_OP_EXTEND")
             report = build_binary_extend_construction_report(root)
             evidence = binary_extend_construction_evidence(rule, report)
 
-            assert report.schema_version == 2
+            assert report.schema_version == BINARY_EXTEND_CONSTRUCTION_SCHEMA_VERSION
             assert report.descriptor_layout_protocol == "guard-only-three-field"
             assert len(report.descriptor_rows) == 14
             assert {row.field_count for row in report.descriptor_rows} == {3}
@@ -64,25 +97,93 @@ class HeldoutConsumingBinaryExtendTests(unittest.TestCase):
                 "approved-static-descriptor-dispatch-guard-only-consuming"
             )
 
+            relation = build_binary_extend_relational_ir(
+                root,
+                construction_report=report,
+            )
+            assert relation.ready_relation_count == 14
+            assert relation.unresolved_relation_count == 0
+            with tempfile.TemporaryDirectory() as mutation_directory:
+                float_source = (root / "Objects/floatobject.c").read_text()
+                changed_float_source = float_source.replace(
+                    "return PyFloat_AS_DOUBLE(op);",
+                    "return 0.0;",
+                    1,
+                )
+                assert changed_float_source != float_source
+                float_override = Path(mutation_directory) / "floatobject.c"
+                float_override.write_text(changed_float_source)
+                changed_relation = build_binary_extend_relational_ir(
+                    root,
+                    construction_report=report,
+                    source_overrides={
+                        "Objects/floatobject.c": float_override,
+                    },
+                )
+            changed_mixed = tuple(
+                row for row in changed_relation.rows
+                if row.category == "mixed-float-arithmetic"
+            )
+            assert len(changed_mixed) == 8
+            assert all(row.status == "unresolved" for row in changed_mixed)
+            assert changed_relation.ready_relation_count == 6
+
             match = match_rule(rule, construction_evidence=evidence)
             assert match.status is MatchStatus.UNIQUE, match
             assert match.selected_template == "binary.descriptor-table-dispatch.v1"
+            bundle = build_guard_selected_compcert_evidence(
+                cpython_root=root,
+                project_root=project,
+                rule=rule,
+                installation_report=installations,
+                output_dir=output,
+                toolchain=toolchain,
+                construction_evidence=evidence,
+            )
+            assert bundle.evidence.row_count == 14
+            assert bundle.evidence.checked_row_count == 14
+            assert bundle.evidence.unresolved_row_count == 0
+            assert len(bundle.project_module_sources) == 1
             provisional = build_proof_plan(
                 rule,
                 construction_evidence=evidence,
+                source_root=root,
+                installation_report=installations,
                 generated_rocq="generated.v",
                 kernel_artifact="proof.vo",
                 generated_rocq_sha256="test",
-                source_root=root,
+                compcert_evidence=bundle.evidence,
+                helper_contracts=(),
             )
             generated = instantiate_rocq(
                 rule,
+                installation_report=installations,
                 construction_evidence=evidence,
                 fact_provenance_sha256=provisional.fact_provenance_sha256,
+                generic_path_ir=provisional.generic_path_ir,
+                compcert_evidence=bundle.evidence,
+                helper_contracts=(),
             )
             validated = mark_positive_binding_validated(provisional, generated)
             artifact = artifact_for_plan(validated)
             assert artifact is not None
+            compiled = compile_compcert_specialization_artifact(
+                project_root=project,
+                output_dir=output,
+                rule=rule,
+                generated_source=generated,
+                toolchain=toolchain,
+                rule_evidence=bundle,
+            )
+            assert compiled.kernel_path.is_file()
+            staged_construction = (
+                output
+                / "cris/cpython_binary_extend/generated/"
+                "BinaryOpExtendConstructionExtracted.v"
+            ).read_text()
+            assert "Definition descriptor_count : nat := 14." in (
+                staged_construction
+            )
 
             renamed = replace(rule, name="ALPHA_BINARY_EXTEND", opcode=65519)
             assert normalize_rule(
@@ -201,17 +302,30 @@ class HeldoutConsumingBinaryExtendTests(unittest.TestCase):
                 "variant": evidence.variant_id,
                 "digest": evidence.semantic_digest,
                 "rows": len(report.descriptor_rows),
+                "checked_rows": bundle.evidence.checked_row_count,
+                "kernel_checked": compiled.kernel_path.is_file(),
+                "mutated_float_rows_rejected": len(changed_mixed),
             }, sort_keys=True))
             """
         )
-        completed = subprocess.run(
-            [sys.executable, "-c", program, str(cpython_root)],
-            cwd=repository,
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=240,
-        )
+        with tempfile.TemporaryDirectory() as temporary:
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    program,
+                    str(cpython_root),
+                    str(repository),
+                    temporary,
+                    str(clightgen),
+                    str(coqc),
+                ],
+                cwd=repository,
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=360,
+            )
         if completed.returncode != 0:
             self.fail(
                 "held-out BINARY_OP_EXTEND subprocess failed:\n"
@@ -219,6 +333,9 @@ class HeldoutConsumingBinaryExtendTests(unittest.TestCase):
             )
         result = json.loads(completed.stdout)
         self.assertEqual(result["rows"], 14)
+        self.assertEqual(result["checked_rows"], 14)
+        self.assertTrue(result["kernel_checked"])
+        self.assertEqual(result["mutated_float_rows_rejected"], 8)
         self.assertEqual(
             result["digest"],
             "0367b1d64f20b5804db57700440f4022416a838e9870764f3ceebc540b31046b",

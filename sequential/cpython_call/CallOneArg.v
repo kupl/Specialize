@@ -60,6 +60,36 @@ Module CPythonCallOneArg.
   Definition generic_one_arg_call (input : OneArgState) : Outcome :=
     generic_non_py_call (one_arg_non_py_state input).
 
+  (** Generic [CALL] restricted to the exact immutable builtin class selected
+      by the installer and runtime guards.  Source/Clight evidence establishes
+      that the selected vectorcall branch reaches the same opaque completion;
+      this model therefore shares that completion without assigning the
+      projection or unary provider a Python denotation. *)
+  Definition selected_one_arg_non_py_state
+      (input : OneArgState) : NonPyState :=
+    {| machine_state := machine_state (one_arg_non_py_state input);
+       generic_vectorcall_completion := one_arg_direct_completion input;
+       raw_vectorcall_completion :=
+         raw_vectorcall_completion (one_arg_non_py_state input);
+       periodic_exception := periodic_exception (one_arg_non_py_state input) |}.
+
+  Definition generic_selected_one_arg_call
+      (input : OneArgState) : Outcome :=
+    generic_non_py_call (selected_one_arg_non_py_state input).
+
+  Definition one_arg_result_validation_admissible
+      (input : OneArgState) : Prop :=
+    match one_arg_direct_completion input with
+    | CallReturned _ => exc (one_arg_machine_state input) = None
+    | CallRaised _ => True
+    end.
+
+  Definition one_arg_observable_boundary
+      (kind : OneArgKind) (input : OneArgState) : Prop :=
+    one_arg_result_validation_admissible input /\
+    (if has_periodic_check kind then True
+     else periodic_exception (one_arg_non_py_state input) = None).
+
   (** Imaginary specification for [Py_TYPE], [PyObject_Str], or
       [PySequence_Tuple] versus generic vectorcall.  [CALL_TYPE_1] omits the
       periodic check, so equality additionally relies on the initial proof
@@ -146,6 +176,81 @@ Module CPythonCallOneArg.
     - rewrite Hcompletion. reflexivity.
   Qed.
 
+  Theorem one_arg_selected_refinement :
+    forall kind input,
+      one_arg_observable_boundary kind input ->
+      guard_one_arg kind input = true ->
+      contextual_refinement
+        (specialized_one_arg kind input)
+        (generic_selected_one_arg_call input).
+  Proof.
+    intros kind input [Hresult Hboundary] Hguard.
+    unfold contextual_refinement, specialized_one_arg.
+    rewrite Hguard.
+    unfold guard_one_arg in Hguard.
+    destruct (decode_call (one_arg_machine_state input)) as [view|]
+      eqn:Hdecode; try discriminate.
+    destruct (view_self view) as
+      [function|function receiver|argument| |result|self_tag]
+      eqn:Hself; try discriminate.
+    destruct (view_callable view) as
+      [function|function receiver|argument| |result|tag]
+      eqn:Hcallable; try discriminate.
+    unfold generic_selected_one_arg_call, generic_non_py_call,
+      selected_one_arg_non_py_state.
+    unfold one_arg_machine_state in Hdecode |- *.
+    cbn. rewrite Hdecode. unfold normalize_call_view. rewrite Hcallable.
+    unfold complete_one_arg_direct.
+    destruct kind; simpl in Hboundary |- *.
+    - rewrite Hboundary.
+      destruct (one_arg_direct_completion input); reflexivity.
+    - reflexivity.
+    - reflexivity.
+  Qed.
+
+  (** Keep the source/Clight receipts in the type of the checked fast-stage
+      result.  Earlier versions accepted the two propositions as premises and
+      then returned only [contextual_refinement]; because the opaque quotient
+      is parametric, those premises were not present in the returned proof
+      object.  This record makes omission of either checked source relation a
+      kernel-visible type error while still assigning no Python denotation to
+      the common provider. *)
+  Record OneArgSourceCheckedRefinement
+      (selected_action_source_agreement : Prop)
+      (result_validation_source_agreement : Prop)
+      (kind : OneArgKind) (input : OneArgState) : Prop := {
+    one_arg_checked_action_source :
+      selected_action_source_agreement;
+    one_arg_checked_result_validation_source :
+      result_validation_source_agreement;
+    one_arg_checked_outcome_refinement :
+      contextual_refinement
+        (specialized_one_arg kind input)
+        (generic_selected_one_arg_call input);
+  }.
+
+  Theorem one_arg_refinement_with_clight_receipt :
+    forall (selected_action_source_agreement : Prop)
+      (result_validation_source_agreement : Prop),
+      selected_action_source_agreement ->
+      result_validation_source_agreement ->
+      forall kind input,
+        one_arg_observable_boundary kind input ->
+        guard_one_arg kind input = true ->
+        OneArgSourceCheckedRefinement
+          selected_action_source_agreement
+          result_validation_source_agreement kind input.
+  Proof.
+    intros selected_action_source_agreement
+      result_validation_source_agreement Haction Hresult kind input
+      Hboundary Hguard.
+    constructor.
+    - exact Haction.
+    - exact Hresult.
+    - exact (one_arg_selected_refinement
+        kind input Hboundary Hguard).
+  Qed.
+
   Theorem one_arg_deopt_preservation :
     forall kind input,
       guard_one_arg kind input = false ->
@@ -159,6 +264,25 @@ Module CPythonCallOneArg.
     if guard_one_arg kind input
     then specialized_one_arg kind input
     else generic_one_arg_call (deopt_one_arg input).
+
+  Definition dispatch_selected_one_arg
+      (kind : OneArgKind) (input : OneArgState) : Outcome :=
+    if guard_one_arg kind input
+    then specialized_one_arg kind input
+    else generic_selected_one_arg_call (deopt_one_arg input).
+
+  Theorem dispatch_selected_one_arg_matches_generic :
+    forall kind input,
+      one_arg_observable_boundary kind input ->
+      dispatch_selected_one_arg kind input =
+        generic_selected_one_arg_call input.
+  Proof.
+    intros kind input Hboundary.
+    unfold dispatch_selected_one_arg.
+    destruct (guard_one_arg kind input) eqn:Hguard.
+    - exact (one_arg_selected_refinement kind input Hboundary Hguard).
+    - reflexivity.
+  Qed.
 
   Theorem dispatch_one_arg_matches_generic :
     forall kind input,
@@ -206,7 +330,12 @@ End CPythonCallOneArg.
 
 Print Assumptions CPythonCallOneArg.one_arg_guard_sufficient.
 Print Assumptions CPythonCallOneArg.one_arg_refinement.
+Print Assumptions CPythonCallOneArg.one_arg_selected_refinement.
+Print Assumptions
+  CPythonCallOneArg.one_arg_refinement_with_clight_receipt.
 Print Assumptions CPythonCallOneArg.one_arg_deopt_preservation.
 Print Assumptions CPythonCallOneArg.dispatch_one_arg_matches_generic.
+Print Assumptions
+  CPythonCallOneArg.dispatch_selected_one_arg_matches_generic.
 Print Assumptions
   CPythonCallOneArg.runtime_guards_do_not_imply_installed_arity.

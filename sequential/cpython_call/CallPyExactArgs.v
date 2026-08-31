@@ -172,6 +172,14 @@ Module CPythonCallPyExactArgs.
         (function_id function) (view_self view) (view_args view))
       completion.
 
+  Definition complete_external_call
+      (s : State) (view : call_view) (function : py_function)
+      (completion : call_completion) : Outcome :=
+    complete_call_with_event s view function
+      (EExternalCall
+        (view_callable view) (view_self view) (view_args view))
+      completion.
+
   Definition raise_without_pop (s : State) (error : exception) : Outcome :=
     Raised
       {| stack := stack s;
@@ -195,7 +203,10 @@ Module CPythonCallPyExactArgs.
             else if pep523_hooked s then
               complete_pep523_call s normalized_view function
                 (function_generic_completion function)
-            else complete_call s normalized_view function
+            else if function_default_vectorcall function then
+              complete_call s normalized_view function
+                (function_generic_completion function)
+            else complete_external_call s normalized_view function
               (function_generic_completion function)
         | _ => raise_without_pop s ETypeError
         end
@@ -233,12 +244,17 @@ Module CPythonCallPyExactArgs.
       frame_stack_space s = true /\
       Nat.ltb 1 (recursion_remaining s) = true.
 
-  (** A matching function version must preserve the normal Python-function
-      vectorcall path.  The equality below is the imaginary frame-transfer
-      contract used by the hybrid proof. *)
-  Definition function_call_contract (function : py_function) : Prop :=
-    function_default_vectorcall function = true /\
+  (** Cache stability and frame execution are separate semantic boundaries.
+      Function-version invalidation can establish the former from source;
+      argument transfer and eventual frame completion remain the latter. *)
+  Definition function_cache_contract (function : py_function) : Prop :=
+    function_default_vectorcall function = true.
+
+  Definition function_frame_contract (function : py_function) : Prop :=
     function_frame_completion function = function_generic_completion function.
+
+  Definition function_call_contract (function : py_function) : Prop :=
+    function_cache_contract function /\ function_frame_contract function.
 
   Definition call_cache_sound (s : State) : Prop :=
     forall view normalized_view function,
@@ -247,6 +263,58 @@ Module CPythonCallPyExactArgs.
       Nat.eqb
         (function_version function) (cached_function_version s) = true ->
       function_call_contract function.
+
+  Definition call_version_cache_sound (s : State) : Prop :=
+    forall view normalized_view function,
+      decode_call s = Some view ->
+      normalize_call_view view = Some (normalized_view, function) ->
+      Nat.eqb
+        (function_version function) (cached_function_version s) = true ->
+      function_cache_contract function.
+
+  Definition call_frame_sound (s : State) : Prop :=
+    forall view normalized_view function,
+      decode_call s = Some view ->
+      normalize_call_view view = Some (normalized_view, function) ->
+      Nat.eqb
+        (function_version function) (cached_function_version s) = true ->
+      function_frame_contract function.
+
+  Theorem call_cache_sound_from_components :
+    forall s,
+      call_version_cache_sound s ->
+      call_frame_sound s ->
+      call_cache_sound s.
+  Proof.
+    intros s Hcache Hframe view normalized_view function
+      Hdecode Hnormalize Hversion.
+    split.
+    - exact (Hcache view normalized_view function
+        Hdecode Hnormalize Hversion).
+    - exact (Hframe view normalized_view function
+        Hdecode Hnormalize Hversion).
+  Qed.
+
+  (** Source extraction represents the closed function-version lifecycle by
+      two cases: the selected field is unchanged, or mutation first writes
+      the distinguished cleared version.  The CompCert certificate maps this
+      source trace to its integer/list observation and proves that a valid
+      matching cache excludes the invalidated case. *)
+  Inductive function_version_cache_history
+      (cached_version : nat) (installed_default_vectorcall : bool)
+      : py_function -> Prop :=
+  | function_version_cache_unchanged :
+      forall function,
+        function_version function = cached_version ->
+        function_default_vectorcall function =
+          installed_default_vectorcall ->
+        function_version_cache_history
+          cached_version installed_default_vectorcall function
+  | function_version_cache_invalidated :
+      forall function,
+        function_version function = 1 ->
+        function_version_cache_history
+          cached_version installed_default_vectorcall function.
 
   (** Imaginary specification for [_PyFrame_PushUnchecked], argument transfer,
       [_SAVE_RETURN_OFFSET], and [_PUSH_FRAME], observed through eventual call
@@ -326,7 +394,8 @@ Module CPythonCallPyExactArgs.
     rewrite Hcallable.
     unfold trusted_exact_args_frame.
     rewrite Hresult.
-    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep.
+    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep,
+      Hvectorcall.
     reflexivity.
   Qed.
 
@@ -446,7 +515,8 @@ Module CPythonCallPyExactArgs.
     rewrite Hcallable, Hself.
     unfold trusted_exact_args_frame.
     rewrite Hresult.
-    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep.
+    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep,
+      Hvectorcall.
     reflexivity.
   Qed.
 
@@ -560,7 +630,8 @@ Module CPythonCallPyExactArgs.
     rewrite Hcallable.
     unfold trusted_general_frame.
     rewrite Hcompletion.
-    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep.
+    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep,
+      Hvectorcall.
     reflexivity.
   Qed.
 
@@ -676,7 +747,8 @@ Module CPythonCallPyExactArgs.
     rewrite Hcallable, Hself.
     unfold trusted_general_frame.
     rewrite Hcompletion.
-    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep.
+    rewrite (recursion_guard_implies_nonzero _ Hrecursion), Hpep,
+      Hvectorcall.
     reflexivity.
   Qed.
 
@@ -779,7 +851,7 @@ Module CPythonCallPyExactArgs.
        function_version := 7;
        function_arity := 1;
        function_generic_completion := CallReturned 10;
-       function_frame_completion := CallReturned 20;
+       function_frame_completion := CallReturned 10;
        function_default_vectorcall := false |}.
 
   Definition vectorcall_counterexample : State :=
@@ -798,6 +870,13 @@ Module CPythonCallPyExactArgs.
     guard_call_py_exact_args vectorcall_counterexample = true.
   Proof. reflexivity. Qed.
 
+  Theorem overridden_vectorcall_still_satisfies_frame_contract :
+    function_frame_contract counterexample_function.
+  Proof. reflexivity. Qed.
+
+  (** The frame result agrees, but generic CALL takes the external-vectorcall
+      event branch.  Thus the CompCert-derived default-vectorcall/cache fact
+      is logically necessary, not merely receipt metadata. *)
   Theorem runtime_guards_alone_are_unsound :
     ~ contextual_refinement
         (specialized_call_py_exact_args vectorcall_counterexample)
@@ -844,6 +923,8 @@ Print Assumptions
   CPythonCallPyExactArgs.call_py_exact_args_deopt_preservation.
 Print Assumptions CPythonCallPyExactArgs.installed_function_call_contract.
 Print Assumptions CPythonCallPyExactArgs.runtime_guards_alone_are_unsound.
+Print Assumptions
+  CPythonCallPyExactArgs.overridden_vectorcall_still_satisfies_frame_contract.
 Print Assumptions
   CPythonCallPyExactArgs.call_bound_method_exact_args_guard_sufficient.
 Print Assumptions

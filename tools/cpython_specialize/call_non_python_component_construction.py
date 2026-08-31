@@ -11,8 +11,10 @@ from .call_frame_component_construction import (
     GenericCallEvidence,
     _all_effects,
     _contracts,
+    _dataflow_closed_effects,
     _fields,
-    _generic_call_component,
+    _selected_line_spans,
+    _selected_non_python_generic_call_component,
 )
 from .extractor import ExtractionError, analyze_cpython, extract_from_session
 from .installations import BranchFact
@@ -107,8 +109,14 @@ def build_non_python_general_call_construction_report(
     if not (session.cpython_root / "Python" / "bytecodes.c").is_file():
         raise ExtractionError("missing CALL bytecode source")
     index = SourceEffectIndex.build_all(session.cpython_root, session.analyzer.lexer)
-    generic, generic_regions, generic_edges, generic_binding = (
-        _generic_call_component(session, index)
+    (
+        generic,
+        generic_regions,
+        generic_edges,
+        generic_binding,
+        generic_selected,
+    ) = (
+        _selected_non_python_generic_call_component(session, index)
     )
 
     candidates = []
@@ -211,10 +219,24 @@ def build_non_python_general_call_construction_report(
         *action_edges,
         *generic_edges,
     )))
+    context_selected = tuple(dict.fromkeys((
+        *(
+            pair
+            for route in routes
+            for pair in _all_effects(route.regions)
+        ),
+        *_all_effects(action_regions),
+        *generic_selected,
+    )))
+    closed_context = _dataflow_closed_effects(
+        context_regions, context_selected
+    )
     context_binding = index.bind_regions(
         "call-non-python-context",
         context_regions,
-        selected_effects=_all_effects(context_regions),
+        selected_effects=context_selected,
+        selected_source_spans=_selected_line_spans(closed_context),
+        path_predicates=generic_binding.path_predicates,
         call_edges=context_edges,
         reject_unknown_calls=True,
     )

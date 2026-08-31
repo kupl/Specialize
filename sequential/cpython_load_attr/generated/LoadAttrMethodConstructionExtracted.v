@@ -1,6 +1,6 @@
 (** Generated from CPython's path-sensitive
     [specialize_attr_loadclassattr] cache construction and bytecode execution
-    IR. 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    IR. 3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c). Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_load_attr Require Import LoadAttrMethod.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module LoadAttrMethodConstructionExtracted.
   Import CPythonLoadAttrMethod.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
   Definition construction_source : string :=
     "Python/specialize.c".
   Definition layout_source : string := "Include/internal/pycore_code.h".
@@ -26,7 +26,7 @@ Module LoadAttrMethodConstructionExtracted.
   Definition method_with_values_profile : string := "WITH_VALUES".
   Definition method_with_values_is_method : bool :=
     true.
-  Definition method_with_values_install_line : nat := 1290.
+  Definition method_with_values_install_line : nat := 1292.
   Definition method_with_values_target_expression : string :=
     "is_method ? LOAD_ATTR_METHOD_WITH_VALUES : LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES".
   Definition method_with_values_branch_conditions : list string :=
@@ -34,22 +34,22 @@ Module LoadAttrMethodConstructionExtracted.
   Definition method_with_values_branch_directions : list bool :=
     [true; true].
   Definition method_with_values_cache_offsets : list nat :=
-    [1; 3; 5].
+    [1; 5].
   Definition method_with_values_cache_sizes : list nat :=
-    [2; 2; 4].
+    [2; 4].
   Definition method_with_values_layout_fields : list string :=
-    ["type_version"; "keys_version"; "descr"].
+    ["type_version"; "descr"].
   Definition method_with_values_written_values : list string :=
-    ["tp_version"; "shared_keys_version"; "descr"].
+    ["tp_version"; "descr"].
   Definition method_with_values_execution_names : list string :=
-    ["type_version"; "keys_version"; "descr"].
+    ["type_version"; "descr"].
   Definition method_with_values_execution_guards : list string :=
-    ["FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"; "! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid )"; "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version"].
+    ["FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"; "! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )"].
 
   Definition nondescriptor_with_values_profile : string := "WITH_VALUES".
   Definition nondescriptor_with_values_is_method : bool :=
     false.
-  Definition nondescriptor_with_values_install_line : nat := 1290.
+  Definition nondescriptor_with_values_install_line : nat := 1292.
   Definition nondescriptor_with_values_target_expression : string :=
     "is_method ? LOAD_ATTR_METHOD_WITH_VALUES : LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES".
   Definition nondescriptor_with_values_branch_conditions : list string :=
@@ -57,22 +57,22 @@ Module LoadAttrMethodConstructionExtracted.
   Definition nondescriptor_with_values_branch_directions : list bool :=
     [true; false].
   Definition nondescriptor_with_values_cache_offsets : list nat :=
-    [1; 3; 5].
+    [1; 5].
   Definition nondescriptor_with_values_cache_sizes : list nat :=
-    [2; 2; 4].
+    [2; 4].
   Definition nondescriptor_with_values_layout_fields : list string :=
-    ["type_version"; "keys_version"; "descr"].
+    ["type_version"; "descr"].
   Definition nondescriptor_with_values_written_values : list string :=
-    ["tp_version"; "shared_keys_version"; "descr"].
+    ["tp_version"; "descr"].
   Definition nondescriptor_with_values_execution_names : list string :=
-    ["type_version"; "keys_version"; "descr"].
+    ["type_version"; "descr"].
   Definition nondescriptor_with_values_execution_guards : list string :=
-    ["FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"; "! FT_ATOMIC_LOAD_UINT8 ( ivs -> valid )"; "FT_ATOMIC_LOAD_UINT32_RELAXED ( keys -> dk_version ) != keys_version"].
+    ["FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version"; "! FT_ATOMIC_LOAD_UINT8 ( _PyObject_InlineValues ( owner_o ) -> valid )"].
 
   Definition method_no_dict_profile : string := "NO_DICT".
   Definition method_no_dict_is_method : bool :=
     true.
-  Definition method_no_dict_install_line : nat := 1305.
+  Definition method_no_dict_install_line : nat := 1307.
   Definition method_no_dict_target_expression : string :=
     "is_method ? LOAD_ATTR_METHOD_NO_DICT : LOAD_ATTR_NONDESCRIPTOR_NO_DICT".
   Definition method_no_dict_branch_conditions : list string :=
@@ -95,7 +95,7 @@ Module LoadAttrMethodConstructionExtracted.
   Definition nondescriptor_no_dict_profile : string := "NO_DICT".
   Definition nondescriptor_no_dict_is_method : bool :=
     false.
-  Definition nondescriptor_no_dict_install_line : nat := 1305.
+  Definition nondescriptor_no_dict_install_line : nat := 1307.
   Definition nondescriptor_no_dict_target_expression : string :=
     "is_method ? LOAD_ATTR_METHOD_NO_DICT : LOAD_ATTR_NONDESCRIPTOR_NO_DICT".
   Definition nondescriptor_no_dict_branch_conditions : list string :=
@@ -118,7 +118,7 @@ Module LoadAttrMethodConstructionExtracted.
   Definition method_lazy_dict_profile : string := "LAZY_DICT".
   Definition method_lazy_dict_is_method : bool :=
     true.
-  Definition method_lazy_dict_install_line : nat := 1320.
+  Definition method_lazy_dict_install_line : nat := 1322.
   Definition method_lazy_dict_target_expression : string :=
     "LOAD_ATTR_METHOD_LAZY_DICT".
   Definition method_lazy_dict_branch_conditions : list string :=

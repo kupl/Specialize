@@ -7,17 +7,23 @@ from dataclasses import asdict, dataclass
 from ..frame_stack_sync import FrameStackSyncError, analyze_frame_stack_sync
 from ..ir import FlushPart, SkipPart, SpecializationRule, UopPart
 from ..predicate_semantics import PREDICATE_SEMANTIC_CATALOG
+from ..guard_condition_semantics import (
+    GuardConditionSemanticBinding,
+    bind_guard_condition_semantics,
+    validate_guard_condition_semantic_binding,
+)
 from .evidence import (
     ComparisonEvidence,
     GenericOperationEvidence,
     ConstructionEvidence,
+    construction_evidence_is_coherent,
     TruthinessEvidence,
     UnpackSequenceEvidence,
     SubscriptEvidence,
 )
 
 
-NSIR_SCHEMA_VERSION = 8
+NSIR_SCHEMA_VERSION = 9
 
 
 @dataclass(frozen=True)
@@ -37,6 +43,8 @@ class NormalizedGuard:
     semantic_kind: str
     predicate_semantic_id: str | None = None
     predicate_semantic_sha256: str | None = None
+    condition_semantic_id: str | None = None
+    condition_semantic_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -307,8 +315,11 @@ def _guard_semantic_kind(
     predicate: str | None,
     condition: str,
     family: str,
+    exit_kind: str,
     predicate_semantic_id: str | None = None,
     predicate_semantic_sha256: str | None = None,
+    condition_semantic_id: str | None = None,
+    condition_semantic_sha256: str | None = None,
 ) -> str:
     if predicate_semantic_id is not None:
         entry = PREDICATE_SEMANTIC_CATALOG.entry(predicate_semantic_id)
@@ -318,6 +329,34 @@ def _guard_semantic_kind(
         ):
             return "predicate-semantic-binding-mismatch"
         return entry.semantic_kind
+    condition_binding = bind_guard_condition_semantics(condition, exit_kind)
+    if condition_semantic_id is not None or condition_semantic_sha256 is not None:
+        if condition_binding is None:
+            return "condition-semantic-binding-mismatch"
+        stored = GuardConditionSemanticBinding(
+            entry_id=condition_semantic_id or "",
+            semantic_sha256=condition_semantic_sha256 or "",
+            semantic_kind=condition_binding.semantic_kind,
+            source_context="guard",
+            member=condition_binding.member,
+            successful_relation=condition_binding.successful_relation,
+        )
+        try:
+            validate_guard_condition_semantic_binding(
+                condition, exit_kind, stored
+            )
+        except ValueError:
+            return "condition-semantic-binding-mismatch"
+        return condition_binding.semantic_kind
+    if condition_binding is not None:
+        # The extractor owns the source binding.  A condition recognized only
+        # after RuleIR construction is stale or was fabricated by a caller.
+        return "condition-semantic-binding-missing"
+    if "py_recursion_remaining <= 1" in condition:
+        # The same source guard protects CALL, SEND, and any other direct
+        # Python-frame transfer.  Its meaning is capability-wide rather than
+        # owned by the first family that happened to use it.
+        return "recursion-budget"
     if family == "LOAD_SUPER_ATTR":
         if "global_super != ( PyObject * ) & PySuper_Type" in condition:
             return "exact-global-super-identity"
@@ -454,7 +493,6 @@ def _guard_semantic_kind(
             ("& PyMethod_Type", "exact-bound-method"),
             ("func_version != func_version", "function-version-match"),
             ("co_argcount != oparg", "exact-positional-arity"),
-            ("py_recursion_remaining <= 1", "recursion-budget"),
         )
         for fragment, kind in call_conditions:
             if fragment in condition:
@@ -1297,7 +1335,9 @@ def normalize_rule(
         construction_source_projection_valid=(
             True
             if construction_evidence is None
-            else construction_evidence.source_projection_valid
+            else construction_evidence_is_coherent(
+                construction_evidence, rule
+            )
         ),
         construction_evidence_provenance=(
             ()
@@ -1335,12 +1375,19 @@ def normalize_rule(
                     guard.predicate,
                     guard.condition,
                     rule.family,
+                    guard.exit_kind,
                     guard.predicate_semantic_id,
                     guard.predicate_semantic_sha256,
+                    guard.condition_semantic_id,
+                    guard.condition_semantic_sha256,
                 ),
                 predicate_semantic_id=guard.predicate_semantic_id,
                 predicate_semantic_sha256=(
                     guard.predicate_semantic_sha256
+                ),
+                condition_semantic_id=guard.condition_semantic_id,
+                condition_semantic_sha256=(
+                    guard.condition_semantic_sha256
                 ),
             )
             for guard in rule.guards

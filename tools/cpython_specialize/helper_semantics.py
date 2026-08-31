@@ -152,9 +152,31 @@ def validate_helper_semantic_contract(
         raise HelperSemanticContractError("unsupported helper contract schema")
     if not contract.source_helper or not contract.semantic_id:
         raise HelperSemanticContractError("helper contract lacks identity")
-    if contract.source_contract != f"trusted:{contract.source_helper}":
+    source_contract_is_reviewed = (
+        contract.source_contract == f"trusted:{contract.source_helper}"
+    )
+    source_contract_is_compcert = (
+        (
+            contract.semantic_boundary == "compcert-clight-observation"
+            and re.fullmatch(
+                r"compcert-clight:[0-9a-f]{64}", contract.source_contract
+            )
+            is not None
+        )
+        or (
+            contract.semantic_boundary
+            == "compcert-clight-shared-leaf-observation"
+            and re.fullmatch(
+                r"compcert-shared-leaf:[0-9a-f]{64}",
+                contract.source_contract,
+            )
+            is not None
+        )
+    )
+    if not (source_contract_is_reviewed or source_contract_is_compcert):
         raise HelperSemanticContractError(
-            "source helper and trusted-contract spelling disagree"
+            "source helper has neither a reviewed nor a CompCert-derived "
+            "contract binding"
         )
     if contract.input_arity != 2 or contract.output_arity not in {1, 3}:
         raise HelperSemanticContractError("unsupported pure-binary arity")
@@ -245,7 +267,7 @@ def _int_contract(
         stack_protocol = "binary-separate-cleanup"
         features: tuple[str, ...] = ()
         runtime_effects: tuple[tuple[str, str], ...] = ()
-        action_exits = (("EXIT_IF", "allocation_failure"),)
+        action_exits = (("EXIT_IF", "non_raising_fallback"),)
         helper_contract = f"trusted_PyCompactLong_{capitalized}_contract"
         contract_id = f"cpython.compact-long.{operation}.v1"
     else:

@@ -1,0 +1,636 @@
+{
+  "certificates": [
+    {
+      "c_slice_sha256": "a874756d3bfa88406b8eb2e06c6d93e6b649e13ff516c03bf2cbea268d46a867",
+      "clight_ast_sha256": "6089aea67d2547effae024662e229d9d714ceb9af2b4d72aca3496bf5e6d3f4a",
+      "generated_module": "BinaryExtendRow0compactlongs_orClight",
+      "generic_provider": "PyNumber_Or",
+      "interprocedural_binding_sha256": "8bc8398d11d5e15a161e23678f47a115aff89d667dd3c422733f00c8180ca533",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_or"
+      ],
+      "oparg": "NB_OR",
+      "relation_kind": "guard-selected-compact-bitwise-c-payload-equivalent-boxers",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "c478e60d62b1896e2aa7657c88a9fd3451f38fcecbf5263ce77952f55e6b87d8",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 0,
+      "row_semantic_sha256": "19836c695ca20de25945d1788a1a96da0256c47ea07542c6e113cced65678007",
+      "row_source_line": 2542,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "_CRIS_PyLong_FromSignedWord_Observation",
+      "source_content_sha256": "f038d5b030f09939ee199753911d252f818670c2d07b0c9b299b853df1b09107",
+      "source_effect_semantic_sha256": "8a5a55787bac8c3227c0be455c39af9248d1d27b8f032a2cb8b19a4a9fcf8c8f",
+      "source_text_bindings_sha256": "cfe61c486537e2713065695dcef1a0e40d2ad07945560b77175ffe54b4e90306"
+    },
+    {
+      "c_slice_sha256": "96e860560fc3ebfd42de581591cc34e736d28476673672077560233961d5a344",
+      "clight_ast_sha256": "190eaf04aa82dc4abd0a3e5e7622f0b7cc4cd02aa88db91150568b4c00693fec",
+      "generated_module": "BinaryExtendRow1compactlongs_andClight",
+      "generic_provider": "PyNumber_And",
+      "interprocedural_binding_sha256": "1acad69cdd0ff6a05c5fd3ef5aae737d418aae3c77acfa2914e641eafc1a1a64",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_and"
+      ],
+      "oparg": "NB_AND",
+      "relation_kind": "guard-selected-compact-bitwise-c-payload-equivalent-boxers",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "42aa281d7b37187dd3c7ebf22090ed0aa43e33064e502ef0096dc705659caf4a",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 1,
+      "row_semantic_sha256": "d3dc111b36f99db565d651a13ff863035ca527356e7fafc8a727c416d75897fd",
+      "row_source_line": 2543,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "_CRIS_PyLong_FromSignedWord_Observation",
+      "source_content_sha256": "252e2bf41f6463fcdeb06965a9effa2c1d00f1f9555c23fb235f5a639ae4cac4",
+      "source_effect_semantic_sha256": "4d3778bda1421a2ccf88cd0324204232a6fd4d3b87056346b5b2d5d11da63fa2",
+      "source_text_bindings_sha256": "e4ac6d7bf778e941884d2b77c22f00e71f47b519f30ba8a4f41c6f6632c88cd2"
+    },
+    {
+      "c_slice_sha256": "f41e4c7b373e95ef58879cc2d1f060d9607652f121b5f72685b46b4c2c37215d",
+      "clight_ast_sha256": "c895ebc3c7fda53f6ca1f65351a1bc375d83a9491439f5c25d28151c5a60b7da",
+      "generated_module": "BinaryExtendRow2compactlongs_xorClight",
+      "generic_provider": "PyNumber_Xor",
+      "interprocedural_binding_sha256": "c15160761bf286d010df5cd2740ea8f3529475b730615f9feda90881e9abb3dc",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_xor"
+      ],
+      "oparg": "NB_XOR",
+      "relation_kind": "guard-selected-compact-bitwise-c-payload-equivalent-boxers",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "762e6a217581e928de7caceb391b8c0f750b4831a9189e15119f019e1acbe26c",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 2,
+      "row_semantic_sha256": "9555c3a25f715633d8411495e3281e547f3212be349850e63d573bcdbe926c5f",
+      "row_source_line": 2544,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "_CRIS_PyLong_FromSignedWord_Observation",
+      "source_content_sha256": "1964b33a2499bd0c44d61fc952e693ced4e644dc14d3b648d9e992f06875413d",
+      "source_effect_semantic_sha256": "2f14724382fb17b306798acc2e78102075e552f4ff0204d83a1301973b64fe45",
+      "source_text_bindings_sha256": "30a2ea3551e4560e628c498d74a46ae0bb5b62b7eb12987c9845e955a5092b55"
+    },
+    {
+      "c_slice_sha256": "a874756d3bfa88406b8eb2e06c6d93e6b649e13ff516c03bf2cbea268d46a867",
+      "clight_ast_sha256": "365e87c7e2759ae4937f1aa13abebae64eb6c0675337cc2e85dc6125a049f51f",
+      "generated_module": "BinaryExtendRow3compactlongs_orClight",
+      "generic_provider": "PyNumber_InPlaceOr",
+      "interprocedural_binding_sha256": "ca29191672ee09557168a7b5cddc942a9bfdbec8ab98c0a84406c3f645718f4e",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_inplace_or",
+        "nb_or"
+      ],
+      "oparg": "NB_INPLACE_OR",
+      "relation_kind": "guard-selected-compact-bitwise-c-payload-equivalent-boxers",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "077640ba8e395aad23975bedb7bae6f2fa8db359be1fbdb0845545bc81d59229",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 3,
+      "row_semantic_sha256": "047863deffb15b260e553c3258c0003afd99b143358c2be2c50c53ad3f13fc41",
+      "row_source_line": 2545,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "_CRIS_PyLong_FromSignedWord_Observation",
+      "source_content_sha256": "f1ccc5053ec2bb56008474887a0a229dae4552f72dd62569ab989a6310c96c9c",
+      "source_effect_semantic_sha256": "367dcfedd901a677d507d9443fcade988b9d5372abb64ca35dcd2aff225142a6",
+      "source_text_bindings_sha256": "a7078e6ea87a14ddf430618f028c85ccfe3ee72432c23f012c45e365c25fb8d4"
+    },
+    {
+      "c_slice_sha256": "96e860560fc3ebfd42de581591cc34e736d28476673672077560233961d5a344",
+      "clight_ast_sha256": "1d518978342a44b617f9c9ebdc700396067a6d327479f869cf49ec0c15c3c038",
+      "generated_module": "BinaryExtendRow4compactlongs_andClight",
+      "generic_provider": "PyNumber_InPlaceAnd",
+      "interprocedural_binding_sha256": "f69f31d2f76603f7251ffb8dc4767ad3f33f0a805d5c79c9984f8a9ea3410f23",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_inplace_and",
+        "nb_and"
+      ],
+      "oparg": "NB_INPLACE_AND",
+      "relation_kind": "guard-selected-compact-bitwise-c-payload-equivalent-boxers",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "442de319495157f1b46a8b68cb4fa24478c5464f134843a93fefd4be4e5b0230",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 4,
+      "row_semantic_sha256": "5293b8dab9632344da240fb85deb2d9b40b75fb40d4d4ee84bd31f038088f170",
+      "row_source_line": 2546,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "_CRIS_PyLong_FromSignedWord_Observation",
+      "source_content_sha256": "98d0c6058e98cbdd556ad7c5e16e7ff412180ff160dc70ead49ae4d474800a8e",
+      "source_effect_semantic_sha256": "b311efe80655897da0ab4da1cfa0b7def15ee1c059d3585071367497e1f15ecb",
+      "source_text_bindings_sha256": "9e919dcb8bef39acca4c803f89e8cf9d9955f653bc19cda25286710bfc3f1ade"
+    },
+    {
+      "c_slice_sha256": "f41e4c7b373e95ef58879cc2d1f060d9607652f121b5f72685b46b4c2c37215d",
+      "clight_ast_sha256": "42755878da224627a1ba4a823d80e47cf6c69e35fcf61db11969bdd55dd50c6f",
+      "generated_module": "BinaryExtendRow5compactlongs_xorClight",
+      "generic_provider": "PyNumber_InPlaceXor",
+      "interprocedural_binding_sha256": "28a2016c06206300df2aee400877a50189cc883a02d958b0cd11ca5643eb2670",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_inplace_xor",
+        "nb_xor"
+      ],
+      "oparg": "NB_INPLACE_XOR",
+      "relation_kind": "guard-selected-compact-bitwise-c-payload-equivalent-boxers",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "6da6b9a27447fc3156a7936c1777bd325e2e28d3dd7b69670842ddcd649c4ed5",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 5,
+      "row_semantic_sha256": "3433db9be7afab2f3ad4aa2bfe3ce61f985282d571bfd08e90559076017abe88",
+      "row_source_line": 2547,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "_CRIS_PyLong_FromSignedWord_Observation",
+      "source_content_sha256": "ec9cc52852bb32492b8643a9e1c5ade50c093aabf1e9b6cfd820597c9b18d6e4",
+      "source_effect_semantic_sha256": "ae8a4b68b255450b7b1b74b0422960b4890f0d1bc14a34fb91c75e974bbec577",
+      "source_text_bindings_sha256": "1da3530e346dad822c2c2cb4f35d335f7a918d7197b199fe18e1eb6c3277e5fb"
+    },
+    {
+      "c_slice_sha256": "f3abec2e8f56dff004a926332fc4a9ff3a52255455e15fe26a7cd534c7feb09a",
+      "clight_ast_sha256": "11355c63a2f81f458420c0f0ce4e41eb10b7a3cca800f0f19870241bd2c2cfb1",
+      "generated_module": "BinaryExtendRow6float_compactlong_addClight",
+      "generic_provider": "PyNumber_Add",
+      "interprocedural_binding_sha256": "10b05e8db51fc778d8e53ec455e2078b5e29c538ff568681945f028e4adb1254",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_add"
+      ],
+      "oparg": "NB_ADD",
+      "relation_kind": "guard-selected-mixed-float-c-payload-shared-boxer",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "ca51f720fcc60d736885278c51ba34965e652d6c0a6acaf3352e85994b483ea6",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 6,
+      "row_semantic_sha256": "5e2bd44a7da1f92e352e033a0a7ad380af12c036ecff85fcbdb261a035ede874",
+      "row_source_line": 2550,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [
+        "sq_concat"
+      ],
+      "shared_leaf": "PyFloat_FromDouble",
+      "source_content_sha256": "d4c3cdea4b2d99f157add088b079c439161945ee712384982cc49b2439321dba",
+      "source_effect_semantic_sha256": "1eeed861a33820c0363f89999f5d55cbd27099ec76b7203f69efcbed1cb615c6",
+      "source_text_bindings_sha256": "6905dcf0ca7eebd1056ef074de1a3cfab8861b2bc4e5322576e26e29da7b8a86"
+    },
+    {
+      "c_slice_sha256": "67e527db44d8a3188e81ca06a459c3c58462bed749f8d6918fd8d8700b439a46",
+      "clight_ast_sha256": "b2f2ac34f0e41dc2d52d3c602db15c3fd399648b54bd7de581181148badc12ac",
+      "generated_module": "BinaryExtendRow7float_compactlong_subtractClight",
+      "generic_provider": "PyNumber_Subtract",
+      "interprocedural_binding_sha256": "bd4e9a8dc299f517ea28b5156a29903bfb7aac44409a9642637a34a32f3a050d",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_subtract"
+      ],
+      "oparg": "NB_SUBTRACT",
+      "relation_kind": "guard-selected-mixed-float-c-payload-shared-boxer",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "9baac61bea7c9f60594bb8af810b16408eca7339e020d4cf098bf380783983ee",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 7,
+      "row_semantic_sha256": "6f9e1f11ff4b55466ffdd04617c2c0830c7a4520b2816608032127ba01fc6333",
+      "row_source_line": 2551,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "PyFloat_FromDouble",
+      "source_content_sha256": "f04a6a4a52f18e6add66614542199b11f38fda84e912215c7352443a47eedc69",
+      "source_effect_semantic_sha256": "0ab7b6f8c525e9b8d13b0daf776a2e796b7168e4dcc1c63c4e1f8460f3738380",
+      "source_text_bindings_sha256": "5e2699b7fed1778b56e85e8a2d81cd1bed5092818baa13f2b9029db5602596de"
+    },
+    {
+      "c_slice_sha256": "f802f0603920c9f3fc26f6be883b9a9e3d27cfdd6a0266b431520fcd5fb0805b",
+      "clight_ast_sha256": "62ffb04513c48045b21abe1aaf6473f9d39333adfe8fd72583a521c36fb14eca",
+      "generated_module": "BinaryExtendRow8float_compactlong_true_divClight",
+      "generic_provider": "PyNumber_TrueDivide",
+      "interprocedural_binding_sha256": "2257d15b4ee32ec0b3d0a649c037c94b86df35a1003fe7f618296de5648a8774",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_true_divide"
+      ],
+      "oparg": "NB_TRUE_DIVIDE",
+      "relation_kind": "guard-selected-mixed-float-c-payload-shared-boxer",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "51f3447ec1e7402e6a91bec3860fef752ebd788aaec74dfbefdd453ac2b4f87d",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 8,
+      "row_semantic_sha256": "eb9029883dbc76f4ae7fc6e1e0b0f20accfbef3f2786d353e637230729691580",
+      "row_source_line": 2552,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "PyFloat_FromDouble",
+      "source_content_sha256": "e65693e0752893e8200ce5886541af5008356734f1bf6b392327fe3d1c02b2c2",
+      "source_effect_semantic_sha256": "9b7aad52ea27fbf27614ed83f6e2322e976c4f0bb30903187a4e21939bcc1b15",
+      "source_text_bindings_sha256": "cbdf66859534cddc03ede7422fdb5d264a0a6225ad6064aec07195db76f36e83"
+    },
+    {
+      "c_slice_sha256": "1bbec387f1d617eabb01af3c152403278c597e6718c926ba0c1d3f0d7db5e2f1",
+      "clight_ast_sha256": "4a33dddec11b9c19156674786a284586a4fc0ea261ea28665767332e7d3a7ec3",
+      "generated_module": "BinaryExtendRow9float_compactlong_multiplyClight",
+      "generic_provider": "PyNumber_Multiply",
+      "interprocedural_binding_sha256": "f291cc770924da59023bbdffbee1ffebe757ad9bb06fea69a8c33c12a5aefe4c",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_multiply"
+      ],
+      "oparg": "NB_MULTIPLY",
+      "relation_kind": "guard-selected-mixed-float-c-payload-shared-boxer",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "d3fac98ee0335718e3deeee96a07e45bb3be22e2f19a118202de3d6d7ed9a8ce",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 9,
+      "row_semantic_sha256": "bfc365d2609d81b1b65e6f377e73558482b868f701ada03aa97ece324b41c236",
+      "row_source_line": 2553,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [
+        "sq_repeat"
+      ],
+      "shared_leaf": "PyFloat_FromDouble",
+      "source_content_sha256": "5764374cb5480e7e3020b7c1d6c4dc3538f4516ad904e7575413fe5ed22c5721",
+      "source_effect_semantic_sha256": "38be749e70a0a57d63782fc7417e4dc0f2119f1a50aa0907a34cb85f57aa21a9",
+      "source_text_bindings_sha256": "d5475523f8f4648d5f0823c9e40b6ac8afa04f954e725b844b2d02330cc3aa34"
+    },
+    {
+      "c_slice_sha256": "0b2c4d0d7acd6c283a4366481d3c5d12e074e5c5f5a11744fda446a1a39f2e0d",
+      "clight_ast_sha256": "8bcf1a018ea57bf60a10e917b682c79c5d8e20918c77c1853df72dcff82e87dd",
+      "generated_module": "BinaryExtendRow10compactlong_float_addClight",
+      "generic_provider": "PyNumber_Add",
+      "interprocedural_binding_sha256": "6aab8e6c75c8cb9bd9af514b1937d90613c44d9b6f02e22abc0ef86ffba99905",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_add"
+      ],
+      "oparg": "NB_ADD",
+      "relation_kind": "guard-selected-mixed-float-c-payload-shared-boxer",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "04ef0196b586f3695f2c3c56ba1112d07a08f489873fc38fdebbe3425f3392ed",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 10,
+      "row_semantic_sha256": "ad0f5e9e84f2a6f2198b1cbbc1cd525e2c0325ce6a275802834b4c23b1fb6334",
+      "row_source_line": 2556,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [
+        "sq_concat"
+      ],
+      "shared_leaf": "PyFloat_FromDouble",
+      "source_content_sha256": "77f320a23a5a9f8233a07546192953111e5a7c9b948965f51dbb8befa402c884",
+      "source_effect_semantic_sha256": "e24b62149c6727425f011cd870acc2040f011f770e4fd9d90df2ff4e2e1fd73c",
+      "source_text_bindings_sha256": "3bada83b044ce9c3514005e3ffc613d7019706b94e3fed15e3305fc6b6953371"
+    },
+    {
+      "c_slice_sha256": "98484f12224d6a7da6817727dc17ede3e5a2a8fdd5a5ee8a4ffb7db9d24e3d83",
+      "clight_ast_sha256": "731c2ebb7d4078d0bd36db8d5a2fe957047ba9fc6079e67829ddd0e46bee6ac0",
+      "generated_module": "BinaryExtendRow11compactlong_float_subtractClight",
+      "generic_provider": "PyNumber_Subtract",
+      "interprocedural_binding_sha256": "44d80d69cc560f21c9ce004f3fb411225087223706c63cc7ef6b43d6a0dd067a",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_subtract"
+      ],
+      "oparg": "NB_SUBTRACT",
+      "relation_kind": "guard-selected-mixed-float-c-payload-shared-boxer",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "bb54acdd54e57a9114c88bdee18403391eb0ae784245c82a04163c218ebff33c",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 11,
+      "row_semantic_sha256": "9c98e2666678e93ed7d0e9a83492cc2bf3ec84a184e0115101c353fa4606bec8",
+      "row_source_line": 2557,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "PyFloat_FromDouble",
+      "source_content_sha256": "3e600450c0f8cf441666aa617207c0c8dd7dae5d8b3136801fd31312678b69b0",
+      "source_effect_semantic_sha256": "fa33e424387b68e296068110701129ffa80deff6ed3a366d76363b5e10ba16cf",
+      "source_text_bindings_sha256": "cea071b354c9ee8372f6b495613cdf39e20a4cc13c464a4a1a6b092aedebfc86"
+    },
+    {
+      "c_slice_sha256": "af27bc405ecf50ce41790017dacf5bf26d35ed96c362af7ffb41f2aa56d48332",
+      "clight_ast_sha256": "e1cf877549b43a31d65c2ef80e384d592b1c454f2291314e534d31678105e620",
+      "generated_module": "BinaryExtendRow12compactlong_float_true_divClight",
+      "generic_provider": "PyNumber_TrueDivide",
+      "interprocedural_binding_sha256": "1dc7d27db839e04ac0b47df7ef1d84616029695178cbe9eaba6e5fec4d268695",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_true_divide"
+      ],
+      "oparg": "NB_TRUE_DIVIDE",
+      "relation_kind": "guard-selected-mixed-float-c-payload-shared-boxer",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "2dea65ba922a3dba81e3cc874f6a7bca5db4844e7120495c129714fff1a844ff",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 12,
+      "row_semantic_sha256": "05bfe8c3591245d83649dba2729e40b4e2ce06cb1c8c591234ad98ab88157806",
+      "row_source_line": 2558,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [],
+      "shared_leaf": "PyFloat_FromDouble",
+      "source_content_sha256": "ed2440de0558867020f9c69539ad934a8a6b8e163d8c647935e05cf799807045",
+      "source_effect_semantic_sha256": "55a05f01b8ee6d11d9266afba0bd89a1b729f7c84f532282426ff8ff021e40d4",
+      "source_text_bindings_sha256": "122b51197f80a90566160ed20ec365eba7ab9d8fadeb0e069d54195877e94564"
+    },
+    {
+      "c_slice_sha256": "db46a39a5ff70e07263e85c0365408f1c4de092d87d57370b9013df2e2097f16",
+      "clight_ast_sha256": "9a30aee0318418cc1f05b13c9d9166e0e51c16ce1469a294117bbad3250fe458",
+      "generated_module": "BinaryExtendRow13compactlong_float_multiplyClight",
+      "generic_provider": "PyNumber_Multiply",
+      "interprocedural_binding_sha256": "40002ee90719594bf81048d77e807907b7d302c5d89aa64c14b55e3cb6a13644",
+      "lhs_type": "NULL",
+      "number_slots": [
+        "nb_multiply"
+      ],
+      "oparg": "NB_MULTIPLY",
+      "relation_kind": "guard-selected-mixed-float-c-payload-shared-boxer",
+      "rhs_type": "NULL",
+      "rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "rocq_certificate_sha256": "1cbd4848bf506d75c0925ac6c50aaded3fa762b8a94bb892f5d78f9bbbfe07a2",
+      "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+      "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+      "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+      "rocq_relational_theorem": "extracted_action_execution_agreement",
+      "row_index": 13,
+      "row_semantic_sha256": "e82a6d3c166c431231a4cd2e5885e911fb365009318075ac5918e153eeb73a28",
+      "row_source_line": 2559,
+      "selected_leaf_arguments": [
+        "lhs",
+        "rhs"
+      ],
+      "sequence_slots": [
+        "sq_repeat"
+      ],
+      "shared_leaf": "PyFloat_FromDouble",
+      "source_content_sha256": "fae7d27a69226d76afbdad2bbb200199d6624c6643d44e235666d6ae3a070728",
+      "source_effect_semantic_sha256": "b1c8dd333f1a54095c86444888cd5bc279d950825bd2b9b1ef61c7a5945d23fe",
+      "source_text_bindings_sha256": "d804d3d4fc0e9e445b53e670c6445f8ed5a872a91b0f7ff4eb5d148ba218a159"
+    }
+  ],
+  "checked_row_count": 14,
+  "checked_row_semantic_sha256s": [
+    "19836c695ca20de25945d1788a1a96da0256c47ea07542c6e113cced65678007",
+    "d3dc111b36f99db565d651a13ff863035ca527356e7fafc8a727c416d75897fd",
+    "9555c3a25f715633d8411495e3281e547f3212be349850e63d573bcdbe926c5f",
+    "047863deffb15b260e553c3258c0003afd99b143358c2be2c50c53ad3f13fc41",
+    "5293b8dab9632344da240fb85deb2d9b40b75fb40d4d4ee84bd31f038088f170",
+    "3433db9be7afab2f3ad4aa2bfe3ce61f985282d571bfd08e90559076017abe88",
+    "5e2bd44a7da1f92e352e033a0a7ad380af12c036ecff85fcbdb261a035ede874",
+    "6f9e1f11ff4b55466ffdd04617c2c0830c7a4520b2816608032127ba01fc6333",
+    "eb9029883dbc76f4ae7fc6e1e0b0f20accfbef3f2786d353e637230729691580",
+    "bfc365d2609d81b1b65e6f377e73558482b868f701ada03aa97ece324b41c236",
+    "ad0f5e9e84f2a6f2198b1cbbc1cd525e2c0325ce6a275802834b4c23b1fb6334",
+    "9c98e2666678e93ed7d0e9a83492cc2bf3ec84a184e0115101c353fa4606bec8",
+    "05bfe8c3591245d83649dba2729e40b4e2ce06cb1c8c591234ad98ab88157806",
+    "e82a6d3c166c431231a4cd2e5885e911fb365009318075ac5918e153eeb73a28"
+  ],
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "commit": "c63aec69bd59c55314c06c23f4c22c03de76fe45",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "cpython_version": "3.14.6",
+  "descriptor_table_sha256": "0367b1d64f20b5804db57700440f4022416a838e9870764f3ceebc540b31046b",
+  "evidence_id": "7787c920bbc61dee0d19c6333468f9e0f3ae5b740c2c0f5886157e2545788e57",
+  "observation_model_id": "cpython.binary-extend.guard-selected-c-observation.v2",
+  "relational_ir_sha256": "7c68b0581f633fa8027a0a21a00769d6997ebab8dede62dd33be6c2df1b74334",
+  "rocq_aggregate_certificate_sha256": "35bd5630ca4b5f30fa7d4d8852d9a421def87c3e0fa0ee2dc391fabd16fb0ef4",
+  "rocq_aggregate_module": "BinaryExtendAllRowsCertificate",
+  "rocq_aggregate_theorem": "all_descriptor_rows_execution_agreement",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "9f1b09a74ad1f164d09f28d790e293344e0a320d859d839555c296d9278c19f6",
+  "rocq_projected_aggregate_theorem": "all_descriptor_rows_projected_observation_agreement",
+  "row_count": 14,
+  "schema_version": 3,
+  "status": "complete-row-clight-observation-kernel-checked",
+  "unresolved_row_count": 0,
+  "unresolved_row_semantic_sha256s": []
+}

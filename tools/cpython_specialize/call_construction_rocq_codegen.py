@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from .call_construction import CallConstructionReport
+from .call_construction import (
+    CALL_CONSTRUCTION_SCHEMA_VERSION,
+    CallConstructionReport,
+)
 
 
 def _rocq_string(value: str) -> str:
@@ -20,7 +23,7 @@ def _string_lists(values: list[list[str]]) -> str:
 
 
 def generate_call_construction_rocq(report: CallConstructionReport) -> str:
-    if report.schema_version != 8:
+    if report.schema_version != CALL_CONSTRUCTION_SCHEMA_VERSION:
         raise ValueError(
             f"CALL construction schema changed: {report.schema_version}"
         )
@@ -602,8 +605,8 @@ Module CallPyExactArgsConstructionExtracted.
 
   (** These constructors are emitted only after [specialize_c_call]'s two
       calling-convention switch arms and their corresponding bytecode macros
-      have been checked.  Equality between the direct C helper and generic
-      vectorcall remains an explicit imaginary specification. *)
+      have been checked.  Native payload equality is supplied by CompCert;
+      this input retains only generic-only observable boundary conditions. *)
   Inductive BuiltinInstallationRoute : Type :=
   | BuiltinFastRoute
   | BuiltinFastWithKeywordsRoute.
@@ -615,14 +618,16 @@ Module CallPyExactArgsConstructionExtracted.
   Record BuiltinInstalledInput : Type := {{
     installed_builtin_source_path : SuccessfulBuiltinSourcePath;
     installed_builtin_state : BuiltinState;
-    installed_builtin_direct_contract :
-      builtin_direct_contract installed_builtin_state;
+    installed_builtin_observable_boundary :
+      builtin_observable_boundary installed_builtin_state;
   }}.
 
-  Theorem source_builtin_runtime_sound :
+  Theorem source_builtin_observable_boundary :
     forall input,
-      builtin_direct_contract (installed_builtin_state input).
-  Proof. intros input; exact (installed_builtin_direct_contract input). Qed.
+      builtin_observable_boundary (installed_builtin_state input).
+  Proof.
+    intros input; exact (installed_builtin_observable_boundary input).
+  Qed.
 
   (** The four constructors are emitted only after the corresponding
       [specialize_method_descriptor] flag arms, receiver/arity guards,
@@ -641,17 +646,17 @@ Module CallPyExactArgsConstructionExtracted.
     installed_method_descriptor_source_path :
       SuccessfulMethodDescriptorSourcePath;
     installed_method_descriptor_state : MethodDescriptorState;
-    installed_method_descriptor_direct_contract :
-      method_descriptor_direct_contract installed_method_descriptor_state;
+    installed_method_descriptor_observable_boundary :
+      method_descriptor_observable_boundary installed_method_descriptor_state;
   }}.
 
-  Theorem source_method_descriptor_runtime_sound :
+  Theorem source_method_descriptor_observable_boundary :
     forall input,
-      method_descriptor_direct_contract
+      method_descriptor_observable_boundary
         (installed_method_descriptor_state input).
   Proof.
     intros input.
-    exact (installed_method_descriptor_direct_contract input).
+    exact (installed_method_descriptor_observable_boundary input).
   Qed.
 
   (** The indexed constructors are emitted only after
@@ -744,9 +749,9 @@ Print Assumptions
 Print Assumptions
   CallPyExactArgsConstructionExtracted.source_non_py_runtime_sound.
 Print Assumptions
-  CallPyExactArgsConstructionExtracted.source_builtin_runtime_sound.
+  CallPyExactArgsConstructionExtracted.source_builtin_observable_boundary.
 Print Assumptions
-  CallPyExactArgsConstructionExtracted.source_method_descriptor_runtime_sound.
+  CallPyExactArgsConstructionExtracted.source_method_descriptor_observable_boundary.
 Print Assumptions
   CallPyExactArgsConstructionExtracted.source_one_arg_arity_sound.
 Print Assumptions

@@ -134,28 +134,57 @@ Module BinaryOpExtendConstructionExtracted.
   Definition guard_exit_primitive : string := {_s(guard.exit_primitive)}.
   Definition action_error_primitive : string :=
     {_s(action.error_primitive)}.
-  Definition action_contract_name : string :=
-    "descriptor action refines _PyEval_BinaryOps[oparg] under descriptor guard".
+  Definition action_contract_source : string :=
+    "kernel-checked Clight row relation under an arbitrary observation projection".
   Record InstalledInput := {{
     installed_state : State;
     installed_stack_shape : exists rhs lhs rest,
       stack installed_state = rhs :: lhs :: rest;
-    installed_action_contract : action_contract installed_state;
+    installed_descriptor_row : nat;
+    installed_descriptor_row_bound :
+      installed_descriptor_row < descriptor_count;
+    installed_fast_completions : completion_relation;
+    installed_generic_completions : completion_relation;
+  }}.
+  (** A positive certificate is proof-carrying.  The relation evidence is
+      produced by the aggregate CompCert theorem; it is not a handwritten
+      semantic field of [InstalledInput]. *)
+  Record CertifiedInstalledInput := {{
+    certified_installed_input : InstalledInput;
+    certified_relation_evidence : action_relational_contract
+      (installed_fast_completions certified_installed_input)
+      (installed_generic_completions certified_installed_input);
   }}.
   Theorem source_guard_sufficient : forall input,
     guard_extend (installed_state input) = true ->
     fast_path_precondition (installed_state input).
   Proof. intros input Hg. apply guard_sufficient; [exact Hg|apply installed_stack_shape]. Qed.
   Theorem source_refinement : forall input,
+    action_relational_contract
+      (installed_fast_completions input)
+      (installed_generic_completions input) ->
     guard_extend (installed_state input) = true ->
-    contextual_refinement (specialized_extend (installed_state input))
-      (generic_binary_op (installed_state input)).
-  Proof. intros input Hg. apply refinement; [apply installed_action_contract|exact Hg]. Qed.
+    contextual_relational_refinement
+      (specialized_extend_relation (installed_state input)
+        (installed_fast_completions input))
+      (generic_binary_op_relation (installed_state input)
+        (installed_generic_completions input)).
+  Proof.
+    intros input Hagreement Hg.
+    apply relational_refinement; assumption.
+  Qed.
   Theorem source_deopt_preservation : forall input,
     guard_extend (installed_state input) = false ->
-    contextual_refinement (generic_binary_op (deopt (installed_state input)))
-      (generic_binary_op (installed_state input)).
-  Proof. intros input Hguard. apply deopt_preservation. exact Hguard. Qed.
+    contextual_relational_refinement
+      (generic_binary_op_relation
+        (deopt_relation (installed_state input))
+        (installed_generic_completions input))
+      (generic_binary_op_relation (installed_state input)
+        (installed_generic_completions input)).
+  Proof.
+    intros input Hguard.
+    apply relational_deopt_preservation. exact Hguard.
+  Qed.
 End BinaryOpExtendConstructionExtracted.
 Print Assumptions BinaryOpExtendConstructionExtracted.source_refinement.
 '''

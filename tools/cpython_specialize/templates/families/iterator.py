@@ -176,12 +176,20 @@ FOR_ITER_GEN = IteratorVariantSpec(
     producer_consumer_protocol="get-iter-null-marker+generic-generator-tp-iternext",
     stability_protocol="runtime-no-pep523+exact-generator+execution-claim",
     execution_protocol="generator-frame-push+exception-link+return-offset+recursion-accounting",
-    guard_predicates=(None, None, "gen_try_set_executing"),
-    guard_conditions=("IS_PEP523_HOOKED ( tstate )", "Py_TYPE ( gen ) != & PyGen_Type", None),
-    guard_semantic_kinds=("no-pep523-hook", "exact-generator", "generator-execution-claim"),
-    guard_exit_kinds=("DEOPT_IF", "EXIT_IF", "EXIT_IF"),
-    guard_offsets=((), (1,), (1,)),
-    guard_physical_offsets=((), ("1",), ("1",)),
+    guard_predicates=(None, None, None, "gen_try_set_executing"),
+    guard_conditions=(
+        "IS_PEP523_HOOKED ( tstate )",
+        "tstate -> py_recursion_remaining <= 1",
+        "Py_TYPE ( gen ) != & PyGen_Type",
+        None,
+    ),
+    guard_semantic_kinds=(
+        "no-pep523-hook", "recursion-budget", "exact-generator",
+        "generator-execution-claim",
+    ),
+    guard_exit_kinds=("DEOPT_IF", "DEOPT_IF", "EXIT_IF", "EXIT_IF"),
+    guard_offsets=((), (), (1,), (1,)),
+    guard_physical_offsets=((), (), ("1",), ("1",)),
     action_kind="macro",
     action_input_arity=2,
     action_output_arity=0,
@@ -191,8 +199,12 @@ FOR_ITER_GEN = IteratorVariantSpec(
         "iterator-return-offset", "iterator-recursion-decrement",
     ),
     runtime_effects=(),
-    part_protocol="record-generator+cache-skip+pep523-guard+generator-frame+frame-push",
+    part_protocol=(
+        "record-generator+cache-skip+pep523-guard+recursion-guard+"
+        "generator-frame+frame-push"
+    ),
     exit_protocol=(
+        ("guard", "DEOPT_IF", "specialization_guard"),
         ("guard", "DEOPT_IF", "specialization_guard"),
         ("guard", "EXIT_IF", "specialization_guard"),
         ("guard", "EXIT_IF", "specialization_guard"),
@@ -260,6 +272,7 @@ _PARTS = {
     FOR_ITER_GEN.variant_id: (
         _uop("auxiliary", ("tier2",), _TWO_PEEK_SECOND_UNUSED, _TWO_PEEK_SECOND_UNUSED),
         _skip(),
+        _uop("guard:"),
         _uop("guard:"),
         _uop("guard:1", (), _TWO_PEEK_SECOND_UNUSED, _THREE_OUTPUT_SECOND_UNUSED),
         _uop("cleanup-pop", (), (_slot(),), ()),

@@ -1,0 +1,87 @@
+{
+  "clight_ast_sha256": "87130bdcbe600e74fc1cd3d4b4d95b2a05ae2c0fc984bd2a2ea1c94fa969bc2f",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "111e2f97080ce4fed94b55ef5ee4433b1a00b2957ba1e9376fbd3512def7755e",
+  "compcert_version": "3.17",
+  "conditionally_discharged_obligations": [
+    "generic-recursion-entry-and-restore-observation",
+    "generic-function-result-validation-observation"
+  ],
+  "contract_derivation_ready": true,
+  "discharged_obligation": "same-native-cfunction-call-payload",
+  "evidence_id": "b18b3fd350a866967f9b5cb0faa1ff5dbd94ce86216bae480353aa6f81fd5b46",
+  "generic_frame_type_symbol": "PyFunction_Type",
+  "generic_opcode_symbol": "CALL",
+  "generic_opcode_value": 50,
+  "guard_type_symbol": "PyCFunction_Type",
+  "instrumented_opcode_symbol": "INSTRUMENTED_CALL",
+  "instrumented_opcode_value": 249,
+  "observable_ir_binding_sha256": "80eeb4aaae4e09490305f9003aeb2ef97a40e5f5902857cbbb93da775790c67c",
+  "observable_ir_grammar_id": "cpython.call.exact-cfunction.guard-selected-native-payload.v2",
+  "observable_ir_schema_version": 2,
+  "observable_ir_semantic_sha256": "cfd965e914c3e30eb9e2995b88bf1ef97d5243115d19e3b703933796dfcca313",
+  "observable_preconditions": [
+    {
+      "binding_sha256": "668b0eac47199662ed830ff9023cee28a18156c3389b0b2ed4830738c0e61ee7",
+      "normalized_condition": "recursion-entry-expression-evaluates-zero-and-restore-has-no-observable-effect",
+      "semantic_kind": "recursion-entry-success",
+      "semantic_sha256": "2957ccc2523b79f22a7cf2112008e56199c170fb53687f923aa3a1bc1ff4fc32",
+      "source_expression": "( _Py_ReachedRecursionLimit ( tstate ) && _Py_CheckRecursiveCall ( tstate , where ) )",
+      "source_roles": [
+        "native-entry-projection",
+        "recursion-entry",
+        "recursion-restore"
+      ]
+    },
+    {
+      "binding_sha256": "1462a209e5ac16e30e8f4b6ba8abc40611a52eaa971fc1e4b4a4caf18bb2c81f",
+      "normalized_condition": "result-nonnull-xor-error-set",
+      "semantic_kind": "native-result-error-coherence",
+      "semantic_sha256": "599aaa837e3985def1a2140ccf27c2fc321ec63b320e50b42418964e248e3fb6",
+      "source_expression": "( res_o != NULL ) ^ ( _PyErr_Occurred ( tstate ) != NULL )",
+      "source_roles": [
+        "fast-provider",
+        "vectorcall-tstate",
+        "result-validation"
+      ]
+    }
+  ],
+  "observation_model_id": "cpython.call.exact-cfunction.same-native-payload-and-admissible-residual.v2",
+  "payload_components": [
+    "native-entrypoint",
+    "self",
+    "argument-vector",
+    "positional-arity",
+    "keyword-names"
+  ],
+  "residual_obligations": [
+    "generic-recursion-entry-and-restore-observation",
+    "generic-function-result-validation-observation"
+  ],
+  "rocq_admissible_residual_execution_theorem": "extracted_admissible_residual_execution_agreement",
+  "rocq_admissible_residual_identity_theorem": "extracted_admissible_residual_clight_identity",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedCallPayloadClightCertificate",
+  "rocq_certificate_sha256": "8edc4c95076e4f841c8e6d243f06dcbe1b14f92610904de2e27f08268125bb09",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "9f1b09a74ad1f164d09f28d790e293344e0a320d859d839555c296d9278c19f6",
+  "rocq_opcode_distinct_theorem": "extracted_call_opcode_symbols_distinct",
+  "rocq_payload_execution_theorem": "extracted_native_payload_execution_agreement",
+  "rocq_payload_identity_theorem": "extracted_native_payload_clight_identity",
+  "rocq_route_theorem": "extracted_guard_selected_call_route_proved",
+  "rocq_type_distinct_theorem": "extracted_call_type_symbols_distinct",
+  "schema_version": 3,
+  "source_normalization_profile": "cpython.call.guard-selected-route+opaque-native-payload+typed-admissible-generic-residuals.v2",
+  "source_projection_kind": "same-opaque-native-call-payload+global-address-route+opcode-route+typed-admissible-residual-outcome",
+  "status": "guard-selected-call-native-payload-clight-kernel-checked",
+  "variant_id": "fixed-builtin-o"
+}

@@ -132,6 +132,7 @@ class HeldoutImplicitPythonFrameCallKwTests(unittest.TestCase):
                     fact_provenance_sha256=(
                         provisional.fact_provenance_sha256
                     ),
+                    generic_path_ir=provisional.generic_path_ir,
                 )
                 if case["claim"] is ProofClaimKind.REFINEMENT:
                     assert (
@@ -165,6 +166,7 @@ class HeldoutImplicitPythonFrameCallKwTests(unittest.TestCase):
                     fact_provenance_sha256=(
                         provisional.fact_provenance_sha256
                     ),
+                    generic_path_ir=provisional.generic_path_ir,
                 )
 
                 body_token = "LOAD_IP ( 0 )"

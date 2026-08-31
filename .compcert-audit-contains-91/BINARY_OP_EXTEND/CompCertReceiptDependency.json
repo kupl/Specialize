@@ -1,0 +1,23 @@
+{
+  "capability": "guard-selected-binary-extend-relational-observation",
+  "dependency_sha256": "95ae8ed57e13ab4ced9265b7d247ef6c5320d06576eae3215f4d57f3e532790f",
+  "generated_kernel_sha256": "cb232e9d17bf3a02acf22885889e27ed7b80398994dfa33f1292b33d2bf2a3c7",
+  "generated_source_sha256": "4b98760c65db282cfd04c305d99311759383f930b9c3254700dc191fb7a9f965",
+  "receipt_paths": [
+    [
+      "BinaryExtendAllRowsCertificate",
+      "all_descriptor_rows_projected_observation_agreement",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_refinement",
+        "extracted_action_agreement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_dispatch_matches_generic",
+  "rule": "BINARY_OP_EXTEND",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

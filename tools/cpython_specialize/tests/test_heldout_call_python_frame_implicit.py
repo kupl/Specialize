@@ -27,7 +27,11 @@ class HeldoutImplicitPythonFrameCallTests(unittest.TestCase):
             from pathlib import Path
 
             from tools.cpython_specialize.call_capability_construction import (
+                CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION,
                 build_python_frame_call_construction_report,
+            )
+            from tools.cpython_specialize.call_exact_frame_ir import (
+                derive_call_exact_frame_ir,
             )
             from tools.cpython_specialize.cache_construction import (
                 CacheConstructionError,
@@ -47,11 +51,20 @@ class HeldoutImplicitPythonFrameCallTests(unittest.TestCase):
             from tools.cpython_specialize.templates.proof_validation import (
                 mark_positive_binding_validated,
             )
+            from tools.cpython_specialize.source_effect_ir import (
+                SourceEffectIndex,
+            )
 
             root = Path(sys.argv[1])
             session = analyze_cpython(root)
             report = build_python_frame_call_construction_report(root)
-            assert report.schema_version == 2
+            source_index = SourceEffectIndex.build_all(
+                root, session.analyzer.lexer
+            )
+            assert (
+                report.schema_version
+                == CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION
+            )
             executions = report.rules
             assert all(item.fast_inputs == () for item in executions)
             assert all(item.macro_parts[0] == "unused/1" for item in executions)
@@ -83,6 +96,18 @@ class HeldoutImplicitPythonFrameCallTests(unittest.TestCase):
                 assert evidence.execution_protocol.endswith(
                     "+implicit-macro-stack-boundary"
                 )
+                if name.endswith("_EXACT_ARGS"):
+                    frame_ir = derive_call_exact_frame_ir(
+                        root,
+                        rule,
+                        report,
+                        evidence,
+                        source_index=source_index,
+                    )
+                    assert frame_ir.variant_id == variant
+                    assert frame_ir.macro_stack_boundary == (
+                        "implicit-generated-stack-boundary"
+                    )
                 match = match_rule(rule, construction_evidence=evidence)
                 assert match.status is MatchStatus.UNIQUE, match
                 assert match.selected_template == (
@@ -103,6 +128,7 @@ class HeldoutImplicitPythonFrameCallTests(unittest.TestCase):
                     fact_provenance_sha256=(
                         provisional.fact_provenance_sha256
                     ),
+                    generic_path_ir=provisional.generic_path_ir,
                 )
                 assert "rule_local_ctx_refines" in generated
                 mark_positive_binding_validated(provisional, generated)
@@ -122,6 +148,7 @@ class HeldoutImplicitPythonFrameCallTests(unittest.TestCase):
                     fact_provenance_sha256=(
                         provisional.fact_provenance_sha256
                     ),
+                    generic_path_ir=provisional.generic_path_ir,
                 )
 
                 mutations = (

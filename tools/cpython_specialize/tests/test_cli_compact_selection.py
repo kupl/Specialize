@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+from contextlib import redirect_stderr
+from io import StringIO
+import os
+from pathlib import Path
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -7,6 +12,7 @@ from unittest.mock import patch
 from tools.cpython_specialize.templates.cli import (
     _compact_long_helpers_in_selection,
     _reviewed_int_helpers_in_selection,
+    main as template_cli_main,
 )
 
 
@@ -72,6 +78,28 @@ class CompactLongCLISelectionTests(unittest.TestCase):
                 (),
             )
             extract.assert_not_called()
+
+    def test_required_helper_compcert_mode_needs_a_toolchain(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stderr = StringIO()
+            with (
+                patch.dict(
+                    os.environ,
+                    {"COMPCERT_CLIGHTGEN": "", "COMPCERT_COQC": ""},
+                ),
+                redirect_stderr(stderr),
+            ):
+                result = template_cli_main([
+                    "--cpython-root", str(root / "missing-cpython"),
+                    "--opcode", "BINARY_OP_ADD_INT",
+                    "--proof-plan-out", str(root / "plans.json"),
+                    "--report-out", str(root / "report.json"),
+                    "--rocq-root", str(root),
+                    "--require-compcert-for-helper-actions",
+                ])
+            self.assertEqual(result, 2)
+            self.assertIn("needs a CompCert toolchain", stderr.getvalue())
 
 
 if __name__ == "__main__":

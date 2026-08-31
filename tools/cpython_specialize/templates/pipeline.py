@@ -6,11 +6,34 @@ from typing import Iterable
 
 from ..atomic_contract_catalog import AtomicContractCatalog
 from ..compact_long_c_verification import CompactLongCVerificationReport
+from ..compcert_bridge import (
+    CompCertClightEvidence,
+    ConsumingFloatBinaryClightEvidence,
+    FloatBinaryClightEvidence,
+    GuardSelectedOneArgCallClightEvidence,
+    GuardSelectedLenCallClightEvidence,
+    GuardSelectedCallPeriodicClightEvidence,
+    GuardSelectedNonPythonCallClightEvidence,
+    GuardSelectedIteratorClightEvidence,
+    GuardSelectedFrameTransferClightEvidence,
+    GuardSelectedCallVersionCacheClightEvidence,
+    GuardSelectedOpaqueBinaryCallClightEvidence,
+    GuardedUnaryClightEvidence,
+    IntTruthClightEvidence,
+    SingletonTruthClightEvidence,
+    SharedLeafClightEvidence,
+    UnicodeAddClightEvidence,
+    UnicodeInplaceAddClightEvidence,
+    bind_compcert_operation_to_rule,
+    derive_compcert_helper_semantic_contract,
+)
+from ..binary_extend_compcert import BinaryExtendRelationalClightEvidence
 from ..generic_path_ir import (
     GenericPathExtractionError,
     GenericPathIR,
     extract_always_true_guard_directed_generic_path,
     extract_construction_guard_directed_generic_path,
+    extract_contains_guard_directed_generic_path,
     extract_comparison_guard_directed_generic_path,
     extract_guard_directed_generic_path,
     extract_truthiness_guard_directed_generic_path,
@@ -71,10 +94,22 @@ from .schema import (
     TrustStatus,
     GoalSynthesisStatus,
 )
+from .contract_authority import is_source_derived_contract_authority
 from .witness_validation import (
     build_failure_witness_binding,
     failure_evidence_bundle_sha256,
 )
+
+
+def _trust_status_for_requirements(requirements) -> TrustStatus:
+    """Distinguish content-bound source evidence from reviewed contracts."""
+
+    if all(
+        is_source_derived_contract_authority(requirement.source_contract)
+        for requirement in requirements
+    ):
+        return TrustStatus.SOURCE_DERIVED
+    return TrustStatus.CONTRACTS_USED
 from .proof_validation import (
     build_positive_proof_binding,
     positive_evidence_bundle_sha256,
@@ -120,6 +155,7 @@ def build_proof_plan(
     generated_rocq_sha256: str | None = None,
     source_root: Path | None = None,
     c_helper_verification: CompactLongCVerificationReport | None = None,
+    compcert_evidence: CompCertClightEvidence | None = None,
     installation_report: InstallationReport | None = None,
     helper_contracts: Iterable[HelperSemanticContract] = (
         DEFAULT_HELPER_SEMANTIC_CONTRACTS
@@ -134,7 +170,10 @@ def build_proof_plan(
         try:
             if (
                 generic_evidence is not None
-                and supports_guard_directed_generic_path(rule)
+                and (
+                    supports_guard_directed_generic_path(rule)
+                    or isinstance(compcert_evidence, SharedLeafClightEvidence)
+                )
             ):
                 generic_path_ir = extract_guard_directed_generic_path(
                     rule,
@@ -153,6 +192,14 @@ def build_proof_plan(
                         rule,
                         source_root,
                         truth_evidence,
+                        defer_action_agreement_to_c=isinstance(
+                            compcert_evidence,
+                            (
+                                IntTruthClightEvidence,
+                                SingletonTruthClightEvidence,
+                                GuardedUnaryClightEvidence,
+                            ),
+                        ),
                     )
                 )
             elif unpack_evidence is not None:
@@ -174,6 +221,10 @@ def build_proof_plan(
                     rule,
                     source_root,
                     subscript_evidence,
+                    defer_action_agreement_to_c=isinstance(
+                        compcert_evidence,
+                        GuardSelectedOpaqueBinaryCallClightEvidence,
+                    ),
                 )
             elif (
                 construction_evidence is not None
@@ -198,6 +249,20 @@ def build_proof_plan(
                         source_root,
                         construction_evidence,
                     )
+                )
+            elif (
+                construction_evidence is not None
+                and construction_evidence.evidence_kind
+                == "contains-op-construction"
+            ):
+                generic_path_ir = extract_contains_guard_directed_generic_path(
+                    rule,
+                    source_root,
+                    construction_evidence,
+                    defer_action_agreement_to_c=isinstance(
+                        compcert_evidence,
+                        GuardSelectedOpaqueBinaryCallClightEvidence,
+                    ),
                 )
             elif (
                 construction_evidence is not None
@@ -226,6 +291,17 @@ def build_proof_plan(
                 )
         except GenericPathExtractionError as error:
             generic_path_error = str(error)
+    if (
+        compcert_evidence is not None
+        and generic_path_ir is not None
+        and not isinstance(
+            compcert_evidence, BinaryExtendRelationalClightEvidence
+        )
+    ):
+        try:
+            rule = bind_compcert_operation_to_rule(rule, compcert_evidence)
+        except ValueError as error:
+            generic_path_error = str(error)
     predicate_semantics = list(rule_predicate_semantic_bindings(rule))
     if installation_report is not None:
         predicate_semantics.extend(
@@ -251,6 +327,11 @@ def build_proof_plan(
         + nsir.subscript_evidence_provenance
         + nsir.construction_evidence_provenance
         + (() if generic_path_ir is None else generic_path_ir.provenance)
+        + (
+            ()
+            if compcert_evidence is None
+            else compcert_evidence.source_provenance
+        )
     )
     proof_effect_ir = lower_proof_effect_ir(nsir, generic_path_ir)
     goal = synthesize_proof_goal(proof_effect_ir)
@@ -321,11 +402,116 @@ def build_proof_plan(
             extraction_adapter_id=None,
             generic_path_ir=generic_path_ir,
         )
+    effective_helper_contracts = tuple(helper_contracts)
+    if (
+        compcert_evidence is not None
+        and not isinstance(
+            compcert_evidence,
+            (
+                FloatBinaryClightEvidence,
+                ConsumingFloatBinaryClightEvidence,
+                UnicodeAddClightEvidence,
+                UnicodeInplaceAddClightEvidence,
+                IntTruthClightEvidence,
+                SingletonTruthClightEvidence,
+                GuardedUnaryClightEvidence,
+                GuardSelectedOneArgCallClightEvidence,
+                GuardSelectedLenCallClightEvidence,
+                GuardSelectedCallPeriodicClightEvidence,
+                GuardSelectedNonPythonCallClightEvidence,
+                GuardSelectedIteratorClightEvidence,
+                GuardSelectedFrameTransferClightEvidence,
+                GuardSelectedCallVersionCacheClightEvidence,
+                GuardSelectedOpaqueBinaryCallClightEvidence,
+                BinaryExtendRelationalClightEvidence,
+            ),
+        )
+    ):
+        if generic_path_ir is None:
+            return ProofPlan(
+                schema_version=PROOF_PLAN_SCHEMA_VERSION,
+                opcode=rule.name,
+                opcode_number=rule.opcode,
+                source_version=rule.source.cpython_version,
+                source_commit=rule.source.commit,
+                source_file=rule.source.file,
+                source_line=rule.source.line,
+                nsir_fingerprint=nsir.fingerprint(),
+                template_id=None,
+                template_bindings=(),
+                extraction_status=ExtractionStatus.FAILURE,
+                match_status=MatchStatus.NOT_RUN,
+                proof_status=ProofStatus.NOT_RUN,
+                trust_status=TrustStatus.NOT_APPLICABLE,
+                obligations=goal_obligations,
+                contracts=(),
+                profile_exclusions=(),
+                source_evidence=source_evidence,
+                diagnostics=(
+                    "CompCert helper evidence requires a guard-directed "
+                    "generic path",
+                ),
+                rocq_backend=None,
+                generated_rocq=None,
+                kernel_artifact=None,
+                shadow_status="not-run",
+                claim_kind=ProofClaimKind.NOT_APPLICABLE,
+                predicate_semantics=predicate_semantics_tuple,
+                goal_directed_proof=goal,
+                extraction_adapter_id=None,
+                generic_path_ir=generic_path_ir,
+            )
+        try:
+            derived_contract = derive_compcert_helper_semantic_contract(
+                rule, generic_path_ir, compcert_evidence
+            )
+        except ValueError as error:
+            return ProofPlan(
+                schema_version=PROOF_PLAN_SCHEMA_VERSION,
+                opcode=rule.name,
+                opcode_number=rule.opcode,
+                source_version=rule.source.cpython_version,
+                source_commit=rule.source.commit,
+                source_file=rule.source.file,
+                source_line=rule.source.line,
+                nsir_fingerprint=nsir.fingerprint(),
+                template_id=None,
+                template_bindings=(),
+                extraction_status=ExtractionStatus.FAILURE,
+                match_status=MatchStatus.NOT_RUN,
+                proof_status=ProofStatus.NOT_RUN,
+                trust_status=TrustStatus.NOT_APPLICABLE,
+                obligations=goal_obligations,
+                contracts=(),
+                profile_exclusions=(),
+                source_evidence=source_evidence,
+                diagnostics=(str(error),),
+                rocq_backend=None,
+                generated_rocq=None,
+                kernel_artifact=None,
+                shadow_status="not-run",
+                claim_kind=ProofClaimKind.NOT_APPLICABLE,
+                predicate_semantics=predicate_semantics_tuple,
+                goal_directed_proof=goal,
+                extraction_adapter_id=None,
+                generic_path_ir=generic_path_ir,
+            )
+        effective_helper_contracts = (
+            derived_contract,
+            *(
+                contract
+                for contract in effective_helper_contracts
+                if not (
+                    contract.source_helper == derived_contract.source_helper
+                    and contract.operation == derived_contract.operation
+                )
+            ),
+        )
     grammar = parse_typed_effect_grammar(
         rule,
         nsir,
         proof_effect_ir,
-        helper_contracts=helper_contracts,
+        helper_contracts=effective_helper_contracts,
         atomic_catalog=atomic_contract_catalog,
     )
     automatic_adapter = grammar.adapter
@@ -414,6 +600,7 @@ def build_proof_plan(
                     rule,
                     automatic_contract,
                     c_helper_verification=c_helper_verification,
+                    compcert_evidence=compcert_evidence,
                 )
             elif structural_contract is not None:
                 extracted_contract_candidates = (
@@ -423,11 +610,14 @@ def build_proof_plan(
                         structural_contract,
                         construction_evidence,
                         c_helper_verification=c_helper_verification,
+                        compcert_evidence=compcert_evidence,
                     )
                 )
             elif direct_contract is not None:
                 extracted_contract_candidates = requirements_for_direct_contract(
-                    rule, direct_contract
+                    rule,
+                    direct_contract,
+                    compcert_evidence=compcert_evidence,
                 )
             else:
                 raise ValueError("automatic adapter lacks semantic contract")
@@ -587,7 +777,7 @@ def build_proof_plan(
         extraction_status=ExtractionStatus.OK,
         match_status=MatchStatus.UNIQUE,
         proof_status=ProofStatus.OPEN,
-        trust_status=TrustStatus.CONTRACTS_USED,
+        trust_status=_trust_status_for_requirements(requirements),
         obligations=goal_obligations,
         contracts=requirements,
         profile_exclusions=profile_exclusions,

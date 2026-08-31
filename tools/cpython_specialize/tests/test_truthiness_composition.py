@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 from dataclasses import replace
+from hashlib import sha256
 import inspect
 import os
 from pathlib import Path
@@ -53,11 +54,32 @@ class TruthinessCompositionTests(unittest.TestCase):
         guard = replace(
             rule.guards[0],
             predicate=exact.c_predicate,
-            condition="!PyLong_CheckExact(PyStackRef_AsPyObjectBorrow(value))",
+            condition="! PyLong_CheckExact ( value_o )",
             predicate_semantic_id=exact.entry_id,
             predicate_semantic_sha256=exact.semantic_sha256,
         )
-        return replace(rule, guards=(guard,))
+        exits = tuple(
+            replace(exit_condition, condition=guard.condition)
+            if exit_condition.uop == guard.uop
+            else exit_condition
+            for exit_condition in rule.exits
+        )
+        parts = []
+        for part in rule.parts:
+            if not isinstance(part, UopPart) or part.name != guard.uop:
+                parts.append(part)
+                continue
+            body = part.body_text.replace(
+                "_PyLong_CheckExactAndCompact", "PyLong_CheckExact"
+            )
+            parts.append(replace(
+                part,
+                body_text=body,
+                body_sha256=sha256(body.encode()).hexdigest(),
+            ))
+        return replace(
+            rule, guards=(guard,), exits=exits, parts=tuple(parts)
+        )
 
     def test_exact_int_retained_input_cleanup_composes_without_variant(self) -> None:
         rule = self._exact_int_retaining_rule(self.rule)

@@ -1058,12 +1058,12 @@
         "feature"
       ],
       "contract_id": "common.atomic.1feec34b8dd621ac8c734e96.v1",
-      "instance_sha256": "bc1795aaaa732210a228ac02178a25306d6baf72d74c734a6025aacbfe1e592d",
+      "instance_sha256": "b20de140833daa91500a75cee10e5183af673d216528fa7058d90fddd585bb2d",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "call-builtin-fast-direct-cast",
       "source_bindings": [],
@@ -1074,12 +1074,12 @@
         "feature"
       ],
       "contract_id": "common.atomic.eb0f3d20a2613264de7e9886.v1",
-      "instance_sha256": "a8ddf533825f69d4d74794c6bae98d78da1d69ffb7a5a6bf0795f55a098f0050",
+      "instance_sha256": "2e442fb145a2ef13200052c60b200a87f9be4577d8243fa5b92e3f40179d5729",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "call-builtin-fast-helper",
       "source_bindings": [],
@@ -1090,12 +1090,12 @@
         "feature"
       ],
       "contract_id": "common.atomic.9b5fe5b6a26022292fcd2858.v1",
-      "instance_sha256": "ebac7fc4a1db5a2d0aff32a09342f12f7cd50f9a6cc0fb15d2843edb69f33a01",
+      "instance_sha256": "b1e3f98d5bb9835866be82ff47154bc3a04b73a3ac0486acd458cfe8862b7475",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "call-builtin-fast-keywords-direct-cast",
       "source_bindings": [],
@@ -1106,12 +1106,12 @@
         "feature"
       ],
       "contract_id": "common.atomic.797568bf7acac1c11bd36a36.v1",
-      "instance_sha256": "f16af565f40f0d8a9dc828642a129f979b51d1696f36bd4c8de5d8ae36b907bf",
+      "instance_sha256": "c75df8330f717df403bce89dd958b7816e6a069fcbe2cbc73d3ad5ecbd622ce6",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "call-builtin-fast-keywords-helper",
       "source_bindings": [],
@@ -1122,13 +1122,13 @@
         "feature"
       ],
       "contract_id": "common.atomic.6ae0e890c5225e0978421d5c.v1",
-      "instance_sha256": "c8020500c4fed284a5ad431dc981d7d859d62d4b3dae2dab80ca2b30078e7c07",
+      "instance_sha256": "ab6685f3c3cc598785c534c3379c4b5274b9a66e834a2969b2ddb81642949d8d",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.8a6f8949162791f440af.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
+        "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "call-builtin-o-function-load",
       "source_bindings": [],
@@ -1139,11 +1139,12 @@
         "feature"
       ],
       "contract_id": "common.atomic.ea033a9b242dfdd7aae3eeaf.v1",
-      "instance_sha256": "e69e9665e863eb688cc2c341963da52dee578b98d9f60e96daea4791d1882514",
+      "instance_sha256": "6c44ee60a9fbffdf6cdd2d30187148b6e0314ffe7af4c9cab1e3ec35e6c7f055",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "call-builtin-o-trampoline",
@@ -1313,7 +1314,7 @@
         "feature"
       ],
       "contract_id": "common.atomic.6831224abe7bafb27e35f93b.v1",
-      "instance_sha256": "d5aca06ed091d6d0e6104e20608a757fafbd90d2225e6751ddc14611f3ffbbb6",
+      "instance_sha256": "48174a09de489fc05e8fa0d1ed7f08b57e3abdbc5e52f78e8ea2900b4cfae0ef",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
@@ -1321,13 +1322,13 @@
         "semantic-capability.21ebaa90119a73e59f85.v1",
         "semantic-capability.24f256a250ede50856e9.v1",
         "semantic-capability.3c4efdaab99d6bc7ff1a.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.8a6f8949162791f440af.v1",
         "semantic-capability.ade8ed3459130aa9922b.v1",
         "semantic-capability.bb2d141f8d1690451616.v1",
         "semantic-capability.ca7f84dcd1c89fa099c8.v1",
-        "semantic-capability.eaa8edba737a57f4681b.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.eaa8edba737a57f4681b.v1"
       ],
       "semantic_id": "call-general-binding-error",
       "source_bindings": [],
@@ -1574,12 +1575,13 @@
         "feature"
       ],
       "contract_id": "common.atomic.4a8f50df0243a84a1da59b44.v1",
-      "instance_sha256": "f21a1b5927802c90e3c1ac0108db3ba207de6eda603b0bb1d32b3753856b17c3",
+      "instance_sha256": "033377ea7ce8beb7b0aab0d3877d265df8dd3dfb739c2b94aed8b7d445e4b258",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "call-method-descriptor-leave-recursion",
@@ -1773,14 +1775,14 @@
         "feature"
       ],
       "contract_id": "common.atomic.80f2dcb69423d2af2a4e89b4.v1",
-      "instance_sha256": "425f2f718c15fd4e81d90988a8a358da3c662cf3e07934e2642b9ea750d170ff",
+      "instance_sha256": "4a081551b1171f945c065cffa1b63e23d27ec6d2634a072e3001e4789b663ce6",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.bb2995b20e4b5b7343f8.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f83380387e0b01e2e455.v1"
       ],
       "semantic_id": "call-stackrefs-to-pyobjects",
@@ -1792,14 +1794,14 @@
         "feature"
       ],
       "contract_id": "common.atomic.69afd471565c43c55f4f9c41.v1",
-      "instance_sha256": "4428347386aa9bce4f1ea6ca516e73a4f18d60d635d0b8c8d9cb6238f0dfb9eb",
+      "instance_sha256": "5a8afdd73cd8517c0d2949ddc557ee502fb7d0e07cfa009d13b5231823021d7c",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.bb2995b20e4b5b7343f8.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f83380387e0b01e2e455.v1"
       ],
       "semantic_id": "call-stackrefs-to-pyobjects-cleanup",
@@ -1811,7 +1813,7 @@
         "feature"
       ],
       "contract_id": "common.atomic.ef2d614887b16f7425938169.v1",
-      "instance_sha256": "3877bdaf54a3886c1cb04ec027558513ac0dada20a5b9a3f93e6deb9baee4247",
+      "instance_sha256": "af9740cad5cc5ba6491f1fa3ac51bf5613629d8b87437ef0c801377bb58bf000",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
@@ -1824,6 +1826,7 @@
         "semantic-capability.24f256a250ede50856e9.v1",
         "semantic-capability.3c4efdaab99d6bc7ff1a.v1",
         "semantic-capability.3d6f56e1c352853d5d8b.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.571c6845f6655d542cd9.v1",
         "semantic-capability.8a6f8949162791f440af.v1",
@@ -1836,7 +1839,6 @@
         "semantic-capability.ca7f84dcd1c89fa099c8.v1",
         "semantic-capability.ea33a577473a2e67e4b7.v1",
         "semantic-capability.eaa8edba737a57f4681b.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f83380387e0b01e2e455.v1",
         "semantic-capability.fcf9476cedd61afd624d.v1"
       ],
@@ -2165,7 +2167,7 @@
         "feature"
       ],
       "contract_id": "common.atomic.4e61513d3c0e3e818218c004.v1",
-      "instance_sha256": "f91eff6f32afeb77db97b6ebbb2a7601688920f3cab3917eb23e4bd7839737a4",
+      "instance_sha256": "f6c24cdc88c82cc303c8b0619e2f6c93f7a18c1d6aa51b7c5585681f1c5c804b",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.action-primitive.178f1b567bf30fec126e.v1",
       "schema_version": 3,
@@ -2177,12 +2179,12 @@
         "semantic-capability.21f735b2304911e1b0a6.v1",
         "semantic-capability.24f256a250ede50856e9.v1",
         "semantic-capability.2ac85a070f3aa799c37c.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.6e708a60afd5e4bd68f6.v1",
         "semantic-capability.b2811be4bbb38fca6dec.v1",
         "semantic-capability.bb2995b20e4b5b7343f8.v1",
         "semantic-capability.d9bdfffd583341057f3e.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f1888c8f7d94d1a47aa5.v1",
         "semantic-capability.f83380387e0b01e2e455.v1"
       ],
@@ -4453,12 +4455,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.1030c2b8eac8960a591e2850.v1",
-      "instance_sha256": "c848cdf786c020e530cf38e4d66a91d1a54b6e643fedcaba3e8ddc024b19cfc8",
+      "instance_sha256": "ece3a55e3eb308119dc5f58f24c5fe051369fc3be5dabb853a0919cf1b6df74f",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.construction.733a7948b1ac18db3813.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "exact-cfunction-direct-call",
       "source_bindings": [],
@@ -4767,7 +4769,7 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.81da45d4f0c6125d22f2a264.v1",
-      "instance_sha256": "4008118ab85621196c3e8d187bf8b8c78e93a99af90d4195bf228a64b0325cff",
+      "instance_sha256": "102d21857c9ca1b19adf007d40f833180e5da157fa63384401351917d7a8879f",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.deopt.8d99709dd37e6a606f59.v1",
       "schema_version": 3,
@@ -4788,6 +4790,7 @@
         "semantic-capability.3c4efdaab99d6bc7ff1a.v1",
         "semantic-capability.3d6f56e1c352853d5d8b.v1",
         "semantic-capability.3dd9d4d0cce62c422e3b.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.4e19fde1f62c5ef2d50a.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.571c6845f6655d542cd9.v1",
@@ -4811,7 +4814,6 @@
         "semantic-capability.dfba96b7031922314f0e.v1",
         "semantic-capability.ea33a577473a2e67e4b7.v1",
         "semantic-capability.eaa8edba737a57f4681b.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f1888c8f7d94d1a47aa5.v1",
         "semantic-capability.f83380387e0b01e2e455.v1",
         "semantic-capability.fcf9476cedd61afd624d.v1",
@@ -4824,11 +4826,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.4018b3ee6818519728b317d6.v1",
-      "instance_sha256": "d65bfcb723f2b6744653359d1e355d5fb0af6f14c04b934c23125732e83d48f5",
+      "instance_sha256": "fe495844720fcd0eded9337a68365b9f7d38cff84b79dd36545844155b2b4cbf",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "METH_O-trampoline",
@@ -5096,13 +5099,13 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.9472cd329d09ec92789dbb62.v1",
-      "instance_sha256": "07a87529ec3026769d0a4494e8546191e2a18029f1299c5b41b68f229f8612ed",
+      "instance_sha256": "2dc2739c7f36600163b731c52b5cdacf94da59ff5cc88cef12e0224d9aa9dbe9",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "cleanup",
       "source_bindings": [],
@@ -5139,14 +5142,14 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.b6dd319b87aebd91dbaa049f.v1",
-      "instance_sha256": "7e2ec9c6dac4afaf71a293f8eaa84e83c66b01d3c583c17a44e8606c7916888c",
+      "instance_sha256": "65d1306bfcb108647d5aabe1fe3dbe33d62c77e79a4a8c39602d1ab13b8a2f4f",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.bb2995b20e4b5b7343f8.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f83380387e0b01e2e455.v1"
       ],
       "semantic_id": "consuming-cleanup",
@@ -5254,12 +5257,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.1094218565488a8ccc0219c2.v1",
-      "instance_sha256": "41492f74db3364f41a8c455a1a40d2da60dc9f0417f3a3d0543cdfd7ff37973d",
+      "instance_sha256": "e34e4d2b38f40accfc6a709a310c7b3b51bd5c431eaf82dcfec674d9e696b2af",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "direct-cfunction",
       "source_bindings": [],
@@ -5524,13 +5527,13 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.dde85541d172d3c264cf8fbb.v1",
-      "instance_sha256": "ff53ed86d6694532c9e788e146afb03d93302893a33e6df961761de8cf1696a4",
+      "instance_sha256": "27ce0ca36f96c5c52a0556bb31c1801821cda39ee2c157738540683b25830e66",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "fastcall-helper",
       "source_bindings": [],
@@ -5539,13 +5542,13 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.4471ff693f2e3740bebc3b46.v1",
-      "instance_sha256": "39f27190693d30afc31769443196c596d7fe674555bb36c9db48334adaa08f41",
+      "instance_sha256": "8cd519f30442f897dd29a0adae462f3358707abaea4156d461cd8876cb2a7733",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "fastcall-keywords-helper",
       "source_bindings": [],
@@ -6079,12 +6082,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.16a100caec984df6034b54b7.v1",
-      "instance_sha256": "8e0335931db8af9c445a3e4d0c8b3b9559a821829d2ff7171b37b69a818e408b",
+      "instance_sha256": "170c7c8f4a6c70fa1f285f4b4e00496eaf59caec2083fd65d9596fb46a59e0b2",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "optional-self-shift",
       "source_bindings": [],
@@ -6107,19 +6110,19 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.38eea033a1b7ab208459e08e.v1",
-      "instance_sha256": "e6e2b3676771d746d04dc0ebec3c25a8bf9c222708715fade4b3046d7d3fe6da",
+      "instance_sha256": "f293d176245d4d0e11b767c77f227c6052619c831ceb1bbbe709bbb9fe96e852",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.8a6f8949162791f440af.v1",
         "semantic-capability.af592c5d438e4b17dd61.v1",
         "semantic-capability.bb2995b20e4b5b7343f8.v1",
         "semantic-capability.bb2d141f8d1690451616.v1",
         "semantic-capability.ca7f84dcd1c89fa099c8.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f83380387e0b01e2e455.v1"
       ],
       "semantic_id": "periodic-exception",
@@ -6171,12 +6174,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.1119722a7d77af23c800fbf5.v1",
-      "instance_sha256": "b2001fbcff58d54f829ea05af9f87183f1b27f3edd23ef016534206c7874080a",
+      "instance_sha256": "7f968dde9c389f363664260193e0f0715266ae6efd42c79d3a226aaac1f9fd38",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "pyobject-array-conversion",
       "source_bindings": [],
@@ -6400,11 +6403,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.245b7aa581df75cc104f4d00.v1",
-      "instance_sha256": "7d71b3a8ec306a85b8f3b091199d8e9de22dd2a8218acf0910a38d961789bcdd",
+      "instance_sha256": "82929087094d8ce296bf8dc7f85a199cf18e040a079140c6946e59b5b3a78c23",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.execution.20b7ff5b43be4aa9afac.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "recursion-leave",
@@ -6872,7 +6876,7 @@
         "action"
       ],
       "contract_id": "common.atomic.254793053333417ea0b86871.v1",
-      "instance_sha256": "328f73706847fd6561cb390caef5eb1018eb10ed16b569e6a8a5f846713eb0c8",
+      "instance_sha256": "06d06b826a7a1591c0b00c42d385118f96766971ae5994fcb453450be879287d",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.exit.fc010af941db0df48d49.v1",
       "schema_version": 3,
@@ -6884,6 +6888,7 @@
         "semantic-capability.225bb5ba5afbc4ea60c0.v1",
         "semantic-capability.2ac85a070f3aa799c37c.v1",
         "semantic-capability.3d6f56e1c352853d5d8b.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.571c6845f6655d542cd9.v1",
         "semantic-capability.b2811be4bbb38fca6dec.v1",
@@ -6891,7 +6896,6 @@
         "semantic-capability.b7cfffb562d305d0a2ad.v1",
         "semantic-capability.bd00e4098dcc4e7a6d04.v1",
         "semantic-capability.ea33a577473a2e67e4b7.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.fdea92ed4a36ffcb2de6.v1"
       ],
       "semantic_id": "specialization_guard",
@@ -6966,7 +6970,7 @@
         "guard"
       ],
       "contract_id": "common.atomic.782a1f1c114de281ce8dcdac.v1",
-      "instance_sha256": "2e0a69c17d65f4926652b69c9b8407c17bc7a202d1d1669dbd43febd9002eae3",
+      "instance_sha256": "248df95d042806d8f589832e43141f7445446d3eb927027418d18d892dea376d",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.exit.fc010af941db0df48d49.v1",
       "schema_version": 3,
@@ -6985,6 +6989,7 @@
         "semantic-capability.3c4efdaab99d6bc7ff1a.v1",
         "semantic-capability.3d6f56e1c352853d5d8b.v1",
         "semantic-capability.3dd9d4d0cce62c422e3b.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.4e19fde1f62c5ef2d50a.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.571c6845f6655d542cd9.v1",
@@ -7006,7 +7011,6 @@
         "semantic-capability.dfba96b7031922314f0e.v1",
         "semantic-capability.ea33a577473a2e67e4b7.v1",
         "semantic-capability.eaa8edba737a57f4681b.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f1888c8f7d94d1a47aa5.v1",
         "semantic-capability.f83380387e0b01e2e455.v1",
         "semantic-capability.fcf9476cedd61afd624d.v1",
@@ -7223,12 +7227,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.03d696869479c4cbc9404685.v1",
-      "instance_sha256": "9a8d444ad06e985535d93d7fe58a26950d1aa0469f6d2a982092f7cc66973bb4",
+      "instance_sha256": "c0fd29c96e2f49f44f5ac1b48d5d8079d261c0f0f47d83ee0b063e2a4145a858",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.generic-operation.e999714a8c611de2d9c0.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "exact-cfunction-direct-call-with-periodic-effects",
       "source_bindings": [],
@@ -7595,11 +7599,12 @@
         "(2, 1, 0)"
       ],
       "contract_id": "common.atomic.314-dialect.30494cb2539d5124e9ee.v1",
-      "instance_sha256": "434b0b079ff33839e7c69f7f3b9d476de96ae74e70fd1d5bbe7281017508bb48",
+      "instance_sha256": "befc6c38b43d0e896ba61790a53a329ac62510831b511d7326c6fff8c201c5ae",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.6e6ba5ac9d56ca2cfbdd.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "cfunction-flags-match",
@@ -7629,11 +7634,12 @@
         "(2, 1, 0)"
       ],
       "contract_id": "common.atomic.314-dialect.0dd6ecd6f3f1e96461c4.v1",
-      "instance_sha256": "353f947fb91525c89ff539d3ffd835fa9d12fd96907939659ac4cd0f047ad7aa",
+      "instance_sha256": "bbfffe63907a13668398df4af640d7caa7a636bacc81b1a4d75b3a7db1ff6d3c",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.6e6ba5ac9d56ca2cfbdd.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "exact-cfunction",
@@ -8091,11 +8097,12 @@
         "(2, 1, 0)"
       ],
       "contract_id": "common.atomic.37ff618e026fe4b65fe0c973.v1",
-      "instance_sha256": "cf70be9f22f5756d21a0094e73210d87dced598adc3465e26862ecc4e9196cae",
+      "instance_sha256": "721a2a910bcf90c48ae7c07ca75707ca174592d1936e45af4f4e4e2295f3aedb",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1"
       ],
       "semantic_id": "call-total-arity",
@@ -8108,11 +8115,12 @@
         "(2, 1)"
       ],
       "contract_id": "common.atomic.f5827a2fd0e50adf2f30d88c.v1",
-      "instance_sha256": "22831a20b7b4a0070e9e95845dcd7b84394fdf13a014f4f839fa9c1942d69bed",
+      "instance_sha256": "7e4a46167f0c3cbdec4c063c2ce9dfdfa03a53a95f84e96320e34999e352adaf",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "call-total-arity",
@@ -8125,12 +8133,13 @@
         "(2, 1, 0)"
       ],
       "contract_id": "common.atomic.a2e95a7e7260255fa05759d3.v1",
-      "instance_sha256": "f1f885d03c0f461bc76431b23332a32d25596c81000a2cdc4f0c1c4cf09f60e9",
+      "instance_sha256": "e52fd66796cf02b7c63b7dcb931e1238956fd517e4d3cc9497d429fb27610345",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "call-total-arity",
@@ -8143,12 +8152,12 @@
         "(2, 1, 0)"
       ],
       "contract_id": "common.atomic.d873b594abc1f709a31a55f9.v1",
-      "instance_sha256": "5f8cecbdd12ff2ef0c2865f406263d563d2fcd0eb6b609438d8713357f63c8ba",
+      "instance_sha256": "9599798b0429d387d25bf6647d42917055384655b1e91c4c949fc6038ecbccc9",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "cfunction-flags-match",
       "source_bindings": [],
@@ -8160,11 +8169,12 @@
         "(2, 1)"
       ],
       "contract_id": "common.atomic.64c422c54f1d0e1edace2183.v1",
-      "instance_sha256": "de0fc41df16afb887276f56935a35d2f5ec788756f353001ac5b8068e973bdb6",
+      "instance_sha256": "24bcbecf30bb5216b657580b43c6c0de4338ba80d48ff8640fb9a6710823917d",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "cfunction-flags-match",
@@ -8177,12 +8187,12 @@
         "(2,)"
       ],
       "contract_id": "common.atomic.a8f67a0f521379c754327c7f.v1",
-      "instance_sha256": "b7ac339da2bde8559664703973c3daf5636d6d46191e006e9593137bbf94f450",
+      "instance_sha256": "3c4e7eec3f88d8cff57ee77f4699d88f23789a033f942ebe575d2f7787266519",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "cfunction-flags-match",
       "source_bindings": [],
@@ -8646,12 +8656,12 @@
         "(2, 1, 0)"
       ],
       "contract_id": "common.atomic.f83ddbd2c2a493100b3677f6.v1",
-      "instance_sha256": "2c0f73ce79b07c2919e26b171fa935b5b0c0dcde20359fc954408d1058639e16",
+      "instance_sha256": "dd153346a537d0ab12c8126a99419a08dd3b0828bd1dd5f2e3887905c512fb2c",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "exact-cfunction",
       "source_bindings": [],
@@ -8663,11 +8673,12 @@
         "(2, 1)"
       ],
       "contract_id": "common.atomic.22a7a097fa581a0b34b0905c.v1",
-      "instance_sha256": "77731d7f7cc4952611f6c2a09832d5b6551b9b631976ab1bc8d09afe4f675709",
+      "instance_sha256": "0af1444c7c75968f24c3cf207aef56904f5a51f053b39140cc31b7cc21dd4cce",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "exact-cfunction",
@@ -8680,12 +8691,12 @@
         "(2,)"
       ],
       "contract_id": "common.atomic.db6692a0d959fc0a983b06fe.v1",
-      "instance_sha256": "a77a9fce907d4dae9e35dd2f0b17ab8c48d94c1ee9542bb21d6088bfbd757325",
+      "instance_sha256": "e33c3bcb82d061fdb3e7434cd43140ca617cacd5427665bc1592cb32087021af",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "exact-cfunction",
       "source_bindings": [],
@@ -9894,12 +9905,13 @@
         "()"
       ],
       "contract_id": "common.atomic.189ede7f3f8552400d499555.v1",
-      "instance_sha256": "36a4e28db66436c297e05ae81fd9172fe6b7b1442aab7a32e5092eebcb2ff2be",
+      "instance_sha256": "a3d6eb52fc798327d3965c45977583e2aefcac1bcc6668b130b3e9ff34947ca1",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "recursion-limit",
@@ -9912,12 +9924,13 @@
         "(2, 1, 0)"
       ],
       "contract_id": "common.atomic.e00bd302142e8110b3ad6686.v1",
-      "instance_sha256": "ca0e34a8e8023bfe8af854979ccfdf09c96b99f00fe530f26d3f0e65fd1987c1",
+      "instance_sha256": "277a6479a0d343a56d7fa9871f08f05bfba1f7678db54d6b5340125fac95a3a3",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.guard.7ef542c12f60fdf72841.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "recursion-limit",
@@ -11075,13 +11088,13 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.195b0773057a54f2d3b90b1e.v1",
-      "instance_sha256": "959e28816937a00265bc6b54ea251d7666dc39517753b6b1e637f553a7c3d47e",
+      "instance_sha256": "665cf4c08f7aa8ab0c5b3cc82bf7c482cdddf09060ca40298452de2d6ab8bad4",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.installer.46103562d5b0e89e3bc5.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "METH_FASTCALL-or-METH_KEYWORDS-selector",
       "source_bindings": [],
@@ -11090,13 +11103,13 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.6b635be4bf0d07c6d9419cdb.v1",
-      "instance_sha256": "939556093fe16d77f5c9ebf8cd2aa5947d1b7ad537abfcf6a3de752d2c1f1096",
+      "instance_sha256": "dd6f6548dca2f18ba25277e9716e047715d3761dd447f604c273352834622469",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.installer.46103562d5b0e89e3bc5.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "METH_FASTCALL-selector",
       "source_bindings": [],
@@ -11119,11 +11132,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.ae9b5fed0ea4423baf49a782.v1",
-      "instance_sha256": "311ad0ab3d9dd8f5682a420c7f5c39c3dd13484e18fe4a7dec57f58968cb157b",
+      "instance_sha256": "85143854d7d203b2a1a3cfd43d6c8659bd4734cbeec48b790df03b2d58956d47",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.installer.46103562d5b0e89e3bc5.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "METH_O",
@@ -11483,12 +11497,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.7c1fab5c82c90014677250b6.v1",
-      "instance_sha256": "dcd1bca784312100900e8270a361c8d5b37b2c9c6d5f3b9b2587470ecbdf3a86",
+      "instance_sha256": "c2e28253f51c75cb15f83f24a9ee30f9d89fa29e01f686c3630e0d1398160a2b",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.installer.46103562d5b0e89e3bc5.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "exact-cfunction",
       "source_bindings": [],
@@ -12192,11 +12206,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.5767bd63119e2221d5c84741.v1",
-      "instance_sha256": "3df72ec7218a878e878559083f406b5a4acbe44fbc8298e6fe1ea4d7092c2f33",
+      "instance_sha256": "d30b336c8016c3e43d48f952b072cf0b09343fae523e6dae251b594c3ae5e6c5",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.installer.46103562d5b0e89e3bc5.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1",
         "semantic-capability.ca7f84dcd1c89fa099c8.v1"
       ],
@@ -12235,11 +12250,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.5c55897e7ae64ef3aa98f9ee.v1",
-      "instance_sha256": "f3af187a115d2de94d19eacde345bf351f659651b2a51a96f81a7a6d0d125c16",
+      "instance_sha256": "6d54d24998d4224f5a978c6b37ff4e22c97b0fb039a29fe60ef96e1d5a9d4c0a",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.installer.46103562d5b0e89e3bc5.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "negative-len-selector",
@@ -12363,11 +12379,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.756df7b45a5476ad79e8ccc2.v1",
-      "instance_sha256": "35302daccd9ef07ae7505792fa94186a4230543501a09cd9678478889910d265",
+      "instance_sha256": "dccd31c434d2e3bf5892294045bc603465bdb597054fcf2b1c519e3e092f251f",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.installer.46103562d5b0e89e3bc5.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "nonnull-cfunction",
@@ -13490,16 +13507,16 @@
         "0"
       ],
       "contract_id": "common.macro-effect.8a6af9772b9d7ba46193ef25.v1",
-      "instance_sha256": "26810ebb437adb7ec26d174b0842989a9dc6951e1983498817fc273685be1947",
+      "instance_sha256": "174f780db7501678e6de91ce2fa687a951d6f702297e701e7fa1fe855e3ef751",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.macro-effect.5160f9f26d097e741194.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.8a6f8949162791f440af.v1",
-        "semantic-capability.bb2995b20e4b5b7343f8.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.bb2995b20e4b5b7343f8.v1"
       ],
       "semantic_id": "canonical-stack-transition",
       "source_bindings": [],
@@ -14867,18 +14884,18 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.b0454f4526faeab74c75541e.v1",
-      "instance_sha256": "1044c3ce54684b3b58b35c4ae40a6465a3f4df2f749ba360b81a5cf14c995f43",
+      "instance_sha256": "72541ad96a1f3c90aa9eb352399e75283b34c42a74e9cae65d4a6e65b291ce38",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.producer-consumer.d91bb0c244fc04ef17c4.v1",
       "schema_version": 3,
       "scopes": [
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.8a6f8949162791f440af.v1",
         "semantic-capability.bb2995b20e4b5b7343f8.v1",
         "semantic-capability.bb2d141f8d1690451616.v1",
         "semantic-capability.ca7f84dcd1c89fa099c8.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f83380387e0b01e2e455.v1"
       ],
       "semantic_id": "no-semantic-cache",
@@ -15017,13 +15034,13 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.48a2e45e2221e1561f41ccf0.v1",
-      "instance_sha256": "78f7184102d7b50f01d7b0e742fcdef08356b82c4727b0544e51daf14a86a54b",
+      "instance_sha256": "72c1f0d8476aa8daecf1340a3993cd4d5dfeb139c7e4e5026edaf5078a12b64d",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.producer-consumer.d91bb0c244fc04ef17c4.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.8a6f8949162791f440af.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
+        "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "specialize-c-call-route",
       "source_bindings": [],
@@ -15183,7 +15200,7 @@
         "ERROR_IF"
       ],
       "contract_id": "common.atomic.efb3c46c3edbdb7be4c2ddf1.v1",
-      "instance_sha256": "2e1235d5e1c57d2359b552dcd8db56d86114feca87bdf01c870a336ee782beb2",
+      "instance_sha256": "15f30f37b0bc47d31a3ad9f98e48b322f990dcce5d4519a73c4c1a24c5a9c2b9",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.runtime-effect.9146ba9110cfda8afe10.v1",
       "schema_version": 3,
@@ -15192,6 +15209,7 @@
         "semantic-capability.21f735b2304911e1b0a6.v1",
         "semantic-capability.225bb5ba5afbc4ea60c0.v1",
         "semantic-capability.24f256a250ede50856e9.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.571c6845f6655d542cd9.v1",
         "semantic-capability.8a6f8949162791f440af.v1",
@@ -15203,7 +15221,6 @@
         "semantic-capability.ca7f84dcd1c89fa099c8.v1",
         "semantic-capability.d86516b385e4e249d8cf.v1",
         "semantic-capability.d9bdfffd583341057f3e.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1",
         "semantic-capability.f83380387e0b01e2e455.v1"
       ],
       "semantic_id": "python_exception",
@@ -15215,7 +15232,7 @@
         "ERROR_NO_POP"
       ],
       "contract_id": "common.atomic.8504f83bd2b56c5af8358b8a.v1",
-      "instance_sha256": "411ee996ee5680c59e9bbc3009f7392cf17d99964a9626b054a39a3cc55ee505",
+      "instance_sha256": "b16fbd0e4e1c76c963541a001b0436ee5832c32b7962acb92c392c7cec919a05",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.runtime-effect.9146ba9110cfda8afe10.v1",
       "schema_version": 3,
@@ -15226,6 +15243,7 @@
         "semantic-capability.225bb5ba5afbc4ea60c0.v1",
         "semantic-capability.24f256a250ede50856e9.v1",
         "semantic-capability.3c4efdaab99d6bc7ff1a.v1",
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.52d4c7c14393db008b38.v1",
         "semantic-capability.8a6f8949162791f440af.v1",
         "semantic-capability.97446d2578122ca20924.v1",
@@ -15234,8 +15252,7 @@
         "semantic-capability.ca7f84dcd1c89fa099c8.v1",
         "semantic-capability.d86516b385e4e249d8cf.v1",
         "semantic-capability.d9bdfffd583341057f3e.v1",
-        "semantic-capability.eaa8edba737a57f4681b.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.eaa8edba737a57f4681b.v1"
       ],
       "semantic_id": "python_exception",
       "source_bindings": [],
@@ -19053,11 +19070,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.e59a98793d6c7bcfa0a68a6b.v1",
-      "instance_sha256": "f4e5553cd5f6770b690019ef738bf9733d429e99e91e0e0f1993ad228104f0c1",
+      "instance_sha256": "c04824524485f05c30aa3877500f075f629540686e5e8473a4c96def7e72b6cc",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.stability.17454474882f0b80d01f.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "arity",
@@ -19358,12 +19376,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.60db0d4c408f6fe558ecd951.v1",
-      "instance_sha256": "5c3ccbe216b323bbe0b1585309024c8e601e843bb4b8ff57a44c34097fe8953d",
+      "instance_sha256": "329761352d78424f384f286cd2197af15d55a6c6ce562e0bb04178bd29e2b1ee",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.stability.17454474882f0b80d01f.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1"
       ],
       "semantic_id": "flags-revalidation",
       "source_bindings": [],
@@ -19715,11 +19733,12 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.6bc9bc4f884e5c5c1740165d.v1",
-      "instance_sha256": "0f3b30f8dbc622f2baf4bd7e7fb601b8e52401b3f6da146aec845584b4ced233",
+      "instance_sha256": "97443cec3bd49754f911674d84c191f77b800435064f0f013b48cd77e986c0a4",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.stability.17454474882f0b80d01f.v1",
       "schema_version": 3,
       "scopes": [
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
         "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "recursion-revalidation",
@@ -19806,13 +19825,13 @@
     {
       "arguments": [],
       "contract_id": "common.atomic.6bb9e735d38beab9eb84c6e1.v1",
-      "instance_sha256": "3d9a5321df60e08b4ded9f7381e3ce8eace30df1814df524af63974f0e429047",
+      "instance_sha256": "62b9d244ec7b4867a0fa98ad3b39839a07be2c87f5d56b6aa9f6a7e4e98a9c49",
       "reviewed_meaning": "",
       "schema_id": "atomic-schema.stability.17454474882f0b80d01f.v1",
       "schema_version": 3,
       "scopes": [
-        "semantic-capability.8a6f8949162791f440af.v1",
-        "semantic-capability.ed425dd790ad1b6fd0d7.v1"
+        "semantic-capability.49b6d6a254d518bd5d0b.v1",
+        "semantic-capability.8a6f8949162791f440af.v1"
       ],
       "semantic_id": "runtime-exact-cfunction",
       "source_bindings": [],
@@ -22935,20 +22954,23 @@
       "production": "structural",
       "profile_kind": "call",
       "schema_version": 1,
-      "scope_id": "semantic-capability.ed425dd790ad1b6fd0d7.v1",
+      "scope_id": "semantic-capability.49b6d6a254d518bd5d0b.v1",
       "semantic_domains": [
         "action-primitive:call-builtin-fast-direct-cast",
         "action-primitive:call-builtin-fast-helper",
         "action-primitive:call-builtin-fast-keywords-direct-cast",
         "action-primitive:call-builtin-fast-keywords-helper",
         "action-primitive:call-builtin-o-function-load",
+        "action-primitive:call-builtin-o-trampoline",
         "action-primitive:call-general-binding-error",
+        "action-primitive:call-method-descriptor-leave-recursion",
         "action-primitive:call-stackrefs-to-pyobjects",
         "action-primitive:call-stackrefs-to-pyobjects-cleanup",
         "action-primitive:close-input",
         "action-primitive:decref-inputs",
         "construction:exact-cfunction-direct-call",
         "deopt:generic-target",
+        "execution:METH_O-trampoline",
         "execution:cleanup",
         "execution:consuming-cleanup",
         "execution:direct-cfunction",
@@ -22957,20 +22979,29 @@
         "execution:optional-self-shift",
         "execution:periodic-exception",
         "execution:pyobject-array-conversion",
+        "execution:recursion-leave",
         "exit:specialization_guard",
         "generic-operation:exact-cfunction-direct-call-with-periodic-effects",
+        "guard:call-total-arity",
         "guard:cfunction-flags-match",
         "guard:exact-cfunction",
+        "guard:recursion-limit",
         "installer:METH_FASTCALL-or-METH_KEYWORDS-selector",
         "installer:METH_FASTCALL-selector",
+        "installer:METH_O",
         "installer:exact-cfunction",
+        "installer:nargs-one",
+        "installer:negative-len-selector",
+        "installer:nonnull-cfunction",
         "producer-consumer:no-semantic-cache",
         "producer-consumer:specialize-c-call-route",
         "runtime-effect:python_exception",
+        "stability:arity",
         "stability:flags-revalidation",
+        "stability:recursion-revalidation",
         "stability:runtime-exact-cfunction"
       ],
-      "semantic_sha256": "ed425dd790ad1b6fd0d7cc1544c627ee6d012cfae1c15089143c5bd8602c49fe",
+      "semantic_sha256": "49b6d6a254d518bd5d0b6da2cf6c44cae28039decb0143aaed41d2b5c4cc36aa",
       "value_domain": "exact-cfunction-fastcall-with-periodic-effects"
     },
     {
@@ -23605,7 +23636,7 @@
       "semantic_sha256": "cbd67d1345b3a0159fee4d2819c6f76297384b84cddf465d8828eec79ee58d82"
     }
   ],
-  "semantic_sha256": "505fc79e99d4c0e1d9fbcd64e4ed096b8a37227c788640a11006e1645b6d355e",
+  "semantic_sha256": "e2276c85b5f2e7ad9f910a637705e964383c203499892dacb5f691b0a7b03a4f",
   "source_patterns": [
     {
       "contract_id": "source-primitive.critical-section.00b7fc02affbe0f3.v1",
@@ -23880,7 +23911,7 @@
           ]
         ]
       ],
-      "capability_id": "structural-renderer-capability.9a97b449ae9420875f16.v1",
+      "capability_id": "structural-renderer-capability.1d494361953dad0f4acf.v1",
       "claim_kind": "refinement",
       "construction_operations": [
         [
@@ -23912,8 +23943,8 @@
       "rocq_backend": "call-exact-cfunction-fastcall",
       "schema_version": 2,
       "selector_operations": [],
-      "semantic_scope_id": "semantic-capability.ed425dd790ad1b6fd0d7.v1",
-      "semantic_sha256": "9a97b449ae9420875f1638e1405c52e0b03e4f1ac8621fd86fd666d8627de2c0",
+      "semantic_scope_id": "semantic-capability.49b6d6a254d518bd5d0b.v1",
+      "semantic_sha256": "1d494361953dad0f4acff91d565cc5a6569220b469a2289981d0a0908f402d83",
       "value_domain": "exact-cfunction-fastcall-with-periodic-effects"
     },
     {

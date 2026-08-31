@@ -1,6 +1,6 @@
 (** Generated from CPython's TO_BOOL_ALWAYS_TRUE validation,
     cache construction, execution guard, and type invalidation sources.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
+    3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c).  Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_to_bool Require Import ToBool.
 
@@ -10,49 +10,49 @@ Open Scope string_scope.
 Module ToBoolAlwaysTrueConstructionExtracted.
   Import CPythonToBool.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
 
   Definition validator_source : string := "Python/specialize.c".
   Definition validator_function : string := "check_type_always_true".
-  Definition validator_line : nat := 2846.
+  Definition validator_line : nat := 2824.
   Definition checked_truth_slots : list string :=
     ["nb_bool"; "mp_length"; "sq_length"].
   Definition truth_slot_check_lines : list nat :=
-    [2849; 2853; 2857].
+    [2827; 2831; 2835].
   Definition truth_slot_rejections : list string :=
     ["SPEC_FAIL_TO_BOOL_NUMBER"; "SPEC_FAIL_TO_BOOL_MAPPING"; "SPEC_FAIL_TO_BOOL_SEQUENCE"].
-  Definition validator_accept_line : nat := 2860.
+  Definition validator_accept_line : nat := 2838.
 
   Definition type_validate_source : string :=
     "Objects/typeobject.c".
   Definition type_validate_function : string :=
     "_PyType_Validate".
-  Definition type_validate_line : nat := 6465.
+  Definition type_validate_line : nat := 6303.
   Definition type_validate_version_write_line : nat :=
-    6472.
+    6310.
   Definition type_validate_lock_lines : list nat :=
-    [6468; 6478].
+    [6306; 6316].
 
   Definition installation_source : string :=
     "Python/specialize.c".
   Definition installation_function : string :=
     "_Py_Specialize_ToBool".
-  Definition validation_call_line : nat := 2893.
+  Definition validation_call_line : nat := 2871.
   Definition version_initializer_line : nat :=
-    2892.
-  Definition cache_write_line : nat := 2905.
+    2870.
+  Definition cache_write_line : nat := 2883.
   Definition target_assignment_line : nat :=
-    2906.
-  Definition install_call_line : nat := 2915.
+    2884.
+  Definition install_call_line : nat := 2893.
   Definition validation_failure_conditions : list string :=
     ["err < 0"; "err > 0"].
 
   Definition execution_source : string := "Python/bytecodes.c".
-  Definition execution_line : nat := 597.
+  Definition execution_line : nat := 598.
   Definition execution_macro_parts : list string :=
     ["unused/1"; "_RECORD_TOS_TYPE"; "_GUARD_TYPE_VERSION"; "_REPLACE_WITH_TRUE"; "_POP_TOP"].
-  Definition execution_guard_line : nat := 2895.
+  Definition execution_guard_line : nat := 2868.
   Definition execution_guard_condition : string :=
     "FT_ATOMIC_LOAD_UINT_RELAXED ( tp -> tp_version_tag ) != type_version".
   Definition execution_protocol_variant : string :=
@@ -61,11 +61,11 @@ Module ToBoolAlwaysTrueConstructionExtracted.
   Definition invalidation_source : string :=
     "Objects/typeobject.c".
   Definition invalidator_function : string :=
-    "type_modified_unlocked".
+    "_PyType_Modified_Unlocked".
   Definition recursive_invalidation_lines : list nat :=
-    [1206].
+    [1134].
   Definition version_clear_lines : list nat :=
-    [1233].
+    [1161].
 
   (** The Boolean interpretation is generated only after the extractor has
       checked that [check_type_always_true] rejects exactly [nb_bool],

@@ -11,12 +11,18 @@ from .call_frame_component_construction import (
     GenericCallEvidence,
     _all_effects,
     _contracts,
+    _dataflow_closed_effects,
     _fields,
-    _generic_call_component,
+    _selected_line_spans,
+    _selected_non_python_generic_call_component,
 )
 from .extractor import ExtractionError, analyze_cpython, extract_from_session
 from .installations import BranchFact
 from .ir import RuntimeEffect
+from .call_one_arg_observable_ir import (
+    OneArgBuiltinObservableIR,
+    extract_one_arg_builtin_observable_ir,
+)
 from .source_effect_ir import (
     ProofCapabilityQuery,
     SourceEffect,
@@ -26,7 +32,7 @@ from .source_effect_ir import (
 )
 
 
-CALL_ONE_ARG_CONSTRUCTION_SCHEMA_VERSION = 2
+CALL_ONE_ARG_CONSTRUCTION_SCHEMA_VERSION = 3
 
 _OPERATIONS = {
     "exact-type-projection": (
@@ -71,6 +77,7 @@ class OneArgBuiltinRuleEvidence:
     action_binding_capability: str
     route_binding_capability: str
     context_binding_capability: str
+    observable_ir: OneArgBuiltinObservableIR
 
 
 @dataclass(frozen=True)
@@ -102,8 +109,21 @@ def build_one_arg_builtin_class_call_construction_report(
     if not (session.cpython_root / "Python" / "bytecodes.c").is_file():
         raise ExtractionError("missing CALL bytecode source")
     index = SourceEffectIndex.build_all(session.cpython_root, session.analyzer.lexer)
-    generic, generic_regions, generic_edges, generic_binding = (
-        _generic_call_component(session, index)
+    (
+        generic,
+        generic_regions,
+        generic_edges,
+        generic_binding,
+        generic_selected,
+    ) = (
+        _selected_non_python_generic_call_component(session, index)
+    )
+    generic_instruction = session.analysis.instructions.get("CALL")
+    if generic_instruction is None:
+        raise CacheConstructionError("generic CALL macro is missing")
+    generic_macro_parts = tuple(
+        getattr(part, "name", "flush")
+        for part in generic_instruction.parts
     )
     candidates = []
     for target in session.specialization_names():
@@ -166,16 +186,38 @@ def build_one_arg_builtin_class_call_construction_report(
         context_regions = tuple(dict.fromkeys((
             *route.regions, *regions, *generic_regions,
         )))
+        context_selected = tuple(dict.fromkeys((
+            *_all_effects(route.regions),
+            *_all_effects(regions),
+            *generic_selected,
+        )))
+        closed_context = _dataflow_closed_effects(
+            context_regions, context_selected
+        )
         context_binding = index.bind_regions(
             f"call-one-arg-context:{variant}",
             context_regions,
-            selected_effects=_all_effects(context_regions),
+            selected_effects=context_selected,
+            selected_source_spans=_selected_line_spans(closed_context),
+            path_predicates=generic_binding.path_predicates,
             call_edges=tuple(dict.fromkeys((
                 *route.call_edges, *edges, *generic_edges,
             ))),
             reject_unknown_calls=True,
         )
         rule = extract_from_session(session, target)
+        observable_ir = extract_one_arg_builtin_observable_ir(
+            root=session.cpython_root,
+            index=index,
+            rule=rule,
+            variant_id=variant,
+            semantic_kind=operation,
+            installation_branch_facts=_branch_facts(route.install_effect),
+            fast_regions=regions,
+            generic_selected=generic_selected,
+            generic_binding=generic_binding,
+            generic_macro_parts=generic_macro_parts,
+        )
         rows.append(OneArgBuiltinRuleEvidence(
             target=target,
             semantic_kind=operation,
@@ -213,6 +255,7 @@ def build_one_arg_builtin_class_call_construction_report(
             action_binding_capability=action_binding.capability,
             route_binding_capability=route_binding.capability,
             context_binding_capability=context_binding.capability,
+            observable_ir=observable_ir,
         ))
         bindings.extend((action_binding, route_binding, context_binding))
     return OneArgBuiltinClassCallConstructionReport(

@@ -1,6 +1,6 @@
 (** Generated from name-independent typed SourceEffectIR evidence.
     Concrete provider names below are diagnostic provenance only.
-    CPython 3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    CPython 3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c). Do not edit. *)
 From Stdlib Require Import List String Bool.
 From CRIS.cpython_for_iter Require Import ForIter.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module ForIterConstructionExtracted.
   Import CPythonForIter.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
   Definition installation_source_file : string :=
     "Python/specialize.c".
   Definition installation_function : string :=
@@ -22,40 +22,40 @@ Module ForIterConstructionExtracted.
   Definition marker_origin_function : string :=
     "_PyEval_GetIter".
 
-  Definition generator_frame_step_install_line : nat := 2733.
+  Definition generator_frame_step_install_line : nat := 2711.
   Definition generator_frame_step_source_target : string := "FOR_ITER_GEN".
   Definition generator_frame_step_branch_conditions : list string :=
     ["PyStackRef_IsNull ( null_or_index )"; "tp == & PyRangeIter_Type"; "tp == & PyGen_Type && oparg <= SHRT_MAX"].
   Definition generator_frame_step_branch_directions : list bool :=
     [true; false; true].
-  Definition list_iterator_step_install_line : nat := 2746.
+  Definition list_iterator_step_install_line : nat := 2724.
   Definition list_iterator_step_source_target : string := "FOR_ITER_LIST".
   Definition list_iterator_step_branch_conditions : list string :=
     ["PyStackRef_IsNull ( null_or_index )"; "tp -> _tp_iteritem != NULL"; "tp == & PyList_Type"].
   Definition list_iterator_step_branch_directions : list bool :=
     [false; true; true].
-  Definition range_iterator_step_install_line : nat := 2722.
+  Definition range_iterator_step_install_line : nat := 2700.
   Definition range_iterator_step_source_target : string := "FOR_ITER_RANGE".
   Definition range_iterator_step_branch_conditions : list string :=
     ["PyStackRef_IsNull ( null_or_index )"; "tp == & PyRangeIter_Type"].
   Definition range_iterator_step_branch_directions : list bool :=
     [true; true].
-  Definition tuple_iterator_step_install_line : nat := 2750.
+  Definition tuple_iterator_step_install_line : nat := 2728.
   Definition tuple_iterator_step_source_target : string := "FOR_ITER_TUPLE".
   Definition tuple_iterator_step_branch_conditions : list string :=
     ["PyStackRef_IsNull ( null_or_index )"; "tp -> _tp_iteritem != NULL"; "tp == & PyList_Type"; "tp == & PyTuple_Type"].
   Definition tuple_iterator_step_branch_directions : list bool :=
     [false; true; false; true].
-  Definition virtual_iteritem_step_install_line : nat := 2754.
+  Definition virtual_iteritem_step_install_line : nat := 2732.
   Definition virtual_iteritem_step_source_target : string := "FOR_ITER_VIRTUAL".
   Definition virtual_iteritem_step_branch_conditions : list string :=
     ["PyStackRef_IsNull ( null_or_index )"].
   Definition virtual_iteritem_step_branch_directions : list bool :=
     [false].
 
-  Definition generic_next_line : nat := 3740.
-  Definition selector_line : nat := 3744.
-  Definition marker_origin_line : nat := 1118.
+  Definition generic_next_line : nat := 3759.
+  Definition selector_line : nat := 3763.
+  Definition marker_origin_line : nat := 1117.
 
   Inductive SuccessfulSourcePath : ForIterKind -> Prop :=
   | source_generator_frame_step_path : SuccessfulSourcePath IterGen

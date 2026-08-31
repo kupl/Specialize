@@ -1,0 +1,50 @@
+{
+  "compcert_version": "3.17",
+  "cpython_root": "/home/wonseokoh/cpython-3.15.0b4",
+  "rules": [
+    {
+      "boxer_coupling_source_profile": null,
+      "decoder_source_profile": null,
+      "evidence": "/home/wonseokoh/CRIS-examples/.codex/call-builtin-o-full-v3/CALL_BUILTIN_O/CompCertEvidence.json",
+      "evidence_id": "f9732b789622bd8bc7108b672c1e1afea3a1fcbfcaee0452cb358e4a1f38937e",
+      "generated_rocq": "/home/wonseokoh/CRIS-examples/.codex/call-builtin-o-full-v3/CALL_BUILTIN_O/CALL_BUILTIN_OCompCertExtracted.v",
+      "generated_rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "Eqdep.Eq_rect_eq.eq_rect_eq",
+        "Events.external_functions_sem",
+        "Events.inline_assembly_sem",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "bisim_is_eq",
+        "classic",
+        "constructive_definite_description",
+        "functional_extensionality_dep",
+        "proof_irrelevance"
+      ],
+      "generated_rocq_kernel": "/home/wonseokoh/CRIS-examples/.codex/call-builtin-o-full-v3/CALL_BUILTIN_O/CALL_BUILTIN_OCompCertExtracted.vo",
+      "generated_rocq_kernel_sha256": "425b09de7ce5bdcb961a5dfc71e682ea85d0674adde278631247aafb7a33d93d",
+      "generated_unary_cleanup_normalization_profile": null,
+      "generated_unary_stack_commit_normalization_profile": null,
+      "generic_scope": "guard-selected-path-only",
+      "guarded_unary_observation_ir": null,
+      "helper": null,
+      "helper_contract_origin": "not-applicable-relational-c-evidence",
+      "human_helper_contracts_used": [],
+      "natural_measure_source_profile": null,
+      "operation": "exact-cfunction-direct-call-with-periodic-effects",
+      "resource_observation_policy": null,
+      "rocq_common_proof": {
+        "module": "CompCertIdenticalActionObservation",
+        "sha256": "9f1b09a74ad1f164d09f28d790e293344e0a320d859d839555c296d9278c19f6"
+      },
+      "rule": "CALL_BUILTIN_O",
+      "singleton_measure_source_profile": null,
+      "stackref_observation_source_profile": null,
+      "status": "guard-selected-call-observable-clight-kernel-checked",
+      "unicode_inplace_observation_ir": null
+    }
+  ],
+  "schema_version": 36,
+  "status": "passed"
+}

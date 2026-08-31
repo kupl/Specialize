@@ -1,6 +1,6 @@
 (** Generated from one source-isolated
-    [specialize_class_load_attr] route in 3.15.0b4
-    (0a6fa6274a6c0ab38758302e85e1625920dbd2ad). Do not edit. *)
+    [specialize_class_load_attr] route in 3.16.0a0
+    (87b120fdb58afd8f7cb79daa87122334e295b70c). Do not edit. *)
 From Stdlib Require Import List String Bool Arith.
 From CRIS.cpython_load_attr Require Import LoadAttrClass.
 
@@ -10,8 +10,8 @@ Open Scope string_scope.
 Module LoadAttrClassImmutableConstructionExtracted.
   Import CPythonLoadAttrClass.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
   Definition construction_source : string :=
     "Python/specialize.c".
   Definition construction_function : string := "specialize_class_load_attr".
@@ -23,7 +23,7 @@ Module LoadAttrClassImmutableConstructionExtracted.
 
   Definition class_metaclass_check : bool :=
     false.
-  Definition class_install_line : nat := 1239.
+  Definition class_install_line : nat := 1242.
   Definition class_branch_conditions : list string :=
     ["metaclass_check"].
   Definition class_branch_directions : list bool :=

@@ -94,6 +94,11 @@ class GuardAtom:
     source_line: int
     predicate_semantic_id: str | None = None
     predicate_semantic_sha256: str | None = None
+    # Direct structure-member conditions have their own typed catalog.  They
+    # are not fabricated as C predicate calls and therefore remain separate
+    # from ``predicate_semantic_*``.
+    condition_semantic_id: str | None = None
+    condition_semantic_sha256: str | None = None
     # A guard uop can keep more stack values live than the predicate itself
     # consumes.  Keep the legacy uop-wide footprint above, but bind catalog
     # semantics to these predicate-local definition/use edges.

@@ -32,6 +32,8 @@ from tools.cpython_specialize.call_construction_rocq_codegen import (
     generate_call_construction_rocq,
 )
 from tools.cpython_specialize.call_capability_construction import (
+    CALL_CAPABILITY_CONSTRUCTION_SCHEMA_VERSION,
+    CALL_COMBINED_CONSTRUCTION_SCHEMA_VERSION,
     build_builtin_fast_call_construction_report,
     build_fixed_purpose_one_arg_call_construction_report,
     build_method_descriptor_call_construction_report,
@@ -39,6 +41,24 @@ from tools.cpython_specialize.call_capability_construction import (
     build_one_arg_builtin_class_call_construction_report,
     build_python_frame_call_construction_report,
     combine_call_capability_reports,
+)
+from tools.cpython_specialize.call_frame_component_construction import (
+    CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION,
+)
+from tools.cpython_specialize.call_non_python_component_construction import (
+    CALL_NON_PYTHON_CONSTRUCTION_SCHEMA_VERSION,
+)
+from tools.cpython_specialize.call_builtin_component_construction import (
+    CALL_BUILTIN_CONSTRUCTION_SCHEMA_VERSION,
+)
+from tools.cpython_specialize.call_method_descriptor_component_construction import (
+    CALL_METHOD_DESCRIPTOR_CONSTRUCTION_SCHEMA_VERSION,
+)
+from tools.cpython_specialize.call_one_arg_component_construction import (
+    CALL_ONE_ARG_CONSTRUCTION_SCHEMA_VERSION,
+)
+from tools.cpython_specialize.call_fixed_component_construction import (
+    CALL_FIXED_CONSTRUCTION_SCHEMA_VERSION,
 )
 from tools.cpython_specialize.call_ex_construction import (
     NON_PY_TARGET as CALL_EX_NON_PY_TARGET,
@@ -313,14 +333,14 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
             ],
         )
 
-    def test_excluded_allocation_exit_is_preserved_in_ir(self) -> None:
-        allocation_exit = next(
+    def test_non_raising_result_fallback_is_preserved_in_ir(self) -> None:
+        fallback_exit = next(
             exit_condition
             for exit_condition in self.rule.exits
-            if exit_condition.classification == "allocation_failure"
+            if exit_condition.classification == "non_raising_fallback"
         )
-        self.assertEqual(allocation_exit.uop, "_BINARY_OP_ADD_INT")
-        self.assertIn("PyStackRef_IsNull", allocation_exit.condition)
+        self.assertEqual(fallback_exit.uop, "_BINARY_OP_ADD_INT")
+        self.assertIn("PyStackRef_IsNull", fallback_exit.condition)
 
     def test_null_sentinel_and_exact_arg_checks_are_specialization_guards(
         self,
@@ -356,7 +376,7 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
             "! PyStackRef_IsNull ( null )",
         )
 
-        allocation_exits = [
+        fallback_exits = [
             exit_condition
             for name in (
                 "BINARY_OP_ADD_INT",
@@ -364,13 +384,13 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 "BINARY_OP_SUBTRACT_INT",
             )
             for exit_condition in extract_from_session(self.session, name).exits
-            if exit_condition.classification == "allocation_failure"
+            if exit_condition.classification == "non_raising_fallback"
         ]
-        self.assertEqual(len(allocation_exits), 3)
+        self.assertEqual(len(fallback_exits), 3)
         self.assertTrue(
             all(
                 exit_condition.condition == "PyStackRef_IsNull ( res )"
-                for exit_condition in allocation_exits
+                for exit_condition in fallback_exits
             )
         )
 
@@ -1274,7 +1294,25 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
 
     def test_python_call_joins_source_construction_and_execution(self) -> None:
         report = build_call_construction_report(self.cpython_root)
-        self.assertEqual(report.schema_version, 8)
+        self.assertEqual(report.schema_version, 9)
+        self.assertEqual(
+            report.remaining_trusted_contracts[4:8],
+            (
+                "the shared _CHECK_PERIODIC_AT_END contract preserves its "
+                "post-call Python exception outcome",
+                "the exact-C-function fast and guard-selected generic routes "
+                "present the same native entrypoint, self, argument vector, "
+                "positional arity, and keyword names",
+                "generic vectorcall recursion entry succeeds and its recursion "
+                "state restoration is observationally balanced",
+                "generic vectorcall function-result validation preserves the "
+                "native result or produces an equivalent Python exception",
+            ),
+        )
+        self.assertFalse(any(
+            "_Py_BuiltinCallFast" in contract
+            for contract in report.remaining_trusted_contracts
+        ))
         self.assertEqual(report.dispatcher.function, "_Py_Specialize_Call")
         self.assertEqual(
             report.dispatcher.exact_function_condition,
@@ -1505,17 +1543,12 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 ("ERROR_IF", "python_exception"),
             ],
         )
-        self.assertEqual(
-            [
-                site.source_line
-                for site in (
-                    report.one_arg_installation.type_one,
-                    report.one_arg_installation.str_one,
-                    report.one_arg_installation.tuple_one,
-                )
-            ],
-            [1659, 1655, 1663],
-        )
+        type_line = report.one_arg_installation.type_one.source_line
+        str_line = report.one_arg_installation.str_one.source_line
+        tuple_line = report.one_arg_installation.tuple_one.source_line
+        self.assertGreater(str_line, 0)
+        self.assertLess(str_line, type_line)
+        self.assertLess(type_line, tuple_line)
         for site in (
             report.one_arg_installation.type_one,
             report.one_arg_installation.str_one,
@@ -1548,7 +1581,10 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
         self.assertIn("Record NonPyInstalledInput", generated)
         self.assertIn("Theorem source_non_py_runtime_sound", generated)
         self.assertIn("Record BuiltinInstalledInput", generated)
-        self.assertIn("Theorem source_builtin_runtime_sound", generated)
+        self.assertIn(
+            "Theorem source_builtin_observable_boundary", generated
+        )
+        self.assertNotIn("source_builtin_runtime_sound", generated)
         self.assertIn("Record MethodDescriptorInstalledInput", generated)
         self.assertIn(
             "Theorem source_method_descriptor_runtime_sound", generated
@@ -1614,7 +1650,7 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                         missing_reload.fast_action.body, opcode
                     )
 
-    def test_call_capability_reports_are_independent_and_legacy_equivalent(
+    def test_call_capability_reports_are_independent_and_composable(
         self,
     ) -> None:
         reports = (
@@ -1629,31 +1665,53 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 self.cpython_root
             ),
         )
-        expected_owned_fields = (
-            {"dispatcher", "installation", "execution", "invalidation"},
-            {"non_py_installation", "non_py_execution"},
-            {"builtin_installation", "builtin_execution"},
-            {
-                "method_descriptor_installation",
-                "method_descriptor_execution",
-            },
-            {"one_arg_installation", "one_arg_execution"},
-            {"fixed_purpose_installation", "fixed_purpose_execution"},
+        expected_schemas = (
+            CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION,
+            CALL_NON_PYTHON_CONSTRUCTION_SCHEMA_VERSION,
+            CALL_BUILTIN_CONSTRUCTION_SCHEMA_VERSION,
+            CALL_METHOD_DESCRIPTOR_CONSTRUCTION_SCHEMA_VERSION,
+            CALL_ONE_ARG_CONSTRUCTION_SCHEMA_VERSION,
+            CALL_FIXED_CONSTRUCTION_SCHEMA_VERSION,
         )
-        all_capability_fields = set().union(*expected_owned_fields)
+        expected_owned_fields = (
+            {
+                "cache_layout",
+                "cache_size",
+                "rules",
+                "generic_call",
+                "invalidation_binding_capability",
+            },
+            {"action", "routes", "generic_call"},
+            {"rules", "generic_call"},
+            {"rules", "generic_call"},
+            {"rules", "generic_call"},
+            {"rules", "generic_call"},
+        )
 
-        for report, owned_fields in zip(reports, expected_owned_fields):
+        for report, schema, owned_fields in zip(
+            reports, expected_schemas, expected_owned_fields
+        ):
             with self.subTest(report=type(report).__name__):
                 payload = report.to_dict()
-                self.assertEqual(report.schema_version, 1)
+                self.assertEqual(report.schema_version, schema)
                 self.assertTrue(owned_fields <= payload.keys())
-                self.assertFalse(
-                    (all_capability_fields - owned_fields) & payload.keys()
-                )
+                self.assertTrue(report.source_effect_bindings)
 
         combined = combine_call_capability_reports(*reports)
-        legacy = build_call_construction_report(self.cpython_root)
-        self.assertEqual(combined.to_dict(), legacy.to_dict())
+        self.assertEqual(
+            combined.schema_version,
+            CALL_COMBINED_CONSTRUCTION_SCHEMA_VERSION,
+        )
+        self.assertIs(combined.python_frame, reports[0])
+        self.assertIs(combined.non_python, reports[1])
+        self.assertIs(combined.builtin, reports[2])
+        self.assertIs(combined.method_descriptor, reports[3])
+        self.assertIs(combined.one_arg, reports[4])
+        self.assertIs(combined.fixed, reports[5])
+        self.assertEqual(
+            len(combined.source_effect_bindings),
+            sum(len(report.source_effect_bindings) for report in reports),
+        )
 
     def test_python_call_targets_are_discovered_from_selector_paths(self) -> None:
         installations = build_installation_report(self.cpython_root)
@@ -1744,9 +1802,18 @@ class BinaryOpAddIntExtractionTests(unittest.TestCase):
                 if opcode == "CALL_NON_PY_GENERAL":
                     self.assertIn("source_non_py_runtime_sound", generated)
                 elif opcode.startswith("CALL_BUILTIN_FAST"):
-                    self.assertIn("source_builtin_runtime_sound", generated)
+                    self.assertIn(
+                        "source_builtin_observable_boundary", generated
+                    )
+                    self.assertNotIn(
+                        "source_builtin_runtime_sound", generated
+                    )
                 elif opcode.startswith("CALL_METHOD_DESCRIPTOR"):
                     self.assertIn(
+                        "source_method_descriptor_observable_boundary",
+                        generated,
+                    )
+                    self.assertNotIn(
                         "source_method_descriptor_runtime_sound", generated
                     )
                 elif opcode in ("CALL_STR_1", "CALL_TUPLE_1", "CALL_TYPE_1"):

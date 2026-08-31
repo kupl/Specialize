@@ -1,0 +1,34 @@
+{
+  "capability": "guard-selected-len-call-observation",
+  "dependency_sha256": "a2c80d24e3818c181e84bbdd03344ff567f1a7e363ca2914da0c8c3e4a19999b",
+  "generated_kernel_sha256": "ee4498e2c0f6fb38906cef1aece9d5c5397eb386d25b5a0398a46d9cd71e5d40",
+  "generated_source_sha256": "2f8815fc484211def81ff5d9c21949330ec5218bef57b6151a2dd146825ab44b",
+  "receipt_paths": [
+    [
+      "GuardSelectedLenCallClightCertificate",
+      "extracted_len_observation_execution_agreement",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_refinement",
+        "extracted_source_checked_refinement",
+        "extracted_len_source_statement"
+      ]
+    ],
+    [
+      "GuardSelectedLenCallClightCertificate",
+      "extracted_len_residual_execution_agreement",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_refinement",
+        "extracted_source_checked_refinement",
+        "extracted_len_residual_source_statement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_dispatch_matches_generic",
+  "rule": "CALL_LEN",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

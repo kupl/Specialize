@@ -5,7 +5,11 @@ from pathlib import Path
 from typing import Any
 
 from .cache_construction import CacheConstructionError
-from .extractor import ExtractionError, analyze_cpython
+from .extractor import (
+    ExtractionError,
+    analyze_cpython,
+    analyze_cpython_source_file,
+)
 from .installations import BranchFact, build_installation_report
 from .source_effect_ir import (
     CapabilityQuery,
@@ -230,9 +234,14 @@ class ForIterConstructionReport:
 
 
 def _installation_sites(
-    cpython_root: Path, targets: tuple[str, ...]
+    cpython_root: Path,
+    targets: tuple[str, ...],
+    *,
+    bytecodes_source: Path | None = None,
 ) -> tuple[tuple[str, str, int, tuple[BranchFact, ...]], ...]:
-    report = build_installation_report(cpython_root)
+    report = build_installation_report(
+        cpython_root, bytecodes_source=bytecodes_source
+    )
     result = []
     for target in targets:
         matches = []
@@ -369,14 +378,32 @@ def _all_effects(
 
 def build_for_iter_construction_report(
     cpython_root: Path,
+    *,
+    bytecodes_source: Path | None = None,
 ) -> ForIterConstructionReport:
-    session = analyze_cpython(cpython_root)
+    session = (
+        analyze_cpython(cpython_root)
+        if bytecodes_source is None
+        else analyze_cpython_source_file(cpython_root, bytecodes_source)
+    )
     for relative in ("Python/bytecodes.c", "Python/specialize.c"):
-        if not (session.cpython_root / relative).is_file():
+        source_path = (
+            bytecodes_source.resolve()
+            if relative == "Python/bytecodes.c"
+            and bytecodes_source is not None
+            else session.cpython_root / relative
+        )
+        if not source_path.is_file():
             raise ExtractionError(f"missing FOR_ITER source: {relative}")
 
     effect_index = SourceEffectIndex.build_all(
-        session.cpython_root, session.analyzer.lexer
+        session.cpython_root,
+        session.analyzer.lexer,
+        source_overrides=(
+            {"Python/bytecodes.c": bytecodes_source}
+            if bytecodes_source is not None
+            else None
+        ),
     )
     tagged_query = CapabilityQuery(
         region_kinds=("function",),
@@ -492,7 +519,9 @@ def build_for_iter_construction_report(
         raise CacheConstructionError(
             "no specialized FOR_ITER family members were discovered"
         )
-    sites = _installation_sites(cpython_root, targets)
+    sites = _installation_sites(
+        cpython_root, targets, bytecodes_source=bytecodes_source
+    )
     paths = []
     bindings = []
     for target, (source_file, function, source_line, branch_facts) in zip(

@@ -18,8 +18,10 @@ from .source_effect_ir import (
 from .call_frame_component_construction import (
     _all_effects,
     _contracts,
+    _dataflow_closed_effects,
     _fields,
-    _generic_call_component,
+    _selected_line_spans,
+    _selected_non_python_generic_call_component,
 )
 
 
@@ -205,8 +207,14 @@ def build_call_purpose_construction_report(
     index = SourceEffectIndex.build_all(
         session.cpython_root, session.analyzer.lexer
     )
-    generic_component, generic_regions, generic_edges, _ = (
-        _generic_call_component(session, index)
+    (
+        generic_component,
+        generic_regions,
+        generic_edges,
+        generic_binding,
+        generic_selected,
+    ) = (
+        _selected_non_python_generic_call_component(session, index)
     )
     generic_instruction = session.analysis.instructions.get("CALL")
     if generic_instruction is None:
@@ -236,10 +244,21 @@ def build_call_purpose_construction_report(
     generic_observation_regions = tuple(dict.fromkeys((
         *generic_regions, *periodic_regions,
     )))
+    generic_observation_selected = tuple(dict.fromkeys((
+        *generic_selected,
+        *_all_effects(periodic_regions),
+    )))
+    closed_generic_observation = _dataflow_closed_effects(
+        generic_observation_regions, generic_observation_selected
+    )
     generic_observation_binding = index.bind_regions(
         "call-purpose-generic-observation",
         generic_observation_regions,
-        selected_effects=_all_effects(generic_observation_regions),
+        selected_effects=generic_observation_selected,
+        selected_source_spans=_selected_line_spans(
+            closed_generic_observation
+        ),
+        path_predicates=generic_binding.path_predicates,
         call_edges=tuple(dict.fromkeys((*generic_edges, *periodic_edges))),
         reject_unknown_calls=True,
     )
@@ -390,10 +409,20 @@ def build_call_purpose_construction_report(
         context_regions = tuple(dict.fromkeys((
             *route.regions, *regions, *generic_observation_regions,
         )))
+        context_selected = tuple(dict.fromkeys((
+            *_all_effects(route.regions),
+            *_all_effects(regions),
+            *generic_observation_selected,
+        )))
+        closed_context = _dataflow_closed_effects(
+            context_regions, context_selected
+        )
         context_binding = index.bind_regions(
             f"call-purpose-context:{kind}",
             context_regions,
-            selected_effects=_all_effects(context_regions),
+            selected_effects=context_selected,
+            selected_source_spans=_selected_line_spans(closed_context),
+            path_predicates=generic_binding.path_predicates,
             call_edges=tuple(dict.fromkeys((
                 *route.call_edges, *edges, *generic_edges, *periodic_edges,
             ))),

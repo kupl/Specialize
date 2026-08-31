@@ -78,12 +78,18 @@ class TCBInventoryTests(unittest.TestCase):
         self.assertEqual(first.inventory_id, first.expected_inventory_id())
         self.assertEqual(first.run_id, manifest.run_id)
         self.assertEqual(validate_tcb_inventory(first, manifest), ())
-        self.assertEqual(len(first.components), 12)
+        self.assertEqual(len(first.components), 13)
         self.assertIn(
             "template-soundness-theorems",
             {component.component_id for component in first.components},
         )
+        self.assertEqual(first.selected_contract_count, 0)
         self.assertEqual(first.selected_trusted_contract_count, 0)
+        self.assertEqual(first.selected_derived_contract_count, 0)
+        self.assertEqual(first.selected_reviewed_helper_contract_count, 0)
+        self.assertEqual(first.selected_reviewed_whole_transition_count, 0)
+        self.assertEqual(first.selected_reviewed_frontier_count, 0)
+        self.assertEqual(first.selected_reviewed_other_count, 0)
 
     def test_inventory_mutation_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

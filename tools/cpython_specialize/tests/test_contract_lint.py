@@ -88,6 +88,80 @@ class ContractLintTests(unittest.TestCase):
         )
         self.assertEqual(diagnostics, ())
 
+    def test_compcert_derived_contract_is_not_linted_as_trusted(self) -> None:
+        evidence_id = "b" * 64
+        contract = self._contract(
+            source_contract=(
+                "compcert-identical-unary-truth:" + evidence_id
+            ),
+            semantic_boundary=(
+                "compcert-identical-unary-truth-observation"
+            ),
+            provenance=(
+                "CompCert 3.17 evidence " + evidence_id
+                + "; extracted_action_execution_agreement"
+            ),
+        )
+        diagnostics = lint_selected_contracts(
+            (self._plan("TO_BOOL_ALWAYS_TRUE", contract),),
+            catalog=(),
+        )
+        self.assertEqual(diagnostics, ())
+
+    def test_unbound_compcert_label_is_rejected(self) -> None:
+        contract = self._contract(
+            source_contract="compcert-identical-unary-truth:" + "b" * 64,
+            semantic_boundary=(
+                "compcert-identical-unary-truth-observation"
+            ),
+            provenance="CompCert 3.17 without the evidence identity",
+        )
+        diagnostics = lint_selected_contracts(
+            (self._plan("TO_BOOL_ALWAYS_TRUE", contract),),
+            catalog=(),
+        )
+        self.assertIn(
+            ContractLintCode.MISSING_TRUSTED_SOURCE,
+            {diagnostic.code for diagnostic in diagnostics},
+        )
+
+    def test_content_bound_source_precondition_is_not_reviewed_contract(
+        self,
+    ) -> None:
+        evidence_id = "c" * 64
+        contract = self._contract(
+            source_contract=(
+                "source-derived-observable-precondition:" + evidence_id
+            ),
+            semantic_boundary="source-effect-observable-precondition",
+            provenance=(
+                "source-derived condition extracted from Python/bytecodes.c; "
+                + evidence_id
+            ),
+        )
+        diagnostics = lint_selected_contracts(
+            (self._plan("CALL_BUILTIN_FAST", contract),),
+            catalog=(),
+        )
+        self.assertEqual(diagnostics, ())
+
+    def test_unbound_source_precondition_is_rejected(self) -> None:
+        contract = self._contract(
+            source_contract=(
+                "source-derived-observable-precondition:" + "c" * 64
+            ),
+            semantic_boundary="source-effect-observable-precondition",
+            provenance="source-derived condition without its identity",
+        )
+        diagnostics = lint_selected_contracts(
+            (self._plan("CALL_BUILTIN_FAST", contract),),
+            catalog=(),
+        )
+        self.assertIn(
+            ContractLintCode.MISSING_TRUSTED_SOURCE,
+            {diagnostic.code for diagnostic in diagnostics},
+        )
+
     def test_missing_provenance_is_typed_error(self) -> None:
         diagnostics = lint_selected_contracts(
             (

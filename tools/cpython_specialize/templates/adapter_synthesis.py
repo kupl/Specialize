@@ -11,6 +11,12 @@ from typing import Iterable
 from ..compact_long_c_verification import (
     CompactLongCVerificationReport,
 )
+from ..compcert_bridge import (
+    CompCertClightEvidence,
+    SharedLeafClightEvidence,
+    validate_compact_binary_clight_evidence,
+    validate_shared_leaf_clight_evidence,
+)
 from ..effect_ir import (
     ADAPTER_EFFECT_IR_SCHEMA_VERSION,
     AdapterEffectIR,
@@ -351,20 +357,189 @@ def requirements_for_automatic_adapter(
     contract: HelperSemanticContract,
     *,
     c_helper_verification: CompactLongCVerificationReport | None = None,
+    compcert_evidence: CompCertClightEvidence | None = None,
 ) -> tuple[ContractRequirement, ...]:
-    """Materialize the human helper boundary as a typed proof contract."""
+    """Materialize the strongest available source-bound helper contract."""
 
     if rule.fast_action.trusted_contract != contract.source_contract:
         raise ValueError(
             f"required source contract {contract.source_contract!r} is absent"
         )
+    semantic_origin = (
+        "CompCert-derived" if compcert_evidence is not None else "reviewed"
+    )
     provenance = (
         f"{rule.source.file}:{rule.fast_action.source_line}; "
-        f"reviewed helper semantic id {contract.semantic_id}; "
+        f"{semantic_origin} helper semantic id {contract.semantic_id}; "
         f"semantic sha256={contract.semantic_sha256}; "
         f"binding sha256={contract.binding_sha256}; "
         f"adapter synthesized from {PURE_BINARY_ADAPTER_SCHEMA_ID}"
     )
+    if isinstance(compcert_evidence, SharedLeafClightEvidence):
+        validate_shared_leaf_clight_evidence(compcert_evidence)
+        if (
+            compcert_evidence.helper != contract.source_helper
+            or compcert_evidence.operation_label != contract.operation
+            or compcert_evidence.value_domain != contract.value_domain
+        ):
+            raise ValueError(
+                "CompCert shared-leaf evidence disagrees with the rule"
+            )
+        return (
+            ContractRequirement(
+                contract_id=(
+                    "cpython.compcert-shared-c-leaf-observation."
+                    f"{contract.operation}.v1"
+                ),
+                source_contract=(
+                    "compcert-shared-leaf:" + compcert_evidence.evidence_id
+                ),
+                semantic_boundary=(
+                    "binary-wrapper-return-trace-memory-over-shared-c-leaf"
+                ),
+                provenance=(
+                    f"{provenance}; CompCert {compcert_evidence.compcert_version} "
+                    f"evidence {compcert_evidence.evidence_id}; fast wrapper "
+                    f"{compcert_evidence.source_file}:"
+                    f"{compcert_evidence.helper_start_line}-"
+                    f"{compcert_evidence.helper_end_line}; guarded generic "
+                    f"{compcert_evidence.generic_start_line}-"
+                    f"{compcert_evidence.generic_end_line}; shared opaque leaf "
+                    f"{compcert_evidence.shared_leaf}:"
+                    f"{compcert_evidence.leaf_start_line}-"
+                    f"{compcert_evidence.leaf_end_line}; Rocq="
+                    f"{compcert_evidence.rocq_fast_shape_theorem},"
+                    f"{compcert_evidence.rocq_generic_shape_theorem},"
+                    f"{compcert_evidence.rocq_relational_theorem}; "
+                    f"guard-atoms="
+                    f"{compcert_evidence.common_guard_atom_bindings!r}"
+                ),
+                # The shared-leaf theorem is intentionally stronger than a
+                # denotational helper contract: it relates the two Clight
+                # wrappers without assigning a Python meaning to the opaque
+                # leaf.  The enclosing specialization theorem still uses the
+                # repository's observable-state proof profile, however, so
+                # that profile must remain explicit in the derived contract.
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "left", "python-value-domain", "exact-int"
+                    ),
+                    ContractPredicate(
+                        "right", "python-value-domain", "exact-int"
+                    ),
+                    ContractPredicate(
+                        "fast-and-guarded-generic",
+                        "verification-status",
+                        compcert_evidence.status,
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "fast-and-guarded-generic",
+                        "same-c-implementation-leaf",
+                        compcert_evidence.shared_leaf,
+                    ),
+                    ContractPredicate(
+                        "observable-result",
+                        "same-return-trace-final-memory-and-outcome",
+                        "true",
+                    ),
+                ),
+            ),
+        )
+    if compcert_evidence is not None:
+        validate_compact_binary_clight_evidence(compcert_evidence)
+        if (
+            compcert_evidence.helper != contract.source_helper
+            or compcert_evidence.operation != contract.operation
+            or compcert_evidence.value_domain != contract.value_domain
+        ):
+            raise ValueError(
+                "CompCert helper observation evidence disagrees with the rule"
+            )
+        return (
+            ContractRequirement(
+                contract_id=(
+                    "cpython.compcert-guarded-binary-observation."
+                    f"{contract.operation}.v2"
+                ),
+                source_contract=(
+                    "compcert-clight:" + compcert_evidence.evidence_id
+                ),
+                semantic_boundary=(
+                    "result-fallback-error-over-source-bound-runtime-coupling"
+                ),
+                provenance=(
+                    f"{provenance}; CompCert {compcert_evidence.compcert_version} "
+                    f"evidence {compcert_evidence.evidence_id}; fast "
+                    f"{compcert_evidence.source_file}:"
+                    f"{compcert_evidence.source_start_line}-"
+                    f"{compcert_evidence.source_end_line} "
+                    f"sha256={compcert_evidence.source_body_sha256}; guarded "
+                    f"generic {compcert_evidence.generic_source_file}:"
+                    f"{compcert_evidence.generic_branch_start_line}-"
+                    f"{compcert_evidence.generic_branch_end_line} "
+                    f"sha256={compcert_evidence.generic_branch_sha256}; "
+                    f"Rocq={compcert_evidence.rocq_observation_theorem},"
+                    f"{compcert_evidence.rocq_generic_observation_theorem},"
+                    f"{compcert_evidence.rocq_relational_theorem},"
+                    f"{compcert_evidence.rocq_checked_pair}; "
+                    f"runtime-atoms={compcert_evidence.common_runtime_atoms!r}; "
+                    f"boxer-coupling-profile="
+                    f"{compcert_evidence.boxer_coupling_source_profile.profile_id}:"
+                    f"{compcert_evidence.boxer_coupling_source_profile.semantic_sha256}; "
+                    f"runtime-properties="
+                    f"{compcert_evidence.boxer_coupling_source_profile.required_runtime_properties!r}"
+                ),
+                exclusions=tuple(
+                    exclusion
+                    for exclusion in PROFILE_EXCLUSIONS
+                    if exclusion != "allocation-failure"
+                )
+                + ("compiled-allocator-visible-state-model-adequacy",),
+                preconditions=(
+                    ContractPredicate(
+                        "left", "python-value-domain", contract.value_domain
+                    ),
+                    ContractPredicate(
+                        "right", "python-value-domain", contract.value_domain
+                    ),
+                    ContractPredicate(
+                        "fast-and-guarded-generic",
+                        "verification-status",
+                        compcert_evidence.status,
+                    ),
+                    ContractPredicate(
+                        "compact-boxers",
+                        "source-profile",
+                        compcert_evidence.boxer_coupling_source_profile.profile_id,
+                    ),
+                    ContractPredicate(
+                        "boxer-clight-executions",
+                        "functional-runtime-model-adequacy",
+                        "fast+after-fallback-generic+direct-generic",
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "fast-result",
+                        "observation",
+                        "represented-value-or-non-raising-fallback",
+                    ),
+                    ContractPredicate(
+                        "generic-result",
+                        "observation",
+                        "represented-value-or-Python-error",
+                    ),
+                    ContractPredicate(
+                        "result",
+                        "denotes-compcert-clight-operation",
+                        contract.operation,
+                    ),
+                ),
+            ),
+        )
     if c_helper_verification is not None:
         receipt = c_helper_verification.receipt_for(
             contract.source_helper, contract.operation

@@ -27,6 +27,7 @@ from .extractor import (
 from .installations import BranchFact
 from .ir import RuntimeEffect
 from .source_effect_ir import (
+    GuardSelectedBranchQuery,
     ProofCapabilityQuery,
     SourceCallGraphEdge,
     SourceEffect,
@@ -34,10 +35,11 @@ from .source_effect_ir import (
     SourceEffectIndex,
     SourceEffectRegion,
     SourceEvidenceBinding,
+    SourceSpan,
 )
 
 
-CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION = 2
+CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION = 5
 
 
 @dataclass(frozen=True)
@@ -111,6 +113,8 @@ class CallFrameRuleEvidence:
     route_binding_capability: str
     cache_binding_capability: str
     context_binding_capability: str
+    generic_binding_capability: str
+    generic_atomic_contracts: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -163,6 +167,197 @@ def _fields(regions: tuple[SourceEffectRegion, ...]) -> tuple[str, ...]:
         for effect in region.effects
         if effect.field_kind is not None
     }))
+
+
+def _selected_line_spans(
+    selected: tuple[tuple[SourceEffectRegion, SourceEffect], ...],
+) -> tuple[SourceSpan, ...]:
+    """Content-bind only lines that contribute to one selected path."""
+
+    by_file: dict[str, set[int]] = {}
+    for region, effect in selected:
+        by_file.setdefault(region.span.source_file, set()).add(
+            effect.source_line
+        )
+    spans: list[SourceSpan] = []
+    for source_file, lines in sorted(by_file.items()):
+        ordered = sorted(lines)
+        if not ordered:
+            continue
+        start = previous = ordered[0]
+        for line in ordered[1:]:
+            if line == previous + 1:
+                previous = line
+                continue
+            spans.append(SourceSpan(source_file, start, previous))
+            start = previous = line
+        spans.append(SourceSpan(source_file, start, previous))
+    return tuple(spans)
+
+
+def _dataflow_closed_effects(
+    regions: tuple[SourceEffectRegion, ...],
+    selected: tuple[tuple[SourceEffectRegion, SourceEffect], ...],
+) -> tuple[tuple[SourceEffectRegion, SourceEffect], ...]:
+    """Mirror SourceEffectIndex's proof-slice def-use closure.
+
+    Exact source spans must cover the definitions pulled into a selected
+    capability, not only its final store/read/guard atoms.  Keeping this
+    helper beside ``_selected_line_spans`` prevents a receipt from claiming
+    a narrower C slice than the semantic hash actually uses.
+    """
+
+    ordered_regions = tuple(dict.fromkeys(regions))
+    indices: dict[SourceEffectRegion, set[int]] = {
+        region: set() for region in ordered_regions
+    }
+    for region, effect in selected:
+        indices.setdefault(region, set()).add(next(
+            index for index, item in enumerate(region.effects)
+            if item is effect
+        ))
+    changed = True
+    while changed:
+        changed = False
+        for region, selected_indices in indices.items():
+            for edge in region.dataflow_edges:
+                if (
+                    edge.use_order in selected_indices
+                    and edge.definition_order >= 0
+                    and edge.definition_order not in selected_indices
+                ):
+                    selected_indices.add(edge.definition_order)
+                    changed = True
+    return tuple(
+        (region, region.effects[index])
+        for region in ordered_regions
+        for index in sorted(indices.get(region, ()))
+    )
+
+
+def _selected_call_edges(
+    edges: tuple[SourceCallGraphEdge, ...],
+    selected: tuple[tuple[SourceEffectRegion, SourceEffect], ...],
+) -> tuple[SourceCallGraphEdge, ...]:
+    sites = {
+        (owner.semantic_hash, effect.source_line)
+        for owner, effect in selected
+        if effect.kind in {"call", "compose"}
+    }
+    return tuple(
+        edge for edge in edges
+        if (edge.caller_semantic_hash, edge.source_line) in sites
+    )
+
+
+def _guard_selected_python_frame_generic(
+    index: SourceEffectIndex,
+    regions: tuple[SourceEffectRegion, ...],
+    edges: tuple[SourceCallGraphEdge, ...],
+) -> tuple[SourceEvidenceBinding, tuple[tuple[SourceEffectRegion, SourceEffect], ...]]:
+    """Select the generic Python-frame branch established by CALL guards.
+
+    The selector is semantic: it finds the unique true branch containing a
+    frame allocation and an inlined-frame dispatch.  The generic vectorcall
+    fallback after that terminal branch is deliberately excluded.
+    """
+
+    required_contracts = {
+        "stackref-borrow-projection",
+        "exact-type-projection",
+        "python-function-state-projection",
+        "frame-entry",
+        "frame-stack-transition",
+        "exception-boundary",
+        "checked-frame-dispatch",
+    }
+    try:
+        selected_slice, binding = index.bind_guard_selected_branch(
+            "call-generic-selected-python-frame",
+            regions,
+            GuardSelectedBranchQuery(
+                required_descendant_atomic_contracts=(
+                    "frame-entry", "checked-frame-dispatch",
+                ),
+                required_selected_atomic_contracts=tuple(
+                    sorted(required_contracts)
+                ),
+                forbidden_selected_atomic_contracts=(
+                    "generic-call-boundary",
+                ),
+                prefix_policy="pre-branch-and-condition-evaluation",
+            ),
+            call_edges=edges,
+            reject_unknown_calls=True,
+            purpose="generic CALL selected Python-frame branch",
+        )
+    except SourceEffectError as error:
+        raise CacheConstructionError(str(error)) from error
+    selected_contracts = frozenset(
+        selected_slice.selected_atomic_contracts
+    )
+    condition = selected_slice.condition
+    frame_selector_present = (
+        "generator-frame-predicate" in selected_contracts
+        or (
+            "tstate -> interp -> eval_frame" in condition
+            and "== NULL" in condition
+        )
+    )
+    if not frame_selector_present:
+        raise CacheConstructionError(
+            "generic CALL selected branch has an invalid semantic frontier"
+        )
+    return binding, selected_slice.selected_effects
+
+
+def _guard_selected_non_python_generic(
+    index: SourceEffectIndex,
+    regions: tuple[SourceEffectRegion, ...],
+    edges: tuple[SourceCallGraphEdge, ...],
+) -> tuple[
+    SourceEvidenceBinding,
+    tuple[tuple[SourceEffectRegion, SourceEffect], ...],
+]:
+    """Select only the generic CALL fallthrough for non-Python callables.
+
+    ``_DO_CALL`` spells its Python-function case as a terminal true branch:
+    ``DISPATCH_INLINED`` transfers control, so the following vectorcall code
+    is semantically the false branch even though the C source has no explicit
+    ``else``.  The selection is structural: discover the unique true branch
+    containing frame entry plus checked dispatch, then retain the common
+    prefix and the complementary generic-call boundary.
+    """
+
+    try:
+        selected, binding = index.bind_guard_selected_branch(
+            "call-generic-selected-non-python",
+            regions,
+            GuardSelectedBranchQuery(
+                direction="false",
+                required_descendant_atomic_contracts=(
+                    "frame-entry", "checked-frame-dispatch",
+                ),
+                required_selected_atomic_contracts=(
+                    "stackref-borrow-projection",
+                    "generic-call-boundary",
+                    "exception-boundary",
+                ),
+                forbidden_selected_atomic_contracts=(
+                    "frame-entry",
+                    "checked-frame-dispatch",
+                    "python-function-state-projection",
+                ),
+                prefix_policy="terminal-complement-fallthrough",
+                selected_instruction="CALL",
+            ),
+            call_edges=edges,
+            reject_unknown_calls=True,
+            purpose="generic CALL selected non-Python fallthrough",
+        )
+    except SourceEffectError as error:
+        raise CacheConstructionError(str(error)) from error
+    return binding, selected.selected_effects
 
 
 def _profile(regions: tuple[SourceEffectRegion, ...]) -> CallFrameProfile:
@@ -273,14 +468,18 @@ def _discover_cache_layout(
     )
 
 
-def _generic_call_component(
+def _generic_call_action_candidates(
     session: Any, index: SourceEffectIndex,
 ) -> tuple[
-    GenericCallEvidence,
-    tuple[SourceEffectRegion, ...],
-    tuple[SourceCallGraphEdge, ...],
-    SourceEvidenceBinding,
+    tuple[
+        SourceEffectRegion,
+        tuple[SourceEffectRegion, ...],
+        tuple[SourceCallGraphEdge, ...],
+    ],
+    ...,
 ]:
+    """Return parseable actions in the generic CALL macro sequence."""
+
     instruction = session.analysis.instructions.get("CALL")
     if instruction is None:
         raise CacheConstructionError("generic CALL action is missing")
@@ -293,42 +492,135 @@ def _generic_call_component(
             action, regions, edges = index.action_graph(target, max_call_depth=0)
         except SourceEffectError:
             continue
-        if "generic-call-boundary" not in _contracts(regions):
+        candidates.append((action, regions, edges))
+    return tuple(candidates)
+
+
+def _selected_python_frame_generic_call_component(
+    session: Any, index: SourceEffectIndex,
+) -> tuple[
+    GenericCallEvidence,
+    tuple[SourceEffectRegion, ...],
+    tuple[SourceCallGraphEdge, ...],
+    SourceEvidenceBinding,
+    tuple[tuple[SourceEffectRegion, SourceEffect], ...],
+]:
+    """Bind only the generic branch selected by Python-frame CALL guards."""
+
+    candidates = []
+    # Do not first require the unselected vectorcall fallback to have a known
+    # contract.  The Python-frame guard selects the frame branch, so branch
+    # discovery itself is the semantic filter.
+    for action, regions, edges in _generic_call_action_candidates(
+        session, index
+    ):
+        try:
+            binding, selected = _guard_selected_python_frame_generic(
+                index, regions, edges
+            )
+        except CacheConstructionError:
             continue
-        binding = index.bind_regions(
-            "call-generic-vectorcall",
-            regions,
-            selected_effects=_all_effects(regions),
-            call_edges=edges,
-            reject_unknown_calls=True,
-        )
-        candidates.append((action, regions, edges, binding))
+        candidates.append((action, regions, edges, binding, selected))
     grouped = {
         (binding.source_effect_semantic_hash, binding.atomic_contract_hash,
          binding.interprocedural_binding_hash)
-        for _, _, _, binding in candidates
+        for _, _, _, binding, _ in candidates
     }
     if len(grouped) != 1:
         raise CacheConstructionError(
-            f"generic CALL semantic component is ambiguous: {len(grouped)}"
+            "generic CALL selected Python-frame component is ambiguous: "
+            f"{len(grouped)}"
         )
     signature = next(iter(grouped))
-    action, regions, edges, binding = next(
+    action, regions, edges, binding, selected = next(
         candidate for candidate in candidates
         if (candidate[3].source_effect_semantic_hash,
             candidate[3].atomic_contract_hash,
             candidate[3].interprocedural_binding_hash) == signature
     )
+    selected_edges = _selected_call_edges(
+        edges, _dataflow_closed_effects(regions, selected)
+    )
     return (
         GenericCallEvidence(
             action.span.source_file,
             action.span.start_line,
-            _contracts(regions),
+            tuple(sorted({
+                effect.atomic_contract_id
+                for _owner, effect in selected
+                if effect.atomic_contract_id is not None
+            })),
             binding.capability,
         ),
         regions,
-        edges,
+        selected_edges,
         binding,
+        selected,
+    )
+
+
+def _selected_non_python_generic_call_component(
+    session: Any, index: SourceEffectIndex,
+) -> tuple[
+    GenericCallEvidence,
+    tuple[SourceEffectRegion, ...],
+    tuple[SourceCallGraphEdge, ...],
+    SourceEvidenceBinding,
+    tuple[tuple[SourceEffectRegion, SourceEffect], ...],
+]:
+    """Bind only the generic vectorcall branch selected by CALL guards."""
+
+    candidates = []
+    for action, regions, edges in _generic_call_action_candidates(
+        session, index
+    ):
+        try:
+            binding, selected = _guard_selected_non_python_generic(
+                index, regions, edges
+            )
+        except CacheConstructionError:
+            continue
+        candidates.append((action, regions, edges, binding, selected))
+    grouped = {
+        (
+            binding.source_effect_semantic_hash,
+            binding.atomic_contract_hash,
+            binding.interprocedural_binding_hash,
+        )
+        for _, _, _, binding, _ in candidates
+    }
+    if len(grouped) != 1:
+        raise CacheConstructionError(
+            "generic CALL selected non-Python component is ambiguous: "
+            f"{len(grouped)}"
+        )
+    signature = next(iter(grouped))
+    action, regions, edges, binding, selected = next(
+        candidate for candidate in candidates
+        if (
+            candidate[3].source_effect_semantic_hash,
+            candidate[3].atomic_contract_hash,
+            candidate[3].interprocedural_binding_hash,
+        ) == signature
+    )
+    selected_edges = _selected_call_edges(
+        edges, _dataflow_closed_effects(regions, selected)
+    )
+    return (
+        GenericCallEvidence(
+            action.span.source_file,
+            action.span.start_line,
+            tuple(sorted({
+                effect.atomic_contract_id
+                for _owner, effect in selected
+                if effect.atomic_contract_id is not None
+            })),
+            binding.capability,
+        ),
+        regions,
+        selected_edges,
+        binding,
+        selected,
     )
 
 
@@ -358,10 +650,14 @@ def _version_invalidation_component(
             item[1].source_line,
         ),
     )[0]
+    selected = ((region, effect),)
     return index.bind_regions(
         "call-frame-version-invalidation",
         (region,),
-        selected_effects=((region, effect),),
+        selected_effects=selected,
+        selected_source_spans=_selected_line_spans(
+            _dataflow_closed_effects((region,), selected)
+        ),
         reject_unknown_calls=True,
     )
 
@@ -396,8 +692,14 @@ def build_python_frame_call_construction_report(
         session.analyzer.lexer,
         source_overrides=overrides,
     )
-    generic, generic_regions, generic_edges, generic_binding = (
-        _generic_call_component(session, index)
+    (
+        generic,
+        generic_regions,
+        generic_edges,
+        generic_binding,
+        selected_generic_effects,
+    ) = (
+        _selected_python_frame_generic_call_component(session, index)
     )
     invalidation_binding = _version_invalidation_component(index)
 
@@ -433,7 +735,16 @@ def build_python_frame_call_construction_report(
             binding,
             capability=f"call-frame-action:{profile.semantic_kind}",
         )
-        action_rows.append((target, profile, action, regions, edges, binding))
+        action_rows.append((
+            target,
+            profile,
+            action,
+            regions,
+            edges,
+            binding,
+            generic_binding,
+            selected_generic_effects,
+        ))
     if (
         len(action_rows) != len(CALL_FRAME_PROFILES)
         or {row[1].semantic_kind for row in action_rows}
@@ -445,7 +756,16 @@ def build_python_frame_call_construction_report(
 
     preliminary = []
     cache_signatures = set()
-    for target, profile, action, regions, edges, action_binding in action_rows:
+    for (
+        target,
+        profile,
+        action,
+        regions,
+        edges,
+        action_binding,
+        selected_generic,
+        selected_generic_effects,
+    ) in action_rows:
         routes = index.installation_dataflow_routes(target, max_call_depth=4)
         if len(routes) != 1:
             raise CacheConstructionError(
@@ -500,19 +820,25 @@ def build_python_frame_call_construction_report(
                 f"CALL frame cache read SourceEffect join changed for {target}"
             )
         cache_capability = f"call-frame-cache-agreement:{profile.semantic_kind}"
+        cache_regions = tuple(dict.fromkeys((*route.regions, *regions)))
+        cache_selected = (
+            (route.installer_region, write),
+            (route.installer_region, route.install_effect),
+            read_effects[0],
+        )
         cache_binding = index.bind_regions(
             cache_capability,
-            tuple(dict.fromkeys((*route.regions, *regions))),
-            selected_effects=(
-                (route.installer_region, write),
-                (route.installer_region, route.install_effect),
-                read_effects[0],
+            cache_regions,
+            selected_effects=cache_selected,
+            selected_source_spans=_selected_line_spans(
+                _dataflow_closed_effects(cache_regions, cache_selected)
             ),
             call_edges=tuple(dict.fromkeys((*route.call_edges, *edges))),
             reject_unknown_calls=True,
         )
         preliminary.append((
             target, profile, action, regions, edges, action_binding,
+            selected_generic, selected_generic_effects,
             route, write, read, rule, cache_binding,
         ))
     if len(cache_signatures) != 1:
@@ -530,6 +856,7 @@ def build_python_frame_call_construction_report(
     bindings = [generic_binding, invalidation_binding]
     for (
         target, profile, action, regions, edges, action_binding,
+        selected_generic, selected_generic_effects,
         route, write, read, rule, cache_binding,
     ) in preliminary:
         implicit_stack_boundary = (
@@ -544,17 +871,33 @@ def build_python_frame_call_construction_report(
         context_regions = tuple(dict.fromkeys((
             *route.regions, *regions, *generic_regions,
         )))
+        context_selected_effects = tuple(dict.fromkeys((
+            *_all_effects(route.regions),
+            *_all_effects(regions),
+            *selected_generic_effects,
+        )))
+        closed_context_effects = _dataflow_closed_effects(
+            context_regions, context_selected_effects
+        )
         context_binding = index.bind_regions(
             context_capability,
             context_regions,
-            selected_effects=_all_effects(context_regions),
+            selected_effects=context_selected_effects,
+            selected_source_spans=_selected_line_spans(
+                closed_context_effects
+            ),
+            path_predicates=selected_generic.path_predicates,
             call_edges=tuple(dict.fromkeys((
                 *route.call_edges, *edges, *generic_edges,
             ))),
             reject_unknown_calls=True,
         )
         bindings.extend((
-            action_binding, route_binding, cache_binding, context_binding,
+            action_binding,
+            route_binding,
+            cache_binding,
+            context_binding,
+            selected_generic,
         ))
         rules.append(CallFrameRuleEvidence(
             target=target,
@@ -603,6 +946,12 @@ def build_python_frame_call_construction_report(
             route_binding_capability=route_binding.capability,
             cache_binding_capability=cache_binding.capability,
             context_binding_capability=context_binding.capability,
+            generic_binding_capability=selected_generic.capability,
+            generic_atomic_contracts=tuple(sorted({
+                effect.atomic_contract_id
+                for _owner, effect in selected_generic_effects
+                if effect.atomic_contract_id is not None
+            })),
         ))
     return PythonFrameCallConstructionReport(
         schema_version=CALL_FRAME_CONSTRUCTION_SCHEMA_VERSION,
@@ -618,7 +967,6 @@ def build_python_frame_call_construction_report(
             "function-version-preserves-python-call-critical-state",
             "exact-frame-argument-transfer-agrees-with-generic-call",
             "general-frame-binding-and-exception-agree-with-generic-call",
-            "generic-vectorcall-and-monitoring-boundary-agreement",
         ),
         source_effect_bindings=tuple(dict.fromkeys(bindings)),
     )

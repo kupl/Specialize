@@ -350,6 +350,27 @@
             ]
           ],
           "selector": "builtin-fastcall-keywords-consuming"
+        },
+        {
+          "bindings": [
+            [
+              "call_builtin_variant",
+              "builtin-o"
+            ],
+            [
+              "call_builtin_kind",
+              "BuiltinO"
+            ],
+            [
+              "cache_protocol",
+              "no-semantic-cache+specialize-c-call-route"
+            ],
+            [
+              "part_protocol",
+              "callable-record+two-cache-skips+exact-cfunction-flags-arity-and-recursion-guards+trampoline+two-pop-cleanup+periodic-check"
+            ]
+          ],
+          "selector": "builtin-o"
         }
       ],
       "binding_namespace": "call_builtin",
@@ -359,7 +380,7 @@
       "renderer": "call-exact-cfunction-fastcall",
       "schema_version": 2,
       "selector_kind": "construction-variant",
-      "semantic_sha256": "02907350cb1ff21bd75ea55308ee5a718f80930cde848b044fb6c67449783561",
+      "semantic_sha256": "f6bedae6373f365bf7d6a635d067b30e88078c160368bb9fd1e04f8822ac399a",
       "terminal_id": "call.exact-cfunction-fastcall.v1"
     },
     {
@@ -1532,7 +1553,7 @@
             ],
             [
               "part_protocol",
-              "record-generator+cache-skip+pep523-guard+generator-frame+frame-push"
+              "record-generator+cache-skip+pep523-guard+recursion-guard+generator-frame+frame-push"
             ]
           ],
           "selector": "null-generator-frame-step"
@@ -1562,7 +1583,7 @@
       "renderer": "iterator-for-iter-tagged-dispatch",
       "schema_version": 2,
       "selector_kind": "construction-variant",
-      "semantic_sha256": "57bb574b07f14345a1e29ee68d04d56f7f2328a21f3dad8ae3520a11f2117314",
+      "semantic_sha256": "de67ba41c61a7fb1315a28c1dd87b9238c1d7d163502478ab2a75a5ef2bd20ec",
       "terminal_id": "iterator.for-iter-tagged-dispatch.v1"
     },
     {
@@ -2680,7 +2701,7 @@
             ],
             [
               "part_protocol",
-              "cache-skip+record+pep523-guard+generator-frame+frame-push"
+              "cache-skip+record+pep523-guard+recursion-guard+generator-frame+frame-push"
             ]
           ],
           "selector": "generator-frame-entry"
@@ -2727,7 +2748,7 @@
       "renderer": "send-ordered-dispatch",
       "schema_version": 2,
       "selector_kind": "construction-variant",
-      "semantic_sha256": "0061c72600b1759a3780b77eefe3a012a96d8b13cdf9a92b82802c9dc9959c94",
+      "semantic_sha256": "d5ba133548c2accebfffa71f33ded77f530d278e8902dcc39a2172f4ba53f7b0",
       "terminal_id": "send.ordered-dispatch.v1"
     },
     {

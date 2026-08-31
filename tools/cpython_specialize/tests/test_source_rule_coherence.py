@@ -132,6 +132,42 @@ class SourceRuleCoherenceTests(unittest.TestCase):
             ),
         )
 
+    def test_fast_action_stack_projection_must_match_source_members(self) -> None:
+        rule = self._rule()
+        self.assertIn(
+            "fast-action stack projection differs from its source-member witness",
+            source_rule_coherence_diagnostics(
+                replace(
+                    rule,
+                    fast_action=replace(
+                        rule.fast_action, inputs=("unexpected",)
+                    ),
+                )
+            ),
+        )
+
+        macro = replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                kind="macro",
+                uop="macro:RULE",
+                body=f"/* _ACTION */ {rule.fast_action.body}",
+            ),
+        )
+        self.assertEqual(source_rule_coherence_diagnostics(macro), ())
+        self.assertIn(
+            "fast-action stack projection differs from its macro-member witnesses",
+            source_rule_coherence_diagnostics(
+                replace(
+                    macro,
+                    fast_action=replace(
+                        macro.fast_action, outputs=("unexpected",)
+                    ),
+                )
+            ),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

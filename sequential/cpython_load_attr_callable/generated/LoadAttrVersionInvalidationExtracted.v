@@ -1,5 +1,5 @@
 (** Generated from CPython type/function invalidation sources.
-    3.15.0b4 (0a6fa6274a6c0ab38758302e85e1625920dbd2ad).  Do not edit. *)
+    3.16.0a0 (87b120fdb58afd8f7cb79daa87122334e295b70c).  Do not edit. *)
 From Stdlib Require Import List String.
 From CRIS.cpython_load_attr_callable Require Import LoadAttrCallable.
 
@@ -9,17 +9,17 @@ Open Scope string_scope.
 Module LoadAttrVersionInvalidationExtracted.
   Import CPythonLoadAttrCallable.
 
-  Definition source_version : string := "3.15.0b4".
-  Definition source_commit : string := "0a6fa6274a6c0ab38758302e85e1625920dbd2ad".
+  Definition source_version : string := "3.16.0a0".
+  Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
   Definition type_source : string := "Objects/typeobject.c".
   Definition type_invalidator : string :=
-    "type_modified_unlocked".
+    "_PyType_Modified_Unlocked".
   Definition recursive_invalidation_lines : list nat :=
-    [1206].
+    [1134].
   Definition type_version_clear_lines : list nat :=
-    [1233].
+    [1161].
   Definition lookup_version_return_lines : list nat :=
-    [6324; 6385].
+    [6182; 6223].
 
   Definition function_source : string :=
     "Objects/funcobject.c".
@@ -28,9 +28,9 @@ Module LoadAttrVersionInvalidationExtracted.
   Definition function_clear_line : nat :=
     349.
   Definition versioned_mutators : list string :=
-    ["PyFunction_SetDefaults"; "PyFunction_SetVectorcall"; "PyFunction_SetKwDefaults"; "PyFunction_SetClosure"; "func_set_code"; "func_set_defaults"; "func_set_kwdefaults"].
+    ["PyFunction_SetDefaults"; "PyFunction_SetVectorcall"; "PyFunction_SetKwDefaults"; "PyFunction_SetClosure"; "func_set_code"; "func_set_defaults"; "func_set_kwdefaults"; "func_clear"].
   Definition versioned_mutator_clear_lines : list nat :=
-    [453; 462; 495; 528; 688; 775; 818].
+    [441; 455; 491; 530; 700; 852; 900; 1184].
 
   (** Source inspection proves where invalidation is implemented and guarded.
       Turning those C mechanisms into semantic stability is deliberately the

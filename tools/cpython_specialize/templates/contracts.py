@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import re
+from typing import TYPE_CHECKING
 
 from ..compact_long_c_verification import (
     CompactLongCVerificationReport,
@@ -21,6 +22,9 @@ from .direct_adapter_semantics import (
     DirectAdapterContract,
     validate_direct_adapter_contract,
 )
+
+if TYPE_CHECKING:
+    from ..compcert_bridge import CompCertClightEvidence
 
 
 @dataclass(frozen=True)
@@ -1425,7 +1429,13 @@ def requirements_for(
             }
         ):
             raise ValueError("unknown method-descriptor CALL construction variant")
-        if len(construction_evidence.remaining_contracts) != 2:
+        if construction_evidence.remaining_contracts != (
+            "periodic-check-preserves-method-descriptor-call-outcome",
+            "same-native-method-descriptor-call-payload",
+            "generic-method-descriptor-validation-observation",
+            "generic-recursion-entry-and-restore-observation",
+            "generic-function-result-validation-observation",
+        ):
             raise ValueError(
                 "method-descriptor CALL hybrid contract registry is incomplete"
             )
@@ -1443,6 +1453,21 @@ def requirements_for(
                 ),
                 construction_evidence.remaining_contracts[1],
                 True,
+            ),
+            (
+                "generic-method-descriptor-validation-observation",
+                construction_evidence.remaining_contracts[2],
+                False,
+            ),
+            (
+                "generic-recursion-observation",
+                construction_evidence.remaining_contracts[3],
+                False,
+            ),
+            (
+                "generic-result-validation-observation",
+                construction_evidence.remaining_contracts[4],
+                False,
             ),
         )
         provenance = (
@@ -1508,16 +1533,17 @@ def requirements_for(
                 "builtin-fastcall-keywords",
                 "builtin-fastcall-consuming",
                 "builtin-fastcall-keywords-consuming",
+                "builtin-o",
             }
         ):
             raise ValueError("unknown builtin CALL construction variant")
-        if len(construction_evidence.remaining_contracts) != 2:
+        if construction_evidence.remaining_contracts != (
+            "periodic-check-preserves-call-outcome",
+            "same-native-cfunction-call-payload",
+            "generic-recursion-entry-and-restore-observation",
+            "generic-function-result-validation-observation",
+        ):
             raise ValueError("builtin CALL hybrid contract registry is incomplete")
-        direct_boundary = (
-            "exact-cfunction-consuming-direct-call"
-            if construction_evidence.variant_id.endswith("-consuming")
-            else "exact-cfunction-direct-helper"
-        )
         specs = (
             (
                 "shared-periodic-exception-observation",
@@ -1525,9 +1551,19 @@ def requirements_for(
                 False,
             ),
             (
-                direct_boundary,
+                "native-call-payload-agreement",
                 construction_evidence.remaining_contracts[1],
                 True,
+            ),
+            (
+                "generic-recursion-observation",
+                construction_evidence.remaining_contracts[2],
+                False,
+            ),
+            (
+                "generic-result-validation-observation",
+                construction_evidence.remaining_contracts[3],
+                False,
             ),
         )
         provenance = (
@@ -2640,6 +2676,7 @@ def requirements_for_structural_blueprint(
     construction_evidence: ConstructionEvidence | None,
     *,
     c_helper_verification: CompactLongCVerificationReport | None = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> tuple[ContractRequirement, ...]:
     """Render contracts for an assembled structural design.
 
@@ -2686,13 +2723,1991 @@ def requirements_for_structural_blueprint(
             raise ValueError(
                 "structural blueprint/source-effect evidence drift"
             )
-        if source.frontier_contracts != construction_evidence.remaining_contracts:
-            raise ValueError(
-                "structural source frontier/contract projection drift"
-            )
-        frontier = source.frontier_contracts
+        if source.relational_evidence_required:
+            if source.frontier_contracts:
+                raise ValueError(
+                    "relational structural source unexpectedly retained a "
+                    "handwritten frontier"
+                )
+            frontier = ()
+        else:
+            if (
+                source.frontier_contracts
+                != construction_evidence.remaining_contracts
+            ):
+                raise ValueError(
+                    "structural source frontier/contract projection drift"
+                )
+            frontier = source.frontier_contracts
     else:
         frontier = construction_evidence.remaining_contracts
+
+    if (
+        source is not None
+        and source.relational_evidence_required
+        and compcert_evidence is None
+    ):
+        raise ValueError(
+            "aggregate relational CompCert evidence is required"
+        )
+
+    if compcert_evidence is not None:
+        from ..binary_extend_compcert import (
+            BinaryExtendRelationalClightEvidence,
+            validate_binary_extend_relational_clight_evidence,
+        )
+
+        if isinstance(
+            compcert_evidence, BinaryExtendRelationalClightEvidence
+        ):
+            validate_binary_extend_relational_clight_evidence(
+                compcert_evidence
+            )
+            if (
+                blueprint.construction_kind != "binary-extend-construction"
+                or blueprint.generic_operation
+                != "descriptor-dispatched-binary-operation"
+                or construction_evidence.semantic_digest
+                != compcert_evidence.descriptor_table_sha256
+                or not compcert_evidence.contract_derivation_ready
+                or compcert_evidence.checked_row_count
+                != compcert_evidence.row_count
+                or compcert_evidence.unresolved_row_count != 0
+            ):
+                raise ValueError(
+                    "binary-extend blueprint disagrees with aggregate "
+                    "relational Clight evidence"
+                )
+            expected_source_contract = (
+                "compcert-binary-extend-relational:"
+                + compcert_evidence.evidence_id
+            )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "all-row guarded Clight relation evidence "
+                + compcert_evidence.evidence_id
+                + "; Rocq="
+                + str(compcert_evidence.rocq_projected_aggregate_theorem)
+            )
+            return (
+                ContractRequirement(
+                    contract_id=(
+                        "cpython.compcert.binary-extend."
+                        "all-row-projected-observation.v1"
+                    ),
+                    source_contract=expected_source_contract,
+                    semantic_boundary=(
+                        "compcert-binary-extend-projected-observation"
+                    ),
+                    provenance=provenance,
+                    exclusions=(
+                        *(
+                            item for item in PROFILE_EXCLUSIONS
+                            if item != "allocation-failure"
+                        ),
+                        "fresh-allocation-identity",
+                    ),
+                    preconditions=(
+                        ContractPredicate(
+                            "descriptor-table",
+                            "content-address",
+                            compcert_evidence.descriptor_table_sha256,
+                        ),
+                        ContractPredicate(
+                            "generic-route",
+                            "guard-scope",
+                            "selected-descriptor-row-only",
+                        ),
+                        ContractPredicate(
+                            "row-coverage",
+                            "kernel-checked",
+                            f"{compcert_evidence.checked_row_count}/"
+                            f"{compcert_evidence.row_count}",
+                        ),
+                    ),
+                    postconditions=(
+                        ContractPredicate(
+                            "specialized-transition",
+                            "guarded-generic-agreement",
+                            "all-row-arbitrary-observation-projection",
+                        ),
+                    ),
+                ),
+            )
+
+        from ..compcert_bridge import (
+            GuardSelectedLenCallClightEvidence,
+            GuardSelectedOneArgCallClightEvidence,
+            GuardSelectedCallPeriodicClightEvidence,
+            GuardSelectedNonPythonCallClightEvidence,
+            GuardSelectedCallVersionCacheClightEvidence,
+            GuardSelectedFrameTransferClightEvidence,
+            GuardSelectedIteratorClightEvidence,
+            GuardedUnaryClightEvidence,
+            GuardSelectedOpaqueBinaryCallClightEvidence,
+            UnicodeAddClightEvidence,
+            UnicodeInplaceAddClightEvidence,
+            validate_guard_selected_call_periodic_clight_evidence,
+            validate_guard_selected_call_periodic_macro_binding,
+            validate_guard_selected_non_python_call_clight_evidence,
+            validate_guard_selected_non_python_call_macro_binding,
+            validate_guard_selected_call_version_cache_clight_evidence,
+            validate_guard_selected_call_version_cache_macro_binding,
+            validate_guard_selected_frame_transfer_clight_evidence,
+            validate_guard_selected_frame_transfer_macro_binding,
+            validate_guard_selected_iterator_clight_evidence,
+            validate_guard_selected_iterator_macro_binding,
+            validate_guarded_unary_clight_evidence,
+            validate_guarded_unary_macro_binding,
+            validate_unicode_add_clight_evidence,
+            validate_unicode_add_macro_binding,
+            validate_unicode_inplace_add_clight_evidence,
+            validate_unicode_inplace_add_macro_binding,
+        )
+
+        if isinstance(
+            compcert_evidence,
+            GuardSelectedOpaqueBinaryCallClightEvidence,
+        ):
+            from ..opaque_binary_call_compcert import (
+                OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION,
+                validate_guard_selected_opaque_binary_call_clight_evidence,
+                validate_guard_selected_opaque_binary_call_macro_binding,
+            )
+
+            validate_guard_selected_opaque_binary_call_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_opaque_binary_call_macro_binding(
+                rule, compcert_evidence
+            )
+            expected_source_contract = (
+                "compcert-guard-selected-opaque-binary-call:"
+                + compcert_evidence.evidence_id
+            )
+            helper_frontier_marker = (
+                "reviewed dict/set membership helper contracts"
+            )
+            retained_frontier = tuple(
+                statement
+                for statement in frontier
+                if helper_frontier_marker not in statement
+            )
+            expected_retained_count = (
+                1
+                if construction_evidence.variant_id
+                == "exact-set-family-direct-membership"
+                else 2
+            )
+            if (
+                blueprint.construction_kind != "contains-op-construction"
+                or construction_evidence.variant_id not in {
+                    "exact-dict-family-direct-membership",
+                    "exact-set-family-direct-membership",
+                }
+                or blueprint.generic_operation
+                != "membership-with-protocol-effects"
+                or compcert_evidence.operation
+                != "membership-with-protocol-effects"
+                or compcert_evidence.value_domain
+                != "contains-op-construction"
+                or compcert_evidence.result_observation_kind
+                != OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+                or len(frontier) != 2
+                or len(retained_frontier) != expected_retained_count
+            ):
+                raise ValueError(
+                    "membership blueprint disagrees with its guard-selected "
+                    "opaque Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "guard-selected opaque membership observation "
+                + compcert_evidence.evidence_id
+                + "; leaf body intentionally unopened; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            membership_profile_exclusions = PROFILE_EXCLUSIONS
+            action_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id,
+                    "compcert-membership-action",
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=(
+                    "compcert-opaque-membership-result-error-stack-"
+                    "observation"
+                ),
+                provenance=provenance,
+                exclusions=membership_profile_exclusions,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route", "guard-scope",
+                        "selected-sq-contains-branch-only",
+                    ),
+                    ContractPredicate(
+                        "opaque-leaf", "source-routing",
+                        compcert_evidence.selected_leaf,
+                    ),
+                    ContractPredicate(
+                        "result", "observation-kind",
+                        compcert_evidence.result_observation_kind,
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition",
+                        "guarded-generic-agreement",
+                        "value-or-exception-and-retained-stack-postlude",
+                    ),
+                ),
+            )
+            frontier_requirements = tuple(
+                ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id,
+                        "context-frontier",
+                        str(index),
+                    ),
+                    source_contract=(
+                        "trusted-hybrid:"
+                        + _derived_contract_id(
+                            blueprint.semantic_id,
+                            "context-frontier",
+                            str(index),
+                        )
+                    ),
+                    semantic_boundary=(
+                        "guard-selected-membership-context-frontier-"
+                        + str(index)
+                    ),
+                    provenance=(
+                        provenance + "; reviewed context frontier: "
+                        + statement
+                    ),
+                    exclusions=membership_profile_exclusions,
+                    postconditions=(
+                        ContractPredicate(
+                            "context-frontier",
+                            "reviewed-observation-boundary",
+                            statement,
+                        ),
+                    ),
+                )
+                for index, statement in enumerate(
+                    retained_frontier, start=1
+                )
+            )
+            return (action_requirement, *frontier_requirements)
+
+        if isinstance(
+            compcert_evidence,
+            GuardSelectedOneArgCallClightEvidence,
+        ):
+            from ..call_one_arg_compcert import (
+                validate_guard_selected_one_arg_call_clight_evidence,
+                validate_guard_selected_one_arg_call_macro_binding,
+            )
+            from ..call_one_arg_observable_ir import (
+                validate_one_arg_builtin_observable_ir,
+            )
+
+            validate_guard_selected_one_arg_call_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_one_arg_call_macro_binding(
+                rule, compcert_evidence
+            )
+            observable_ir = (
+                construction_evidence.one_arg_call_observable_ir
+            )
+            expected_source_contract = (
+                "compcert-guard-selected-one-arg-call:"
+                + compcert_evidence.evidence_id
+            )
+            if observable_ir is None:
+                raise ValueError(
+                    "one-argument CALL structural blueprint lacks observable IR"
+                )
+            validate_one_arg_builtin_observable_ir(observable_ir)
+            preconditions = {
+                item.semantic_kind: item
+                for item in observable_ir.observable_preconditions
+            }
+            result = preconditions.get("native-result-error-coherence")
+            if (
+                blueprint.construction_kind
+                != "exact-builtin-class-one-arg"
+                or construction_evidence.variant_id
+                != compcert_evidence.variant_id
+                or blueprint.generic_operation
+                != "exact-builtin-class-one-arg-direct-call"
+                or frontier
+                != (
+                    "exact-builtin-one-arg-operation-agrees-with-"
+                    "generic-vectorcall",
+                )
+                or compcert_evidence.observable_ir != observable_ir
+                or compcert_evidence.context_frontiers
+                != observable_ir.context_frontiers
+                or compcert_evidence.conditionally_discharged_obligations
+                != (
+                    "generic-function-result-validation-observation",
+                )
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+                or result is None
+            ):
+                raise ValueError(
+                    "one-argument CALL blueprint disagrees with its "
+                    "guard-selected Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "guard-selected exact-builtin one-argument observation "
+                + compcert_evidence.evidence_id
+                + "; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            source_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id, "specialized-transition"
+                ),
+                source_contract=(
+                    "source-derived-specialized-transition:"
+                    + blueprint.binding_sha256
+                ),
+                semantic_boundary="source-assembled-specialized-transition",
+                provenance=(
+                    "; ".join(construction_evidence.provenance)
+                    + "; source-assembled structural blueprint "
+                    + blueprint.semantic_id
+                    + "; source binding sha256="
+                    + blueprint.binding_sha256
+                    + "; semantic sha256="
+                    + blueprint.semantic_sha256
+                ),
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "construction", "semantic-kind",
+                        blueprint.construction_kind,
+                    ),
+                    ContractPredicate(
+                        "transition", "generic-operation",
+                        blueprint.generic_operation,
+                    ),
+                    ContractPredicate(
+                        "source-effect", "binding", "content-addressed"
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition", "observation",
+                        "source-effect-stack-and-cleanup-projection",
+                    ),
+                ),
+            )
+            action_requirement = ContractRequirement(
+                contract_id=(
+                    "cpython.compcert.call-one-arg."
+                    + observable_ir.route_kind
+                    + ".v1"
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=(
+                    "compcert-call-one-arg-selected-result-observation"
+                ),
+                provenance=provenance,
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route", "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "selected-action", "source-normalization",
+                        observable_ir.dataflow_kind,
+                    ),
+                    ContractPredicate(
+                        "ownership", "observation-quotient",
+                        observable_ir.ownership_observation_kind,
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "one-argument-result",
+                        "fast-selected-generic-agreement",
+                        compcert_evidence.discharged_obligation,
+                    ),
+                ),
+            )
+            result_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id,
+                    "generic-result-validation-observation",
+                ),
+                source_contract=(
+                    "compcert-guard-selected-one-arg-residual:"
+                    + compcert_evidence.evidence_id
+                ),
+                semantic_boundary=(
+                    "source-effect-generic-result-validation-observation"
+                ),
+                provenance=(
+                    provenance
+                    + "; source-derived result-validation precondition "
+                    + result.binding_sha256
+                    + "; semantic sha256="
+                    + result.semantic_sha256
+                    + "; expression="
+                    + result.source_expression
+                    + "; conditionally kernel-checked by Rocq="
+                    + compcert_evidence.rocq_residual_relational_theorem
+                ),
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route", "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "native-result", "source-derived-condition",
+                        result.normalized_condition,
+                    ),
+                    ContractPredicate(
+                        "native-result", "source-expression",
+                        result.source_expression,
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "native-result", "observation",
+                        "preserves-result-or-equivalent-exception",
+                    ),
+                ),
+            )
+            frontier_requirements = tuple(
+                ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id,
+                        "context-frontier",
+                        str(index),
+                    ),
+                    source_contract=(
+                        "trusted-hybrid:"
+                        + _derived_contract_id(
+                            blueprint.semantic_id,
+                            "context-frontier",
+                            str(index),
+                        )
+                    ),
+                    semantic_boundary=(
+                        "guard-selected-one-arg-context-frontier-"
+                        + str(index)
+                    ),
+                    provenance=(
+                        provenance
+                        + "; reviewed context frontier: "
+                        + statement
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    postconditions=(
+                        ContractPredicate(
+                            "context-frontier",
+                            "reviewed-observation-boundary",
+                            statement,
+                        ),
+                    ),
+                )
+                for index, statement in enumerate(
+                    observable_ir.context_frontiers, start=1
+                )
+            )
+            return (
+                source_requirement,
+                action_requirement,
+                result_requirement,
+                *frontier_requirements,
+            )
+
+        if isinstance(
+            compcert_evidence,
+            GuardSelectedLenCallClightEvidence,
+        ):
+            from ..call_len_compcert import (
+                validate_guard_selected_len_call_clight_evidence,
+                validate_guard_selected_len_call_macro_binding,
+            )
+            from ..call_len_observable_ir import (
+                validate_call_len_observable_ir,
+            )
+
+            validate_guard_selected_len_call_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_len_call_macro_binding(
+                rule, compcert_evidence
+            )
+            observable_ir = construction_evidence.len_call_observable_ir
+            expected_source_contract = (
+                "compcert-guard-selected-len-call:"
+                + compcert_evidence.evidence_id
+            )
+            if observable_ir is None:
+                raise ValueError(
+                    "fixed len structural blueprint lacks observable IR"
+                )
+            validate_call_len_observable_ir(observable_ir)
+            preconditions = {
+                item.semantic_kind: item
+                for item in observable_ir.observable_preconditions
+            }
+            recursion = preconditions.get("recursion-entry-success")
+            result = preconditions.get("native-result-error-coherence")
+            if (
+                blueprint.construction_kind
+                != "fixed-purpose-native-call"
+                or construction_evidence.variant_id != "fixed-len-one"
+                or blueprint.generic_operation
+                != "fixed-purpose-native-one-arg-call"
+                or frontier
+                != ("length-query-and-boxing-agree-with-generic-len-call",)
+                or compcert_evidence.observable_ir != observable_ir
+                or compcert_evidence.context_frontiers
+                != observable_ir.context_frontiers
+                or compcert_evidence.conditionally_discharged_obligations
+                != observable_ir.generic_only_observable_effects
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+                or recursion is None
+                or result is None
+            ):
+                raise ValueError(
+                    "fixed len blueprint disagrees with guard-selected "
+                    "Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "guard-selected len query/boxing observation evidence "
+                + compcert_evidence.evidence_id
+                + "; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            source_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id, "specialized-transition"
+                ),
+                source_contract=(
+                    "source-derived-specialized-transition:"
+                    + blueprint.binding_sha256
+                ),
+                semantic_boundary="source-assembled-specialized-transition",
+                provenance=(
+                    "; ".join(construction_evidence.provenance)
+                    + "; source-assembled structural blueprint "
+                    + blueprint.semantic_id
+                    + "; source binding sha256="
+                    + blueprint.binding_sha256
+                    + "; semantic sha256="
+                    + blueprint.semantic_sha256
+                ),
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "construction", "semantic-kind",
+                        blueprint.construction_kind,
+                    ),
+                    ContractPredicate(
+                        "transition", "generic-operation",
+                        blueprint.generic_operation,
+                    ),
+                    ContractPredicate(
+                        "source-effect", "binding", "content-addressed"
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition", "observation",
+                        "source-effect-stack-and-cleanup-projection",
+                    ),
+                ),
+            )
+            action_requirement = ContractRequirement(
+                contract_id=(
+                    "cpython.compcert.call-len."
+                    "guard-selected-length-boxing.v1"
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=(
+                    "compcert-call-len-length-boxing-observation"
+                ),
+                provenance=provenance,
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route", "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "length-query", "source-normalization",
+                        observable_ir.dataflow_kind,
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "length-and-boxing",
+                        "fast-selected-generic-agreement",
+                        compcert_evidence.discharged_obligation,
+                    ),
+                ),
+            )
+
+            def residual_requirement(
+                *, item: object, suffix: str, boundary: str,
+                component: str, outcome: str,
+            ) -> ContractRequirement:
+                return ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id, suffix
+                    ),
+                    source_contract=(
+                        "compcert-guard-selected-len-residual:"
+                        + compcert_evidence.evidence_id
+                    ),
+                    semantic_boundary=boundary,
+                    provenance=(
+                        provenance
+                        + "; source-derived residual precondition "
+                        + item.binding_sha256
+                        + "; semantic sha256="
+                        + item.semantic_sha256
+                        + "; expression="
+                        + item.source_expression
+                        + "; conditionally kernel-checked by Rocq="
+                        + compcert_evidence.rocq_residual_relational_theorem
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    preconditions=(
+                        ContractPredicate(
+                            "generic-route", "guard-scope",
+                            compcert_evidence.branch_residualization_kind,
+                        ),
+                        ContractPredicate(
+                            component, "source-derived-condition",
+                            item.normalized_condition,
+                        ),
+                        ContractPredicate(
+                            component, "source-expression",
+                            item.source_expression,
+                        ),
+                    ),
+                    postconditions=(
+                        ContractPredicate(
+                            component, "observation", outcome
+                        ),
+                    ),
+                )
+
+            recursion_requirement = residual_requirement(
+                item=recursion,
+                suffix="generic-recursion-observation",
+                boundary="source-effect-generic-recursion-observation",
+                component="recursion-entry",
+                outcome=(
+                    "entry-succeeds-and-restore-has-no-observable-effect"
+                ),
+            )
+            result_requirement = residual_requirement(
+                item=result,
+                suffix="generic-result-validation-observation",
+                boundary=(
+                    "source-effect-generic-result-validation-observation"
+                ),
+                component="native-result",
+                outcome="preserves-result-or-equivalent-exception",
+            )
+            frontier_requirements = tuple(
+                ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id, "context-frontier", str(index)
+                    ),
+                    source_contract=(
+                        "trusted-hybrid:"
+                        + _derived_contract_id(
+                            blueprint.semantic_id,
+                            "context-frontier",
+                            str(index),
+                        )
+                    ),
+                    semantic_boundary=(
+                        "guard-selected-len-context-frontier-" + str(index)
+                    ),
+                    provenance=(
+                        provenance + "; reviewed context frontier: " + statement
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    postconditions=(
+                        ContractPredicate(
+                            "context-frontier",
+                            "reviewed-observation-boundary",
+                            statement,
+                        ),
+                    ),
+                )
+                for index, statement in enumerate(
+                    observable_ir.context_frontiers, start=1
+                )
+            )
+            return (
+                source_requirement,
+                action_requirement,
+                recursion_requirement,
+                result_requirement,
+                *frontier_requirements,
+            )
+
+        if isinstance(
+            compcert_evidence,
+            GuardSelectedNonPythonCallClightEvidence,
+        ):
+            validate_guard_selected_non_python_call_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_non_python_call_macro_binding(
+                rule, compcert_evidence
+            )
+            expected_source_contract = (
+                "compcert-guard-selected-non-python-call:"
+                + compcert_evidence.evidence_id
+            )
+            if (
+                blueprint.construction_kind
+                != "non-python-general-vectorcall"
+                or blueprint.generic_operation
+                != "non-python-call-with-vectorcall-and-periodic-effects"
+                or compcert_evidence.variant_id != "general-vectorcall"
+                or frontier
+                != (
+                    "generic-vectorcall-steal-agrees-with-generic-call",
+                    "periodic-at-end-preserves-call-outcome",
+                )
+                or compcert_evidence.discharged_frontier_contracts != frontier
+                or compcert_evidence.frontier_contracts != ()
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+            ):
+                raise ValueError(
+                    "non-Python CALL structural blueprint disagrees with "
+                    "guard-selected Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "guard-selected non-Python vectorcall and periodic "
+                + "observation evidence "
+                + compcert_evidence.evidence_id
+                + "; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            return (
+                ContractRequirement(
+                    contract_id=(
+                        "cpython.compcert.call-non-python."
+                        "guard-selected-observation.v1"
+                    ),
+                    source_contract=expected_source_contract,
+                    semantic_boundary=(
+                        "compcert-call-non-python-selected-observation"
+                    ),
+                    provenance=provenance,
+                    exclusions=PROFILE_EXCLUSIONS,
+                    preconditions=(
+                        ContractPredicate(
+                            "generic-route",
+                            "guard-scope",
+                            compcert_evidence.branch_residualization_kind,
+                        ),
+                        ContractPredicate(
+                            "vectorcall-helper",
+                            "selected-core",
+                            "source-normalized-identical",
+                        ),
+                        ContractPredicate(
+                            "periodic-suffix",
+                            "source-binding",
+                            "shared-final-uop",
+                        ),
+                    ),
+                    postconditions=(
+                        ContractPredicate(
+                            "specialized-transition",
+                            "guarded-generic-agreement",
+                            compcert_evidence.source_projection_kind,
+                        ),
+                    ),
+                ),
+            )
+
+        if isinstance(
+            compcert_evidence,
+            GuardSelectedCallPeriodicClightEvidence,
+        ):
+            from ..call_builtin_observable_ir import (
+                validate_builtin_call_observable_ir,
+            )
+            from ..call_method_descriptor_observable_ir import (
+                validate_method_descriptor_call_observable_ir,
+            )
+
+            validate_guard_selected_call_periodic_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_call_periodic_macro_binding(
+                rule, compcert_evidence
+            )
+            expected_action_contract = (
+                f"trusted:uop:{rule.fast_action.uop}"
+            )
+            observable_ir = (
+                construction_evidence.native_call_observable_ir
+                or construction_evidence.builtin_call_observable_ir
+            )
+            if observable_ir is None:
+                raise ValueError(
+                    "native CALL structural blueprint lacks observable IR"
+                )
+            exact_cfunction = (
+                blueprint.construction_kind
+                == "exact-cfunction-direct-call"
+            )
+            fixed_builtin_o = (
+                blueprint.construction_kind == "fixed-purpose-native-call"
+                and construction_evidence.variant_id == "fixed-builtin-o"
+            )
+            cfunction = exact_cfunction or fixed_builtin_o
+            method_descriptor = (
+                blueprint.construction_kind
+                == "exact-method-descriptor-direct-call"
+            )
+            if cfunction:
+                validate_builtin_call_observable_ir(observable_ir)
+                expected_operation = (
+                    "fixed-purpose-native-one-arg-call"
+                    if fixed_builtin_o
+                    else "exact-cfunction-direct-call-with-periodic-effects"
+                )
+                expected_frontier = (
+                    "periodic-check-preserves-call-outcome",
+                    "same-native-cfunction-call-payload",
+                    "generic-recursion-entry-and-restore-observation",
+                    "generic-function-result-validation-observation",
+                )
+            elif method_descriptor:
+                validate_method_descriptor_call_observable_ir(observable_ir)
+                expected_operation = (
+                    "exact-method-descriptor-direct-call-with-periodic-effects"
+                )
+                expected_frontier = (
+                    "periodic-check-preserves-method-descriptor-call-outcome",
+                    "same-native-method-descriptor-call-payload",
+                    "generic-method-descriptor-validation-observation",
+                    "generic-recursion-entry-and-restore-observation",
+                    "generic-function-result-validation-observation",
+                )
+            else:
+                raise ValueError(
+                    "CALL periodic evidence is bound to another construction"
+                )
+            # These two source grammars share the CompCert/Rocq builder but
+            # not one semantic contract.  In particular, method descriptors
+            # carry a receiver-validation residual that exact C functions do
+            # not.  Keep the stable IDs capability-scoped so an inventory
+            # cannot accidentally identify their distinct proof profiles.
+            native_call_contract_profile = (
+                "exact-cfunction"
+                if cfunction
+                else "exact-method-descriptor"
+            )
+            expected_payload_bindings = tuple(
+                (
+                    item.role,
+                    item.symbol,
+                    item.source_file,
+                    item.start_line,
+                    item.end_line,
+                    item.source_sha256,
+                    item.semantic_sha256,
+                )
+                for item in observable_ir.source_slices
+            )
+            expected_observable_preconditions = tuple(
+                (
+                    item.semantic_kind,
+                    item.normalized_condition,
+                    item.source_expression,
+                    item.source_roles,
+                    item.semantic_sha256,
+                    item.binding_sha256,
+                )
+                for item in observable_ir.observable_preconditions
+            )
+            observable_preconditions = {
+                item.semantic_kind: item
+                for item in observable_ir.observable_preconditions
+            }
+            recursion_precondition = observable_preconditions.get(
+                "recursion-entry-success"
+            )
+            result_precondition = observable_preconditions.get(
+                "native-result-error-coherence"
+            )
+            method_validation_precondition = observable_preconditions.get(
+                "method-descriptor-validation-success"
+            )
+            if (
+                blueprint.generic_operation != expected_operation
+                or frontier != expected_frontier
+                or compcert_evidence.discharged_frontier_contract
+                not in frontier
+                or compcert_evidence.native_payload_discharged_obligation
+                not in frontier
+                or compcert_evidence.frontier_contracts
+                != tuple(
+                    statement for statement in frontier
+                    if statement not in {
+                        compcert_evidence.discharged_frontier_contract,
+                        compcert_evidence.native_payload_discharged_obligation,
+                    }
+                )
+                or rule.fast_action.trusted_contract
+                != expected_action_contract
+                or compcert_evidence.native_payload_source_bindings
+                != expected_payload_bindings
+                or compcert_evidence.native_payload_observable_preconditions
+                != expected_observable_preconditions
+                or compcert_evidence.native_payload_observable_ir_semantic_sha256
+                != observable_ir.semantic_sha256
+                or compcert_evidence.native_payload_observable_ir_binding_sha256
+                != observable_ir.binding_sha256
+                or compcert_evidence.native_payload_residual_obligations
+                != observable_ir.generic_only_observable_effects
+                or compcert_evidence.native_payload_conditionally_discharged_obligations
+                != observable_ir.generic_only_observable_effects
+                or recursion_precondition is None
+                or result_precondition is None
+                or (
+                    method_descriptor
+                    and method_validation_precondition is None
+                )
+                or (
+                    cfunction
+                    and method_validation_precondition is not None
+                )
+            ):
+                raise ValueError(
+                    "native CALL structural blueprint disagrees with "
+                    "observable Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "guard-selected native-payload and common-periodic "
+                + "observation evidence "
+                + compcert_evidence.evidence_id
+                + "; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            source_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id, "specialized-transition"
+                ),
+                source_contract=(
+                    "source-derived-specialized-transition:"
+                    + blueprint.binding_sha256
+                ),
+                semantic_boundary="source-assembled-specialized-transition",
+                provenance=(
+                    "; ".join(construction_evidence.provenance)
+                    + "; source-assembled structural blueprint "
+                    + blueprint.semantic_id
+                    + "; source binding sha256="
+                    + blueprint.binding_sha256
+                    + "; semantic sha256="
+                    + blueprint.semantic_sha256
+                ),
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "construction",
+                        "semantic-kind",
+                        blueprint.construction_kind,
+                    ),
+                    ContractPredicate(
+                        "transition",
+                        "generic-operation",
+                        blueprint.generic_operation,
+                    ),
+                    ContractPredicate(
+                        "source-effect", "binding", "content-addressed"
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition",
+                        "observation",
+                        "source-effect-frontier-equivalent",
+                    ),
+                ),
+            )
+            payload_requirement = ContractRequirement(
+                contract_id=(
+                    "cpython.compcert.call-native-payload."
+                    + native_call_contract_profile
+                    + "."
+                    "guard-selected-observation.v1"
+                ),
+                source_contract=(
+                    "compcert-guard-selected-call-native-payload:"
+                    + compcert_evidence.native_payload_evidence_id
+                ),
+                semantic_boundary=(
+                    "compcert-call-native-payload-observation"
+                ),
+                provenance=(
+                    provenance
+                    + "; native-payload CompCert evidence="
+                    + compcert_evidence.native_payload_evidence_id
+                    + "; Rocq-payload="
+                    + compcert_evidence.native_payload_rocq_relational_theorem
+                    + "; Rocq-route="
+                    + compcert_evidence.native_payload_rocq_route_theorem
+                ),
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route",
+                        "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "native-call",
+                        "payload-components",
+                        "+".join(observable_ir.payload_components),
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "native-call",
+                        "fast-selected-generic-agreement",
+                        compcert_evidence.native_payload_discharged_obligation,
+                    ),
+                    ContractPredicate(
+                        "generic-route",
+                        "selection-evidence",
+                        "type-address-and-opcode-distinctness",
+                    ),
+                ),
+            )
+            periodic_requirement = ContractRequirement(
+                contract_id=(
+                    "cpython.compcert.call-periodic."
+                    + native_call_contract_profile
+                    + "."
+                    "guard-selected-observation.v1"
+                ),
+                source_contract=(
+                    "compcert-guard-selected-call-periodic:"
+                    + compcert_evidence.evidence_id
+                ),
+                semantic_boundary=(
+                    "compcert-call-common-periodic-observation"
+                ),
+                provenance=provenance,
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route",
+                        "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "periodic-provider",
+                        "source-binding",
+                        "same-final-uop",
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "periodic-suffix",
+                        "fast-selected-generic-agreement",
+                        compcert_evidence.source_projection_kind,
+                    ),
+                ),
+            )
+            method_validation_requirement = None
+            if method_validation_precondition is not None:
+                method_validation_requirement = ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id,
+                        "generic-method-descriptor-validation-observation",
+                    ),
+                    source_contract=(
+                        "compcert-guard-selected-call-admissible-residual:"
+                        + compcert_evidence.native_payload_evidence_id
+                    ),
+                    semantic_boundary=(
+                        "source-effect-generic-method-descriptor-validation-"
+                        "observation"
+                    ),
+                    provenance=(
+                        provenance
+                        + "; native-payload CompCert evidence="
+                        + compcert_evidence.native_payload_evidence_id
+                        + "; source-derived descriptor-validation "
+                        "precondition "
+                        + method_validation_precondition.binding_sha256
+                        + "; semantic sha256="
+                        + method_validation_precondition.semantic_sha256
+                        + " extracted from roles "
+                        + ",".join(
+                            method_validation_precondition.source_roles
+                        )
+                        + "; expression="
+                        + method_validation_precondition.source_expression
+                        + "; conditionally kernel-checked by Rocq="
+                        + compcert_evidence.native_payload_rocq_residual_relational_theorem
+                        + "; obligation=generic-method-descriptor-validation-"
+                        "observation"
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    preconditions=(
+                        ContractPredicate(
+                            "generic-route",
+                            "guard-scope",
+                            compcert_evidence.branch_residualization_kind,
+                        ),
+                        ContractPredicate(
+                            "method-descriptor-validation",
+                            "source-derived-condition",
+                            method_validation_precondition.normalized_condition,
+                        ),
+                        ContractPredicate(
+                            "method-descriptor-validation",
+                            "source-expression",
+                            method_validation_precondition.source_expression,
+                        ),
+                    ),
+                    postconditions=(
+                        ContractPredicate(
+                            "generic-method-descriptor-validation",
+                            "observation",
+                            "receiver-arity-keyword-checks-succeed",
+                        ),
+                    ),
+                )
+            recursion_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id, "generic-recursion-observation"
+                ),
+                source_contract=(
+                    "compcert-guard-selected-call-admissible-residual:"
+                    + compcert_evidence.native_payload_evidence_id
+                ),
+                semantic_boundary=(
+                    "source-effect-generic-recursion-observation"
+                ),
+                provenance=(
+                    provenance
+                    + "; native-payload CompCert evidence="
+                    + compcert_evidence.native_payload_evidence_id
+                    + "; source-derived generic-only observable precondition "
+                    + recursion_precondition.binding_sha256
+                    + "; semantic sha256="
+                    + recursion_precondition.semantic_sha256
+                    + " extracted from roles "
+                    + ",".join(recursion_precondition.source_roles)
+                    + "; expression="
+                    + recursion_precondition.source_expression
+                    + "; conditionally kernel-checked by Rocq="
+                    + compcert_evidence.native_payload_rocq_residual_relational_theorem
+                    + "; obligation=generic-recursion-entry-and-restore-observation"
+                ),
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route",
+                        "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "recursion-entry",
+                        "source-derived-condition",
+                        recursion_precondition.normalized_condition,
+                    ),
+                    ContractPredicate(
+                        "recursion-entry",
+                        "source-expression",
+                        recursion_precondition.source_expression,
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "generic-recursion",
+                        "observation",
+                        "entry-succeeds-and-restore-has-no-observable-effect",
+                    ),
+                ),
+            )
+            result_validation_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id,
+                    "generic-result-validation-observation",
+                ),
+                source_contract=(
+                    "compcert-guard-selected-call-admissible-residual:"
+                    + compcert_evidence.native_payload_evidence_id
+                ),
+                semantic_boundary=(
+                    "source-effect-generic-result-validation-observation"
+                ),
+                provenance=(
+                    provenance
+                    + "; native-payload CompCert evidence="
+                    + compcert_evidence.native_payload_evidence_id
+                    + "; source-derived generic-only observable precondition "
+                    + result_precondition.binding_sha256
+                    + "; semantic sha256="
+                    + result_precondition.semantic_sha256
+                    + " extracted from roles "
+                    + ",".join(result_precondition.source_roles)
+                    + "; expression="
+                    + result_precondition.source_expression
+                    + "; conditionally kernel-checked by Rocq="
+                    + compcert_evidence.native_payload_rocq_residual_relational_theorem
+                    + "; obligation=generic-function-result-validation-observation"
+                ),
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route",
+                        "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "native-result",
+                        "source-derived-condition",
+                        result_precondition.normalized_condition,
+                    ),
+                    ContractPredicate(
+                        "native-result",
+                        "source-expression",
+                        result_precondition.source_expression,
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "generic-result-validation",
+                        "observation",
+                        "preserves-native-result-or-equivalent-exception",
+                    ),
+                ),
+            )
+            return (
+                source_requirement,
+                payload_requirement,
+                periodic_requirement,
+                *(
+                    (method_validation_requirement,)
+                    if method_validation_requirement is not None
+                    else ()
+                ),
+                recursion_requirement,
+                result_validation_requirement,
+            )
+
+        if isinstance(
+            compcert_evidence,
+            GuardSelectedCallVersionCacheClightEvidence,
+        ):
+            validate_guard_selected_call_version_cache_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_call_version_cache_macro_binding(
+                rule, compcert_evidence
+            )
+            exact_frame = compcert_evidence.exact_frame_ir is not None
+            general_frame = compcert_evidence.general_frame_ir is not None
+            frame = exact_frame or general_frame
+            expected_source_contract = (
+                (
+                    "compcert-guard-selected-call-exact-frame:"
+                    if exact_frame
+                    else (
+                        "compcert-guard-selected-call-general-frame:"
+                        if general_frame
+                        else "compcert-guard-selected-call-cache:"
+                    )
+                )
+                + compcert_evidence.evidence_id
+            )
+            retained_frontier = compcert_evidence.frontier_contracts
+            if (
+                blueprint.construction_kind
+                != "python-function-version-frame-entry"
+                or blueprint.generic_operation
+                != "python-call-with-frame-and-exception-effects"
+                or len(frontier) != 2
+                or retained_frontier
+                != (() if frame else frontier[1:])
+                or (
+                    frame
+                    and compcert_evidence.variant_id
+                    not in {
+                        "direct-exact",
+                        "bound-exact",
+                        "direct-exact-implicit-stack",
+                        "bound-exact-implicit-stack",
+                        "direct-general",
+                        "bound-general",
+                        "direct-general-implicit-stack",
+                        "bound-general-implicit-stack",
+                    }
+                )
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+            ):
+                raise ValueError(
+                    "CALL structural blueprint disagrees with version-cache "
+                    "Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "source-derived function-version lifecycle evidence "
+                + compcert_evidence.evidence_id
+                + "; SourceIR="
+                + compcert_evidence.version_cache_ir_semantic_sha256
+                + "; Rocq="
+                + compcert_evidence.rocq_lifecycle_theorem
+            )
+            cache_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id,
+                    "compcert",
+                    "call-version-cache",
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=(
+                    "compcert-call-version-cache-lifecycle-observation"
+                ),
+                provenance=provenance,
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route",
+                        "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "function-version",
+                        "valid-range",
+                        "first-valid<=installed",
+                    ),
+                    ContractPredicate(
+                        "selected-fields",
+                        "mutation-scope",
+                        (
+                            compcert_evidence.version_cache_ir
+                            .mutation_scope_kind
+                        ),
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "function-version-cache",
+                        "guarded-stability",
+                        compcert_evidence.source_projection_kind,
+                    ),
+                ),
+            )
+            if frame:
+                frame_ir = (
+                    compcert_evidence.exact_frame_ir
+                    or compcert_evidence.general_frame_ir
+                )
+                assert frame_ir is not None
+                frame_requirement = ContractRequirement(
+                    contract_id=(
+                        (
+                            "cpython.compcert.call-exact-frame."
+                            if exact_frame
+                            else "cpython.compcert.call-general-frame."
+                        )
+                        + "guard-selected-observation.v1"
+                    ),
+                    source_contract=expected_source_contract,
+                    semantic_boundary=(
+                        (
+                            "compcert-call-exact-frame-observable-transition"
+                            if exact_frame
+                            else (
+                                "compcert-call-general-frame-"
+                                "full-clight-observation"
+                            )
+                        )
+                    ),
+                    provenance=(
+                        provenance
+                        + "; source-derived frame observation IR="
+                        + frame_ir.semantic_sha256
+                        + "; Rocq="
+                        + str(compcert_evidence.frame_rocq_relational_theorem)
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    preconditions=(
+                        ContractPredicate(
+                            "generic-route",
+                            "guard-scope",
+                            compcert_evidence.branch_residualization_kind,
+                        ),
+                        ContractPredicate(
+                            "frame-entry",
+                            "source-normalization",
+                            str(
+                                compcert_evidence
+                                .frame_source_normalization_profile
+                            ),
+                        ),
+                    ),
+                    postconditions=tuple(
+                        ContractPredicate(
+                            field,
+                            "fast-selected-generic-agreement",
+                            "clight-observable-transition",
+                        )
+                        for field in frame_ir.observable_fields
+                    ),
+                )
+                return (cache_requirement, frame_requirement)
+            frontier_requirements = tuple(
+                ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id, "frontier", str(index)
+                    ),
+                    source_contract=(
+                        "trusted-hybrid:"
+                        + _derived_contract_id(
+                            blueprint.semantic_id,
+                            "frontier",
+                            str(index),
+                        )
+                    ),
+                    semantic_boundary=f"source-effect-frontier-{index}",
+                    provenance=(
+                        provenance + f"; reviewed frontier: {statement}"
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    postconditions=(
+                        ContractPredicate(
+                            "frontier",
+                            "reviewed-observation-boundary",
+                            statement,
+                        ),
+                    ),
+                )
+                for index, statement in enumerate(
+                    retained_frontier, start=1
+                )
+            )
+            return (cache_requirement, *frontier_requirements)
+
+        if isinstance(
+            compcert_evidence, GuardSelectedFrameTransferClightEvidence
+        ):
+            validate_guard_selected_frame_transfer_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_frame_transfer_macro_binding(
+                rule, compcert_evidence
+            )
+            expected_source_contract = (
+                "compcert-guard-selected-frame-transfer:"
+                + compcert_evidence.evidence_id
+            )
+            retained_frontier = compcert_evidence.frontier_contracts
+            if (
+                blueprint.construction_kind
+                != "ordered-send-construction"
+                or blueprint.generic_operation != "ordered-send-dispatch"
+                or compcert_evidence.variant_id != "generator-frame-entry"
+                or len(frontier) != 3
+                or retained_frontier != frontier[:2]
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+            ):
+                raise ValueError(
+                    "SEND structural blueprint disagrees with frame-transfer "
+                    "Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "guard-selected frame-transfer observation evidence "
+                + compcert_evidence.evidence_id
+                + "; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            action_requirement = ContractRequirement(
+                contract_id=(
+                    "cpython.compcert.frame-transfer."
+                    "guard-selected-observation.v1"
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=(
+                    "compcert-guard-selected-frame-transfer-observation"
+                ),
+                provenance=provenance,
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route",
+                        "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "source-action", "clight-binding", "content-addressed"
+                    ),
+                    ContractPredicate(
+                        "recursion-budget", "guard", "remaining>1"
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition",
+                        "guarded-generic-agreement",
+                        compcert_evidence.source_projection_kind,
+                    ),
+                ),
+            )
+            frontier_requirements = tuple(
+                ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id, "frontier", str(index)
+                    ),
+                    source_contract=(
+                        "trusted-hybrid:"
+                        + _derived_contract_id(
+                            blueprint.semantic_id, "frontier", str(index)
+                        )
+                    ),
+                    semantic_boundary=f"source-effect-frontier-{index}",
+                    provenance=(
+                        provenance + f"; reviewed frontier: {statement}"
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    postconditions=(
+                        ContractPredicate(
+                            "frontier",
+                            "reviewed-observation-boundary",
+                            statement,
+                        ),
+                    ),
+                )
+                for index, statement in enumerate(
+                    retained_frontier, start=1
+                )
+            )
+            return (action_requirement, *frontier_requirements)
+
+        if isinstance(
+            compcert_evidence, GuardSelectedIteratorClightEvidence
+        ):
+            validate_guard_selected_iterator_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_iterator_macro_binding(
+                rule, compcert_evidence
+            )
+            expected_source_contract = (
+                "compcert-guard-selected-iterator:"
+                + compcert_evidence.evidence_id
+            )
+            consumed_frontier = compcert_evidence.frontier_contracts
+            get_iter_evidence = (
+                blueprint.construction_kind
+                == "ordered-get-iter-construction"
+                and blueprint.generic_operation
+                == "ordered-get-iter-dispatch"
+                and compcert_evidence.variant_id in {
+                    "self-iterator-null-marker",
+                    "virtual-iteritem-tagged-zero",
+                }
+                and (
+                    not consumed_frontier
+                    or consumed_frontier == frontier
+                )
+            )
+            for_iter_sequence_evidence = (
+                blueprint.construction_kind
+                == "ordered-for-iter-construction"
+                and blueprint.generic_operation
+                == "tagged-marker-iteration-dispatch"
+                and compcert_evidence.variant_id
+                in {
+                    "tagged-list-direct-step",
+                    "tagged-tuple-direct-step",
+                }
+                and len(frontier) == 2
+                and consumed_frontier == frontier[:1]
+            )
+            for_iter_virtual_evidence = (
+                blueprint.construction_kind
+                == "ordered-for-iter-construction"
+                and blueprint.generic_operation
+                == "tagged-marker-iteration-dispatch"
+                and compcert_evidence.variant_id
+                == "tagged-virtual-iteritem-step"
+                and len(frontier) == 1
+                and consumed_frontier == frontier
+            )
+            for_iter_range_evidence = (
+                blueprint.construction_kind
+                == "ordered-for-iter-construction"
+                and blueprint.generic_operation
+                == "tagged-marker-iteration-dispatch"
+                and compcert_evidence.variant_id
+                == "null-range-direct-step"
+                and len(frontier) == 3
+                and consumed_frontier == frontier[:1]
+            )
+            for_iter_generator_evidence = (
+                blueprint.construction_kind
+                == "ordered-for-iter-construction"
+                and blueprint.generic_operation
+                == "tagged-marker-iteration-dispatch"
+                and compcert_evidence.variant_id
+                == "null-generator-frame-step"
+                and len(frontier) == 2
+                and consumed_frontier == frontier[:1]
+            )
+            if (
+                not (
+                    get_iter_evidence
+                    or for_iter_sequence_evidence
+                    or for_iter_virtual_evidence
+                    or for_iter_range_evidence
+                    or for_iter_generator_evidence
+                )
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+            ):
+                raise ValueError(
+                    "iterator structural blueprint disagrees with Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "guard-selected iterator output evidence "
+                + compcert_evidence.evidence_id
+                + "; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            action_requirement = ContractRequirement(
+                contract_id=_derived_contract_id(
+                    blueprint.semantic_id,
+                    "compcert",
+                    "iterator-observation",
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=(
+                    "compcert-guard-selected-iterator-observation"
+                ),
+                provenance=provenance,
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "generic-route",
+                        "guard-scope",
+                        compcert_evidence.branch_residualization_kind,
+                    ),
+                    ContractPredicate(
+                        "source-action", "clight-binding", "content-addressed"
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition",
+                        "guarded-generic-agreement",
+                        compcert_evidence.source_projection_kind,
+                    ),
+                ),
+            )
+            frontier_requirements = tuple(
+                ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id, "frontier", str(index)
+                    ),
+                    source_contract=(
+                        "trusted-hybrid:"
+                        + _derived_contract_id(
+                            blueprint.semantic_id, "frontier", str(index)
+                        )
+                    ),
+                    semantic_boundary=f"source-effect-frontier-{index}",
+                    provenance=(
+                        provenance + f"; reviewed frontier: {statement}"
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    postconditions=(
+                        ContractPredicate(
+                            "frontier",
+                            "reviewed-observation-boundary",
+                            statement,
+                        ),
+                    ),
+                )
+                for index, statement in enumerate(
+                    consumed_frontier, start=1
+                )
+            )
+            return (action_requirement, *frontier_requirements)
+
+        if isinstance(compcert_evidence, GuardedUnaryClightEvidence):
+            validate_guarded_unary_clight_evidence(compcert_evidence)
+            validate_guarded_unary_macro_binding(rule, compcert_evidence)
+            expected_source_contract = (
+                "compcert-identical-unary-truth:"
+                + compcert_evidence.evidence_id
+            )
+            frontier_contracts = tuple(
+                item[1]
+                for item in (
+                    compcert_evidence.guarded_unary_observation_ir
+                    .context_frontier_bindings
+                )
+            )
+            if (
+                blueprint.construction_kind
+                != "to-bool-always-true-construction"
+                or compcert_evidence.value_domain
+                != "to-bool-always-true-construction"
+                or frontier_contracts != frontier
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+            ):
+                raise ValueError(
+                    "always-true structural blueprint disagrees with "
+                    "Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "guard-selected constant-true action evidence "
+                + compcert_evidence.evidence_id
+                + "; cleanup="
+                + (
+                    compcert_evidence.cleanup_normalization_profile
+                    .normalization_kind
+                )
+                + ":"
+                + (
+                    compcert_evidence.cleanup_normalization_profile
+                    .semantic_sha256
+                )
+                + "; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            action_requirement = ContractRequirement(
+                contract_id=(
+                    "cpython.compcert.always-true."
+                    "identical-action.v1"
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=(
+                    "compcert-identical-unary-action+cleanup+"
+                    "clight-stack-memory-observation"
+                ),
+                provenance=provenance,
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "source-action",
+                        "clight-binding",
+                        "content-addressed",
+                    ),
+                    ContractPredicate(
+                        "generic-route",
+                        "guard-scope",
+                        "validated-default-true-only",
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition",
+                        "guarded-generic-agreement",
+                        "kernel-checked-identical-action+cleanup+"
+                        "source-stack-memory-observation",
+                    ),
+                ),
+            )
+            frontier_requirements = tuple(
+                ContractRequirement(
+                    contract_id=_derived_contract_id(
+                        blueprint.semantic_id, "frontier", str(index)
+                    ),
+                    source_contract=(
+                        "trusted-hybrid:"
+                        + _derived_contract_id(
+                            blueprint.semantic_id,
+                            "frontier",
+                            str(index),
+                        )
+                    ),
+                    semantic_boundary=f"source-effect-frontier-{index}",
+                    provenance=(
+                        provenance + f"; reviewed frontier: {statement}"
+                    ),
+                    exclusions=PROFILE_EXCLUSIONS,
+                    postconditions=(
+                        ContractPredicate(
+                            "frontier",
+                            "reviewed-observation-boundary",
+                            statement,
+                        ),
+                    ),
+                )
+                for index, statement in enumerate(frontier, start=1)
+            )
+            return (action_requirement, *frontier_requirements)
+        if isinstance(compcert_evidence, UnicodeInplaceAddClightEvidence):
+            validate_unicode_inplace_add_clight_evidence(compcert_evidence)
+            validate_unicode_inplace_add_macro_binding(rule, compcert_evidence)
+            expected_source_contract = (
+                "compcert-unicode-inplace-observation:"
+                + compcert_evidence.evidence_id
+            )
+            if (
+                blueprint.construction_kind != "unicode-add-construction"
+                or blueprint.generic_operation
+                != "unicode-inplace-add-store-observation"
+                or frontier
+                != compcert_evidence.original_frontier_contracts
+                or compcert_evidence.discharged_frontier_contracts != frontier
+                or compcert_evidence.frontier_contracts
+                or rule.fast_action.trusted_contract
+                != expected_source_contract
+            ):
+                raise ValueError(
+                    "Unicode in-place blueprint disagrees with Clight evidence"
+                )
+            provenance = (
+                "; ".join(construction_evidence.provenance)
+                + f"; CompCert {compcert_evidence.compcert_version} "
+                + "source-normalized post-STORE_FAST observation evidence "
+                + compcert_evidence.evidence_id
+                + "; semantic="
+                + compcert_evidence.observable_semantic_sha256
+                + "; Rocq="
+                + compcert_evidence.rocq_relational_theorem
+            )
+            return (
+                ContractRequirement(
+                    contract_id=(
+                        "cpython.compcert.exact-unicode-inplace."
+                        "post-store-observation.v1"
+                    ),
+                    source_contract=expected_source_contract,
+                    semantic_boundary=(
+                        "compcert-unicode-inplace-post-store-observation-quotient"
+                    ),
+                    provenance=provenance,
+                    exclusions=tuple(
+                        item for item in PROFILE_EXCLUSIONS
+                        if item != "allocation-failure"
+                    ),
+                    preconditions=(
+                        ContractPredicate(
+                            "source-action", "clight-binding", "content-addressed"
+                        ),
+                        ContractPredicate(
+                            "generic-route", "guard-scope", "exact-string-only"
+                        ),
+                        ContractPredicate(
+                            "following-instruction",
+                            "STORE_FAST-target-alias",
+                            "installer-and-runtime-checked",
+                        ),
+                    ),
+                    postconditions=(
+                        ContractPredicate(
+                            "specialized-transition",
+                            "guarded-generic-agreement",
+                            "kernel-checked-observable-quotient",
+                        ),
+                    ),
+                ),
+            )
+        if not isinstance(compcert_evidence, UnicodeAddClightEvidence):
+            raise ValueError(
+                "structural adapter received unsupported CompCert evidence"
+            )
+        validate_unicode_add_clight_evidence(compcert_evidence)
+        validate_unicode_add_macro_binding(rule, compcert_evidence)
+        expected_source_contract = (
+            "compcert-identical-object-action:"
+            + compcert_evidence.evidence_id
+        )
+        if (
+            blueprint.construction_kind != "unicode-add-construction"
+            or rule.fast_action.trusted_contract != expected_source_contract
+        ):
+            raise ValueError(
+                "unicode structural blueprint disagrees with Clight evidence"
+            )
+        provenance = (
+            "; ".join(construction_evidence.provenance)
+            + f"; CompCert {compcert_evidence.compcert_version} identical "
+            + "opaque-leaf action evidence "
+            + compcert_evidence.evidence_id
+            + "; Rocq="
+            + compcert_evidence.rocq_relational_theorem
+        )
+        return (
+            ContractRequirement(
+                contract_id=(
+                    "cpython.compcert.exact-unicode-add."
+                    "identical-action.v1"
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=(
+                    "compcert-identical-object-action-observation"
+                ),
+                provenance=provenance,
+                exclusions=PROFILE_EXCLUSIONS,
+                preconditions=(
+                    ContractPredicate(
+                        "source-action", "clight-binding", "content-addressed"
+                    ),
+                    ContractPredicate(
+                        "generic-route", "guard-scope", "exact-string-only"
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition",
+                        "guarded-generic-agreement",
+                        "kernel-checked-identical-action",
+                    ),
+                ),
+            ),
+        )
     if not frontier:
         raise ValueError(
             "new structural combination lacks reviewed semantic frontier"
@@ -2769,6 +4784,8 @@ def requirements_for_structural_blueprint(
 def requirements_for_direct_contract(
     rule: SpecializationRule,
     contract: DirectAdapterContract,
+    *,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> tuple[ContractRequirement, ...]:
     """Render one generic contract from the exact atomic binding.
 
@@ -2778,6 +4795,235 @@ def requirements_for_direct_contract(
     """
 
     validate_direct_adapter_contract(contract)
+    if compcert_evidence is not None:
+        from ..compcert_bridge import (
+            ConsumingFloatBinaryClightEvidence,
+            FloatBinaryClightEvidence,
+            GuardSelectedOpaqueBinaryCallClightEvidence,
+            GuardedUnaryClightEvidence,
+            IntTruthClightEvidence,
+            SingletonTruthClightEvidence,
+            validate_consuming_float_binary_clight_evidence,
+            validate_consuming_float_binary_macro_binding,
+            validate_float_binary_clight_evidence,
+            validate_float_binary_macro_binding,
+            validate_guarded_unary_clight_evidence,
+            validate_guarded_unary_macro_binding,
+            validate_int_truth_clight_evidence,
+            validate_int_truth_macro_binding,
+            validate_singleton_truth_clight_evidence,
+            validate_singleton_truth_macro_binding,
+        )
+        from ..subscript_compcert import (
+            validate_guard_selected_opaque_binary_call_clight_evidence,
+            validate_guard_selected_opaque_binary_call_macro_binding,
+        )
+
+        if isinstance(
+            compcert_evidence,
+            GuardSelectedOpaqueBinaryCallClightEvidence,
+        ):
+            validate_guard_selected_opaque_binary_call_clight_evidence(
+                compcert_evidence
+            )
+            validate_guard_selected_opaque_binary_call_macro_binding(
+                rule, compcert_evidence
+            )
+            expected_source_contract = (
+                "compcert-guard-selected-opaque-binary-call:"
+                + compcert_evidence.evidence_id
+            )
+            expected_binding_kind = "direct-uop"
+            expected_helper = None
+            semantic_boundary = (
+                "compcert-guard-selected-opaque-binary-call+"
+                "generated-retained-postlude-observation"
+            )
+            evidence_label = "guard-selected-opaque-binary-call"
+            expected_profile_kind = "subscript"
+            generic_provenance = (
+                "guard-selected mapping-slot route to opaque leaf "
+                + compcert_evidence.selected_leaf
+            )
+        elif isinstance(compcert_evidence, FloatBinaryClightEvidence):
+            validate_float_binary_clight_evidence(compcert_evidence)
+            validate_float_binary_macro_binding(rule, compcert_evidence)
+            expected_source_contract = (
+                "compcert-identical-clight:" + compcert_evidence.evidence_id
+            )
+            expected_binding_kind = "direct-uop"
+            expected_helper = None
+            semantic_boundary = "compcert-identical-clight-observation"
+            evidence_label = "identical-action"
+            expected_profile_kind = "pure-float"
+            generic_provenance = (
+                f"guarded generic {compcert_evidence.generic_source_file}:"
+                f"{compcert_evidence.generic_start_line}-"
+                f"{compcert_evidence.generic_end_line}"
+            )
+        elif isinstance(
+            compcert_evidence, ConsumingFloatBinaryClightEvidence
+        ):
+            validate_consuming_float_binary_clight_evidence(
+                compcert_evidence
+            )
+            validate_consuming_float_binary_macro_binding(
+                rule, compcert_evidence
+            )
+            expected_source_contract = (
+                "compcert-consuming-float:" + compcert_evidence.evidence_id
+            )
+            expected_binding_kind = "helper-call"
+            expected_helper = compcert_evidence.helper
+            semantic_boundary = (
+                "compcert-resource-abstracted-float-payload-observation"
+            )
+            evidence_label = "resource-abstracted-payload"
+            expected_profile_kind = "pure-float"
+            generic_provenance = (
+                f"guarded generic {compcert_evidence.generic_source_file}:"
+                f"{compcert_evidence.generic_start_line}-"
+                f"{compcert_evidence.generic_end_line}"
+            )
+        elif isinstance(compcert_evidence, IntTruthClightEvidence):
+            validate_int_truth_clight_evidence(compcert_evidence)
+            validate_int_truth_macro_binding(rule, compcert_evidence)
+            expected_source_contract = (
+                "compcert-identical-unary-truth:"
+                + compcert_evidence.evidence_id
+            )
+            expected_binding_kind = "direct-uop"
+            expected_helper = None
+            semantic_boundary = (
+                "compcert-identical-unary-truth-observation"
+            )
+            evidence_label = "identical-unary-truth-action"
+            expected_profile_kind = "truthiness"
+            generic_provenance = (
+                "guard-selected exact-int truth route to "
+                f"{compcert_evidence.leaf_source_file}:"
+                f"{compcert_evidence.leaf_start_line}-"
+                f"{compcert_evidence.leaf_end_line}"
+            )
+        elif isinstance(compcert_evidence, SingletonTruthClightEvidence):
+            validate_singleton_truth_clight_evidence(compcert_evidence)
+            validate_singleton_truth_macro_binding(rule, compcert_evidence)
+            expected_source_contract = (
+                "compcert-identical-unary-truth:"
+                + compcert_evidence.evidence_id
+            )
+            expected_binding_kind = "direct-uop"
+            expected_helper = None
+            semantic_boundary = (
+                "compcert-identical-unary-truth-observation"
+            )
+            evidence_label = "identical-singleton-truth-action"
+            expected_profile_kind = "truthiness"
+            generic_provenance = (
+                "guard-selected None singleton direct-false route"
+            )
+        elif isinstance(compcert_evidence, GuardedUnaryClightEvidence):
+            validate_guarded_unary_clight_evidence(compcert_evidence)
+            validate_guarded_unary_macro_binding(rule, compcert_evidence)
+            expected_source_contract = (
+                "compcert-identical-unary-truth:"
+                + compcert_evidence.evidence_id
+            )
+            if compcert_evidence.natural_measure_source_profile is None:
+                expected_binding_kind = "direct-uop"
+                expected_helper = None
+            else:
+                expected_binding_kind = "helper-call"
+                expected_helper = (
+                    compcert_evidence.natural_measure_source_profile
+                    .reader_symbol
+                )
+            semantic_boundary = (
+                "compcert-typed-guarded-unary-action+cleanup+"
+                "clight-stack-memory-observation"
+            )
+            evidence_label = (
+                "typed-guarded-unary-action+cleanup+source-stack-memory"
+            )
+            expected_profile_kind = "truthiness"
+            generic_provenance = (
+                "guard-selected unary truth route normalized as "
+                + compcert_evidence.guarded_unary_observation_term_kind
+            )
+        else:
+            raise ValueError(
+                "direct adapter received unsupported CompCert evidence"
+            )
+        if (
+            contract.profile_kind != expected_profile_kind
+            or contract.source_binding_kind != expected_binding_kind
+            or contract.source_helper != expected_helper
+            or rule.fast_action.semantic_operation
+            not in (
+                {None, compcert_evidence.operation}
+                if isinstance(
+                    compcert_evidence,
+                    (
+                        IntTruthClightEvidence,
+                        SingletonTruthClightEvidence,
+                        GuardedUnaryClightEvidence,
+                        GuardSelectedOpaqueBinaryCallClightEvidence,
+                    ),
+                )
+                else {compcert_evidence.operation}
+            )
+            or rule.fast_action.trusted_contract != expected_source_contract
+        ):
+            raise ValueError(
+                "direct contract disagrees with checked Clight evidence"
+            )
+        provenance = (
+            f"{rule.source.file}:{rule.fast_action.source_line}; "
+            f"CompCert {compcert_evidence.compcert_version} {evidence_label} "
+            f"evidence {compcert_evidence.evidence_id}; "
+            f"{generic_provenance}; Rocq="
+            f"{compcert_evidence.rocq_relational_theorem}"
+        )
+        if isinstance(compcert_evidence, GuardedUnaryClightEvidence):
+            provenance += (
+                "; cleanup="
+                + compcert_evidence.cleanup_normalization_profile
+                .normalization_kind
+                + ":"
+                + compcert_evidence.cleanup_normalization_profile
+                .semantic_sha256
+            )
+        return (
+            ContractRequirement(
+                contract_id=_derived_contract_id(
+                    contract.semantic_id, "specialized-transition"
+                ),
+                source_contract=expected_source_contract,
+                semantic_boundary=semantic_boundary,
+                provenance=provenance,
+                exclusions=tuple(
+                    item
+                    for item in PROFILE_EXCLUSIONS
+                    if item != "allocation-failure"
+                ),
+                preconditions=(
+                    ContractPredicate(
+                        "semantic-binding", "guard-scoped-source", "true"
+                    ),
+                    ContractPredicate(
+                        "source-contract", "binding", "content-addressed"
+                    ),
+                ),
+                postconditions=(
+                    ContractPredicate(
+                        "specialized-transition",
+                        "clight-observation-equivalence",
+                        "kernel-checked",
+                    ),
+                ),
+            ),
+        )
+
     expected_source_contract = (
         f"trusted:{contract.source_helper}"
         if contract.source_helper is not None
