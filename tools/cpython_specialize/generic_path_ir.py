@@ -294,7 +294,19 @@ _UNPACK_INDEX_CACHE: dict[
 _SUBSCRIPT_SOURCE_FILES = (
     "Include/pytypedefs.h",
     "Include/object.h",
+    "Include/longobject.h",
+    "Include/tupleobject.h",
+    "Include/refcount.h",
     "Include/cpython/object.h",
+    "Include/cpython/longintrepr.h",
+    "Include/cpython/tupleobject.h",
+    "Include/cpython/unicodeobject.h",
+    "Include/sliceobject.h",
+    "Include/internal/pycore_abstract.h",
+    "Include/internal/pycore_global_objects.h",
+    "Include/internal/pycore_global_strings.h",
+    "Include/internal/pycore_long.h",
+    "Include/internal/pycore_stackref.h",
     "Python/bytecodes.c",
     "Python/specialize.c",
     "Python/ceval.c",
@@ -302,6 +314,8 @@ _SUBSCRIPT_SOURCE_FILES = (
     "Objects/typeobject.c",
     "Objects/dictobject.c",
     "Objects/listobject.c",
+    "Objects/longobject.c",
+    "Objects/sliceobject.c",
     "Objects/tupleobject.c",
     "Objects/unicodeobject.c",
 )
@@ -328,6 +342,39 @@ _LOAD_ATTR_SOURCE_FILES = (
 
 
 _LOAD_ATTR_INDEX_CACHE: dict[
+    tuple[str, tuple[tuple[str, str], ...]], SourceEffectIndex
+] = {}
+
+
+_LOAD_GLOBAL_SOURCE_FILES = (
+    "Python/bytecodes.c",
+    "Python/specialize.c",
+    "Python/ceval.c",
+    "Objects/dictobject.c",
+)
+
+
+_LOAD_GLOBAL_INDEX_CACHE: dict[
+    tuple[str, tuple[tuple[str, str], ...]], SourceEffectIndex
+] = {}
+
+
+_STORE_ATTR_SOURCE_FILES = (
+    "Include/pytypedefs.h",
+    "Include/object.h",
+    "Include/cpython/object.h",
+    "Include/descrobject.h",
+    "Include/internal/pycore_object.h",
+    "Python/bytecodes.c",
+    "Python/specialize.c",
+    "Python/structmember.c",
+    "Objects/object.c",
+    "Objects/descrobject.c",
+    "Objects/dictobject.c",
+)
+
+
+_STORE_ATTR_INDEX_CACHE: dict[
     tuple[str, tuple[tuple[str, str], ...]], SourceEffectIndex
 ] = {}
 
@@ -1070,6 +1117,93 @@ def extract_contains_guard_directed_generic_path(
     ):
         raise GenericPathExtractionError(
             "membership helper frontier projection changed"
+        )
+    source = replace(
+        evidence.guard_directed_source,
+        frontier_contracts=retained_frontier,
+        relational_evidence_required=True,
+    )
+    promoted = replace(
+        evidence,
+        remaining_contracts=retained_frontier,
+        guard_directed_source=source,
+    )
+    return extract_construction_guard_directed_generic_path(
+        rule,
+        cpython_root,
+        promoted,
+        source_overrides=source_overrides,
+    )
+
+
+def extract_store_subscr_guard_directed_generic_path(
+    rule: SpecializationRule,
+    cpython_root: Path,
+    evidence: Any,
+    *,
+    defer_action_agreement_to_c: bool = False,
+    source_overrides: Mapping[str, Path] | None = None,
+) -> GenericPathIR:
+    """Promote only the item-store path selected by the runtime guard.
+
+    Ordinary construction evidence retains a reviewed whole-transition
+    statement relating generic item assignment to dictionary mutation.  A
+    relational C receipt makes precisely that statement redundant.  A source
+    profile either routes both sides to one opaque leaf or normalizes distinct
+    exact-list bodies to the same indexed-cell store.  Ownership/finalizer and
+    profile-exclusion frontiers remain explicit and are never discharged.
+    """
+
+    if (
+        rule.family != "STORE_SUBSCR"
+        or rule.deopt.target != "STORE_SUBSCR"
+        or evidence.evidence_kind != "store-subscr-construction"
+        or evidence.variant_id not in {
+            "native-dict-store-slot-mutation",
+            "exact-list-compact-index-mutation",
+        }
+        or evidence.guard_directed_source is None
+    ):
+        raise GenericPathExtractionError(
+            "STORE_SUBSCR generic path lacks a supported construction profile"
+        )
+    if not defer_action_agreement_to_c:
+        return extract_construction_guard_directed_generic_path(
+            rule,
+            cpython_root,
+            evidence,
+            source_overrides=source_overrides,
+        )
+
+    whole_transition_marker = {
+        "native-dict-store-slot-mutation": (
+            "for the selected native dictionary assignment slot, the "
+            "owned-input dictionary mutation has the same mutation and "
+            "Python-exception outcomes as generic item assignment"
+        ),
+        "exact-list-compact-index-mutation": (
+            "for an exact list and an in-bounds exact compact integer, the "
+            "direct atomic slot replacement has the same alias-visible "
+            "result as generic item assignment"
+        ),
+    }[evidence.variant_id]
+    whole_matches = tuple(
+        statement
+        for statement in evidence.remaining_contracts
+        if statement == whole_transition_marker
+    )
+    retained_frontier = tuple(
+        statement
+        for statement in evidence.remaining_contracts
+        if statement != whole_transition_marker
+    )
+    if (
+        whole_matches != (whole_transition_marker,)
+        or len(evidence.remaining_contracts) != 3
+        or len(retained_frontier) != 2
+    ):
+        raise GenericPathExtractionError(
+            "STORE_SUBSCR whole-transition frontier projection changed"
         )
     source = replace(
         evidence.guard_directed_source,
@@ -1982,6 +2116,8 @@ def extract_comparison_guard_directed_generic_path(
     rule: SpecializationRule,
     cpython_root: Path,
     evidence: Any,
+    *,
+    defer_action_agreement_to_c: bool = False,
 ) -> GenericPathIR:
     """Extract the same-exact-type ``tp_richcompare`` path fixed by guards."""
 
@@ -2079,17 +2215,34 @@ def extract_comparison_guard_directed_generic_path(
         if effect.atomic_contract_id is not None
     } | {
         "same-exact-type-richcompare-slot-resolution",
-        "exact-comparison-action-agreement",
+        *(
+            ()
+            if defer_action_agreement_to_c
+            else ("exact-comparison-action-agreement",)
+        ),
     }))
+    resource_precondition = (
+        "the PyObject_RichCompare C-stack recursion check succeeds on the "
+        "guard-selected generic route"
+    )
     source = SimpleNamespace(
         transition_kind="guarded-same-exact-type-richcompare",
         semantic_atoms=selected_atomic,
         generic_bindings=(generic_binding,),
         context_bindings=(action_binding, route_binding),
         relational_bindings=(),
+        relational_evidence_required=defer_action_agreement_to_c,
         frontier_contracts=(
-            "the selected exact-type rich-compare leaf and direct comparison "
-            "primitive share the reviewed payload/result representation",
+            resource_precondition,
+            *(
+                ()
+                if defer_action_agreement_to_c
+                else (
+                    "the selected exact-type rich-compare leaf and direct "
+                    "comparison primitive share the reviewed payload/result "
+                    "representation",
+                )
+            ),
         ),
     )
     promoted_evidence = SimpleNamespace(
@@ -2208,6 +2361,8 @@ def extract_unpack_guard_directed_generic_path(
     rule: SpecializationRule,
     cpython_root: Path,
     evidence: Any,
+    *,
+    defer_action_agreement_to_c: bool = False,
 ) -> GenericPathIR:
     """Extract generic iterator unpacking under exact container/arity facts."""
 
@@ -2278,7 +2433,11 @@ def extract_unpack_guard_directed_generic_path(
         if effect.atomic_contract_id is not None
     } | {
         "exact-container-iterator-enumeration",
-        "unpack-fast-storage-read-agreement",
+        *(
+            ()
+            if defer_action_agreement_to_c
+            else ("unpack-fast-storage-read-agreement",)
+        ),
     }))
     source = SimpleNamespace(
         transition_kind="guarded-exact-container-unpack",
@@ -2286,10 +2445,15 @@ def extract_unpack_guard_directed_generic_path(
         generic_bindings=(generic_binding,),
         context_bindings=(action_binding, route_binding),
         relational_bindings=(),
+        relational_evidence_required=defer_action_agreement_to_c,
         frontier_contracts=(
-            "the exact built-in tuple/list iterator enumerates the same "
-            "storage elements in order and reports exhaustion after the "
-            "installer-certified arity",
+            ()
+            if defer_action_agreement_to_c
+            else (
+                "the exact built-in tuple/list iterator enumerates the same "
+                "storage elements in order and reports exhaustion after the "
+                "installer-certified arity",
+            )
         ),
     )
     promoted_evidence = SimpleNamespace(
@@ -2446,10 +2610,11 @@ def extract_subscript_guard_directed_generic_path(
     """Follow NB_SUBSCR through ``PyObject_GetItem`` to one exact slot.
 
     When ``defer_action_agreement_to_c`` is true, the selected slot provider
-    is retained only as an opaque routing symbol.  Its implementation body is
-    deliberately excluded from the generic slice: a later CompCert receipt
-    proves that fast and generic wrappers call that same C leaf and observes
-    only their common result/error/stack postlude.
+    is retained only as a routing symbol.  Its implementation body is
+    deliberately excluded from this preliminary generic slice: a later
+    CompCert frontend either proves same-leaf routing or independently lowers
+    the distinct fast/generic bodies to a shared guard-selected observation.
+    Unreachable generic branches stay outside both forms of evidence.
     """
 
     boundary = _SUBSCRIPT_BOUNDARIES.get(evidence.variant_id)
@@ -2870,22 +3035,38 @@ def extract_hybrid_getitem_guard_directed_generic_path(
     )
 
 
-def _load_attr_effect_index(root: Path) -> SourceEffectIndex:
+def _load_attr_effect_index(
+    root: Path,
+    source_overrides: Mapping[str, Path] | None = None,
+) -> SourceEffectIndex:
+    overrides = {
+        relative: path.resolve()
+        for relative, path in (source_overrides or {}).items()
+    }
     files = tuple(
         relative
         for relative in _LOAD_ATTR_SOURCE_FILES
-        if (root / relative).is_file()
+        if relative in overrides or (root / relative).is_file()
     )
-    fingerprint = _source_fingerprint(root, files, {})
+    fingerprint = _source_fingerprint(root, files, overrides)
     key = (str(root.resolve()), fingerprint)
-    cached = _LOAD_ATTR_INDEX_CACHE.get(key)
+    cached = None if overrides else _LOAD_ATTR_INDEX_CACHE.get(key)
     if cached is not None:
         return cached
-    session = analyze_cpython_source_file(root, root / "Python/bytecodes.c")
-    index = SourceEffectIndex.build(root, session.analyzer.lexer, files)
-    if len(_LOAD_ATTR_INDEX_CACHE) >= 4:
-        _LOAD_ATTR_INDEX_CACHE.pop(next(iter(_LOAD_ATTR_INDEX_CACHE)))
-    _LOAD_ATTR_INDEX_CACHE[key] = index
+    bytecodes_source = overrides.get(
+        "Python/bytecodes.c", root / "Python/bytecodes.c"
+    )
+    session = analyze_cpython_source_file(root, bytecodes_source)
+    index = SourceEffectIndex.build(
+        root,
+        session.analyzer.lexer,
+        files,
+        source_overrides=overrides,
+    )
+    if not overrides:
+        if len(_LOAD_ATTR_INDEX_CACHE) >= 4:
+            _LOAD_ATTR_INDEX_CACHE.pop(next(iter(_LOAD_ATTR_INDEX_CACHE)))
+        _LOAD_ATTR_INDEX_CACHE[key] = index
     return index
 
 
@@ -2975,10 +3156,446 @@ def _required_effects(
     return tuple(dict.fromkeys(selected))
 
 
+def _exact_selected_effect_spans(
+    regions: tuple[SourceEffectRegion, ...],
+    selected_effects: tuple[tuple[SourceEffectRegion, SourceEffect], ...],
+) -> tuple[SourceSpan, ...]:
+    """Return the exact source lines on which an effect slice depends.
+
+    ``SourceEffectIndex.bind_regions`` closes a selection over local
+    def-use edges.  Reproduce that small closure here so the binding can hash
+    only the selected statements instead of every line in the enclosing C
+    functions.  The parsed effect payload still binds multi-line arguments;
+    these spans make the independent source-content receipt insensitive to
+    mutations in generic branches that the specialization guard excludes.
+    """
+
+    ordered_regions = tuple(dict.fromkeys(regions))
+    selected_indices: dict[SourceEffectRegion, set[int]] = {
+        region: set() for region in ordered_regions
+    }
+    for region, effect in selected_effects:
+        selected_indices.setdefault(region, set()).add(
+            next(
+                index
+                for index, candidate in enumerate(region.effects)
+                if candidate is effect
+            )
+        )
+    changed = True
+    while changed:
+        changed = False
+        for region, indices in selected_indices.items():
+            for edge in region.dataflow_edges:
+                if (
+                    edge.use_order in indices
+                    and edge.definition_order >= 0
+                    and edge.definition_order not in indices
+                ):
+                    indices.add(edge.definition_order)
+                    changed = True
+    return tuple(dict.fromkeys(
+        SourceSpan(
+            region.span.source_file,
+            region.effects[index].source_line,
+            region.effects[index].source_line,
+        )
+        for region in ordered_regions
+        for index in sorted(selected_indices.get(region, ()))
+    ))
+
+
+def _load_global_effect_index(
+    root: Path,
+    source_overrides: Mapping[str, Path] | None = None,
+) -> SourceEffectIndex:
+    """Build the bounded source index for selected global-name lookup."""
+
+    overrides = {
+        relative: path.resolve()
+        for relative, path in (source_overrides or {}).items()
+    }
+    files = tuple(
+        relative
+        for relative in _LOAD_GLOBAL_SOURCE_FILES
+        if relative in overrides or (root / relative).is_file()
+    )
+    fingerprint = _source_fingerprint(root, files, overrides)
+    key = (str(root.resolve()), fingerprint)
+    cached = None if overrides else _LOAD_GLOBAL_INDEX_CACHE.get(key)
+    if cached is not None:
+        return cached
+    bytecodes_source = overrides.get(
+        "Python/bytecodes.c", root / "Python/bytecodes.c"
+    )
+    session = analyze_cpython_source_file(root, bytecodes_source)
+    index = SourceEffectIndex.build(
+        root,
+        session.analyzer.lexer,
+        files,
+        source_overrides=overrides,
+    )
+    if not overrides:
+        if len(_LOAD_GLOBAL_INDEX_CACHE) >= 4:
+            _LOAD_GLOBAL_INDEX_CACHE.pop(
+                next(iter(_LOAD_GLOBAL_INDEX_CACHE))
+            )
+        _LOAD_GLOBAL_INDEX_CACHE[key] = index
+    return index
+
+
+def _load_global_source_profile(
+    rule: SpecializationRule,
+    evidence: Any,
+) -> str:
+    """Select globals-hit or builtins-fallback from typed source effects."""
+
+    if (
+        rule.family != "LOAD_GLOBAL"
+        or rule.deopt.target != "LOAD_GLOBAL"
+        or evidence.evidence_kind != "cache-version-ordered-lookup"
+        or evidence.generic_operation != "ordered-global-lookup"
+    ):
+        raise GenericPathExtractionError(
+            "LOAD_GLOBAL generic path lacks ordered-cache construction"
+        )
+    body = rule.fast_action.body
+    candidates = tuple(
+        profile
+        for condition, profile in (
+            (
+                evidence.variant_id == "globals-hit"
+                and "GLOBALS ( )" in body
+                and "DK_UNICODE_ENTRIES" in body
+                and "FT_ATOMIC_LOAD_PTR_CONSUME" in body
+                and "BUILTINS ( )" not in body,
+                "globals-hit",
+            ),
+            (
+                evidence.variant_id == "builtins-fallback"
+                and "GLOBALS ( )" in body
+                and "BUILTINS ( )" in body
+                and "DK_UNICODE_ENTRIES" in body
+                and "FT_ATOMIC_LOAD_PTR_CONSUME" in body,
+                "builtins-fallback",
+            ),
+        )
+        if condition
+    )
+    if len(candidates) != 1:
+        raise GenericPathExtractionError(
+            "LOAD_GLOBAL effects do not select one lookup profile: "
+            f"{evidence.variant_id}:{candidates}"
+        )
+    return candidates[0]
+
+
+def _load_global_required_effects(
+    region: SourceEffectRegion,
+    purpose: str,
+    *predicates: Any,
+) -> tuple[SourceEffect, ...]:
+    selected: list[SourceEffect] = []
+    for predicate in predicates:
+        matches = tuple(effect for effect in region.effects if predicate(effect))
+        if not matches:
+            raise GenericPathExtractionError(
+                f"LOAD_GLOBAL {purpose} source effect changed in "
+                f"{region.provenance_name}"
+            )
+        selected.extend(matches)
+    return tuple(dict.fromkeys(selected))
+
+
+def extract_load_global_guard_directed_generic_path(
+    rule: SpecializationRule,
+    cpython_root: Path,
+    evidence: Any,
+    *,
+    source_overrides: Mapping[str, Path] | None = None,
+) -> GenericPathIR:
+    """Extract only the global lookup branch reachable under the guard.
+
+    ``_LOAD_GLOBAL`` can execute arbitrary mapping lookups, NameError paths,
+    lazy imports, and two namespace searches.  Installation plus the runtime
+    version/non-null guards restrict a specialized execution to either one
+    globals hit or one globals-miss/builtins-hit route.  This extractor binds
+    exactly those source statements and removes the old handwritten
+    ``generic ordered lookup`` frontier.  Watched-version stability and the
+    cache-name/index relation remain explicit representation frontiers.
+    """
+
+    profile = _load_global_source_profile(rule, evidence)
+    if len(evidence.remaining_contracts) != 3:
+        raise GenericPathExtractionError(
+            "LOAD_GLOBAL construction frontier changed"
+        )
+    generic_contracts = tuple(
+        contract
+        for contract in evidence.remaining_contracts
+        if "generic global-lookup boundary" in contract
+    )
+    retained_frontier = tuple(
+        contract
+        for contract in evidence.remaining_contracts
+        if contract not in generic_contracts
+    )
+    if len(generic_contracts) != 1 or len(retained_frontier) != 2:
+        raise GenericPathExtractionError(
+            "LOAD_GLOBAL generic semantic frontier is missing or ambiguous"
+        )
+
+    root = cpython_root.resolve()
+    overrides = {
+        relative: path.resolve()
+        for relative, path in (source_overrides or {}).items()
+    }
+    try:
+        index = _load_global_effect_index(root, overrides)
+        generic_uop = _unique_region(index, "_LOAD_GLOBAL", kinds=("op",))
+        eval_helper = _unique_region(
+            index, "_PyEval_LoadGlobalStackRef", kinds=("function",)
+        )
+        dict_helper = _unique_region(
+            index, "_PyDict_LoadGlobalStackRef", kinds=("function",)
+        )
+        generic_regions = (generic_uop, eval_helper, dict_helper)
+
+        uop_effects = _load_global_required_effects(
+            generic_uop,
+            "bytecode entry/success check",
+            lambda effect: effect.kind == "write"
+            and effect.subject == "name",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "_PyEval_LoadGlobalStackRef",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "ERROR_IF",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "PyStackRef_IsNull",
+        )
+        eval_effects = _load_global_required_effects(
+            eval_helper,
+            "exact-dict lookup route",
+            lambda effect: effect.kind == "branch"
+            and "PyAnyDict_CheckExact ( globals )" in _branch_condition(effect)
+            and "PyAnyDict_CheckExact ( builtins )" in _branch_condition(effect),
+            lambda effect: effect.kind == "call"
+            and effect.subject == "_PyDict_LoadGlobalStackRef",
+        )
+        eval_outcome_effects = _load_global_required_effects(
+            eval_helper,
+            "successful nonlazy outcome checks",
+            lambda effect: effect.kind == "branch"
+            and "PyStackRef_IsNull ( * writeto )" in _branch_condition(effect),
+            lambda effect: effect.kind == "write"
+            and effect.subject == "res_o"
+            and "PyStackRef_AsPyObjectBorrow" in effect.value,
+            lambda effect: effect.kind == "branch"
+            and "PyLazyImport_CheckExact" in _branch_condition(effect),
+        )
+        common_dict_effects = _load_global_required_effects(
+            dict_helper,
+            "hash/globals lookup route",
+            lambda effect: effect.kind == "write"
+            and effect.subject == "hash"
+            and "_PyObject_HashDictKey" in effect.value,
+            lambda effect: effect.kind == "branch"
+            and _branch_condition(effect).replace(" ", "") == "hash==-1",
+            lambda effect: effect.kind == "write"
+            and effect.subject == "ix"
+            and "_Py_dict_lookup_threadsafe_stackref ( globals" in effect.value,
+            lambda effect: effect.kind == "branch"
+            and _branch_condition(effect).replace(" ", "") == "ix==DKIX_ERROR",
+            lambda effect: effect.kind == "branch"
+            and "ix != DKIX_EMPTY" in _branch_condition(effect)
+            and "PyStackRef_IsNull" in _branch_condition(effect),
+        )
+        if profile == "globals-hit":
+            profile_dict_effects = _load_global_required_effects(
+                dict_helper,
+                "globals-hit return",
+                lambda effect: effect.kind == "return"
+                and any(
+                    "ix != DKIX_EMPTY" in condition
+                    and direction == "true"
+                    for condition, direction in zip(
+                        effect.branch_conditions,
+                        effect.branch_directions,
+                        strict=True,
+                    )
+                ),
+            )
+        else:
+            profile_dict_effects = _load_global_required_effects(
+                dict_helper,
+                "builtins-fallback lookup",
+                lambda effect: effect.kind == "write"
+                and effect.subject == "ix"
+                and "_Py_dict_lookup_threadsafe_stackref ( builtins"
+                in effect.value,
+                lambda effect: effect.kind == "call"
+                and effect.subject == "assert"
+                and any(
+                    "ix != DKIX_EMPTY" in condition
+                    and direction == "false"
+                    for condition, direction in zip(
+                        effect.branch_conditions,
+                        effect.branch_directions,
+                        strict=True,
+                    )
+                ),
+            )
+        selected_generic = tuple(dict.fromkeys((
+            *((generic_uop, effect) for effect in uop_effects),
+            *((eval_helper, effect) for effect in eval_effects),
+            *((dict_helper, effect) for effect in common_dict_effects),
+            *((dict_helper, effect) for effect in profile_dict_effects),
+        )))
+        selected_source_spans = tuple(dict.fromkeys((
+            *_exact_selected_effect_spans(
+                generic_regions, selected_generic
+            ),
+            *(
+                SourceSpan(
+                    eval_helper.span.source_file,
+                    effect.source_line,
+                    effect.source_line,
+                )
+                for effect in eval_outcome_effects
+            ),
+        )))
+        exact_dict_condition = _branch_condition(eval_effects[0])
+        null_outcome_condition = next(
+            _branch_condition(effect)
+            for effect in eval_outcome_effects
+            if effect.kind == "branch"
+            and "PyStackRef_IsNull" in _branch_condition(effect)
+        )
+        lazy_outcome_condition = next(
+            _branch_condition(effect)
+            for effect in eval_outcome_effects
+            if effect.kind == "branch"
+            and "PyLazyImport_CheckExact" in _branch_condition(effect)
+        )
+        generic_binding = index.bind_regions(
+            "load-global-guard-selected-generic-branch",
+            generic_regions,
+            selected_effects=selected_generic,
+            selected_source_spans=selected_source_spans,
+            # Whole-region call-edge hashes include complementary branches
+            # in ``_PyEval_LoadGlobalStackRef``.  Bind the two verified
+            # selected call edges as residualized semantic predicates so a
+            # slow mapping-lookup edit cannot perturb this guarded receipt.
+            path_predicates=(
+                (
+                    "selected-call-edge:bytecode-to-global-lookup-wrapper",
+                    "true",
+                ),
+                (
+                    "selected-call-edge:wrapper-to-exact-dict-lookup",
+                    "true",
+                ),
+                (
+                    "selected-route:" + profile,
+                    "true",
+                ),
+                (exact_dict_condition, "true"),
+                (null_outcome_condition, "false"),
+                (lazy_outcome_condition, "false"),
+            ),
+            call_edges=(),
+            reject_unknown_calls=False,
+        )
+
+        _action, action_regions, action_edges = index.action_graph(
+            rule.name, max_call_depth=3
+        )
+        selected_action = tuple(
+            (region, effect)
+            for region in action_regions
+            for effect in region.effects
+        )
+        action_binding = index.bind_regions(
+            "load-global-installed-fast-action",
+            action_regions,
+            selected_effects=selected_action,
+            selected_source_spans=_exact_selected_effect_spans(
+                tuple(action_regions), selected_action
+            ),
+            call_edges=action_edges,
+            reject_unknown_calls=True,
+        )
+        installer = index.installing(rule.name)
+        installs = tuple(
+            effect
+            for effect in installer.effects_of("install")
+            if effect.value == rule.name
+        )
+        if len(installs) != 1:
+            raise GenericPathExtractionError(
+                "LOAD_GLOBAL installation route disappeared or became ambiguous"
+            )
+        route_binding = index.bind_regions(
+            "load-global-installation-context",
+            (installer,),
+            selected_effects=((installer, installs[0]),),
+            selected_source_spans=_exact_selected_effect_spans(
+                (installer,), ((installer, installs[0]),)
+            ),
+            reject_unknown_calls=True,
+        )
+    except SourceEffectError as error:
+        raise GenericPathExtractionError(str(error)) from error
+
+    branch_atoms = (
+        ("selected-globals-hit", "nonlazy-installed-value")
+        if profile == "globals-hit"
+        else (
+            "selected-globals-miss",
+            "selected-builtins-hit",
+            "nonlazy-installed-value",
+        )
+    )
+    atoms = tuple(sorted({
+        effect.atomic_contract_id
+        for _region, effect in (*selected_generic, *selected_action)
+        if effect.atomic_contract_id is not None
+    } | {
+        "guard-selected-global-route",
+        "global-fast-generic-selected-cell-agreement",
+        *branch_atoms,
+    }))
+    source = SimpleNamespace(
+        transition_kind=(
+            "guarded-global-selected-cell-read+newref+conditional-null"
+        ),
+        semantic_atoms=atoms,
+        generic_bindings=(generic_binding,),
+        context_bindings=(action_binding, route_binding),
+        relational_bindings=(),
+        frontier_contracts=retained_frontier,
+    )
+    promoted_evidence = SimpleNamespace(
+        guard_directed_source=source,
+        installation_invariant=evidence.installation_invariant,
+        stability_protocol=evidence.stability_protocol,
+        generic_operation=evidence.generic_operation,
+        evidence_kind="load-global-source-slice",
+    )
+    return extract_construction_guard_directed_generic_path(
+        rule,
+        root,
+        promoted_evidence,
+        source_overrides=overrides,
+    )
+
+
 def extract_load_attr_guard_directed_generic_path(
     rule: SpecializationRule,
     cpython_root: Path,
     evidence: Any,
+    *,
+    source_overrides: Mapping[str, Path] | None = None,
 ) -> GenericPathIR:
     """Extract only the generic attribute branch selected by installation.
 
@@ -2994,8 +3611,12 @@ def extract_load_attr_guard_directed_generic_path(
         )
     profile = _load_attr_source_profile(rule, evidence)
     root = cpython_root.resolve()
+    overrides = {
+        relative: path.resolve()
+        for relative, path in (source_overrides or {}).items()
+    }
     try:
-        index = _load_attr_effect_index(root)
+        index = _load_attr_effect_index(root, overrides)
         generic_uop = _unique_region(index, "_LOAD_ATTR", kinds=("op",))
         generic_regions: list[SourceEffectRegion] = [generic_uop]
         selected_generic: list[tuple[SourceEffectRegion, SourceEffect]] = []
@@ -3104,9 +3725,14 @@ def extract_load_attr_guard_directed_generic_path(
                     leaf,
                     "class dictionary result",
                     lambda effect: effect.kind == "call"
-                    and effect.subject == "_PyType_LookupStackRefAndVersion",
+                    and effect.subject == "_PyType_LookupStackRefAndVersion"
+                    and len(effect.arguments) >= 3
+                    and effect.arguments[0] == "type"
+                    and "attribute_ref" in effect.arguments[2]
+                    and "meta_attribute_ref" not in effect.arguments[2],
                     lambda effect: effect.kind == "branch"
-                    and "attribute_ref" in _branch_condition(effect),
+                    and "attribute_ref" in _branch_condition(effect)
+                    and "meta_attribute_ref" not in _branch_condition(effect),
                     lambda effect: effect.kind == "branch"
                     and _branch_condition(effect) == "local_get != NULL",
                     lambda effect: effect.kind == "return"
@@ -3241,6 +3867,9 @@ def extract_load_attr_guard_directed_generic_path(
             "load-attr-guard-selected-generic-branch",
             generic_region_tuple,
             selected_effects=generic_selected_tuple,
+            selected_source_spans=_exact_selected_effect_spans(
+                generic_region_tuple, generic_selected_tuple
+            ),
             call_edges=tuple(dict.fromkeys((
                 *_internal_call_edges(index, generic_region_tuple),
                 *extra_edges,
@@ -3260,6 +3889,9 @@ def extract_load_attr_guard_directed_generic_path(
             "load-attr-installed-fast-action",
             action_regions,
             selected_effects=selected_action,
+            selected_source_spans=_exact_selected_effect_spans(
+                tuple(action_regions), selected_action
+            ),
             call_edges=action_edges,
             reject_unknown_calls=True,
         )
@@ -3277,6 +3909,10 @@ def extract_load_attr_guard_directed_generic_path(
             "load-attr-installation-context",
             (installer,),
             selected_effects=tuple((installer, install) for install in installs),
+            selected_source_spans=_exact_selected_effect_spans(
+                (installer,),
+                tuple((installer, install) for install in installs),
+            ),
             reject_unknown_calls=True,
         )
     except SourceEffectError as error:
@@ -3309,7 +3945,425 @@ def extract_load_attr_guard_directed_generic_path(
         evidence_kind="load-attr-source-slice",
     )
     return extract_construction_guard_directed_generic_path(
-        rule, root, promoted_evidence
+        rule,
+        root,
+        promoted_evidence,
+        source_overrides=overrides,
+    )
+
+
+def _store_attr_effect_index(
+    root: Path,
+    source_overrides: Mapping[str, Path] | None = None,
+) -> SourceEffectIndex:
+    """Build the source index needed by selected STORE_ATTR routes."""
+
+    overrides = {
+        relative: path.resolve()
+        for relative, path in (source_overrides or {}).items()
+    }
+    files = tuple(
+        relative
+        for relative in _STORE_ATTR_SOURCE_FILES
+        if relative in overrides or (root / relative).is_file()
+    )
+    fingerprint = _source_fingerprint(root, files, overrides)
+    key = (str(root.resolve()), fingerprint)
+    cached = None if overrides else _STORE_ATTR_INDEX_CACHE.get(key)
+    if cached is not None:
+        return cached
+    bytecodes_source = overrides.get(
+        "Python/bytecodes.c", root / "Python/bytecodes.c"
+    )
+    session = analyze_cpython_source_file(root, bytecodes_source)
+    index = SourceEffectIndex.build(
+        root,
+        session.analyzer.lexer,
+        files,
+        source_overrides=overrides,
+    )
+    if not overrides:
+        if len(_STORE_ATTR_INDEX_CACHE) >= 4:
+            _STORE_ATTR_INDEX_CACHE.pop(next(iter(_STORE_ATTR_INDEX_CACHE)))
+        _STORE_ATTR_INDEX_CACHE[key] = index
+    return index
+
+
+def _store_attr_source_profile(rule: SpecializationRule, evidence: Any) -> str:
+    """Select a mutation route from construction kind plus action shape.
+
+    ``STORE_ATTR_WITH_HINT`` is deliberately rejected here.  Its fast body
+    emits a dictionary-modified watcher event unconditionally, while the
+    selected generic ``insertdict`` replacement emits that event only when
+    ``old_value != value``.  Dictionary modification notifications are part
+    of the repository's current observation model, so collapsing those two
+    routes would be an unsound quotient.
+    """
+
+    if (
+        evidence.evidence_kind != "cache-version-store-mutation-routing"
+        or rule.family != "STORE_ATTR"
+        or rule.deopt.target != "STORE_ATTR"
+    ):
+        raise GenericPathExtractionError(
+            "STORE_ATTR generic path lacks versioned mutation construction"
+        )
+    body = rule.fast_action.body
+    candidates = tuple(
+        profile
+        for condition, profile in (
+            (
+                evidence.variant_id == "object-slot"
+                and "char * addr" in body
+                and "FT_ATOMIC_STORE_PTR_RELEASE" in body,
+                "object-slot",
+            ),
+            (
+                evidence.variant_id == "managed-inline"
+                and "value_ptr" in body
+                and "_PyDictValues_AddToInsertionOrder" in body,
+                "managed-inline",
+            ),
+        )
+        if condition
+    )
+    if evidence.variant_id == "materialized-dict-hint":
+        raise GenericPathExtractionError(
+            "STORE_ATTR_WITH_HINT has an observable dictionary-notification "
+            "mismatch: fast notifies unconditionally, generic insertdict "
+            "notifies only when old_value != value"
+        )
+    if len(candidates) != 1:
+        raise GenericPathExtractionError(
+            "STORE_ATTR effects do not select one sound mutation profile: "
+            f"{evidence.variant_id}:{candidates}"
+        )
+    return candidates[0]
+
+
+def _store_required_effects(
+    region: SourceEffectRegion,
+    purpose: str,
+    *predicates: Any,
+) -> tuple[SourceEffect, ...]:
+    selected: list[SourceEffect] = []
+    for predicate in predicates:
+        matches = tuple(effect for effect in region.effects if predicate(effect))
+        if not matches:
+            raise GenericPathExtractionError(
+                f"STORE_ATTR {purpose} source effect changed in "
+                f"{region.provenance_name}"
+            )
+        selected.extend(matches)
+    return tuple(dict.fromkeys(selected))
+
+
+def _has_branch_outcome(
+    effect: SourceEffect, fragment: str, direction: str
+) -> bool:
+    return any(
+        fragment in condition and actual == direction
+        for condition, actual in zip(
+            effect.branch_conditions,
+            effect.branch_directions,
+            strict=True,
+        )
+    )
+
+
+def extract_store_attr_guard_directed_generic_path(
+    rule: SpecializationRule,
+    cpython_root: Path,
+    evidence: Any,
+    *,
+    source_overrides: Mapping[str, Path] | None = None,
+) -> GenericPathIR:
+    """Extract only the generic attribute mutation selected by the guard.
+
+    The ordinary ``STORE_ATTR`` implementation includes arbitrary
+    ``tp_setattro`` callbacks, descriptors, missing dictionaries, deletion,
+    and dictionary insertion.  The two supported specializations reach only
+    (1) an object-member cell replacement or (2) an existing inline-values
+    cell replacement.  This extractor binds the exact source statements on
+    those routes and leaves descriptor/layout/refcount adequacy explicit as
+    construction frontiers.
+    """
+
+    profile = _store_attr_source_profile(rule, evidence)
+    root = cpython_root.resolve()
+    overrides = {
+        relative: path.resolve()
+        for relative, path in (source_overrides or {}).items()
+    }
+    try:
+        index = _store_attr_effect_index(root, overrides)
+        generic_uop = _unique_region(index, "_STORE_ATTR", kinds=("op",))
+        set_attr = _unique_region(
+            index, "PyObject_SetAttr", kinds=("function",)
+        )
+        generic_wrapper = _unique_region(
+            index, "PyObject_GenericSetAttr", kinds=("function",)
+        )
+        generic_set = _unique_region(
+            index, "_PyObject_GenericSetAttrWithDict", kinds=("function",)
+        )
+        generic_regions: list[SourceEffectRegion] = [
+            generic_uop,
+            set_attr,
+            generic_wrapper,
+            generic_set,
+        ]
+        selected_generic: list[tuple[SourceEffectRegion, SourceEffect]] = []
+        extra_edges: list[SourceCallGraphEdge] = []
+
+        uop_effects = _store_required_effects(
+            generic_uop,
+            "bytecode entry/cleanup",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "PyObject_SetAttr",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "PyStackRef_CLOSE",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "PyStackRef_XCLOSE",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "ERROR_IF",
+        )
+        dispatch_effects = _store_required_effects(
+            set_attr,
+            "generic tp_setattro dispatch",
+            lambda effect: effect.kind == "branch"
+            and _branch_condition(effect) == "tp -> tp_setattro != NULL",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "tp -> tp_setattro",
+            lambda effect: effect.kind == "return"
+            and effect.subject == "err"
+            and _has_branch_outcome(
+                effect, "tp -> tp_setattro != NULL", "true"
+            ),
+        )
+        wrapper_effects = _store_required_effects(
+            generic_wrapper,
+            "generic-setattr wrapper",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "_PyObject_GenericSetAttrWithDict",
+            lambda effect: effect.kind == "return"
+            and "_PyObject_GenericSetAttrWithDict" in effect.subject,
+        )
+        selected_generic.extend((generic_uop, effect) for effect in uop_effects)
+        selected_generic.extend((set_attr, effect) for effect in dispatch_effects)
+        selected_generic.extend(
+            (generic_wrapper, effect) for effect in wrapper_effects
+        )
+        extra_edges.append(
+            _binding_edge(set_attr, dispatch_effects[1], generic_wrapper)
+        )
+
+        lookup_effects = _store_required_effects(
+            generic_set,
+            "descriptor lookup",
+            lambda effect: effect.kind == "call"
+            and effect.subject == "_PyType_LookupStackRefAndVersion",
+        )
+        selected_generic.extend((generic_set, effect) for effect in lookup_effects)
+
+        if profile == "object-slot":
+            member_set = _unique_region(
+                index, "member_set", kinds=("function",)
+            )
+            member_leaf = _unique_region(
+                index, "PyMember_SetOne", kinds=("function",)
+            )
+            generic_regions.extend((member_set, member_leaf))
+            descriptor_effects = _store_required_effects(
+                generic_set,
+                "object-slot descriptor dispatch",
+                lambda effect: effect.kind == "branch"
+                and _branch_condition(effect) == "descr != NULL",
+                lambda effect: effect.kind == "branch"
+                and _branch_condition(effect) == "f != NULL",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "f"
+                and _has_branch_outcome(effect, "f != NULL", "true"),
+            )
+            member_effects = _store_required_effects(
+                member_set,
+                "member descriptor leaf",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "descr_setcheck",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "PyMember_SetOne",
+                lambda effect: effect.kind == "return"
+                and "PyMember_SetOne" in effect.subject,
+            )
+            leaf_effects = _store_required_effects(
+                member_leaf,
+                "object member cell replacement",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "_PyMember_GetOffset",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "FT_ATOMIC_STORE_PTR_RELEASE"
+                and any("Py_XNewRef" in argument for argument in effect.arguments),
+                lambda effect: effect.kind == "call"
+                and effect.subject == "Py_XNewRef",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "Py_XDECREF"
+                and effect.arguments == ("oldv",),
+                lambda effect: effect.kind == "return"
+                and effect.subject.replace(" ", "") == "0",
+            )
+            selected_generic.extend(
+                (generic_set, effect) for effect in descriptor_effects
+            )
+            selected_generic.extend((member_set, effect) for effect in member_effects)
+            selected_generic.extend((member_leaf, effect) for effect in leaf_effects)
+            extra_edges.append(
+                _binding_edge(generic_set, descriptor_effects[2], member_set)
+            )
+        else:
+            store_entry = _unique_region(
+                index, "_PyObject_StoreInstanceAttribute", kinds=("function",)
+            )
+            inline_leaf = _unique_region(
+                index, "store_instance_attr_lock_held", kinds=("function",)
+            )
+            generic_regions.extend((store_entry, inline_leaf))
+            inline_dispatch = _store_required_effects(
+                generic_set,
+                "inline-values dispatch",
+                lambda effect: effect.kind == "branch"
+                and "Py_TPFLAGS_INLINE_VALUES" in _branch_condition(effect),
+                lambda effect: effect.kind == "call"
+                and effect.subject == "_PyObject_StoreInstanceAttribute",
+            )
+            # The repository's ordinary execution profile excludes the
+            # free-threaded retry branch.  Select the direct valid-inline
+            # source arm whose only controlling outcome is ``valid == true``.
+            store_effects = _store_required_effects(
+                store_entry,
+                "valid inline-values route",
+                lambda effect: effect.kind == "branch"
+                and "FT_ATOMIC_LOAD_UINT8" in _branch_condition(effect),
+                lambda effect: effect.kind == "call"
+                and effect.subject == "store_instance_attr_lock_held"
+                and _has_branch_outcome(
+                    effect, "! FT_ATOMIC_LOAD_UINT8", "false"
+                )
+                and not any(
+                    "dict == NULL" in condition
+                    for condition in effect.branch_conditions
+                ),
+            )
+            inline_effects = _store_required_effects(
+                inline_leaf,
+                "inline selected-cell mutation",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "insert_split_key",
+                lambda effect: effect.kind == "write"
+                and effect.subject == "old_value",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "FT_ATOMIC_STORE_PTR_RELEASE"
+                and any("values -> values [ ix ]" in item
+                        for item in effect.arguments),
+                lambda effect: effect.kind == "call"
+                and effect.subject == "_PyDictValues_AddToInsertionOrder",
+                lambda effect: effect.kind == "call"
+                and effect.subject == "Py_DECREF"
+                and effect.arguments == ("old_value",),
+                lambda effect: effect.kind == "return"
+                and effect.subject.replace(" ", "") == "0"
+                and _has_branch_outcome(effect, "ix == DKIX_EMPTY", "false"),
+            )
+            selected_generic.extend(
+                (generic_set, effect) for effect in inline_dispatch
+            )
+            selected_generic.extend((store_entry, effect) for effect in store_effects)
+            selected_generic.extend((inline_leaf, effect) for effect in inline_effects)
+
+        generic_region_tuple = tuple(dict.fromkeys(generic_regions))
+        generic_selected_tuple = tuple(dict.fromkeys(selected_generic))
+        generic_binding = index.bind_regions(
+            "store-attr-guard-selected-generic-mutation",
+            generic_region_tuple,
+            selected_effects=generic_selected_tuple,
+            selected_source_spans=_exact_selected_effect_spans(
+                generic_region_tuple, generic_selected_tuple
+            ),
+            call_edges=tuple(dict.fromkeys((
+                *_internal_call_edges(index, generic_region_tuple),
+                *extra_edges,
+            ))),
+            reject_unknown_calls=False,
+        )
+
+        _action, action_regions, action_edges = index.action_graph(
+            rule.name, max_call_depth=3
+        )
+        selected_action = tuple(
+            (region, effect)
+            for region in action_regions
+            for effect in region.effects
+        )
+        action_binding = index.bind_regions(
+            "store-attr-installed-fast-mutation",
+            action_regions,
+            selected_effects=selected_action,
+            selected_source_spans=_exact_selected_effect_spans(
+                tuple(action_regions), selected_action
+            ),
+            call_edges=action_edges,
+            reject_unknown_calls=True,
+        )
+        installer = index.installing(rule.name)
+        installs = tuple(
+            effect
+            for effect in installer.effects_of("install")
+            if effect.value == rule.name
+        )
+        if not installs:
+            raise GenericPathExtractionError(
+                "STORE_ATTR installation route disappeared"
+            )
+        route_pairs = tuple((installer, install) for install in installs)
+        route_binding = index.bind_regions(
+            "store-attr-installation-context",
+            (installer,),
+            selected_effects=route_pairs,
+            selected_source_spans=_exact_selected_effect_spans(
+                (installer,), route_pairs
+            ),
+            reject_unknown_calls=True,
+        )
+    except SourceEffectError as error:
+        raise GenericPathExtractionError(str(error)) from error
+
+    atoms = tuple(sorted({
+        effect.atomic_contract_id
+        for _, effect in (*generic_selected_tuple, *selected_action)
+        if effect.atomic_contract_id is not None
+    } | {
+        "guard-selected-attribute-mutation-route",
+        "attribute-fast-generic-mutation-agreement",
+    }))
+    source = SimpleNamespace(
+        transition_kind="guarded-attribute-store-source-branch",
+        semantic_atoms=atoms,
+        generic_bindings=(generic_binding,),
+        context_bindings=(action_binding, route_binding),
+        relational_bindings=(),
+        frontier_contracts=evidence.remaining_contracts,
+    )
+    promoted_evidence = SimpleNamespace(
+        guard_directed_source=source,
+        installation_invariant=evidence.installation_invariant,
+        stability_protocol=evidence.stability_protocol,
+        generic_operation=evidence.generic_operation,
+        evidence_kind="store-attr-source-slice",
+    )
+    return extract_construction_guard_directed_generic_path(
+        rule,
+        root,
+        promoted_evidence,
+        source_overrides=overrides,
     )
 
 

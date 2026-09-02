@@ -1,0 +1,305 @@
+{
+  "branch_residualization_kind": "selected-true-fixed-len-call",
+  "clight_ast_sha256": "26bcc338b753c834155b7b8cc2347fbdc66955ed9870fa57ca26376c223d21f1",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "3900bfd46f04faf8c75ac427302f6f6fe0d45c3df480bbf213a4c1aba435afcf",
+  "compcert_version": "3.17",
+  "conditionally_discharged_obligations": [
+    "generic-recursion-entry-and-restore-observation",
+    "generic-function-result-validation-observation"
+  ],
+  "context_frontiers": [
+    "callable-cache-len-provider-runtime-adequacy",
+    "generic-periodic-quiescence"
+  ],
+  "contract_derivation_ready": true,
+  "discharged_obligation": "same-length-query-and-boxing-observation",
+  "evidence_id": "708b6079337a7ea789a70c8619a12476ef7213cbade858357013eb327466534f",
+  "generic_path_binding_sha256": "3f3e386eaade6ed95e6ee3d6b6db401275c4c41310df9492ed8aecb29d23582d",
+  "generic_path_semantic_sha256": "87fa5827e85289723c68fe5cfa6f06d8e6768c14d8e8adea6bb925166f3fa7af",
+  "helper": null,
+  "observable_ir": {
+    "binding_sha256": "6085d2156d63802048f693c6d7c7eb562f9cdf0fe63231ccd276c38ce5ae2bec",
+    "cache_initializer_provider": "pycore_init_builtins",
+    "common_boxer_provider": "PyLong_FromSsize_t",
+    "common_length_provider": "PyObject_Size",
+    "context_frontiers": [
+      "callable-cache-len-provider-runtime-adequacy",
+      "generic-periodic-quiescence"
+    ],
+    "dataflow_kind": "same-object-size-result+negative-error+same-ssize-boxer",
+    "fast_guard_effect_protocol": "null-and-callable-cache-identity-before-length-action",
+    "fast_length_provider": "PyObject_Length",
+    "fast_provider": "_CALL_LEN",
+    "generic_only_observable_effects": [
+      "generic-recursion-entry-and-restore-observation",
+      "generic-function-result-validation-observation"
+    ],
+    "generic_path_predicates": [
+      [
+        "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+        "false"
+      ],
+      [
+        "opcode == INSTRUMENTED_CALL",
+        "false"
+      ]
+    ],
+    "generic_provider": "builtin_len",
+    "grammar_id": "cpython.call.fixed-len.guard-selected-length-and-boxing.v1",
+    "method_table_symbol": "builtin_methods",
+    "module_definition_symbol": "builtinsmodule",
+    "observable_preconditions": [
+      {
+        "binding_sha256": "4a2a511cc6389e358eb0c7d97c850e0ea9c61edda8903e40033d3effb8993d1a",
+        "normalized_condition": "recursion-entry-expression-evaluates-zero-and-restore-has-no-observable-effect",
+        "semantic_kind": "recursion-entry-success",
+        "semantic_sha256": "178c68f8e0a2af0deaa380c6d9e3f70196c2ebcd2fd868ee6a55f59711408507",
+        "source_expression": "( _Py_ReachedRecursionLimit ( tstate ) && _Py_CheckRecursiveCall ( tstate , where ) )",
+        "source_roles": [
+          "generic-route-native-entry-projection",
+          "generic-route-recursion-entry",
+          "generic-route-recursion-restore"
+        ]
+      },
+      {
+        "binding_sha256": "4f41149593f9e9460ef37a874bb35215d6a384cb0771cec5dde50c8fe212fb85",
+        "normalized_condition": "result-nonnull-xor-error-set",
+        "semantic_kind": "native-result-error-coherence",
+        "semantic_sha256": "b512c38ae80952d8a1dd57025771397e36711131f7500f31e31626ee12acd483",
+        "source_expression": "( res_o != NULL ) ^ ( _PyErr_Occurred ( tstate ) != NULL )",
+        "source_roles": [
+          "fast-action",
+          "generic-route-result-validation"
+        ]
+      }
+    ],
+    "observation_components": [
+      "argument-object",
+      "length-result-or-python-exception",
+      "boxed-result-or-python-exception"
+    ],
+    "schema_version": 1,
+    "semantic_sha256": "b26910d9dd1242641540bfe0cc28207a2f55209c3f38871c48aae121d933882f",
+    "source_slices": [
+      {
+        "end_line": 5014,
+        "role": "fast-action",
+        "semantic_sha256": "827b7f1b2bf692240fce452ecf05a17743a4bcbf2e7e28947a54262ddd96d669",
+        "source_file": "Python/bytecodes.c",
+        "source_sha256": "a67efb26f9639e57c67a5d46146c7dd2f97b94e0aef673a0d6b2ea038edb5bf2",
+        "start_line": 4997,
+        "symbol": "_CALL_LEN"
+      },
+      {
+        "end_line": 79,
+        "role": "fast-length-alias",
+        "semantic_sha256": "22f42ec5ec12f7f72ec79b93979f31277b6acf6c69f843d3e278789e966ecad5",
+        "source_file": "Objects/abstract.c",
+        "source_sha256": "0cbaeff986446b0483150bab99aa62ad00cf41ed4b359235c6972005a2c4d35a",
+        "start_line": 76,
+        "symbol": "PyObject_Length"
+      },
+      {
+        "end_line": 72,
+        "role": "common-length-provider",
+        "semantic_sha256": "9882f270b299798141756cfac083ad28587a356b7ded0ec160f984277c201ac1",
+        "source_file": "Objects/abstract.c",
+        "source_sha256": "b1c29ed67f28268ad6a65c99b217723dc77fcf2bd97d33ceee8e55764a94d2c3",
+        "start_line": 57,
+        "symbol": "PyObject_Size"
+      },
+      {
+        "end_line": 2009,
+        "role": "generic-len-provider",
+        "semantic_sha256": "4b97fd48aaa1090138515c8daa97d0677ebdcef62c85ae3eb86bf03c7504510d",
+        "source_file": "Python/bltinmodule.c",
+        "source_sha256": "60560c17db94ba613954806a0bcc7a2bf0ef8709d9ff8dbaa0221e217d5aa100",
+        "start_line": 1998,
+        "symbol": "builtin_len"
+      },
+      {
+        "end_line": 1577,
+        "role": "common-boxer-provider",
+        "semantic_sha256": "5ddcee0603a522b72654c968f0d8112aa3ddebfa26ffcffa3b16ad15085373dc",
+        "source_file": "Objects/longobject.c",
+        "source_sha256": "a6b71a13409ba2187ea6fead68cc474161470f3e9dd2fed7d41e1f3500c0e52b",
+        "start_line": 1574,
+        "symbol": "PyLong_FromSsize_t"
+      },
+      {
+        "end_line": 4995,
+        "role": "runtime-cache-guard",
+        "semantic_sha256": "a474f086d650beafd3deca0bd9aa13f31fe3a2fb601d7cbfd91e71110a83e01d",
+        "source_file": "Python/bytecodes.c",
+        "source_sha256": "0504d7723a944bc5e0f0a35d43e75e7fdbdc438d2f048dca4fd2bbf74ccf13f2",
+        "start_line": 4991,
+        "symbol": "_GUARD_CALLABLE_LEN"
+      },
+      {
+        "end_line": 943,
+        "role": "runtime-cache-initializer",
+        "semantic_sha256": "bf98e5c1ea655c0e692db0c5ab61b6310ef4bfc2ef8b71e07a8b56eeb3e0ea9b",
+        "source_file": "Python/pylifecycle.c",
+        "source_sha256": "fb62edaf2e20f0ff36bd3753cedce14b02921f4fb3f94e10948e1f45def0d0d5",
+        "start_line": 841,
+        "symbol": "pycore_init_builtins"
+      },
+      {
+        "end_line": 907,
+        "role": "builtin-len-methoddef",
+        "semantic_sha256": "08084a9d85af67bcf636fda6017b19b4d532573b49f591c1e967c6969215b937",
+        "source_file": "Python/clinic/bltinmodule.c.h",
+        "source_sha256": "c30e4a578a44efb8b409a68fcefe9462a1a57454869631cd3bae8183b4114021",
+        "start_line": 905,
+        "symbol": "BUILTIN_LEN_METHODDEF"
+      },
+      {
+        "end_line": 3494,
+        "role": "builtin-method-table",
+        "semantic_sha256": "480b8b742af09efbec636adf51ade04889485f5a29c7f1d734dca5cfe97815f4",
+        "source_file": "Python/bltinmodule.c",
+        "source_sha256": "274d3b1436445e0e9b440215c9a81a7f2aeae531e3445655d0d0ec37a21bd4bc",
+        "start_line": 3446,
+        "symbol": "builtin_methods"
+      },
+      {
+        "end_line": 3518,
+        "role": "builtin-module-definition",
+        "semantic_sha256": "0b2e1dee8bd6e09d92789e4e77681ab55fa76637d97701f8f88d4e1c3e2b5462",
+        "source_file": "Python/bltinmodule.c",
+        "source_sha256": "b792173fec09551bc9c4b96ebb830cf71b9308182891be3cfcbbcb40422da3ad",
+        "start_line": 3508,
+        "symbol": "builtinsmodule"
+      },
+      {
+        "end_line": 3528,
+        "role": "builtin-module-initialization",
+        "semantic_sha256": "bc7d946041847ad7797dc82e330d7be07ec2b8b2051c1b8b51e9b92e25f352db",
+        "source_file": "Python/bltinmodule.c",
+        "source_sha256": "48c2e367388febbe776c4749964cd98370f5f5e65fe306065e12525bb7e3cc68",
+        "start_line": 3521,
+        "symbol": "_PyBuiltin_Init"
+      },
+      {
+        "end_line": 802,
+        "role": "generic-route-generic-entry",
+        "semantic_sha256": "9181570591218634c8e39a0995b7cee2286dc7a5e580ff8503ee4016bf9c8366",
+        "source_file": "Python/ceval.c",
+        "source_sha256": "1801b3a28db61f4d40c4552ac3e7a11a50eac75a034eba8ddd036d94f6cca227",
+        "start_line": 746,
+        "symbol": "_Py_VectorCallInstrumentation_StackRefSteal"
+      },
+      {
+        "end_line": 329,
+        "role": "generic-route-vectorcall-provider",
+        "semantic_sha256": "cc5d1ec026dfae2cebcde392e02fa0de75662a85161017411108b6e424195fb5",
+        "source_file": "Objects/call.c",
+        "source_sha256": "2e0ba658e6f3836c762df0198fd64f4b72d246c7cbebc3203339c2edefb1ac63",
+        "start_line": 323,
+        "symbol": "PyObject_Vectorcall"
+      },
+      {
+        "end_line": 146,
+        "role": "generic-route-vectorcall-tstate",
+        "semantic_sha256": "8c397c722bee795c531315c43ede622717102a15e971c32df787b63bf88036c8",
+        "source_file": "Include/internal/pycore_call.h",
+        "source_sha256": "36a5c4102885b91596ab0c95725843cd3758d8397a390c7cb879fac8d61d6ff3",
+        "start_line": 129,
+        "symbol": "_PyObject_VectorcallTstate"
+      },
+      {
+        "end_line": 107,
+        "role": "generic-route-vectorcall-selector",
+        "semantic_sha256": "0594459df4b9a5a891b0460bb8075ead6b01515c179af9f4aa8d21e7afdf8af3",
+        "source_file": "Include/internal/pycore_call.h",
+        "source_sha256": "fd227c7cf4692f4eb7d9d2abc2d4104adaffcc33ebff3e8e0baed4aed2966d78",
+        "start_line": 91,
+        "symbol": "_PyVectorcall_FunctionInline"
+      },
+      {
+        "end_line": 122,
+        "role": "generic-route-vectorcall-constructor",
+        "semantic_sha256": "89496d514675eeda7382bc9c3e4ac7e666f80bc4b4d0a0064ea7bfcba9dbf471",
+        "source_file": "Objects/methodobject.c",
+        "source_sha256": "d8b16fd7cf628ec2086ffdc4c1d3d2893964ae287502ceb1d0b9b2b9befad7fb",
+        "start_line": 47,
+        "symbol": "PyCMethod_New"
+      },
+      {
+        "end_line": 540,
+        "role": "generic-route-selected-vectorcall",
+        "semantic_sha256": "1a7921432762e90213fe4dd2019160078c41e5d2852e4362b8aac067ee0f41e4",
+        "source_file": "Objects/methodobject.c",
+        "source_sha256": "d93bad6544da2462af979fcc89780abac3760ef76f1ffb6db98b60514ec3b1c9",
+        "start_line": 515,
+        "symbol": "cfunction_vectorcall_O"
+      },
+      {
+        "end_line": 432,
+        "role": "generic-route-native-entry-projection",
+        "semantic_sha256": "7469f6b469392cb1165e99e7f2119b0d5e32e1174468280d719cf7fd146da298",
+        "source_file": "Objects/methodobject.c",
+        "source_sha256": "83d504c47c3c2d9571411c69323310612ae4c36caf81b40b6849b3c389578613",
+        "start_line": 426,
+        "symbol": "cfunction_enter_call"
+      },
+      {
+        "end_line": 236,
+        "role": "generic-route-recursion-entry",
+        "semantic_sha256": "360521adcd71749a13e58df5aa51ea72036170443416f3fbd9c977317676d23c",
+        "source_file": "Include/internal/pycore_ceval.h",
+        "source_sha256": "1d351bf8bd4b952df01e953898a7b8e9eb655ed6e2bc3a8748acf468b096c313",
+        "start_line": 233,
+        "symbol": "_Py_EnterRecursiveCallTstate"
+      },
+      {
+        "end_line": 245,
+        "role": "generic-route-recursion-restore",
+        "semantic_sha256": "0b590e4a3334a122942e1e734b4cc896f6a352e3b23796433dc78940fea182b9",
+        "source_file": "Include/internal/pycore_ceval.h",
+        "source_sha256": "9dcfe89cecbf64382f443ceb2902b01673a515aeeaf774aa6a10a3a298966f77",
+        "start_line": 243,
+        "symbol": "_Py_LeaveRecursiveCallTstate"
+      },
+      {
+        "end_line": 71,
+        "role": "generic-route-result-validation",
+        "semantic_sha256": "42a0bb4388362cf6e1c054f0e0f358a42f76d44e58f71724e3fbd8cfb416b4c2",
+        "source_file": "Objects/call.c",
+        "source_sha256": "687a7c96de80ee6bf01e68ce4aea6e58fe2eac9e750e244fa62767720692f125",
+        "start_line": 25,
+        "symbol": "_Py_CheckFunctionResult"
+      }
+    ],
+    "variant_id": "fixed-len-one"
+  },
+  "observation_model_id": "cpython.call.fixed-len.same-length-result-boxing-and-exception.v1",
+  "operation": "fixed-len-one-guard-selected-observation",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedLenCallClightCertificate",
+  "rocq_certificate_sha256": "d7259e1e5b17abe6f7e0f354ccaef62b46fdd2457bc9708a4e9d1a42b0d35df8",
+  "rocq_checked_pair": "extracted_checked_len_observation_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "a55520367aa501b8e08e6bb1511ccaed1d43bf5e2d27f74621cf1097b0395737",
+  "rocq_identity_theorem": "extracted_len_observation_clight_identity",
+  "rocq_relational_theorem": "extracted_len_observation_execution_agreement",
+  "rocq_residual_checked_pair": "extracted_checked_len_residual_pair",
+  "rocq_residual_identity_theorem": "extracted_len_residual_clight_identity",
+  "rocq_residual_relational_theorem": "extracted_len_residual_execution_agreement",
+  "schema_version": 1,
+  "source_normalization_profile": "cpython.call.guard-selected-len+same-object-size-and-boxing.v1",
+  "source_projection_kind": "same-opaque-object-size-call+negative-error-branch+same-opaque-ssize-boxer+typed-admissible-generic-residual",
+  "status": "guard-selected-len-call-clight-kernel-checked",
+  "value_domain": "fixed-purpose-native-call",
+  "variant_id": "fixed-len-one"
+}

@@ -1,0 +1,411 @@
+{
+  "clight_ast_sha256": "8fce89861b221af1dd8cc703c418d1261ddd8f2e9a10b62cf995fdfe34379474",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "5f133eaa3b2a3638f84671ebd7b7a7bb36ef687167ee65e8035865a906d55179",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "ba4568dc5dc63793b2e31e7c1ea88766dbfe6df85f2005ffe3134a1952ad2a70",
+  "fast_body_sha256": "f842d31d3a4818d544702bef82c6a21083998162fa1881b30edcddf3cdda4b5d",
+  "fast_entry_symbol": "_LOAD_GLOBAL_MODULE",
+  "fast_macro_body_sha256": "f842d31d3a4818d544702bef82c6a21083998162fa1881b30edcddf3cdda4b5d",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 2355,
+  "fast_source_end_line": 2318,
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 2317,
+  "generic_dispatch_symbol": "_LOAD_GLOBAL",
+  "generic_path_binding_sha256": "03ff78c542cada62c8f82bb013b0c3e0ef3f41c11b3af6ed3f93203a52fa12ca",
+  "generic_path_semantic_sha256": "ae14c182d70787b8f0dcb3560e9a328c3d429d0618a78718f4e3d02212187f09",
+  "guard_scope": "exact-globals+stable-version+nonnull-installed-cell",
+  "helper": null,
+  "installation_provenance": [
+    "Python/specialize.c:1399 (specialize_load_global_lock_held)"
+  ],
+  "installation_semantic_sha256": "3066706a7f4d923d28795b45fb577d2a96216a82a13074f57d8a1be521b44cec",
+  "lookup_normalization": "generic-globals-lookup-to-installed-selected-cell",
+  "macro_effect_semantic_sha256": "5442a4b9a2fb44d7ac3d8388a71b2a812c10c281de82839e1f854b6f7988bb77",
+  "macro_effect_source_witness_sha256": "2069aafe99f54cc1a2215ba9ca1f0bef7780fcda2036b600aac797d87e5f0957",
+  "macro_input_extent": [
+    0,
+    0,
+    0
+  ],
+  "macro_output_extent": [
+    1,
+    0,
+    1
+  ],
+  "observation_model_id": "cpython-guard-selected-load-global-cell-newref-null-stack.v1",
+  "operation": "ordered-global-lookup",
+  "result_observation": "same-logical-new-reference+success",
+  "retained_frontier_contracts": [
+    "a nonzero watched dictionary keys version changes whenever name-to-index routing or globals absence changes",
+    "the cached index selected at installation continues to denote the bytecode name while the corresponding keys version matches"
+  ],
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedLoadGlobalClightCertificate",
+  "rocq_certificate_sha256": "fd7c06ec1430360d17123caceb16b8348cb4de729fb45d3d13d7d7da17e14b9e",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_generic_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_module_name": "LoadGlobalModuleCompCertExtracted",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_LOAD_GLOBAL_MODULE",
+      [],
+      "Python/bytecodes.c",
+      2317,
+      "f842d31d3a4818d544702bef82c6a21083998162fa1881b30edcddf3cdda4b5d"
+    ],
+    [
+      "_LOAD_GLOBAL_MODULE",
+      [],
+      "Python/bytecodes.c",
+      2317,
+      "f842d31d3a4818d544702bef82c6a21083998162fa1881b30edcddf3cdda4b5d"
+    ],
+    [
+      "_LOAD_GLOBAL_MODULE",
+      [],
+      "Python/bytecodes.c",
+      2317,
+      "f842d31d3a4818d544702bef82c6a21083998162fa1881b30edcddf3cdda4b5d"
+    ]
+  ],
+  "schema_version": 1,
+  "selected_namespace": "globals",
+  "source_normalization_bindings": [
+    [
+      "generic-transition-1",
+      "load-global-guard-selected-generic-branch",
+      "Python/bytecodes.c",
+      2288,
+      2288,
+      "5d38dea4ee86814b4acf095a4795ae6f645e654d0a3ebbcc706adde58b582bb1"
+    ],
+    [
+      "generic-transition-2",
+      "load-global-guard-selected-generic-branch",
+      "Python/bytecodes.c",
+      2289,
+      2289,
+      "aaa3af603271f4abab6d7c7962aa03e8e9dc4857c285ddc118d4356985d961eb"
+    ],
+    [
+      "generic-transition-3",
+      "load-global-guard-selected-generic-branch",
+      "Python/bytecodes.c",
+      2291,
+      2291,
+      "809964ee5ac4a59e31a10fce23b44866f41d997930d123623d6340239bb5b0e5"
+    ],
+    [
+      "generic-transition-4",
+      "load-global-guard-selected-generic-branch",
+      "Python/ceval.c",
+      3647,
+      3647,
+      "a4088998a59eec4b57d16313a024bc7aeafacebb263605763f9769cc21ebf8cc"
+    ],
+    [
+      "generic-transition-5",
+      "load-global-guard-selected-generic-branch",
+      "Python/ceval.c",
+      3648,
+      3648,
+      "2c1134ff3212eb8839695b80c6906ae9610a668049c89b7749bae0e3babc718a"
+    ],
+    [
+      "generic-transition-6",
+      "load-global-guard-selected-generic-branch",
+      "Objects/dictobject.c",
+      2746,
+      2746,
+      "b4074a6eb5951a5f57ab3101c91d4536499a11bcd5c5df0f105fda3eae840587"
+    ],
+    [
+      "generic-transition-7",
+      "load-global-guard-selected-generic-branch",
+      "Objects/dictobject.c",
+      2747,
+      2747,
+      "077ca26db97d4de57dd51fee02222e21a8a9f2413d06faf6afb48b43da6a5e03"
+    ],
+    [
+      "generic-transition-8",
+      "load-global-guard-selected-generic-branch",
+      "Objects/dictobject.c",
+      2753,
+      2753,
+      "ea434bcb0f7b3d250234b3c0560f9e1ad16c489ada466dc27d2f060a764894d8"
+    ],
+    [
+      "generic-transition-9",
+      "load-global-guard-selected-generic-branch",
+      "Objects/dictobject.c",
+      2754,
+      2754,
+      "b1fca8247085fb25b8031c613bde9f945c1db99cb97e90fb4e8af407e8cbafbf"
+    ],
+    [
+      "generic-transition-10",
+      "load-global-guard-selected-generic-branch",
+      "Objects/dictobject.c",
+      2757,
+      2757,
+      "4c264ea963addac2791f70979b94a27e9f865be1feb92e0c4d83103dd226d1db"
+    ],
+    [
+      "generic-transition-11",
+      "load-global-guard-selected-generic-branch",
+      "Objects/dictobject.c",
+      2758,
+      2758,
+      "ecb3ab763f00631fa730b8fdc8a9c67eca97e7fe5047e5ed1d1d89e08fcfffcd"
+    ],
+    [
+      "generic-transition-12",
+      "load-global-guard-selected-generic-branch",
+      "Python/ceval.c",
+      3651,
+      3651,
+      "55c20ecd300abc501a123ba51862dd7964cfca2e57bf888d763d14788e8e6c6c"
+    ],
+    [
+      "generic-transition-13",
+      "load-global-guard-selected-generic-branch",
+      "Python/ceval.c",
+      3683,
+      3683,
+      "e1ae807528904834735dcd0ef7b3517d4f898e00d73632a51ab8cc36e530a075"
+    ],
+    [
+      "generic-transition-14",
+      "load-global-guard-selected-generic-branch",
+      "Python/ceval.c",
+      3684,
+      3684,
+      "38ed836750c89768a1d8415aa1f320cabe1e66eb2db9de36fb78fcbd65f7ee7b"
+    ],
+    [
+      "specialization-context-15",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2356,
+      2356,
+      "3a191d52ff36ecad59dcba7d32615fe28b9d559a6fbe9c0a5cc72d55dae3392c"
+    ],
+    [
+      "specialization-context-16",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2357,
+      2357,
+      "cd991b9ffa95c84d3859e88d5d2fa00f543eb9361818ea62085ef72a43462d27"
+    ],
+    [
+      "specialization-context-17",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2358,
+      2358,
+      "796b8780b381468da429dd47c5ae20b7404e509358688fa2ef0892b4c3d56cb8"
+    ],
+    [
+      "specialization-context-18",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2359,
+      2359,
+      "f4dbdad4212f8a261e629e44e270803f541205805812c78d01aa205e626ac067"
+    ],
+    [
+      "specialization-context-19",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2316,
+      2316,
+      "055fecfe402512c0d38aef87c00a1528a7130778b058ee69800cd9a858425936"
+    ],
+    [
+      "specialization-context-20",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2318,
+      2318,
+      "ab3e8688f14de3031211cac9f22e336c9b3f394aeac50fcc3e2a4fd4ada771e7"
+    ],
+    [
+      "specialization-context-21",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2319,
+      2319,
+      "305e90992a4b493cab0ea4eb32da335f0ceff50010e7f3d37eeae76390f5433b"
+    ],
+    [
+      "specialization-context-22",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2320,
+      2320,
+      "16214aacae941a6acc5cb61a7ed0da5335103c707f2b58d19bf461edfeaa9b0c"
+    ],
+    [
+      "specialization-context-23",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2321,
+      2321,
+      "790048eed2ddfb5ea8b00fd9633b8b523201c09c1d01239c8646aba34f9640f4"
+    ],
+    [
+      "specialization-context-24",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2322,
+      2322,
+      "4268c22df16186e9f6422b4df754356b844e1f06a184ee632a1ce59769d34131"
+    ],
+    [
+      "specialization-context-25",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2323,
+      2323,
+      "7858a97e69bfacb9556bf9e90be5befc01024efb5f882af07a2d498a40b90f42"
+    ],
+    [
+      "specialization-context-26",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2324,
+      2324,
+      "16659433ec6948bf22a7b28c196380b9a5ce6cf6540f5c6eaff46664f2818a80"
+    ],
+    [
+      "specialization-context-27",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2325,
+      2325,
+      "ee82f08e3aef2af18ba1279cda9179e2c1460c560a7c89af218f83fb0f668720"
+    ],
+    [
+      "specialization-context-28",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2326,
+      2326,
+      "47469caf94203f9c85ef1df8f90de77f3b96f7f9707507ebe401e10beb011c8e"
+    ],
+    [
+      "specialization-context-29",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2328,
+      2328,
+      "381869b817ec971a02e27071e069b02fcbf33ae657da77eabc60c8f04bb532c0"
+    ],
+    [
+      "specialization-context-30",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2329,
+      2329,
+      "7beb52595c101a62b13704375985ad9ddbbd342bfe23f58d34d8b550cd4cac77"
+    ],
+    [
+      "specialization-context-31",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2331,
+      2331,
+      "cb2c099884c983de72f91f3d3bc21d29c0b927088aff90f1be63c1acf726f751"
+    ],
+    [
+      "specialization-context-32",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2333,
+      2333,
+      "9f0873c7b3c42dd53aeee665c680246736f929ea3696b4139ebe7d1e2820ce84"
+    ],
+    [
+      "specialization-context-33",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2295,
+      2295,
+      "70d536dca045d961cd99caafb172306c45c3c52879a900663032244c18490192"
+    ],
+    [
+      "specialization-context-34",
+      "load-global-installed-fast-action",
+      "Python/bytecodes.c",
+      2296,
+      2296,
+      "b0bbeff53a7ef617df80fd0825485d517bc0bfe36e5d4a6199f60924a2930e48"
+    ],
+    [
+      "specialization-context-35",
+      "load-global-installation-context",
+      "Python/specialize.c",
+      1362,
+      1362,
+      "dba5e1366bfb997634ac9d9dd6fd54306d2f2542734ebb055f96c1cb61a4f6c6"
+    ],
+    [
+      "specialization-context-36",
+      "load-global-installation-context",
+      "Python/specialize.c",
+      1368,
+      1368,
+      "6f97fef6cb74dbf6921218c4372c13e79ad76b8a5c2b660cc0110fc6b0be5c12"
+    ],
+    [
+      "specialization-context-37",
+      "load-global-installation-context",
+      "Python/specialize.c",
+      1377,
+      1377,
+      "83ed311d386e19761d0fbd8c411111bfc22c07b7f3ffb6de5e747a7ed5c1d191"
+    ],
+    [
+      "specialization-context-38",
+      "load-global-installation-context",
+      "Python/specialize.c",
+      1383,
+      1383,
+      "b9c97d7dc63ce75f4ae1f81c664d184cca5003e482af0b43b4230c7b89e589a3"
+    ],
+    [
+      "specialization-context-39",
+      "load-global-installation-context",
+      "Python/specialize.c",
+      1399,
+      1399,
+      "83f33dced9737242ad06f01eebb72ee409e1d55e46bb2dce08617389614dde64"
+    ]
+  ],
+  "source_normalization_profile": "cpython.load-global.guard-selected-cell+newref+conditional-null.v1",
+  "source_profile": "exact-globals-hit",
+  "stack_observation": "zero-input+one-result+conditional-null-tail",
+  "status": "clight-guard-selected-load-global-observation-kernel-checked",
+  "value_domain": "load-global-source-slice",
+  "variant_id": "globals-hit"
+}

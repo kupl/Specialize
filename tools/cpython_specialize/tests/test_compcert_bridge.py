@@ -9491,6 +9491,7 @@ class GuardSelectedNonPythonCallClightIntegrationTests(unittest.TestCase):
         self,
     ) -> None:
         source = render_guard_selected_non_python_call_slice(
+            variant_id="general-vectorcall",
             periodic_provider="opaque_pending_provider",
             provider_arity=1,
             periodic_shape="eval-breaker-gated-provider",

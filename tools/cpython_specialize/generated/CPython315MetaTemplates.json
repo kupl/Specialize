@@ -1,51 +1,51 @@
 {
   "excluded_templates": [
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "call.exact-builtin-class-one-arg.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "call.exact-cfunction-fastcall.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "call.exact-method-descriptor.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "call.extended-non-python-direct.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "call.fixed-purpose-native-one-arg.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "call.fixed-purpose-observable-completion.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "call.keyword-non-python-vectorcall.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "call.non-python-general-vectorcall.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "control-flow.backward-transfer.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "control-flow.resume-maintenance.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "load-const.producer-selected-stackref.v1"
     },
     {
-      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four TODO3 meta-templates",
+      "reason": "requires a distinct vectorcall/control/mutation/producer schema; not forced into the four historical meta-templates",
       "template_id": "mutation.store-subscr-direct.v1"
     }
   ],
@@ -1368,6 +1368,6 @@
     "unique_shared_proof_body_count": 4
   },
   "production_status": "superseded-by-effect-ir-goal-synthesis",
-  "report_id": "6c8a917eaef359ebbc4a877378bd1523b177c50c26d85ffc56dacc44f99eb4f4",
+  "report_id": "17f9c67567f72eac657e3ba2098ebb79c138df1a61806d732fb58797737fa204",
   "schema_version": 2
 }

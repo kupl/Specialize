@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,7 @@ from .installations import BranchFact, build_installation_report
 from .version_invalidation import build_version_invalidation_report
 
 
-SUBSCRIPT_GETITEM_CONSTRUCTION_SCHEMA_VERSION = 3
+SUBSCRIPT_GETITEM_CONSTRUCTION_SCHEMA_VERSION = 4
 TARGET = "BINARY_OP_SUBSCR_GETITEM"
 
 
@@ -102,6 +103,55 @@ class ExecutionEvidence:
     fast_outputs: tuple[str, ...]
     trusted_contract: str
     execution_protocol: str
+    has_recursion_guard: bool
+
+
+@dataclass(frozen=True)
+class SelectedSourceSlice:
+    role: str
+    source_file: str
+    start_line: int
+    end_line: int
+    content_sha256: str
+    semantic_fact: str
+
+
+@dataclass(frozen=True)
+class GenericRecursionEvidence:
+    selected_call_chain: tuple[str, ...]
+    selected_source_slices: tuple[SelectedSourceSlice, ...]
+    mapping_dispatch_line: int
+    mapping_slot_line: int
+    vectorcall_line: int
+    eval_vector_line: int
+    eval_frame_line: int
+    start_frame_line: int
+    enter_recursive_line: int
+    recursive_check_line: int
+    recursion_error_line: int
+    generic_entry_checks_recursion: bool
+    specialized_push_decrements_without_check: bool
+
+
+@dataclass(frozen=True)
+class VerificationResult:
+    target: str
+    status: str
+    theorem: str
+    reason: str | None
+    missing_source_guard: str | None
+    counterexample_theorem: str | None
+
+
+@dataclass(frozen=True)
+class VerificationFailureRegion:
+    target: str
+    classification: str
+    state_predicate: str
+    generic_observation: str
+    specialized_observation: str
+    witness_theorem: str
+    bug_classification: bool
 
 
 @dataclass(frozen=True)
@@ -134,7 +184,10 @@ class SubscriptGetitemConstructionReport:
     installation: InstallationEvidence
     cache_constructor: CacheConstructorEvidence
     execution: ExecutionEvidence
+    generic_execution: GenericRecursionEvidence
     invalidation: InvalidationEvidence
+    verification_result: VerificationResult
+    verification_failure_regions: tuple[VerificationFailureRegion, ...]
     remaining_trusted_contracts: tuple[str, ...]
 
     def to_dict(self) -> dict[str, Any]:
@@ -147,6 +200,115 @@ def _function_source_line(tokens: list[Any], name: str) -> int:
             continue
         return token.line
     raise CacheConstructionError(f"function definition not found: {name}")
+
+
+def _function_span(tokens: list[Any], name: str) -> tuple[int, int, list[Any]]:
+    matches: list[tuple[int, int, list[Any]]] = []
+    for index, token in enumerate(tokens[:-1]):
+        if token.text != name or tokens[index + 1].text != "(":
+            continue
+        parameters_close = _matching(tokens, index + 1, "(", ")")
+        if (
+            parameters_close + 1 >= len(tokens)
+            or tokens[parameters_close + 1].text != "{"
+        ):
+            continue
+        body_close = _matching(tokens, parameters_close + 1, "{", "}")
+        matches.append(
+            (
+                token.line,
+                tokens[body_close].line,
+                tokens[parameters_close + 2 : body_close],
+            )
+        )
+    if len(matches) != 1:
+        raise CacheConstructionError(
+            f"expected one function definition {name}, got {len(matches)}"
+        )
+    return matches[0]
+
+
+def _dsl_block_span(
+    tokens: list[Any], construct: str, argument: str
+) -> tuple[int, int, list[Any]]:
+    matches: list[tuple[int, int, list[Any]]] = []
+    for index, token in enumerate(tokens[:-1]):
+        if token.text != construct or tokens[index + 1].text != "(":
+            continue
+        close = _matching(tokens, index + 1, "(", ")")
+        if _render(tokens[index + 2 : close]) != argument:
+            continue
+        if close + 1 >= len(tokens) or tokens[close + 1].text != "{":
+            continue
+        body_close = _matching(tokens, close + 1, "{", "}")
+        matches.append(
+            (
+                token.line,
+                tokens[body_close].line,
+                tokens[close + 2 : body_close],
+            )
+        )
+    if len(matches) != 1:
+        raise CacheConstructionError(
+            f"expected one {construct}({argument}) block, got {len(matches)}"
+        )
+    return matches[0]
+
+
+def _source_slice(
+    root: Path,
+    role: str,
+    source_file: str,
+    start_line: int,
+    end_line: int,
+    semantic_fact: str,
+) -> SelectedSourceSlice:
+    path = root / source_file
+    lines = path.read_text().splitlines(keepends=True)
+    if (
+        start_line < 1
+        or end_line < start_line
+        or end_line > len(lines)
+    ):
+        raise CacheConstructionError(
+            f"invalid selected source slice {source_file}:{start_line}-{end_line}"
+        )
+    content = "".join(lines[start_line - 1 : end_line])
+    return SelectedSourceSlice(
+        role=role,
+        source_file=source_file,
+        start_line=start_line,
+        end_line=end_line,
+        content_sha256=hashlib.sha256(content.encode()).hexdigest(),
+        semantic_fact=semantic_fact,
+    )
+
+
+def _one_call_line(
+    tokens: list[Any], name: str, expected_arguments: tuple[str, ...]
+) -> int:
+    matches = tuple(
+        token.line
+        for token, arguments in _calls(tokens, name)
+        if tuple(_render(argument) for argument in arguments)
+        == expected_arguments
+    )
+    if len(matches) != 1:
+        raise CacheConstructionError(
+            f"expected one selected call {name}{expected_arguments}, "
+            f"got {len(matches)}"
+        )
+    return matches[0]
+
+
+def _contains_in_order(text: str, fragments: tuple[str, ...]) -> bool:
+    position = -1
+    for fragment in fragments:
+        following = text.find(fragment, position + 1)
+        if following < 0:
+            return False
+        position = following
+    return True
 
 
 def _unique_call(
@@ -539,23 +701,41 @@ def _cache_constructor_evidence(session: Any) -> CacheConstructorEvidence:
 
 def _execution_evidence(session: Any, target: str) -> ExecutionEvidence:
     rule = extract_from_session(session, target)
-    retained_parts = (
+    retained_prefix = (
         "_RECORD_NOS",
         "unused/5",
         "_CHECK_PEP_523",
         "_BINARY_OP_SUBSCR_CHECK_FUNC",
+    )
+    retained_suffix = (
         "_BINARY_OP_SUBSCR_INIT_CALL",
         "_PUSH_FRAME",
     )
-    all_deopt_parts = retained_parts[1:]
     parts = tuple(part.name for part in rule.parts)
-    if parts == retained_parts:
-        execution_protocol = "python-frame-entry-two-positional"
+    has_recursion_guard = "_CHECK_RECURSION_REMAINING" in parts
+    expected_parts = (
+        *retained_prefix,
+        *(("_CHECK_RECURSION_REMAINING",) if has_recursion_guard else ()),
+        *retained_suffix,
+    )
+    all_deopt_parts = expected_parts[1:]
+    if parts == expected_parts:
+        execution_protocol = (
+            "python-frame-entry-two-positional-guarded"
+            if has_recursion_guard
+            else "python-frame-entry-two-positional"
+        )
         first_guard_condition = "IS_PEP523_HOOKED ( tstate )"
-        guard_exit_kinds = ("DEOPT_IF", "EXIT_IF", "EXIT_IF", "EXIT_IF", "EXIT_IF")
+        guard_exit_kinds = (
+            "DEOPT_IF", "EXIT_IF", "EXIT_IF", "EXIT_IF", "EXIT_IF"
+        )
         action_inputs = ("nos", "tos")
     elif parts == all_deopt_parts:
-        execution_protocol = "python-frame-entry-two-positional-all-deopt"
+        execution_protocol = (
+            "python-frame-entry-two-positional-guarded-all-deopt"
+            if has_recursion_guard
+            else "python-frame-entry-two-positional-all-deopt"
+        )
         first_guard_condition = "tstate -> interp -> eval_frame"
         guard_exit_kinds = ("DEOPT_IF",) * 5
         action_inputs = ()
@@ -563,7 +743,7 @@ def _execution_evidence(session: Any, target: str) -> ExecutionEvidence:
         raise CacheConstructionError(f"{target} macro expansion changed")
     if rule.family != "BINARY_OP" or rule.deopt.target != "BINARY_OP":
         raise CacheConstructionError(f"{target} family/deopt changed")
-    expected_guards = (
+    expected_guards = [
         ("_CHECK_PEP_523", first_guard_condition, (), guard_exit_kinds[0]),
         (
             "_BINARY_OP_SUBSCR_CHECK_FUNC",
@@ -581,12 +761,21 @@ def _execution_evidence(session: Any, target: str) -> ExecutionEvidence:
             "! _PyThreadState_HasStackSpace ( tstate , code -> co_framesize )",
             (1,), guard_exit_kinds[4],
         ),
-    )
+    ]
+    if has_recursion_guard:
+        expected_guards.append(
+            (
+                "_CHECK_RECURSION_REMAINING",
+                "tstate -> py_recursion_remaining <= 1",
+                (),
+                "DEOPT_IF",
+            )
+        )
     actual_guards = tuple(
         (guard.uop, guard.condition, guard.stack_offsets, guard.exit_kind)
         for guard in rule.guards
     )
-    if actual_guards != expected_guards:
+    if actual_guards != tuple(expected_guards):
         raise CacheConstructionError(f"{target} execution guards changed")
     if rule.runtime_effects:
         raise CacheConstructionError(f"{target} gained a modeled runtime effect")
@@ -662,6 +851,293 @@ def _execution_evidence(session: Any, target: str) -> ExecutionEvidence:
         fast_outputs=action.outputs,
         trusted_contract=action.trusted_contract,
         execution_protocol=execution_protocol,
+        has_recursion_guard=has_recursion_guard,
+    )
+
+
+def _generic_recursion_evidence(
+    session: Any, execution: ExecutionEvidence
+) -> GenericRecursionEvidence:
+    """Bind only the generic path reachable under the getitem installer.
+
+    The path is intentionally not a whole-implementation parse.  The cache
+    construction already restricts the descriptor to an exact, version-valid
+    Python function.  Starting from that fact, this extractor follows only
+    the NB_SUBSCR mapping slot, the generated ``slot_mp_subscript`` wrapper,
+    Python vectorcall, frame evaluation, and its recursion boundary.
+    """
+
+    root = session.cpython_root
+    lexer = session.analyzer.lexer
+
+    def tokens(relative: str) -> list[Any]:
+        path = root / relative
+        return _significant(
+            lexer.tokenize(path.read_text(), filename=str(path)), lexer
+        )
+
+    ceval_tokens = tokens("Python/ceval.c")
+    bytecode_tokens = tokens("Python/bytecodes.c")
+    macro_tokens = tokens("Python/ceval_macros.h")
+    abstract_tokens = tokens("Objects/abstract.c")
+    type_tokens = tokens("Objects/typeobject.c")
+    call_tokens = tokens("Objects/call.c")
+    call_header_tokens = tokens("Include/internal/pycore_call.h")
+
+    dispatch_candidates = tuple(
+        token.line
+        for index, token in enumerate(ceval_tokens[:-4])
+        if tuple(item.text for item in ceval_tokens[index : index + 5])
+        == ("[", "NB_SUBSCR", "]", "=", "PyObject_GetItem")
+    )
+    if len(dispatch_candidates) != 1:
+        raise CacheConstructionError("NB_SUBSCR dispatch binding changed")
+    dispatch_line = dispatch_candidates[0]
+
+    getitem_start, getitem_end, getitem_body = _function_span(
+        abstract_tokens, "PyObject_GetItem"
+    )
+    getitem_text = _render(getitem_body)
+    if not _contains_in_order(
+        getitem_text,
+        (
+            "m = Py_TYPE ( o ) -> tp_as_mapping",
+            "if ( m && m -> mp_subscript )",
+            "item = m -> mp_subscript ( o , key )",
+            "_Py_CheckSlotResult ( o , \"__getitem__\" , item != NULL )",
+            "return item",
+        ),
+    ):
+        raise CacheConstructionError(
+            "guard-selected PyObject_GetItem mapping path changed"
+        )
+    mapping_slot_line = next(
+        token.line
+        for index, token in enumerate(getitem_body[:-3])
+        if tuple(item.text for item in getitem_body[index : index + 4])
+        == ("m", "->", "mp_subscript", "(")
+    )
+
+    slot_lines = tuple(
+        token.line
+        for token, arguments in _calls(type_tokens, "SLOT1")
+        if tuple(_render(argument) for argument in arguments)
+        == ("slot_mp_subscript", "__getitem__", "PyObject *")
+    )
+    if len(slot_lines) != 1:
+        raise CacheConstructionError("slot_mp_subscript SLOT1 expansion changed")
+    slot_line = slot_lines[0]
+
+    method_start, method_end, method_body = _function_span(
+        type_tokens, "vectorcall_method"
+    )
+    method_text = _render(method_body)
+    if not _contains_in_order(
+        method_text,
+        (
+            "self = args [ 0 ]",
+            "unbound = lookup_method ( self , name , & cref . ref )",
+            "if ( unbound >= 0 )",
+            "func = PyStackRef_AsPyObjectBorrow ( cref . ref )",
+            "retval = vectorcall_unbound ( tstate , unbound , func , args , nargs )",
+            "return retval",
+        ),
+    ):
+        raise CacheConstructionError("selected vectorcall_method path changed")
+
+    unbound_start, unbound_end, unbound_body = _function_span(
+        type_tokens, "vectorcall_unbound"
+    )
+    unbound_text = _render(unbound_body)
+    if not _contains_in_order(
+        unbound_text,
+        (
+            "nargsf = nargs",
+            "if ( ! unbound )",
+            "args ++",
+            "nargsf = nargsf - 1 + PY_VECTORCALL_ARGUMENTS_OFFSET",
+            "return _PyObject_VectorcallTstate ( tstate , func , args , nargsf , NULL )",
+        ),
+    ):
+        raise CacheConstructionError("selected vectorcall_unbound path changed")
+    vectorcall_line = _one_call_line(
+        unbound_body,
+        "_PyObject_VectorcallTstate",
+        ("tstate", "func", "args", "nargsf", "NULL"),
+    )
+
+    object_vector_start, object_vector_end, object_vector_body = _function_span(
+        call_header_tokens, "_PyObject_VectorcallTstate"
+    )
+    object_vector_text = _render(object_vector_body)
+    if not _contains_in_order(
+        object_vector_text,
+        (
+            "func = _PyVectorcall_FunctionInline ( callable )",
+            "if ( func == NULL )",
+            "res = func ( callable , args , nargsf , kwnames )",
+            "return _Py_CheckFunctionResult ( tstate , callable , res , NULL )",
+        ),
+    ):
+        raise CacheConstructionError("selected object vectorcall path changed")
+
+    function_start, function_end, function_body = _function_span(
+        call_tokens, "_PyFunction_Vectorcall"
+    )
+    function_text = _render(function_body)
+    if (
+        "assert ( PyFunction_Check ( func ) )" not in function_text
+        or function_text.count("_PyEval_Vector ( tstate , f") != 2
+    ):
+        raise CacheConstructionError("Python function vectorcall path changed")
+    eval_vector_line = min(
+        token.line for token, _ in _calls(function_body, "_PyEval_Vector")
+    )
+
+    eval_start, eval_end, eval_body = _function_span(
+        ceval_tokens, "_PyEval_Vector"
+    )
+    eval_text = _render(eval_body)
+    if not _contains_in_order(
+        eval_text,
+        (
+            "frame = _PyEvalFramePushAndInit",
+            "if ( frame == NULL )",
+            "return NULL",
+            "return _PyEval_EvalFrame ( tstate , frame , 0 )",
+        ),
+    ):
+        raise CacheConstructionError("selected Python frame evaluation changed")
+    eval_frame_line = _one_call_line(
+        eval_body, "_PyEval_EvalFrame", ("tstate", "frame", "0")
+    )
+
+    start_line, start_end, start_body = _dsl_block_span(
+        bytecode_tokens, "label", "start_frame"
+    )
+    start_text = _render(start_body)
+    if not _contains_in_order(
+        start_text,
+        (
+            "too_deep = _Py_EnterRecursivePy ( tstate )",
+            "if ( too_deep )",
+            "goto exit_unwind_notrace",
+        ),
+    ):
+        raise CacheConstructionError("start_frame recursion boundary changed")
+    enter_line = _one_call_line(
+        start_body, "_Py_EnterRecursivePy", ("tstate",)
+    )
+
+    enter_start, enter_end, enter_body = _function_span(
+        macro_tokens, "_Py_EnterRecursivePy"
+    )
+    enter_text = _render(enter_body)
+    if not _contains_in_order(
+        enter_text,
+        (
+            "tstate -> py_recursion_remaining -- <= 0",
+            "_Py_CheckRecursiveCallPy ( tstate )",
+        ),
+    ):
+        raise CacheConstructionError("Python recursion entry predicate changed")
+    recursive_check_line = _one_call_line(
+        enter_body, "_Py_CheckRecursiveCallPy", ("tstate",)
+    )
+
+    check_start, check_end, check_body = _function_span(
+        ceval_tokens, "_Py_CheckRecursiveCallPy"
+    )
+    check_text = _render(check_body)
+    if not _contains_in_order(
+        check_text,
+        (
+            "if ( tstate -> py_recursion_remaining <= 0 )",
+            "PyExc_RecursionError",
+            "return - 1",
+        ),
+    ):
+        raise CacheConstructionError("RecursionError construction path changed")
+    recursion_error_lines = tuple(
+        token.line for token in check_body if token.text == "PyExc_RecursionError"
+    )
+    if len(recursion_error_lines) != 1:
+        raise CacheConstructionError("RecursionError source site is ambiguous")
+
+    selected = (
+        _source_slice(
+            root, "nb-subscr-dispatch", "Python/ceval.c",
+            dispatch_line, dispatch_line,
+            "NB_SUBSCR selects PyObject_GetItem",
+        ),
+        _source_slice(
+            root, "mapping-slot-dispatch", "Objects/abstract.c",
+            getitem_start, getitem_end,
+            "the selected mapping branch calls mp_subscript",
+        ),
+        _source_slice(
+            root, "generated-getitem-slot", "Objects/typeobject.c",
+            slot_line, slot_line,
+            "slot_mp_subscript is the SLOT1 __getitem__ wrapper",
+        ),
+        _source_slice(
+            root, "method-lookup-vectorcall", "Objects/typeobject.c",
+            method_start, method_end,
+            "the selected descriptor is invoked by vectorcall_unbound",
+        ),
+        _source_slice(
+            root, "unbound-vectorcall", "Objects/typeobject.c",
+            unbound_start, unbound_end,
+            "the descriptor call reaches object vectorcall",
+        ),
+        _source_slice(
+            root, "object-vectorcall", "Include/internal/pycore_call.h",
+            object_vector_start, object_vector_end,
+            "the exact Python function dispatches through its vectorcall",
+        ),
+        _source_slice(
+            root, "python-function-vectorcall", "Objects/call.c",
+            function_start, function_end,
+            "Python function vectorcall reaches _PyEval_Vector",
+        ),
+        _source_slice(
+            root, "python-frame-evaluation", "Python/ceval.c",
+            eval_start, eval_end,
+            "generic invocation creates and evaluates a Python frame",
+        ),
+        _source_slice(
+            root, "generic-start-frame", "Python/bytecodes.c",
+            start_line, start_end,
+            "generic frame entry checks _Py_EnterRecursivePy",
+        ),
+        _source_slice(
+            root, "python-recursion-entry", "Python/ceval_macros.h",
+            enter_start, enter_end,
+            "recursion entry decrements then checks exhaustion",
+        ),
+        _source_slice(
+            root, "recursion-error-construction", "Python/ceval.c",
+            check_start, check_end,
+            "an exhausted Python recursion budget raises RecursionError",
+        ),
+    )
+    chain = tuple(item.role for item in selected)
+    return GenericRecursionEvidence(
+        selected_call_chain=chain,
+        selected_source_slices=selected,
+        mapping_dispatch_line=mapping_slot_line,
+        mapping_slot_line=slot_line,
+        vectorcall_line=vectorcall_line,
+        eval_vector_line=eval_vector_line,
+        eval_frame_line=eval_frame_line,
+        start_frame_line=start_line,
+        enter_recursive_line=enter_line,
+        recursive_check_line=recursive_check_line,
+        recursion_error_line=recursion_error_lines[0],
+        generic_entry_checks_recursion=True,
+        specialized_push_decrements_without_check=(
+            not execution.has_recursion_guard
+        ),
     )
 
 
@@ -762,21 +1238,88 @@ def build_subscript_getitem_construction_report(
     ):
         if not (session.cpython_root / relative).is_file():
             raise ExtractionError(f"missing GETITEM source: {relative}")
+    execution = _execution_evidence(session, target)
+    generic = _generic_recursion_evidence(session, execution)
+    if execution.has_recursion_guard:
+        verification = VerificationResult(
+            target=target,
+            status="proved",
+            theorem=(
+                "CPythonSubscriptGetitem."
+                "guarded_getitem_refinement"
+            ),
+            reason=None,
+            missing_source_guard=None,
+            counterexample_theorem=None,
+        )
+        failure_regions: tuple[VerificationFailureRegion, ...] = ()
+        frame_contract = (
+            "the guarded _PyFrame_PushUnchecked/_PUSH_FRAME sequence "
+            "observes the same Python call outcome as the selected generic "
+            "descriptor invocation"
+        )
+    else:
+        verification = VerificationResult(
+            target=target,
+            status="refuted",
+            theorem=(
+                "CPythonSubscriptGetitem."
+                "getitem_refinement_in_safe_recursion_region"
+            ),
+            reason=(
+                "generic selected descriptor invocation reaches "
+                "_Py_EnterRecursivePy/RecursionError while the specialized "
+                "_PUSH_FRAME path decrements py_recursion_remaining without "
+                "a preceding check"
+            ),
+            missing_source_guard="_CHECK_RECURSION_REMAINING",
+            counterexample_theorem=(
+                "SubscriptGetitemConstructionExtracted."
+                "source_getitem_refinement_failure_region"
+            ),
+        )
+        failure_regions = (
+            VerificationFailureRegion(
+                target=target,
+                classification="contextual_refinement_failure",
+                state_predicate=(
+                    "exact heap type with a cached version-valid two-argument "
+                    "Python __getitem__, PEP 523 disabled, sufficient frame "
+                    "stack space, and py_recursion_remaining = 0"
+                ),
+                generic_observation=(
+                    "RecursionError at the selected generic start_frame"
+                ),
+                specialized_observation=(
+                    "unchecked frame entry through _PUSH_FRAME"
+                ),
+                witness_theorem=(
+                    "SubscriptGetitemConstructionExtracted."
+                    "source_getitem_refinement_failure_region"
+                ),
+                bug_classification=False,
+            ),
+        )
+        frame_contract = None
+
+    remaining = (
+        "type modification and MRO invalidation preserve the semantic "
+        "invariant that every non-null matching-version getitem cache "
+        "pointer equals current generic __getitem__ lookup",
+        "matching function versions preserve the exact two-positional-"
+        "argument call behavior selected at cache construction",
+        *((frame_contract,) if frame_contract is not None else ()),
+    )
     return SubscriptGetitemConstructionReport(
         schema_version=SUBSCRIPT_GETITEM_CONSTRUCTION_SCHEMA_VERSION,
         cpython_version=session.cpython_version,
         commit=session.commit,
         installation=_installation_evidence(session, target),
         cache_constructor=_cache_constructor_evidence(session),
-        execution=_execution_evidence(session, target),
+        execution=execution,
+        generic_execution=generic,
         invalidation=_invalidation_evidence(session),
-        remaining_trusted_contracts=(
-            "type modification and MRO invalidation preserve the semantic "
-            "invariant that every non-null matching-version getitem cache "
-            "pointer equals current generic __getitem__ lookup",
-            "matching function versions preserve the exact two-positional-"
-            "argument call behavior selected at cache construction",
-            "the _PyFrame_PushUnchecked/_PUSH_FRAME sequence observes the same "
-            "Python call outcome as generic descriptor invocation",
-        ),
+        verification_result=verification,
+        verification_failure_regions=failure_regions,
+        remaining_trusted_contracts=remaining,
     )

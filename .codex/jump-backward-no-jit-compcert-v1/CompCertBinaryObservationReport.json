@@ -1,0 +1,60 @@
+{
+  "compcert_version": "3.17",
+  "cpython_root": "/home/wonseokoh/cpython-3.15.0b4",
+  "rules": [
+    {
+      "boxer_coupling_source_profile": null,
+      "decoder_source_profile": null,
+      "evidence": "/home/wonseokoh/CRIS-examples/.codex/jump-backward-no-jit-compcert-v1/JUMP_BACKWARD_NO_JIT/CompCertEvidence.json",
+      "evidence_id": "332999e0648dd74b5381c85b4f7d1272a72366c6fe21b1bd23c2274ff779ea45",
+      "generated_rocq": "/home/wonseokoh/CRIS-examples/.codex/jump-backward-no-jit-compcert-v1/JUMP_BACKWARD_NO_JIT/JUMP_BACKWARD_NO_JITCompCertExtracted.v",
+      "generated_rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "generated_rocq_kernel": "/home/wonseokoh/CRIS-examples/.codex/jump-backward-no-jit-compcert-v1/JUMP_BACKWARD_NO_JIT/JUMP_BACKWARD_NO_JITCompCertExtracted.vo",
+      "generated_rocq_kernel_sha256": "dcdd248533fff51324887a8adf8fe2d52d14c3a57ee7c0556d5d685be4712178",
+      "generated_unary_cleanup_normalization_profile": null,
+      "generated_unary_stack_commit_normalization_profile": null,
+      "generic_scope": "guard-selected-path-only",
+      "guarded_unary_observation_ir": null,
+      "helper": null,
+      "helper_contract_origin": "not-applicable-relational-c-evidence",
+      "human_helper_contracts_used": [],
+      "natural_measure_source_profile": null,
+      "operation": "backward-control-transfer",
+      "receipt_dependency": "/home/wonseokoh/CRIS-examples/.codex/jump-backward-no-jit-compcert-v1/JUMP_BACKWARD_NO_JIT/CompCertReceiptDependency.json",
+      "receipt_dependency_root": "extracted_conditional_contextual_refinement",
+      "receipt_dependency_sha256": "1932a3c7b5a13db9172f7effc9a81d33591eeb8ea62fe47856fa6dd332e30f87",
+      "receipt_paths": [
+        [
+          "GuardSelectedControlTransferClightCertificate",
+          "extracted_action_execution_agreement",
+          [
+            "extracted_conditional_contextual_refinement",
+            "extracted_proof_obligations",
+            "extracted_base_proof_obligations",
+            "extracted_guarded_refinement",
+            "extracted_clight_relational_witness"
+          ]
+        ]
+      ],
+      "resource_observation_policy": null,
+      "rocq_common_proof": {
+        "module": "CompCertIdenticalActionObservation",
+        "sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d"
+      },
+      "rule": "JUMP_BACKWARD_NO_JIT",
+      "singleton_measure_source_profile": null,
+      "stackref_observation_source_profile": null,
+      "status": "clight-guard-selected-control-transfer-observation-kernel-checked",
+      "unicode_inplace_observation_ir": null
+    }
+  ],
+  "schema_version": 36,
+  "status": "passed"
+}

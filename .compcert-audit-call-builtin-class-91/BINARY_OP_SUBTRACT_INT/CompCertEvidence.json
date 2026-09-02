@@ -1,0 +1,677 @@
+{
+  "boxer_coupling_source_profile": {
+    "allocation_size_expression": "sizeof(PyLongObject)",
+    "allocator_dispatch_kind": "mutable-PyMemAllocatorEx-object-callback",
+    "allocator_replacement_api": "PyMem_SetAllocator(PYMEM_DOMAIN_OBJ)",
+    "allocator_symbol": "PyObject_Malloc",
+    "common_success_effects": [
+      "same-small-int-provider",
+      "same-freelist-pop",
+      "same-object-allocation-size",
+      "same-object-header-and-long-tag-initialization",
+      "equivalent-medium-absolute-digit-preparation",
+      "same-sign-digit-count-and-single-digit-payload"
+    ],
+    "fast_null_semantics": "non-raising-null-then-generic-fallback",
+    "freelist_name": "ints",
+    "generic_null_semantics": "PyErr_NoMemory-then-null",
+    "long_tag_parameters": [
+      3,
+      3
+    ],
+    "medium_int_parameters": [
+      1073741823,
+      2147483647
+    ],
+    "normalized_internal_functions": [
+      "_CRIS_get_small_int",
+      "_CRIS_is_small_int",
+      "_CRIS_is_medium_int",
+      "_CRIS_write_medium",
+      "_CRIS_write_large",
+      "medium_from_stwodigits",
+      "_CRIS_long_from_medium",
+      "_CRIS_long_from_large",
+      "_PyLong_FromSTwoDigits"
+    ],
+    "profile_id": "cpython.compact-boxers.source-normalized-control-runtime-frontier.v7",
+    "required_runtime_properties": [
+      "same-initial-observable-runtime-state",
+      "functional-freelist-pop-and-object-allocation",
+      "object-initialization-preserves-long-payload-writes",
+      "two-digit-long-allocation-returns-pointer-or-null",
+      "no-memory-sets-observable-error",
+      "failed-fast-allocation-preserves-generic-visible-state"
+    ],
+    "rocq_transient_failure_counterexample_theorem": "compact_transient_allocation_failure_counterexample",
+    "runtime_atom_mappings": [
+      [
+        "_CRIS_freelist_pop_ints",
+        "_PyFreeList_Pop(ints)"
+      ],
+      [
+        "_CRIS_object_malloc",
+        "PyObject_Malloc"
+      ],
+      [
+        "_CRIS_object_init_long",
+        "_PyObject_Init(PyLong_Type)"
+      ],
+      [
+        "_CRIS_long_alloc_two_digits",
+        "long_alloc(2)"
+      ],
+      [
+        "_CRIS_no_memory",
+        "PyErr_NoMemory"
+      ]
+    ],
+    "schema_version": 7,
+    "semantic_sha256": "0fbc3e887d3161dfc9275a518e62abf3e3c2cf2be8f3f8bf85b76609d69baccd",
+    "small_int_range": [
+      -5,
+      1025
+    ],
+    "small_value_provider": "get_small_int",
+    "source_bindings": [
+      [
+        "medium_from_stwodigits",
+        "Objects/longobject.c",
+        329,
+        350,
+        "09cd2bca2a35ed6502e59f5925ad4bb187f1a000db1de32b41a7946088859d98"
+      ],
+      [
+        "_PyLong_FromSTwoDigits",
+        "Objects/longobject.c",
+        314,
+        323,
+        "9de5c2ab0e08b7c94520c95abe4032b7f1b1faeab7d7c41ffcc5d748b53b2a9e"
+      ],
+      [
+        "_PyLong_FromMedium",
+        "Objects/longobject.c",
+        252,
+        270,
+        "5f083d3b1af3b09391d4ba2eeafcb5476a219e092c879073c27a4176db53e26f"
+      ],
+      [
+        "_PyLong_FromLarge",
+        "Objects/longobject.c",
+        274,
+        309,
+        "eee106aab8a4e99b6775b6ed0343dd672bc916d69e57700c8af346a549b436b7"
+      ],
+      [
+        "is_medium_int",
+        "Objects/longobject.c",
+        54,
+        58,
+        "0657f0ded92bda6ec1157a8baf5443847dca6f3e0d5e90e5873a071d5cc77940"
+      ],
+      [
+        "get_small_int",
+        "Objects/longobject.c",
+        62,
+        65,
+        "6ab606584541031eb0b3fb4a0c81bab60b2344b75e67008d470fd64a65878739"
+      ],
+      [
+        "IS_SMALL_INT",
+        "Objects/longobject.c",
+        29,
+        29,
+        "e96625c6f81ffb2fb8ba44aa047fe71c91aceb76375d271b15841a67b297fe83"
+      ],
+      [
+        "_PY_IS_SMALL_INT",
+        "Include/internal/pycore_long.h",
+        67,
+        68,
+        "6485cfc1d2605e6c93babe75760db011101b100c2b2c83ea7790553caa6320ab"
+      ],
+      [
+        "_PyLong_SMALL_INTS",
+        "Include/internal/pycore_long.h",
+        59,
+        59,
+        "9e1e9dccb7f9d551cd418fbab4c3aa0cd3d75fe5242a5958f86c4e128e618383"
+      ],
+      [
+        "_Py_small_ints_INIT",
+        "Include/internal/pycore_runtime_init_generated.h",
+        15,
+        1046,
+        "9dfcac00a395eeeb477fbde124b98cc6376fa77ed0f7c73e9006a505de672f8e"
+      ],
+      [
+        "_PyLong_DIGIT_INIT",
+        "Include/internal/pycore_long.h",
+        329,
+        338,
+        "dc4b39e9f0a51bf0725386654358c3b6c4b72c6ea2234a364ac011e28cf8ecee"
+      ],
+      [
+        "IMMORTALITY_BIT_MASK",
+        "Include/internal/pycore_long.h",
+        176,
+        176,
+        "9befd8bdc7cce3845c34054a3c9326d2523309d130edd35a52d443386176cf64"
+      ],
+      [
+        "_PY_NSMALLPOSINTS",
+        "Include/internal/pycore_runtime_structs.h",
+        97,
+        97,
+        "004485f3191f119dabed2d2d483a24ba3d0da228ee7f4471c5c7630065bd4d77"
+      ],
+      [
+        "_PY_NSMALLNEGINTS",
+        "Include/internal/pycore_runtime_structs.h",
+        98,
+        98,
+        "6a630f92002946b0c704b16d24988f4d98fef729d416b4452a068e52a1c74898"
+      ],
+      [
+        "_Py_FREELIST_POP",
+        "Include/internal/pycore_freelist.h",
+        42,
+        43,
+        "6945760f827d4ce010bfda762619ff5db34211f01331128f278cc570d8fd3698"
+      ],
+      [
+        "_PyFreeList_Pop",
+        "Include/internal/pycore_freelist.h",
+        54,
+        63,
+        "f8c924ff6a9cf7cc546e5960320eb1f41cbdbf922958b4a1661d596b9b69060d"
+      ],
+      [
+        "_PyLong_InitTag",
+        "Include/internal/pycore_long.h",
+        292,
+        295,
+        "fac926db4db3c2efe414c0d91c9e81cf984d4ba0d23ca52a86819ac95d914115"
+      ],
+      [
+        "TAG_FROM_SIGN_AND_SIZE",
+        "Include/internal/pycore_long.h",
+        297,
+        298,
+        "611e13b24a768b1cf07710e5df8922865884ae0e86ac8764e2be00dd86f52d79"
+      ],
+      [
+        "_PyLong_SetSignAndDigitCount",
+        "Include/internal/pycore_long.h",
+        302,
+        308,
+        "5927c5c6372bba9cc5172a1b00855ffbe4d9e2e669fdc9c31102de74039a6435"
+      ],
+      [
+        "PyObject_Malloc",
+        "Objects/obmalloc.c",
+        1701,
+        1710,
+        "eabdb1205886876b704c467d346232aa3394a03e473fb25b82377911d2a43bd4"
+      ],
+      [
+        "PyMem_SetAllocator",
+        "Objects/obmalloc.c",
+        1141,
+        1145,
+        "a354e800e91eea8ad4c63e5c21c320afac6234322994b529068e356e4a2525b1"
+      ],
+      [
+        "set_allocator_unlocked",
+        "Objects/obmalloc.c",
+        1121,
+        1129,
+        "d723b585ef5c93b66539ee6b2bc0c1dcb48a37f856c4d0eeb9a2e68fb4102296"
+      ]
+    ],
+    "stackref_projection": "source-verified-typed-tag-erasure-to-object-pointer-or-zero",
+    "strict_resource_observation_status": "requires-explicit-failure-stability-policy-or-C-fix"
+  },
+  "clight_ast_sha256": "e9606ddb1dd7c3be42e28a080bcccfbea4828312222d65259e890ee53125e5ef",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "common_runtime_atom_bindings": [
+    [
+      "_CRIS_freelist_pop_ints/freelist-transition",
+      "Include/internal/pycore_freelist.h",
+      54,
+      63,
+      "f8c924ff6a9cf7cc546e5960320eb1f41cbdbf922958b4a1661d596b9b69060d"
+    ],
+    [
+      "_CRIS_object_malloc/allocation-transition",
+      "Objects/obmalloc.c",
+      1701,
+      1710,
+      "eabdb1205886876b704c467d346232aa3394a03e473fb25b82377911d2a43bd4"
+    ],
+    [
+      "_CRIS_object_init_long/object-header-transition",
+      "Include/internal/pycore_object.h",
+      478,
+      484,
+      "8c56253a4b9bd68a7ff7aeb3cc157d0eefa00e80f208550bf60076a91fc21d5a"
+    ],
+    [
+      "_CRIS_long_alloc_two_digits/allocation-result",
+      "Objects/longobject.c",
+      160,
+      197,
+      "c5b892f028dfd70be63441642afe3026d97f8dde279559de4e89d6623869f484"
+    ],
+    [
+      "_CRIS_no_memory/observable-error-transition",
+      "Python/errors.c",
+      803,
+      806,
+      "82b934483ce407e351ab03d8e4341f27a597cfdcf82e109029000f94d92a7ab4"
+    ]
+  ],
+  "common_runtime_atoms": [
+    "_CRIS_freelist_pop_ints/freelist-transition",
+    "_CRIS_object_malloc/allocation-transition",
+    "_CRIS_object_init_long/object-header-transition",
+    "_CRIS_long_alloc_two_digits/allocation-result",
+    "_CRIS_no_memory/observable-error-transition"
+  ],
+  "common_runtime_proof_obligations": [],
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "decoder_clight_ast_sha256": "b222c04c1b94e30799e382e5d1cbd90550c7625ecbd8b55507dc56906d5bcbaf",
+  "decoder_slice_sha256": "ebbbf38c6e266251413d72b3d3b2a958d20791b40e224099433f81b22aa9683e",
+  "decoder_source_profile": {
+    "assertion_mode": "release-assertion-erasure",
+    "digit_count_shift_bits": 3,
+    "digit_fields": [
+      "long_value.ob_digit[0]",
+      "long_value.ob_digit[1]"
+    ],
+    "digit_shift_bits": 30,
+    "input_decoder_role": "release-_PyLong_CompactValue-one-digit",
+    "long_value_offset_bytes": 16,
+    "max_observed_digits": 2,
+    "normalization_scope": "release-compact-inputs+reachable-compact-binary-results",
+    "object_header_mode": "gil-64bit",
+    "object_header_size_bytes": 16,
+    "output_observer_role": "signed-stwodigits-two-digit",
+    "profile_id": "cpython.release-input+stwodigits-output.configured-abi-read-only.v4",
+    "schema_version": 4,
+    "semantic_core": [
+      "input-decoder:release-_PyLong_CompactValue-one-digit",
+      "input-result:sign*digit[0]",
+      "output-observer:signed-stwodigits-two-digit",
+      "output-tag-read:op->long_value.lv_tag",
+      "output-sign:1-(tag&_PyLong_SIGN_MASK)",
+      "output-digit-count:tag>>_PyLong_NON_SIZE_BITS",
+      "output-magnitude:digit[0]+(digit[1]<<PyLong_SHIFT)",
+      "output-result:sign*(stwodigits)magnitude",
+      "scope:release-compact-inputs+reachable-binary-results",
+      "output-bound:digit-count<=2",
+      "abi:gil-64bit-pyobject-header-16",
+      "abi:long_value-offset-16",
+      "effects:read-only+locals+return"
+    ],
+    "semantic_sha256": "9886454110021291cfa14c06c06015f451672699570734708af8de881c9f45c1",
+    "sign_mask": 3,
+    "source_bindings": [
+      [
+        "_PyLong_CompactValue",
+        "Include/cpython/longintrepr.h",
+        131,
+        142,
+        "2cefcc31b64964f881295f685dfda4093b0ce5b91707a16f01a69c3819a4708a"
+      ],
+      [
+        "_PyLong_SIGN_MASK",
+        "Include/cpython/longintrepr.h",
+        117,
+        117,
+        "63593e134b608fd18360122a455b95e70d47444734e00a29ace810deacec8ad7"
+      ],
+      [
+        "_PyLong_NON_SIZE_BITS",
+        "Include/cpython/longintrepr.h",
+        118,
+        120,
+        "e08d14a6d2c758b8e828c5985e2e65c7093add606020049b7c3f19dd7477b5ab"
+      ],
+      [
+        "configured-PYLONG_BITS_IN_DIGIT",
+        "pyconfig.h",
+        1854,
+        1855,
+        "a2cd2b2b18ffe9640a8339c979d812b772542d1b062d36f6d22a9713067ee750"
+      ],
+      [
+        "PYLONG_BITS_IN_DIGIT-default",
+        "Include/pyport.h",
+        116,
+        119,
+        "6ce058801492d64454572b86cde0d1784879e7f61040d3d2984482c0e74926e0"
+      ],
+      [
+        "digit-30-types-and-shift",
+        "Include/cpython/longintrepr.h",
+        42,
+        47,
+        "c8109eed8ffa6995f98c649df11227b6a818cf88cb956d7251ed1667bc07e462"
+      ],
+      [
+        "_PyLongValue",
+        "Include/cpython/longintrepr.h",
+        93,
+        96,
+        "602dd228415e4e0f4a3f9933526ea5c95a6d1ac221ef963e6c85af1dbe2da4e6"
+      ],
+      [
+        "_longobject",
+        "Include/cpython/longintrepr.h",
+        98,
+        101,
+        "1c07a45319ab28ef57ea240c0e1a76cf2e6a86ebd77ab185579198f2b1d3ae57"
+      ],
+      [
+        "PyObject_HEAD",
+        "Include/object.h",
+        65,
+        66,
+        "b689fef1c7b9f419c2c27a5e259d2b0f3b807b69c633a6062d34fd8ede5e0113"
+      ],
+      [
+        "_object",
+        "Include/object.h",
+        127,
+        149,
+        "08b15dc7e70f9bb70f53614fbe19db1250e4bc2b7ce93377261281e7cc0bf234"
+      ],
+      [
+        "configured-SIZEOF_VOID_P",
+        "pyconfig.h",
+        1967,
+        1968,
+        "5b88ca9d4297df96e9772a81cfc86705315fd53a06b93f7da2bbe5f269dea6d3"
+      ],
+      [
+        "configured-Py_GIL_DISABLED",
+        "pyconfig.h",
+        1891,
+        1892,
+        "fd511330aed1bec555acd97708891884c8bcc0e7b88ddfddbb96bcc6757de9db"
+      ],
+      [
+        "medium_value",
+        "Objects/longobject.c",
+        27,
+        27,
+        "feb8b426d6ec4831eb1859a19c7a63fe157d1811b7133090950a43f10fa4a8b1"
+      ]
+    ],
+    "tag_field": "long_value.lv_tag"
+  },
+  "deopt_target": "BINARY_OP",
+  "digit_bits": 30,
+  "evidence_id": "7bbe9268ee71268a38562d1bc6afd05d2f598e8431ef93a42b61ede6dfafb635",
+  "fast_macro_body_sha256": "bd091c43c65b15c771a68262a23ce8f611bc801aff5688f46b7d32ac29d7e4d7",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 688,
+  "fast_result_exit_classification": "non_raising_fallback",
+  "fast_result_exit_kind": "EXIT_IF",
+  "fast_slice_sha256": "4b420a15ebd0343095c4014a05df5d47e7ae667c200e31b35b1da5ba29b99a73",
+  "generic_branch_end_line": 3887,
+  "generic_branch_sha256": "8d02f9157d6a1f12b9d7dc0426917bac8462f03bfe6d615d815160653da0dbf7",
+  "generic_branch_start_line": 3885,
+  "generic_clight_ast_sha256": "58f368f977bfd7b1257a9ae4924052b7005eff4935790086f1df156f69de9bdb",
+  "generic_direct_box_expression": true,
+  "generic_leaf": "long_sub",
+  "generic_path_binding_sha256": "914dfe3c95f4606ea8c22dc9cd0594f7dc3d3db74e070310318c791a82087334",
+  "generic_path_semantic_sha256": "3ad588dad51f7f1666bb818c5ac46c8bbf1b7d67105f8e6ec43c476c921585d0",
+  "generic_slice_sha256": "7fca810a09149a0f1609030da739b4e4ecc3116b6fa503f4eeafbc8f2aa96144",
+  "generic_source_end_line": 3887,
+  "generic_source_file": "Objects/longobject.c",
+  "generic_source_sha256": "564456cc0652eb1868806678859a64ffa400b32e8bfe6d533a16738f37bb98d9",
+  "generic_source_start_line": 3885,
+  "helper": "_PyCompactLong_Subtract",
+  "macro_effect_semantic_sha256": "b40840ea80cc158828f2891aad3bedfced914004c33dd388a958e59a3b963c98",
+  "macro_effect_source_witness_sha256": "3ee02369f77d4e9af47afb5c584a3287948d5dc4bc1a4205751946cdcd3922f4",
+  "observation_model_id": "cpython-compact-resource-abstracted-guarded-c-refinement.v19",
+  "operation": "subtract",
+  "representation_source_bindings": [
+    [
+      "Include/cpython/longintrepr.h",
+      "9f99409dfc0f380f4f829741959cbeee9c73dc0c3a00ef315486b2384b69c7a3"
+    ],
+    [
+      "Include/object.h",
+      "0b4b6a8c830520955a30585c2bd469bf1eaa4f1c70f1884adbe8007c2ffcd479"
+    ],
+    [
+      "Include/internal/pycore_structs.h",
+      "b592458bb827d33ddecabba93ed3004d3d0b291dd756ab666d7363f38574e82d"
+    ],
+    [
+      "pyconfig.h",
+      "135bd4d4ff28f3b99180593b4c8dffe18a4e02a5e56d12498e4d02f4caee056c"
+    ],
+    [
+      "Include/pyport.h",
+      "53d8bff19c67881522899742c5454bd88b655ca1747ec900b14a90d44d69851c"
+    ]
+  ],
+  "resource_observation_policy": "python-value-exception-control-with-external-allocation-may-nondeterminism.v1",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_boxer_globalenv_binding_theorems": [
+    "extracted_fast_boxer_globalenv_binding",
+    "extracted_generic_medium_boxer_globalenv_binding",
+    "extracted_generic_large_boxer_globalenv_binding",
+    "extracted_generic_boxer_globalenv_binding"
+  ],
+  "rocq_boxer_shape_theorems": [
+    "extracted_fast_boxer_clight_shape",
+    "extracted_generic_medium_clight_shape",
+    "extracted_generic_large_boxer_clight_shape",
+    "extracted_generic_boxer_clight_shape"
+  ],
+  "rocq_certificate_module": "PyCompactLong_SubtractClightCertificate",
+  "rocq_certificate_sha256": "57379f1283ed3d539b8ea31a2acf19f72f3b24fb252f3e04e3f0980b9e8804ab",
+  "rocq_checked_pair": "extracted_checked_pair",
+  "rocq_classifier_globalenv_binding_theorems": [
+    "extracted_fast_medium_classifier_globalenv_binding",
+    "extracted_generic_medium_classifier_globalenv_binding"
+  ],
+  "rocq_classifier_shape_theorems": [
+    "extracted_fast_small_classifier_clight_shape",
+    "extracted_generic_small_classifier_clight_shape",
+    "extracted_fast_medium_classifier_clight_shape",
+    "extracted_generic_medium_classifier_clight_shape"
+  ],
+  "rocq_common_proof_module": "CompCertBinaryObservation",
+  "rocq_common_proof_sha256": "8b900fd525b4c812f2532db98ac9923efdb79f7775cbd599baea5bc618447e30",
+  "rocq_decoder_purity_theorem": "PyLongSTwoDigitsObserver_clight_shape_memory_purity",
+  "rocq_decoder_shape_theorem": "PyLongSTwoDigitsObserver_clight_shape",
+  "rocq_generic_observation_theorem": "CRISGuarded_long_sub_clight_shape_observation",
+  "rocq_generic_shape_theorem": "CRISGuarded_long_sub_clight_shape",
+  "rocq_observation_theorem": "PyCompactLong_Subtract_clight_shape_observation",
+  "rocq_output_observer_globalenv_binding_theorem": "extracted_output_observer_globalenv_binding",
+  "rocq_relational_theorem": "PyCompactLong_Subtract_clight_shape_guarded_generic_agreement",
+  "rocq_release_decoder_shape_theorems": [
+    "PyLongReleaseCompactValue_clight_shape",
+    "extracted_fast_release_decoder_clight_shape",
+    "extracted_generic_release_decoder_clight_shape"
+  ],
+  "rocq_result_bound_theorem": "extracted_guard_scoped_result_fits_two_digits",
+  "rocq_runtime_atom_binding_theorems": [
+    "extracted_fast_runtime_freelist_pop_ints_globalenv_binding",
+    "extracted_fast_runtime_object_malloc_globalenv_binding",
+    "extracted_fast_runtime_object_init_long_globalenv_binding",
+    "extracted_generic_runtime_freelist_pop_ints_globalenv_binding",
+    "extracted_generic_runtime_object_malloc_globalenv_binding",
+    "extracted_generic_runtime_object_init_long_globalenv_binding",
+    "extracted_generic_runtime_long_alloc_two_digits_globalenv_binding",
+    "extracted_generic_runtime_no_memory_globalenv_binding"
+  ],
+  "rocq_shape_theorem": "PyCompactLong_Subtract_clight_shape",
+  "rocq_small_provider_globalenv_binding_theorems": [
+    "extracted_fast_small_provider_globalenv_binding",
+    "extracted_generic_small_provider_globalenv_binding"
+  ],
+  "rocq_small_provider_shape_theorems": [
+    "extracted_fast_small_provider_clight_shape",
+    "extracted_generic_small_provider_clight_shape"
+  ],
+  "rocq_writer_globalenv_binding_theorems": [
+    "extracted_fast_medium_writer_globalenv_binding",
+    "extracted_generic_medium_writer_globalenv_binding",
+    "extracted_generic_large_writer_globalenv_binding"
+  ],
+  "rocq_writer_identifier_wellformed_theorems": [
+    "extracted_fast_medium_writer_identifiers_well_formed",
+    "extracted_generic_medium_writer_identifiers_well_formed",
+    "extracted_generic_large_writer_identifiers_well_formed",
+    "extracted_generic_large_boxer_identifiers_well_formed"
+  ],
+  "rocq_writer_internal_memory_contracts": [
+    "extracted_fast_medium_writer_internal_memory_contract",
+    "extracted_generic_medium_writer_internal_memory_contract",
+    "extracted_generic_large_writer_internal_memory_contract"
+  ],
+  "rocq_writer_layout_receipt_theorems": [
+    "extracted_fast_medium_writer_layout_receipt",
+    "extracted_generic_medium_writer_layout_receipt",
+    "extracted_generic_large_writer_layout_receipt"
+  ],
+  "rocq_writer_shape_theorems": [
+    "extracted_fast_medium_writer_clight_shape",
+    "extracted_generic_medium_writer_clight_shape",
+    "extracted_generic_large_writer_clight_shape"
+  ],
+  "schema_version": 27,
+  "source_body_sha256": "6724a251f2857665bdf15e31f6f65e9403ff4f62fc5a8c86c05a1aee786b2a76",
+  "source_end_line": 3917,
+  "source_file": "Objects/longobject.c",
+  "source_start_line": 3913,
+  "stackref_observation_source_profile": {
+    "configured_build": "gil-enabled-nondebug-64bit-pointer",
+    "constructors": [
+      [
+        "PyStackRef_FromPyObjectBorrow",
+        "object(pointer,true)"
+      ],
+      [
+        "PyStackRef_FromPyObjectStealMortal",
+        "object(pointer,false)"
+      ],
+      [
+        "PyStackRef_FromPyObjectSteal",
+        "object(pointer,object-ob-flags-bit-0)"
+      ]
+    ],
+    "normalized_carrier": "CompCert-pointer+separate-boolean-ownership-tag",
+    "null_bits": 1,
+    "null_test": "PyStackRef_IsNull:tag-only-null-to-null-pointer",
+    "observer": "PyStackRef_AsPyObjectBorrow:erase-ownership-tag",
+    "ownership_tag_bit": 1,
+    "pointer_bits": 64,
+    "profile_id": "cpython.stackref.configured-gil64-typed-observation-quotient.v1",
+    "rocq_contract_theorem": "compact_stackref_observation_normalization",
+    "schema_version": 1,
+    "semantic_sha256": "8e06fa4d27373a3fb053d0f11353a20f96f2c9224c39a28945f8ab3162f0f178",
+    "source_bindings": [
+      [
+        "_PyStackRef",
+        "Include/internal/pycore_structs.h",
+        66,
+        72,
+        "457fda48d2fed3fd81ae58d03fc4daab400d2892c5bd9f9f3eb4de51dd92a411"
+      ],
+      [
+        "Py_TAG_REFCNT",
+        "Include/internal/pycore_stackref.h",
+        55,
+        55,
+        "6888fbfdeea5066ab7cf8d02e28233daa296cf029f9a07275a8a8381851adecc"
+      ],
+      [
+        "BITS_TO_PTR_MASKED",
+        "Include/internal/pycore_stackref.h",
+        477,
+        477,
+        "8947db2301dedb6883abacf48d00a505bce12de2fd0c34c918d360e31ce2dc37"
+      ],
+      [
+        "PyStackRef_NULL_BITS",
+        "Include/internal/pycore_stackref.h",
+        479,
+        479,
+        "654c220a5d629ada9b85134091cfe7d862e2565b29cb67957387b20479d90de3"
+      ],
+      [
+        "PyStackRef_IsNull",
+        "Include/internal/pycore_stackref.h",
+        482,
+        482,
+        "a4b2ec828274c10e3ae8fafcba1914e7a9b99f719483b9d9dbd3de803b944284"
+      ],
+      [
+        "PyStackRef_AsPyObjectBorrow",
+        "Include/internal/pycore_stackref.h",
+        540,
+        543,
+        "bff1c769356a8b5a5ecd50858a33cce3b1f4cf2bf4ba8c4dabdac3cf22dc56b9"
+      ],
+      [
+        "PyStackRef_FromPyObjectBorrow",
+        "Include/internal/pycore_stackref.h",
+        627,
+        630,
+        "66f46b28ddba38ad94c65179a354ab01646956cf7f2257c16e675e3739c613b8"
+      ],
+      [
+        "PyStackRef_FromPyObjectStealMortal",
+        "Include/internal/pycore_stackref.h",
+        585,
+        591,
+        "2c6c1f1e91498a927a23f09376094fb74a7c38677d20f47e31de3d000ace7b1f"
+      ],
+      [
+        "PyStackRef_FromPyObjectSteal",
+        "Include/internal/pycore_stackref.h",
+        567,
+        581,
+        "ccde7e6603c811025d7a6aaf7ec5e443c4a3e9f21b3566895cd1a2fb9bee44e1"
+      ],
+      [
+        "_Py_IMMORTAL_FLAGS",
+        "Include/object.h",
+        581,
+        581,
+        "bd9705eb11792f99019760a9b9030a69b9a216b8d56a627ed6345475f8c335f4"
+      ],
+      [
+        "configured-pyconfig",
+        "pyconfig.h",
+        1,
+        2268,
+        "135bd4d4ff28f3b99180593b4c8dffe18a4e02a5e56d12498e4d02f4caee056c"
+      ]
+    ]
+  },
+  "status": "clight-action-contract-kernel-checked-resource-abstracted",
+  "strict_runtime_proof_obligations": [
+    "three-run-runtime-observation-coupling"
+  ],
+  "stwodigits_c_type": "int64_t",
+  "value_domain": "exact-compact-int"
+}

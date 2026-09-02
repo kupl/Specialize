@@ -244,6 +244,14 @@ def required_compcert_receipts(
     elif capability in {
         "binary-arithmetic-observation",
         "guard-selected-opaque-binary-call-observation",
+        "guard-selected-indexed-sequence-observation",
+        "guard-selected-load-global-observation",
+        "guard-selected-load-attr-observation",
+        "guard-selected-control-transfer-observation",
+        "guard-selected-store-attr-observation",
+        "guard-selected-store-subscr-observation",
+        "guard-selected-sequence-unpack-observation",
+        "guard-selected-normalized-binary-observation",
         "unicode-identical-action",
         "unicode-inplace-observation",
     }:

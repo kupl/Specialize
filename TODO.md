@@ -18,6 +18,17 @@ The current source-bound, fail-closed pipeline already provides:
 - typed semantic capability scopes independent of renderer names;
 - automatic adapter/blueprint construction from reviewed semantic atoms;
 - source-bound generic-path, installer, action, exit, and effect receipts;
+- one source-shaped guard-selected `LOAD_ATTR` result capability shared by
+  `INSTANCE_VALUE`, `SLOT`, `WITH_HINT`, and five method/nondescriptor cache
+  profiles: it selects exact generic statement spans under the ordinary,
+  method-descriptor, or nondata-descriptor guard, independently lowers fast
+  and generic actions to Clight, and derives result/new-reference,
+  retained-self versus consumed-owner routing, and macro stack agreement.
+  Descriptor/version, borrowed lifetime, and profile-specific layout routing
+  remain explicit context frontiers. Mutating an unselected complementary
+  branch preserves the semantic receipt; mutating the selected provider fails
+  closed. Physical owner-close/refcount order remains outside the observation
+  profile rather than being hidden in the generated trace;
 - one typed guard-selected branch residualization API shared by SEND and both
   Python/non-Python CALL routes, with explicit and terminal-complement
   direction/prefix policies, generic instruction-selector evaluation, def-use
@@ -204,6 +215,14 @@ The current source-bound, fail-closed pipeline already provides:
   suffix, trace, temporaries, memory and statement outcome. The final Rocq
   theorem selects one derived contract, zero reviewed contracts, and no helper
   catalog entry;
+- a guard-selected builtin-class `CALL` bridge: the direct class helper and
+  generic non-Python/non-instrumented vectorcall chain are independently
+  content-bound to the selected `tp_vectorcall` payload. CompCert checks the
+  observable call and common periodic transition without a handwritten
+  whole-action meaning. A selected callback mutation fails closed, while a
+  mutation confined to the excluded Python-frame body leaves the receipt
+  valid. Callback-slot/result adequacy and out-of-profile runtime behavior are
+  retained as two explicit state frontiers;
 - a guard-selected stateful CompCert bridge for current CPython's
   `GET_ITER_SELF` and `GET_ITER_VIRTUAL`: ordered installer evidence supplies
   either negative-virtual/positive-self facts or the first positive virtual
@@ -364,6 +383,27 @@ The current source-bound, fail-closed pipeline already provides:
   noninterference theorem directly;
 - source-evidence rebinding for exact-int shared leaves, so the legacy
   `helper -> operation` annotation may be absent and contributes no proof fact;
+- a guard-selected CompCert bridge for `STORE_SUBSCR_DICT`: the runtime
+  mapping-slot guard selects only `PyObject_SetItem`,
+  `_PyDict_StoreSubscript`, and `PyDict_SetItem`'s non-deletion dictionary
+  branch, which reaches the same
+  opaque `_PyDict_SetItem_Take2` leaf as the fast route. A generated-target
+  receipt proves both success and error consume three inputs and produce no
+  output. This removes the reviewed mutation whole transition without opening
+  the dictionary leaf or parsing outside-guard generic branches. Reference
+  ownership/finalizer behavior and the excluded runtime profile remain two
+  explicit context frontiers;
+- a second profile of the same store-subscript capability for
+  `STORE_SUBSCR_LIST_INT`: exact-list/compact-index guards select only the
+  reachable `PyObject_SetItem -> list_ass_subscript ->
+  list_ass_item_lock_held` route. Source evidence checks signed compact-index
+  conversion, negative-index adjustment, bounds, object identity, and the
+  shared `ob_item[index]` cell. It also proves that all four generated fast
+  deopts precede mutation and binds the distinct fast success-only and generic
+  success/error postludes. This replaces both the reviewed list-mutation whole
+  transition and its direct-cell-versus-generic-assignment agreement frontier
+  with one CompCert-derived observation; reference-count/finalizer and
+  excluded-runtime-profile behavior remain explicit frontiers;
 - a source-shaped opaque-binary-call capability for current
   `BINARY_OP_SUBSCR_DICT`: the runtime mapping-slot equality guard, installer
   slot, fast call, selected `PyObject_GetItem` mapping branch, and generated
@@ -371,8 +411,98 @@ The current source-bound, fail-closed pipeline already provides:
   call the same `_PyDict_Subscript` leaf with the same operands, so the final
   conditional refinement uses one derived contract and no reviewed dictionary
   helper or whole-transition meaning. The leaf body and generic behavior
-  outside the guard remain opaque; the CPython 3.14 consuming-stack dialect is
-  deliberately rejected until its different postlude is lowered;
+  outside the guard remain opaque. CPython 3.14 is deliberately rejected for
+  a stronger reason than its now-supported consuming postlude: its fast route
+  calls `PyDict_GetItemRef`, whereas the selected generic mapping slot reaches
+  `dict_subscript`. A source-derived observation theorem for those distinct C
+  routes, including missing-key/`KeyError` behavior, is still required;
+- the same opaque-binary capability for current
+  `BINARY_OP_SUBSCR_LIST_SLICE`: exact-list/exact-slice guards select only the
+  `PyObject_GetItem -> PyList_Type.mp_subscript -> list_subscript` route;
+  source bindings for `PySlice_Check`, `_PyIndex_Check`, and `PySlice_Type`
+  prove that the selected branch and the fast `_PyList_SliceSubscript`
+  forwarding wrapper both reach the same opaque `list_slice_subscript` leaf
+  with identical operands. The generated retained-input postlude then closes
+  the top kernel theorem with one derived contract and no reviewed list-slice
+  helper or whole-transition meaning. Removing the slice-index/type evidence
+  or mutating the forwarding wrapper fails closed;
+- a distinct-body indexed-sequence capability for current
+  `BINARY_OP_SUBSCR_TUPLE_INT`: the exact-tuple, exact-compact-int,
+  nonnegative-index, and in-bounds guards select only the generic
+  `PyObject_GetItem -> tuple_subscript -> _PyNumber_Index ->
+  PyNumber_AsSsize_t -> PyLong_AsSsize_t -> tuple_item -> Py_NewRef` route.
+  The fast `PyTuple_GET_ITEM`/`PyStackRef_FromPyObjectNew` body and that
+  selected generic route are independently normalized to the same indexed
+  tuple cell plus logical new-reference observation. CompCert/Rocq composes
+  that relation with a source-bound success-only retained-input postlude; it
+  does not invent a common helper leaf, parse outside-guard generic branches,
+  or consume a tuple helper/whole-transition contract. Guard, source-route,
+  generated-postlude, and RuleIR mutations all fail closed;
+- the same indexed-sequence capability for current
+  `BINARY_OP_SUBSCR_LIST_INT`, selected from a signed-index source profile
+  rather than an opcode table: exact-list/exact-compact-int guards bind the
+  `_PyLong_CompactValue` conversion and negative-index length adjustment on
+  both paths. The fast `PyList_GET_ITEM` route and selected generic
+  `PyObject_GetItem -> list_subscript -> list_item -> list_get_item_ref`
+  route normalize to the same indexed list cell plus logical new reference.
+  The configured build is preprocessed to bind the live sequential
+  `list_get_item_ref` provider; a free-threaded atomic/retry implementation,
+  changed negative-wrap dataflow, missing provider binding, or macro mutation
+  fails closed. The top proof uses one derived contract and no reviewed list
+  helper or whole transition;
+- the same indexed-sequence capability for current
+  `BINARY_OP_SUBSCR_USTR_INT`, selected from an explicit ASCII-result source
+  profile: exact-Unicode/exact-compact-int/nonnegative/bounds/ASCII guards
+  restrict the generic route to `unicode_subscript -> unicode_getitem ->
+  unicode_char -> get_latin1_char`. The receipt binds both Unicode readers,
+  all one/two/four-byte storage layouts, `LATIN1 -> _Py_LATIN1_CHR`, the
+  singleton root and 128-entry ASCII array, and borrowed stack-reference
+  construction. Fast and selected-generic routes normalize to one immortal
+  ASCII singleton borrow plus the success-only retained-input postlude. The
+  top proof uses one derived contract, no reviewed helper/whole transition,
+  and no generic semantic frontier; reader, guard, or singleton-evidence
+  mutation fails closed;
+- the same indexed-sequence capability for current
+  `BINARY_OP_SUBSCR_STR_INT`, selected from a compact-ASCII reader profile:
+  the exact-string/compact-ASCII/exact-compact-int/nonnegative/bounds guards
+  restrict the generic route to `unicode_getitem -> PyUnicode_READ ->
+  unicode_char -> get_latin1_char`, while the fast route reads
+  `PyUnicode_1BYTE_DATA(str)[index]`. The receipt binds the compact-ASCII
+  predicate, both reader layouts, the Latin-1 singleton selector, and borrowed
+  stack-reference construction. Both routes normalize to the same immortal
+  ASCII singleton borrow and success-only retained postlude. The top proof
+  uses one derived contract, no reviewed helper/whole transition, and no
+  generic semantic frontier; changing the indexed expression or removing the
+  compact-ASCII source binding fails closed;
+- the same family-neutral opaque-binary core for current `CONTAINS_OP_DICT`
+  and `CONTAINS_OP_SET`, now including held-out CPython 3.14: exact-container
+  guards select only the reachable `PySequence_Contains` slot route, at most
+  one source-present forwarding wrapper is followed, and fast/generic wrappers
+  are proved to reach one source-derived common opaque leaf with identical
+  operands. Generated postlude IR selects either retained action plus two pops
+  or the 3.14 action-consuming dialect; the latter proves both closes and the
+  two-entry stack pop precede the error edge. No membership helper or
+  whole-transition meaning is reviewed; the selected leaf body and
+  outside-guard routes remain opaque. Both dialects reach the top kernel, and
+  an order-mutated generated target fails closed;
+- a guard-selected normalized-comparison capability for all three current
+  retained-input rules, `COMPARE_OP_INT`, `COMPARE_OP_FLOAT`, and
+  `COMPARE_OP_STR`: exact-type guards, opcode-only installation and `oparg`
+  preservation, the compiler selector/mask facts, each fast action, and only
+  the reachable exact-type rich-comparison branch are content-bound. Integer
+  source follows compact `long_compare`; float source follows only
+  `float_richcompare`'s float/float arm; string source proves that the fast and
+  generic routes use the same content-bound `unicode_eq` leaf and projects the
+  installed `Py_EQ`/`Py_NE` choice to one negation bit. The selected routes
+  lower to canonical Boolean C observations, and the final CompCert/Rocq
+  theorems consume one derived transition each with no helper or whole-uop
+  contract. The generic `PyObject_RichCompare` C-stack check remains a
+  separate reviewed resource precondition; selector, action, generic operator,
+  installation, error-edge, and top-receipt mutations fail closed. The string
+  proof intentionally does not assign a denotation to `memcmp`: equality is a
+  shared, source-bound opaque leaf on identical operands. Held-out CPython
+  3.14's consuming comparison dialects are deliberately not assigned the
+  retained-input meaning;
 - source-bound normalization of the exact-int fast and generic cleanup/error
   realizations to one canonical `2 -> 1` observable postlude; generated Rocq
   states no longer accept an arbitrary observation relation or a fast/generic
@@ -402,7 +532,7 @@ The current source-bound, fail-closed pipeline already provides:
 - source-specific isolated construction staging for descriptor-driven binary
   dispatch: the CompCert bundle carries the construction module generated
   from the same checkout as its row certificates. CPython 3.14 therefore
-  kernel-checks 14/14 descriptor rows and current 3.16 kernel-checks 40/40;
+  kernel-checks 14/14 descriptor rows and current 3.16 kernel-checks 41/41;
   neither run can accidentally reuse the other revision's `descriptor_count`;
 - whole-inventory kernel audits for CPython 3.14, 3.15, and 3.16.
 
@@ -412,20 +542,145 @@ arbitrary future CPython semantics require no review.
 
 The current CPython 3.16 checkout at
 `87b120fdb58afd8f7cb79daa87122334e295b70c` still discovers all 91 rules. A
-strict source-shaped CompCert replay produced 38 CompCert providers and all 38
-kernel-check: 30 plans use only source-derived contracts, while eight retain
+strict source-shaped CompCert replay produced 75 CompCert providers and all 75
+kernel-check; all 110 registered evidence providers pass. Thirty-eight plans
+use only source-derived contracts, while thirty-seven retain
 explicit context frontiers—the earlier six iterator/truth plans, `CALL_LEN`,
-and `CALL_TYPE_1`. The complete run has 90 unique matches, one unsupported
+`CALL_TYPE_1`, `CALL_BUILTIN_CLASS`, `CALL_ISINSTANCE`, `CALL_LIST_APPEND`,
+`CALL_KW_NON_PY`, `CALL_EX_NON_PY_GENERAL`,
+`CONTAINS_OP_DICT`, `CONTAINS_OP_SET`, both
+`STORE_SUBSCR_{DICT,LIST_INT}` rules, and all three
+`COMPARE_OP_{INT,FLOAT,STR}` rules, plus `LOAD_ATTR_INSTANCE_VALUE`,
+`LOAD_ATTR_SLOT`, `LOAD_ATTR_WITH_HINT`, and the five method/nondescriptor
+cache profiles, plus `STORE_ATTR_SLOT` and `STORE_ATTR_INSTANCE_VALUE`,
+`LOAD_ATTR_MODULE`, both `LOAD_ATTR_CLASS` variants, both
+`LOAD_GLOBAL_{MODULE,BUILTIN}` rules,
+`JUMP_BACKWARD_NO_JIT`, and `RESUME_CHECK`.
+The complete run has
+90 unique matches, one unsupported
 pattern, 89 closed top proofs, one open obligation, and one not-run rule. Its
-252 selected requirements comprise 83 derived contracts, 52 reviewed
-whole-transition meanings, and 117 reviewed state frontiers; no reviewed
-helper or miscellaneous contract is selected. Therefore 60 rule plans still
+246 selected requirements comprise 120 derived contracts, 15 reviewed
+whole-transition meanings, and 111 reviewed state frontiers; no reviewed
+helper or miscellaneous contract is selected. Therefore 52 rule plans still
 consume reviewed semantics, even though all four directly extracted
 helper-bearing actions are among the fully source-derived plans. `CALL_LEN`
 was already in the baseline. The three exact builtin one-argument calls account
 for the new delta: they remove three reviewed whole transitions and two
 reviewed frontiers, add nine source-derived requirements, and leave only
 `CALL_TYPE_1`'s generic-periodic-quiescence frontier.
+The two membership rules remove two reviewed whole transitions and the set
+helper-internal frontier, add two derived action requirements, and retain only
+their explicit context frontiers.
+The list-slice route removes one additional reviewed whole transition and
+replaces it with one source-derived same-leaf requirement; it adds no context
+frontier and leaves the total selected-requirement count unchanged.
+The tuple-int route removes one more reviewed whole transition and replaces it
+with one source-derived distinct-body indexed-cell requirement; it likewise
+adds no context frontier and leaves the total selected-requirement count
+unchanged.
+The list-int route removes one further reviewed whole transition and replaces
+it with one source-derived signed-index/negative-wrap indexed-cell
+requirement. It also adds no context frontier and leaves the total selected
+requirement count unchanged.
+The USTR-int route removes one further reviewed whole transition and replaces
+it with one source-derived Unicode-codepoint/ASCII-singleton-borrow
+requirement. It adds no context frontier and leaves the total selected
+requirement count unchanged.
+The STR-int route removes one further reviewed whole transition and replaces
+it with one source-derived compact-ASCII one-byte/Unicode-reader
+indexed-singleton requirement. It adds no context frontier and leaves the
+total selected requirement count unchanged.
+The three retained comparison routes remove three reviewed whole transitions,
+add three CompCert-derived normalized-comparison requirements, and add three
+explicit generic C-stack resource frontiers. They therefore increase the
+selected-requirement total by three without changing the number of plans that
+still consume reviewed context.
+The three exact-sequence unpack routes remove three reviewed whole transitions
+and replace them with three CompCert-derived whole-loop observation
+requirements. Their exact tuple/list guards select only the reachable generic
+iterator/storage branches; dynamic or fixed-two arity, reverse output layout,
+logical new-reference ownership, input close, and generated stack placement
+are source-bound. They add no reviewed context frontier. Allocation failure
+and the free-threaded list atomic/retry path remain explicit profile
+exclusions rather than trusted transition meanings.
+The dictionary item-store route removes one reviewed whole transition and its
+duplicated action-agreement frontier, replaces them with one CompCert-derived
+same-leaf/`3 -> 0` observation, and retains reference-count/finalizer plus
+runtime-profile frontiers. It therefore reduces the selected TCB by one while
+leaving the number of plans that consume reviewed context unchanged.
+The list-append route removes its reviewed whole transition and separate
+heap/exception agreement frontier, replaces both with one source-derived
+guard-selected method-descriptor/list-heap observation, and adds one explicit
+generic C-stack-success frontier. It therefore reduces the selected TCB by one
+and the reviewed TCB by two while retaining periodic-quiescence and broader
+runtime-profile frontiers.
+The three direct-cache `LOAD_ATTR` routes remove three reviewed whole
+transitions and replace them with three CompCert-derived selected-cell
+observations. Their six descriptor/version and layout/routing frontiers remain
+reviewed, so the total selected-requirement count and the number of plans that
+consume reviewed context stay unchanged.
+The five method/nondescriptor `LOAD_ATTR` routes remove five more reviewed
+whole transitions and replace them with five CompCert-derived
+descriptor-result/owner-routing observations. Their thirteen descriptor,
+borrowed-lifetime, and optional dictionary-layout frontiers remain reviewed,
+so this delta also leaves the total requirement count and reviewed-plan count
+unchanged.
+The object-slot and managed-inline `STORE_ATTR` routes remove two reviewed
+whole transitions and replace them with two CompCert-derived selected-cell,
+event, and `2 -> 0` stack observations. Each retains three explicit
+descriptor/version, layout/event-adequacy, and refcount/free-threading
+frontiers, so the total requirement count and reviewed-plan count are
+unchanged. `STORE_ATTR_WITH_HINT` remains one of the reviewed whole
+transitions because its fast path unconditionally emits the dictionary
+`MODIFIED` notification while generic `insertdict` emits it only when
+`old_value != value`; the current observation model makes that a real
+counterexample, not a missing proof tactic.
+The two `LOAD_GLOBAL` routes now remove two reviewed whole transitions and
+their former generic-lookup frontiers. One common source-shaped capability
+follows only `_LOAD_GLOBAL -> _PyEval_LoadGlobalStackRef ->
+_PyDict_LoadGlobalStackRef` under the extracted guard and derives the selected
+dictionary cell, logical new reference, success, and conditional-NULL macro
+suffix. The watched keys-version and cached name/index adequacy claims remain
+two explicit frontiers per rule; all generic branches outside the guard remain
+opaque, and the generated generic transition is independent of the fast one.
+`LOAD_ATTR_MODULE` now removes one more reviewed whole transition through the
+existing LOAD_ATTR source-shaped capability. Only the guard-selected module
+`getattro`/generic-dictionary route is followed, and CompCert derives selected
+cell identity, new-reference behavior, owner cleanup, and the conditional-NULL
+stack suffix. One module-getattro/dictionary version-index adequacy frontier
+remains. This is a new construction profile in the common capability, not a
+new opcode whitelist or proof schema.
+`LOAD_ATTR_CLASS` and `LOAD_ATTR_CLASS_WITH_METACLASS_CHECK` now remove two
+more reviewed whole transitions through the same LOAD_ATTR capability. The
+generic source slice selects only the class-provider route and distinguishes
+the class-dictionary `_PyType_LookupStackRefAndVersion(type, ...)` call from
+the earlier metaclass lookup. The direct or macro-contained
+`_LOAD_ATTR_CLASS` action and selected generic path independently lower to the
+same descriptor/new-reference, owner-close, and conditional-NULL observation.
+Three frontiers per rule remain for metaclass descriptor classification and
+recursive invalidation, class descriptor classification and recursive
+invalidation, and borrowed descriptor lifetime under MRO invalidation.
+`JUMP_BACKWARD_NO_JIT` now removes one more reviewed whole transition. A
+source-shaped control-transfer capability validates the tier-1
+periodic-check/backward-target macro, follows only the installer-selected
+non-JIT generic redispatch, and compiles independent fast/generic C bodies to
+the same periodic-exception or `current_offset - oparg` observation. The
+verifier/decoder guarantee `oparg <= current instruction offset` remains one
+reviewed frontier. The capability explicitly rejects JIT-bearing shapes.
+`RESUME_CHECK` now removes one more reviewed whole transition through the same
+source-shaped control-transfer capability. Extraction binds the untraced
+tier-1 installer branch, all three runtime deopt guards, and only the reachable
+RESUME maintenance route. Independent fast/generic Clight bodies establish the
+zero-stack silent-continuation observation. Two context frontiers deliberately
+remain: adequacy of the omitted generic eval-breaker/instrumentation/TLBC
+maintenance, and adequacy of representing Emscripten/free-threaded mutations
+only through their extracted guards. `RESUME_CHECK_JIT` remains rejected by
+the tier-1 profile.
+The three exact-sequence unpack plans also kernel-check on held-out CPython 3.14
+with three derived and zero trusted requirements. Its duplicate preprocessor
+stackref providers are now validated as logical ownership variants and all
+bound into the evidence, so no version-specific UNPACK TODO remains for that
+difference.
 `FOR_ITER_GEN` and `SEND_GEN` fail closed because their specialized
 `_PUSH_FRAME` decrements `py_recursion_remaining` without the guard that the
 generic `DISPATCH_INLINED -> start_frame -> _Py_EnterRecursivePy` route
@@ -439,8 +694,8 @@ commit `87b120f`.
 The remaining completion blockers for source-derived observable refinement
 are therefore concrete:
 
-1. Replace the 52 reviewed whole-transition meanings and, where the desired
-   observation permits it, the 117 reviewed state frontiers with source-to-
+1. Replace the 15 reviewed whole-transition meanings and, where the desired
+   observation permits it, the 111 reviewed state frontiers with source-to-
    Clight/runtime adequacy theorems. A source hash or renamed contract does not
    count as progress on this boundary.
 2. Keep the unmodified `FOR_ITER_GEN` and `SEND_GEN` paths rejected until the
@@ -454,11 +709,14 @@ are therefore concrete:
    for concrete heap layouts, callbacks, and external calls. CompCert checks
    the generated source-bound slices; it does not by itself prove the custom
    source projection adequate to every execution of the whole interpreter.
-5. Extend the opaque-binary-call lowering to the CPython 3.14 consuming-stack
-   postlude and to other mapping/sequence slot paths only when source evidence
-   proves the same selected leaf, operands, error behavior, and observation.
-   Do not generalize from the opcode name or silently reuse the retained-stack
-   postlude.
+5. Extend the opaque-binary-call lowering to other mapping/sequence slot paths
+   only when source evidence proves the same selected leaf, operands, error
+   behavior, and observation. Do not generalize from the opcode name or
+   silently reuse either the retained or consuming postlude.
+6. Add separate source/postlude normalization for CPython 3.14's consuming
+   exact-int, exact-float, and exact-string comparison shapes before claiming
+   them. Do not reuse a current retained-input receipt merely because the
+   opcode name is shared across revisions.
 
 The former provider-dependency blocker is closed for the current capability
 set. `CALL_LEN` and the exact one-argument routes still retain their exact
@@ -467,7 +725,7 @@ capability now declares its semantic theorem terminals and the compiler checks
 a local declaration path from the public dispatch refinement to each one
 before running the final kernel check. Successful builds emit
 `CompCertReceiptDependency.json`; unknown capabilities and disconnected
-receipts fail closed. This covers all 38 current providers without an opcode
+receipts fail closed. This covers all 75 current providers without an opcode
 table. A newly introduced semantic capability must define its terminal policy
 as part of the new proof domain, rather than silently inheriting an unrelated
 one.
@@ -833,12 +1091,60 @@ capability should require none of these additions.
       final theorems kernel-check. Their generated
       `OneArgSourceCheckedRefinement` likewise retains both exact Clight
       relations on the top theorem's dependency path. TYPE deliberately
-      retains one periodic quiescence frontier. The next concrete CALL-purpose
-      candidates are
-      `CALL_BUILTIN_CLASS`, `CALL_ISINSTANCE`, and `CALL_LIST_APPEND`, which
-      still select reviewed whole-action meanings. Extend the same typed
-      selected-route construction rather than adding opcode-specific helper
-      contracts.
+      retains one periodic quiescence frontier. `CALL_BUILTIN_CLASS` now also
+      follows only the guard-reachable generic route: its direct
+      `_Py_CallBuiltinClass_StackRef` path and generic
+      `PyObject_Vectorcall -> _PyObject_VectorcallTstate ->`
+      `_PyVectorcall_FunctionInline` selector are content-bound to the same
+      `tp_vectorcall` payload, and the final Clight relation replaces the
+      former reviewed whole-action agreement. The unrelated Python-frame body
+      is mutation-independent. Metatype-slot adequacy/result coherence and
+      runtime behavior outside the quiescent sequential profile remain two
+      explicit frontiers. `CALL_ISINSTANCE` now uses that same typed route:
+      the exact-two-argument cached-builtin guard selects only the non-Python,
+      non-instrumented C-function vectorcall branch, and source extraction
+      follows its clinic wrapper to the same opaque `PyObject_IsInstance` leaf
+      and Boolean-singleton projection as the fast action. CompCert evidence
+      `f1e36d1e8dda9a8e7ca592f3983abb5d2ca0b340c3a8ba1a11619c85633c19f1`
+      replaces the former reviewed whole transition. The generic-only C-stack
+      success condition, pending-periodic-exception quiescence, and broader
+      refcount/allocation/free-threaded/tracing/signal behavior remain three
+      explicit frontiers rather than being erased. `CALL_LIST_APPEND` now uses
+      the same typed selected-route construction. Its cached-descriptor,
+      non-null receiver, exact-list, and lock-success guards select only the
+      generic method-descriptor-O route; source extraction follows that route
+      through `list_append_impl` to the same `_PyList_AppendTakeRef` leaf as
+      the fast action and binds the list size/item or resize mutation, error,
+      and `None` projection. CompCert evidence
+      `024eb83f720dace535e60368d129c1cbe53633d1f89bcdd8f4272a15be5a34fb`
+      replaces both the reviewed uop meaning and heap/exception agreement.
+      The quotient observes projected list-heap memory, while generic C-stack
+      success, pending-periodic quiescence, and broader runtime behavior remain
+      explicit frontiers. Mutation tests reject shared-leaf or heap-shape drift
+      and accept changes confined to the guard-unreachable Python-frame body.
+      `CALL_KW_NON_PY` now has the corresponding guard-selected CompCert
+      provider. Its non-Python guards residualize method expansion,
+      Python-frame inline entry, and instrumentation to false, so only the
+      selected keyword-vectorcall tail is parsed. The direct and generic
+      helpers normalize to the same `_Py_VectorCall_StackRefSteal` call with
+      identical argument shift and `kwnames`; evidence
+      `880708d9bfeb8dec816d6c5fdc5cd2338be24df519a61f752abb0bddd189c134`
+      replaces one reviewed whole transition and one instrumentation frontier.
+      Exact verifier-supplied keyword metadata and the broader runtime profile
+      remain two explicit frontiers. Selected-tail drift fails closed, whereas
+      an unreachable `_PyEvalFramePushAndInit` mutation does not affect the
+      receipt.
+      `CALL_EX_NON_PY_GENERAL` now has the analogous `CALL_FUNCTION_EX`
+      provider. Its non-Python guard and ordinary opcode residualize the
+      generic Python-inline and instrumentation arms to false. The receipt
+      binds shared tuple normalization, only the selected second
+      `PyObject_Call`, common cleanup, and the shared periodic suffix. Evidence
+      `3e460376c447bea48a7ecaaaf81b575927232c412bff75bb09f0f09dfd3ca871`
+      replaces the reviewed whole macro and both tuple/generic-call agreement
+      frontiers. The verifier-supplied NULL reserved slot and
+      NULL-or-exact-dict kwargs premise remains one context frontier. Selected
+      tail drift fails closed; mutations in either unreachable generic arm do
+      not affect the receipt.
       The
       `FOR_ITER_GEN` selected-route builder already follows generator entry,
       recursion balance, and continuation, but the unmodified audited source

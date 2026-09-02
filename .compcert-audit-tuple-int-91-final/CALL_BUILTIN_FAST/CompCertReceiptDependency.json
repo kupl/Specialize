@@ -1,0 +1,39 @@
+{
+  "capability": "guard-selected-call-payload-periodic-observation",
+  "dependency_sha256": "0682c6a6db16cd7886073168de767e603ea9a785f4a980bfdecc9d4429e51ce2",
+  "generated_kernel_sha256": "8ade12e95583cd7c56619f83d8d6bbaa8723a9460ca8354c3784e7a667c2c1dd",
+  "generated_source_sha256": "be57d177a6d0193b0ef7eb533c4d7cca3d3e30e81cd283f08fbf7c105b95905a",
+  "receipt_paths": [
+    [
+      "GuardSelectedCallPeriodicClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_refinement"
+      ]
+    ],
+    [
+      "GuardSelectedCallPayloadClightCertificate",
+      "extracted_native_payload_execution_agreement",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_refinement"
+      ]
+    ],
+    [
+      "GuardSelectedCallPayloadClightCertificate",
+      "extracted_admissible_residual_execution_agreement",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_dispatch_matches_generic",
+  "rule": "CALL_BUILTIN_FAST",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

@@ -1,0 +1,23 @@
+{
+  "capability": "unicode-inplace-observation",
+  "dependency_sha256": "e48f5402dd843e98012e03aa2e2645ec7eec916a3e3bd57589acc053279c19e9",
+  "generated_kernel_sha256": "e619567848765101f180f9559592fdff3c7e2c9635a63d6dd62926ffa48b1fae",
+  "generated_source_sha256": "030d70957beb7d399fa148bcea6f22e74305927a06f29a9bfb7b39929a667345",
+  "receipt_paths": [
+    [
+      "UnicodeInplacePostStoreObservationClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement",
+        "extracted_fast_selected_generic_execution_agreement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "BINARY_OP_INPLACE_ADD_UNICODE",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

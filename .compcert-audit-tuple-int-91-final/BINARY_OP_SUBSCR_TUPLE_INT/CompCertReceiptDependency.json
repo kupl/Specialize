@@ -1,0 +1,22 @@
+{
+  "capability": "guard-selected-indexed-sequence-observation",
+  "dependency_sha256": "944fb8553c3b8d3cccbcdc06a2abe0e4fe0445d20e86200bd2b2dda09f7c428d",
+  "generated_kernel_sha256": "3b754841c095265012288117c6cc952e2dcba01bd3343b61b8856f9333a7b156",
+  "generated_source_sha256": "059ee00d7f7c0d2e2176bfc7b6e984fe95e76f79336f5db8a8af4255e5c46357",
+  "receipt_paths": [
+    [
+      "GuardSelectedIndexedSequenceClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "BINARY_OP_SUBSCR_TUPLE_INT",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

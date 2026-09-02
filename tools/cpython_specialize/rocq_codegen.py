@@ -54,6 +54,13 @@ if TYPE_CHECKING:
         GuardSelectedCallVersionCacheClightEvidence,
         GuardSelectedFrameTransferClightEvidence,
         GuardSelectedIteratorClightEvidence,
+        GuardSelectedLoadGlobalClightEvidence,
+        GuardSelectedLoadAttrClightEvidence,
+        GuardSelectedControlTransferClightEvidence,
+        GuardSelectedStoreAttrClightEvidence,
+        GuardSelectedIndexedSequenceClightEvidence,
+        GuardSelectedSequenceUnpackClightEvidence,
+        GuardSelectedNormalizedBinaryClightEvidence,
         GuardSelectedOpaqueBinaryCallClightEvidence,
         GuardedUnaryClightEvidence,
         IntTruthClightEvidence,
@@ -1461,9 +1468,13 @@ def _generated_binary_postlude_receipt_rocq(
         "post-action-consumes-two": "GeneratedPostActionConsumesTwo",
     }
     error_constructor = {
+        "no-action-error-transfer": "GeneratedNoActionErrorTransfer",
         "interpreter-error-unwind": "GeneratedInterpreterErrorUnwind",
         "pop-two-then-interpreter-error-unwind": (
             "GeneratedPopTwoThenInterpreterErrorUnwind"
+        ),
+        "action-pop-two-before-interpreter-error-unwind": (
+            "GeneratedActionPopTwoBeforeInterpreterErrorUnwind"
         ),
     }
     try:
@@ -1495,6 +1506,16 @@ def _generated_binary_postlude_receipt_rocq(
 def _generated_binary_postlude_metadata_rocq(
     ir: "GeneratedTier1BinaryPostludeIR",
 ) -> str:
+    fast_error_sha256 = (
+        "none"
+        if ir.fast.error_label_binding is None
+        else ir.fast.error_label_binding.content_sha256
+    )
+    generic_error_sha256 = (
+        "none"
+        if ir.generic.error_label_binding is None
+        else ir.generic.error_label_binding.content_sha256
+    )
     return f'''  Definition generated_postlude_semantic_sha256 : string :=
     {_rocq_string(ir.semantic_sha256)}.
   Definition generated_postlude_source_witness_sha256 : string :=
@@ -1504,13 +1525,13 @@ def _generated_binary_postlude_metadata_rocq(
   Definition generated_fast_action_sha256 : string :=
     {_rocq_string(ir.fast.action_binding.content_sha256)}.
   Definition generated_fast_error_label_sha256 : string :=
-    {_rocq_string(ir.fast.error_label_binding.content_sha256)}.
+    {_rocq_string(fast_error_sha256)}.
   Definition generated_generic_target_sha256 : string :=
     {_rocq_string(ir.generic.target_binding.content_sha256)}.
   Definition generated_generic_action_sha256 : string :=
     {_rocq_string(ir.generic.action_binding.content_sha256)}.
   Definition generated_generic_error_label_sha256 : string :=
-    {_rocq_string(ir.generic.error_label_binding.content_sha256)}.'''
+    {_rocq_string(generic_error_sha256)}.'''
 
 
 def _generated_unary_postlude_receipt_rocq(
@@ -5026,10 +5047,301 @@ Print Assumptions {spec.generated_module}.extracted_dispatch_matches_generic.
 '''
 
 
+def _generate_guard_selected_sequence_unpack(
+    rule: SpecializationRule,
+    module_name: str,
+    generic_path_ir: "GenericPathIR",
+    evidence: "GuardSelectedSequenceUnpackClightEvidence",
+) -> str:
+    """Render the whole-loop observable exact-sequence relation."""
+
+    from .unpack_compcert import (
+        SEQUENCE_UNPACK_RESOURCE_EXCLUSIONS,
+        validate_guard_selected_sequence_unpack_macro_binding,
+    )
+
+    validate_guard_selected_sequence_unpack_macro_binding(rule, evidence)
+    expected_contract = (
+        "compcert-guard-selected-sequence-unpack:" + evidence.evidence_id
+    )
+    if (
+        rule.fast_action.trusted_contract != expected_contract
+        or generic_path_ir.semantic_operation != evidence.operation
+        or generic_path_ir.value_domain != evidence.value_domain
+        or generic_path_ir.semantic_sha256
+        != evidence.generic_path_semantic_sha256
+        or generic_path_ir.binding_sha256
+        != evidence.generic_path_binding_sha256
+        or generic_path_ir.diagnostics
+        != ("relational-c-evidence-required",)
+        or generic_path_ir.semantic_frontier
+        or generic_path_ir.input_arity != len(rule.fast_action.inputs)
+        or generic_path_ir.output_arity != len(rule.fast_action.outputs)
+        or evidence.resource_exclusions
+        != SEQUENCE_UNPACK_RESOURCE_EXCLUSIONS
+    ):
+        raise CodegenError(
+            "sequence-unpack CompCert evidence does not bind this generic path"
+        )
+
+    certificate = evidence.rocq_certificate_module
+    fixed_arity = (
+        "None"
+        if evidence.fixed_arity is None
+        else f"Some {evidence.fixed_arity}%nat"
+    )
+    extent = lambda value: "; ".join(str(item) for item in value)
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}).  Only the
+    guard-selected exact-sequence success route is normalized.  The compared
+    observation is the complete ordered stack write, logical output
+    ownership, input close, trace, memory, and control outcome. *)
+From Stdlib Require Import Bool List String ZArith.
+From compcert Require Import Clight ClightBigstep Events Memory Maps Values.
+From CRIS.cpython_common Require Import Specialization.
+From CRISCompCert Require Import CompCertIdenticalActionObservation.
+From ClightGenerated Require Import {certificate}.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition required_contract : string :=
+    {_rocq_string(rule.fast_action.trusted_contract)}.
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition compcert_evidence_id : string :=
+    {_rocq_string(evidence.evidence_id)}.
+  Definition observation_model_id : string :=
+    {_rocq_string(evidence.observation_model_id)}.
+  Definition source_normalization_profile : string :=
+    {_rocq_string(evidence.source_normalization_profile)}.
+  Definition container_kind : string :=
+    {_rocq_string(evidence.container_kind)}.
+  Definition arity_mode : string := {_rocq_string(evidence.arity_mode)}.
+  Definition fixed_arity : option nat := {fixed_arity}.
+  Definition output_order_projection_kind : string :=
+    {_rocq_string(evidence.output_order_projection_kind)}.
+  Definition ownership_projection_kind : string :=
+    {_rocq_string(evidence.ownership_projection_kind)}.
+  Definition input_cleanup_projection_kind : string :=
+    {_rocq_string(evidence.input_cleanup_projection_kind)}.
+  Definition result_observation_kind : string :=
+    {_rocq_string(evidence.result_observation_kind)}.
+  Definition runtime_profile_exclusions : list string :=
+    {_string_list(list(evidence.resource_exclusions))}.
+  Definition macro_input_extent : string :=
+    {_rocq_string(extent(evidence.macro_input_extent))}.
+  Definition macro_output_extent : string :=
+    {_rocq_string(extent(evidence.macro_output_extent))}.
+  Definition macro_effect_semantic_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_semantic_sha256)}.
+  Definition macro_effect_source_witness_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_source_witness_sha256)}.
+
+  Definition extracted_checked_clight_pair :
+      checked_identical_action_pair :=
+    {certificate}.{evidence.rocq_checked_pair}.
+  Definition extracted_clight_relational_witness :=
+    {certificate}.{evidence.rocq_relational_theorem}.
+  Definition extracted_action_globalenv : genv :=
+    {certificate}.{evidence.rocq_globalenv}.
+  Definition extracted_fast_globalenv_binding :=
+    {certificate}.{evidence.rocq_fast_globalenv_theorem}.
+  Definition extracted_generic_globalenv_binding :=
+    {certificate}.{evidence.rocq_generic_globalenv_theorem}.
+
+  Section RelationalSpecialization.
+    Record CObservation : Type := {{
+      observed_trace : Events.trace;
+      observed_temps : temp_env;
+      observed_memory : Memory.Mem.mem;
+      observed_outcome : ClightBigstep.outcome;
+    }}.
+
+    Definition Outcome : Type := CObservation -> Prop.
+
+    Definition contextual_refinement (left right : Outcome) : Prop :=
+      forall observation, left observation <-> right observation.
+
+    Definition execute_body_at
+        (body : statement)
+        (initial_environment : env)
+        (initial_temporary_environment : temp_env)
+        (initial_memory : Memory.Mem.mem) : Outcome :=
+      fun observation =>
+        identical_action_execution Clight.function_entry2
+          extracted_action_globalenv body initial_environment
+          initial_temporary_environment initial_memory
+          (observed_trace observation) (observed_temps observation)
+          (observed_memory observation) (observed_outcome observation).
+
+    Record State : Type := {{
+      runtime_guard : bool;
+      (** This proposition is the kernel-visible scope of the source
+          normalization: iterator allocation succeeds, the selected build is
+          sequential, and refcount mechanics are observed only through the
+          logical ownership/close events above. *)
+      selected_sequence_runtime_profile : Prop;
+      selected_sequence_runtime_profile_holds :
+        runtime_guard = true -> selected_sequence_runtime_profile;
+      initial_env : env;
+      initial_temps : temp_env;
+      initial_memory : Memory.Mem.mem;
+      (** Behavior outside the exact-type/arity guard is deliberately opaque. *)
+      opaque_generic_outside_guard : Outcome;
+    }}.
+
+    Definition extracted_guard (s : State) : bool := runtime_guard s.
+    Definition extracted_fast_path_precondition (s : State) : Prop :=
+      selected_sequence_runtime_profile s.
+
+    Definition execute_body (body : statement) (s : State) : Outcome :=
+      execute_body_at body
+        (initial_env s) (initial_temps s) (initial_memory s).
+
+    Definition extracted_specialized (s : State) : Outcome :=
+      execute_body
+        (fn_body (ciap_fast_function extracted_checked_clight_pair)) s.
+
+    Definition extracted_selected_generic (s : State) : Outcome :=
+      execute_body
+        (fn_body (ciap_generic_function extracted_checked_clight_pair)) s.
+
+    Definition extracted_generic (s : State) : Outcome :=
+      if runtime_guard s
+      then extracted_selected_generic s
+      else opaque_generic_outside_guard s.
+
+    Definition extracted_deopt (s : State) : State := s.
+
+    Theorem extracted_guard_sufficient :
+      forall s,
+        extracted_guard s = true ->
+        extracted_fast_path_precondition s.
+    Proof.
+      intros s Hguard.
+      exact (selected_sequence_runtime_profile_holds s Hguard).
+    Qed.
+
+    Theorem extracted_guarded_refinement :
+      forall s,
+        extracted_guard s = true ->
+        contextual_refinement
+          (extracted_specialized s) (extracted_generic s).
+    Proof.
+      intros s Hguard.
+      unfold contextual_refinement.
+      intro observation.
+      unfold extracted_guard in Hguard.
+      unfold extracted_generic.
+      rewrite Hguard.
+      unfold extracted_specialized, extracted_selected_generic,
+        execute_body, execute_body_at.
+      exact ({certificate}.{evidence.rocq_relational_theorem}
+        (initial_env s) (initial_temps s) (initial_memory s)
+        (observed_trace observation) (observed_temps observation)
+        (observed_memory observation) (observed_outcome observation)).
+    Qed.
+
+    Theorem extracted_deopt_preservation :
+      forall s,
+        extracted_guard s = false ->
+        contextual_refinement
+          (extracted_generic (extracted_deopt s))
+          (extracted_generic s).
+    Proof.
+      intros s _.
+      unfold extracted_deopt, contextual_refinement.
+      tauto.
+    Qed.
+
+    Definition extracted_semantics : CPythonSpecialization.Semantics :=
+      {{| CPythonSpecialization.State := State;
+         CPythonSpecialization.Outcome := Outcome;
+         CPythonSpecialization.guard := extracted_guard;
+         CPythonSpecialization.fast_path_precondition :=
+           extracted_fast_path_precondition;
+         CPythonSpecialization.specialized := extracted_specialized;
+         CPythonSpecialization.generic := extracted_generic;
+         CPythonSpecialization.deopt := extracted_deopt;
+         CPythonSpecialization.contextual_refinement :=
+           contextual_refinement |}}.
+
+    Definition extracted_base_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics.
+    Proof.
+      constructor.
+      - exact extracted_guard_sufficient.
+      - exact extracted_guarded_refinement.
+      - exact extracted_deopt_preservation.
+    Defined.
+
+    Definition extracted_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics :=
+      CPythonEffectBridges.expose_selected_stage_obligations
+        __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+        extracted_base_proof_obligations.
+
+    Definition extracted_dispatch (s : State) : Outcome :=
+      CPythonSpecialization.dispatch extracted_semantics s.
+
+    Theorem extracted_conditional_contextual_refinement :
+      forall s,
+        contextual_refinement
+          (extracted_dispatch s) (extracted_generic s).
+    Proof.
+      intros s.
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations s).
+    Qed.
+  End RelationalSpecialization.
+End {module_name}.
+
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+'''
+
+
 def _generate_unpack_tuple(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
+    if compcert_evidence is not None:
+        from .compcert_bridge import (
+            GuardSelectedSequenceUnpackClightEvidence,
+        )
+
+        if (
+            generic_path_ir is None
+            or not isinstance(
+                compcert_evidence,
+                GuardSelectedSequenceUnpackClightEvidence,
+            )
+        ):
+            raise CodegenError(
+                "tuple unpack received unsupported C evidence"
+            )
+        return _generate_guard_selected_sequence_unpack(
+            rule,
+            "UnpackSequenceTupleExtracted",
+            generic_path_ir,
+            compcert_evidence,
+        )
     if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
         raise CodegenError("exact-tuple unpack changed family/deopt target")
     if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
@@ -5257,7 +5569,27 @@ Print Assumptions
 def _generate_unpack_list(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
+    if compcert_evidence is not None:
+        from .compcert_bridge import (
+            GuardSelectedSequenceUnpackClightEvidence,
+        )
+
+        if (
+            generic_path_ir is None
+            or not isinstance(
+                compcert_evidence,
+                GuardSelectedSequenceUnpackClightEvidence,
+            )
+        ):
+            raise CodegenError("list unpack received unsupported C evidence")
+        return _generate_guard_selected_sequence_unpack(
+            rule,
+            "UnpackSequenceListExtracted",
+            generic_path_ir,
+            compcert_evidence,
+        )
     if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
         raise CodegenError("UNPACK_SEQUENCE_LIST changed family/deopt target")
     if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
@@ -5470,7 +5802,29 @@ Print Assumptions
 def _generate_unpack_two_tuple(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
+    if compcert_evidence is not None:
+        from .compcert_bridge import (
+            GuardSelectedSequenceUnpackClightEvidence,
+        )
+
+        if (
+            generic_path_ir is None
+            or not isinstance(
+                compcert_evidence,
+                GuardSelectedSequenceUnpackClightEvidence,
+            )
+        ):
+            raise CodegenError(
+                "two-tuple unpack received unsupported C evidence"
+            )
+        return _generate_guard_selected_sequence_unpack(
+            rule,
+            "UnpackSequenceTwoTupleExtracted",
+            generic_path_ir,
+            compcert_evidence,
+        )
     if rule.family != "UNPACK_SEQUENCE" or rule.deopt.target != "UNPACK_SEQUENCE":
         raise CodegenError("UNPACK_SEQUENCE_TWO_TUPLE changed family/deopt target")
     if rule.fast_action.kind != "uop" or rule.fast_action.helper is not None:
@@ -6637,6 +6991,7 @@ Print Assumptions
 def _generate_exact_comparison_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     """Generate an exact COMPARE_OP proof without opcode-name dispatch."""
 
@@ -6674,10 +7029,38 @@ def _generate_exact_comparison_template(
     for fragment in spec.body_fragments:
         if fragment not in rule.fast_action.body:
             raise CodegenError(f"exact comparison lost action feature {fragment}")
-    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
-        raise CodegenError("exact comparison direct-uop contract changed")
     if rule.runtime_effects:
         raise CodegenError("exact comparison gained an unmodeled runtime effect")
+
+    if compcert_evidence is not None:
+        from .compcert_bridge import (
+            GuardSelectedNormalizedBinaryClightEvidence,
+        )
+
+        if not isinstance(
+            compcert_evidence,
+            GuardSelectedNormalizedBinaryClightEvidence,
+        ):
+            raise CodegenError(
+                "exact comparison received unsupported C evidence"
+            )
+        if (
+            spec.kind_constructor not in {"CInt", "CFloat", "CString"}
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "normalized-binary C evidence requires retained numeric "
+                "comparison and its guard-selected generic path"
+            )
+        return _generate_guard_selected_opaque_binary_call(
+            rule,
+            spec.generated_module,
+            generic_path_ir,
+            compcert_evidence,
+        )
+
+    if rule.fast_action.trusted_contract != f"trusted:uop:{rule.fast_action.uop}":
+        raise CodegenError("exact comparison direct-uop contract changed")
 
     if spec.kind_constructor == "CInt":
         installed_input_type = "State"
@@ -9893,6 +10276,326 @@ def _generate_load_attr_slot(rule: SpecializationRule) -> str:
     return _render_load_attr_slot(rule, name_independent=False)
 
 
+def _generate_guard_selected_store_attr(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR",
+    evidence: "GuardSelectedStoreAttrClightEvidence",
+) -> str:
+    """Render one source-selected STORE_ATTR observable relation."""
+
+    from .store_attr_compcert import (
+        validate_guard_selected_store_attr_macro_binding,
+    )
+
+    validate_guard_selected_store_attr_macro_binding(rule, evidence)
+    expected_contract = (
+        "compcert-guard-selected-store-attr:" + evidence.evidence_id
+    )
+    if (
+        rule.fast_action.trusted_contract != expected_contract
+        or generic_path_ir.semantic_operation != evidence.operation
+        or generic_path_ir.value_domain != evidence.value_domain
+        or generic_path_ir.semantic_sha256
+        != evidence.generic_path_semantic_sha256
+        or generic_path_ir.binding_sha256
+        != evidence.generic_path_binding_sha256
+        or generic_path_ir.input_arity != 2
+        or generic_path_ir.output_arity != 1
+        or evidence.macro_input_extent != (2, 0, 0)
+        or evidence.macro_output_extent != (0, 0, 0)
+        or generic_path_ir.diagnostics
+        or len(generic_path_ir.semantic_frontier) != 3
+        or tuple(
+            item.contract_id for item in generic_path_ir.semantic_frontier
+        )
+        != evidence.retained_frontier_contracts
+    ):
+        raise CodegenError(
+            "STORE_ATTR CompCert evidence does not bind this generic path"
+        )
+    certificate = evidence.rocq_certificate_module
+    module_name = evidence.rocq_module_name
+    frontier_fields = "\n".join(
+        f"      context_frontier_{index} : Prop;"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    frontier_record_conjunction = " /\\\n        ".join(
+        f"context_frontier_{index}"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    frontier_state_conjunction = " /\\\n        ".join(
+        f"context_frontier_{index} s"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}).  The generic C
+    extraction follows only the mutation route reachable under the
+    installer/runtime guard.  Equality observes Clight trace, temporary
+    environment, final memory, return outcome, and the source-shaped 2-to-0
+    macro stack transition.  Descriptor/layout/refcount/free-threading
+    assumptions remain explicit context frontiers. *)
+From Stdlib Require Import Bool List String ZArith.
+From compcert Require Import Integers Clight ClightBigstep Events Memory Values Maps.
+From CRIS.cpython_common Require Import Specialization.
+From CRISCompCert Require Import CompCertIdenticalActionObservation.
+From ClightGenerated Require Import {certificate}.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition compcert_evidence_id : string :=
+    {_rocq_string(evidence.evidence_id)}.
+  Definition selected_source_profile : string :=
+    {_rocq_string(evidence.source_profile)}.
+  Definition source_normalization_profile : string :=
+    {_rocq_string(evidence.source_normalization_profile)}.
+  Definition observation_model_id : string :=
+    {_rocq_string(evidence.observation_model_id)}.
+  Definition guard_scope : string :=
+    {_rocq_string(evidence.guard_scope)}.
+  Definition mutation_normalization : string :=
+    {_rocq_string(evidence.mutation_normalization)}.
+  Definition event_observation : string :=
+    {_rocq_string(evidence.event_observation)}.
+  Definition stack_observation : string :=
+    {_rocq_string(evidence.stack_observation)}.
+  Definition retained_context_frontiers : list string :=
+    {_string_list(evidence.retained_frontier_contracts)}.
+  Definition macro_effect_semantic_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_semantic_sha256)}.
+  Definition macro_effect_source_witness_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_source_witness_sha256)}.
+
+  Definition extracted_checked_clight_pair :
+      checked_identical_action_pair :=
+    {certificate}.{evidence.rocq_checked_pair}.
+  Definition extracted_clight_relational_witness :=
+    {certificate}.{evidence.rocq_relational_theorem}.
+  Definition extracted_action_globalenv : genv :=
+    {certificate}.{evidence.rocq_globalenv}.
+  Definition extracted_fast_globalenv_binding :=
+    {certificate}.{evidence.rocq_fast_globalenv_theorem}.
+  Definition extracted_generic_globalenv_binding :=
+    {certificate}.{evidence.rocq_generic_globalenv_theorem}.
+
+  Section RelationalSpecialization.
+    Record CObservation : Type := {{
+      observed_trace : Events.trace;
+      observed_temps : temp_env;
+      observed_memory : Memory.Mem.mem;
+      observed_outcome : ClightBigstep.outcome;
+    }}.
+    Definition COutcome : Type := CObservation -> Prop.
+
+    Record MacroObservation : Type := {{
+      macro_action_observation : CObservation;
+      observed_input_consumption : nat;
+      observed_primary_output_count : nat;
+      observed_conditional_output_count : nat;
+    }}.
+    Definition Outcome : Type := MacroObservation -> Prop.
+
+    Definition extracted_observable_postlude
+        (action_observation : CObservation)
+        (observation : MacroObservation) : Prop :=
+      macro_action_observation observation = action_observation /\\
+      observed_input_consumption observation = 2%nat /\\
+      observed_primary_output_count observation = 0%nat /\\
+      observed_conditional_output_count observation = 0%nat.
+
+    Definition contextual_refinement (left right : Outcome) : Prop :=
+      forall observation, left observation <-> right observation.
+
+    Definition execute_body_at
+        (body : statement)
+        (initial_environment : env)
+        (initial_temporary_environment : temp_env)
+        (initial_memory : Memory.Mem.mem) : COutcome :=
+      fun observation =>
+        identical_action_execution Clight.function_entry2
+          extracted_action_globalenv body initial_environment
+          initial_temporary_environment initial_memory
+          (observed_trace observation) (observed_temps observation)
+          (observed_memory observation) (observed_outcome observation).
+
+    Definition selected_macro (action : COutcome) : Outcome :=
+      fun observation =>
+        exists action_observation,
+          action action_observation /\\
+          extracted_observable_postlude
+            action_observation observation.
+
+    Record State : Type := {{
+      runtime_guard : bool;
+      initial_env : env;
+      initial_temps : temp_env;
+      initial_memory : Memory.Mem.mem;
+{frontier_fields}
+      installed_frontiers :
+        runtime_guard = true ->
+        {frontier_record_conjunction};
+      (** Generic behavior outside the checked guard stays opaque. *)
+      opaque_generic_outside_guard : Outcome;
+    }}.
+
+    Definition extracted_guard (s : State) : bool := runtime_guard s.
+    Definition extracted_fast_path_precondition (s : State) : Prop :=
+      {frontier_state_conjunction}.
+
+    Definition execute_body (body : statement) (s : State) : COutcome :=
+      execute_body_at body
+        (initial_env s) (initial_temps s) (initial_memory s).
+
+    Definition extracted_specialized (s : State) : Outcome :=
+      selected_macro
+        (execute_body
+          (fn_body (ciap_fast_function extracted_checked_clight_pair)) s).
+
+    Definition extracted_selected_generic (s : State) : Outcome :=
+      selected_macro
+        (execute_body
+          (fn_body (ciap_generic_function extracted_checked_clight_pair)) s).
+
+    Definition extracted_generic (s : State) : Outcome :=
+      if runtime_guard s
+      then extracted_selected_generic s
+      else opaque_generic_outside_guard s.
+
+    Definition extracted_deopt (s : State) : State := s.
+
+    Theorem extracted_guard_sufficient :
+      forall s,
+        extracted_guard s = true ->
+        extracted_fast_path_precondition s.
+    Proof.
+      intros s Hguard.
+      exact (installed_frontiers s Hguard).
+    Qed.
+
+    Theorem extracted_selected_action_execution_agreement :
+      forall s action_observation,
+        execute_body
+          (fn_body (ciap_fast_function
+            extracted_checked_clight_pair)) s action_observation <->
+        execute_body
+          (fn_body (ciap_generic_function
+            extracted_checked_clight_pair)) s action_observation.
+    Proof.
+      intros s action_observation.
+      unfold execute_body, execute_body_at.
+      exact ({certificate}.{evidence.rocq_relational_theorem}
+        (initial_env s) (initial_temps s) (initial_memory s)
+        (observed_trace action_observation)
+        (observed_temps action_observation)
+        (observed_memory action_observation)
+        (observed_outcome action_observation)).
+    Qed.
+
+    Theorem extracted_guarded_refinement :
+      forall s,
+        extracted_guard s = true ->
+        contextual_refinement
+          (extracted_specialized s) (extracted_generic s).
+    Proof.
+      intros s Hguard observation.
+      unfold extracted_guard in Hguard.
+      unfold extracted_generic. rewrite Hguard.
+      unfold extracted_specialized, extracted_selected_generic,
+        selected_macro.
+      split.
+      - intros (action_observation & Hrun & Hpostlude).
+        exists action_observation. split.
+        + apply (proj1
+            (extracted_selected_action_execution_agreement
+              s action_observation)).
+          exact Hrun.
+        + exact Hpostlude.
+      - intros (action_observation & Hrun & Hpostlude).
+        exists action_observation. split.
+        + apply (proj2
+            (extracted_selected_action_execution_agreement
+              s action_observation)).
+          exact Hrun.
+        + exact Hpostlude.
+    Qed.
+
+    Theorem extracted_deopt_preservation :
+      forall s,
+        extracted_guard s = false ->
+        contextual_refinement
+          (extracted_generic (extracted_deopt s))
+          (extracted_generic s).
+    Proof. intros s _. unfold extracted_deopt, contextual_refinement; tauto. Qed.
+
+    Definition extracted_semantics : CPythonSpecialization.Semantics :=
+      {{| CPythonSpecialization.State := State;
+         CPythonSpecialization.Outcome := Outcome;
+         CPythonSpecialization.guard := extracted_guard;
+         CPythonSpecialization.fast_path_precondition :=
+           extracted_fast_path_precondition;
+         CPythonSpecialization.specialized := extracted_specialized;
+         CPythonSpecialization.generic := extracted_generic;
+         CPythonSpecialization.deopt := extracted_deopt;
+         CPythonSpecialization.contextual_refinement :=
+           contextual_refinement |}}.
+
+    Definition extracted_base_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics.
+    Proof.
+      constructor.
+      - exact extracted_guard_sufficient.
+      - exact extracted_guarded_refinement.
+      - exact extracted_deopt_preservation.
+    Defined.
+
+    Definition extracted_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics :=
+      CPythonEffectBridges.expose_selected_stage_obligations
+        __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+        extracted_base_proof_obligations.
+
+    Definition extracted_dispatch (s : State) : Outcome :=
+      CPythonSpecialization.dispatch extracted_semantics s.
+
+    Theorem extracted_conditional_contextual_refinement :
+      forall s,
+        contextual_refinement
+          (extracted_dispatch s) (extracted_generic s).
+    Proof.
+      intros s.
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations s).
+    Qed.
+  End RelationalSpecialization.
+End {module_name}.
+
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+'''
+
+
 def _render_store_attr_slot(
     rule: SpecializationRule,
     *,
@@ -10568,8 +11271,25 @@ def _generate_store_attr_with_hint(rule: SpecializationRule) -> str:
 def _generate_store_attr_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     """Select STORE_ATTR mutation semantics from extracted guard shape."""
+
+    if compcert_evidence is not None:
+        from .compcert_bridge import GuardSelectedStoreAttrClightEvidence
+
+        if (
+            not isinstance(
+                compcert_evidence, GuardSelectedStoreAttrClightEvidence
+            )
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "STORE_ATTR renderer received unsupported CompCert evidence"
+            )
+        return _generate_guard_selected_store_attr(
+            rule, generic_path_ir, compcert_evidence
+        )
 
     candidates = tuple(
         renderer
@@ -11037,11 +11757,349 @@ def _generate_load_attr_module(rule: SpecializationRule) -> str:
     return _render_load_attr_module(rule, name_independent=False)
 
 
+def _generate_guard_selected_load_attr(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR",
+    evidence: "GuardSelectedLoadAttrClightEvidence",
+) -> str:
+    """Render the source-routed LOAD_ATTR observable relation."""
+
+    from .load_attr_compcert import (
+        guard_selected_load_attr_generic_output_arity,
+        validate_guard_selected_load_attr_macro_binding,
+    )
+
+    validate_guard_selected_load_attr_macro_binding(rule, evidence)
+    expected_contract = (
+        "compcert-guard-selected-load-attr:" + evidence.evidence_id
+    )
+    if (
+        rule.fast_action.trusted_contract != expected_contract
+        or generic_path_ir.semantic_operation != evidence.operation
+        or generic_path_ir.value_domain != evidence.value_domain
+        or generic_path_ir.semantic_sha256
+        != evidence.generic_path_semantic_sha256
+        or generic_path_ir.binding_sha256
+        != evidence.generic_path_binding_sha256
+        or generic_path_ir.input_arity != 1
+        or generic_path_ir.output_arity
+        != guard_selected_load_attr_generic_output_arity(evidence)
+        or generic_path_ir.diagnostics
+        or len(generic_path_ir.semantic_frontier) != 1
+    ):
+        raise CodegenError(
+            "LOAD_ATTR CompCert evidence does not bind this generic path"
+        )
+    certificate = evidence.rocq_certificate_module
+    module_name = evidence.rocq_module_name
+    frontier_fields = "\n".join(
+        f"      context_frontier_{index} : Prop;"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    frontier_record_conjunction = " /\\\n        ".join(
+        f"context_frontier_{index}"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    frontier_state_conjunction = " /\\\n        ".join(
+        f"context_frontier_{index} s"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    conditional_output = (
+        "if conditional_tail then "
+        f"{evidence.macro_output_extent[2]}%nat else 0%nat"
+        if evidence.macro_output_extent[2]
+        else "0%nat"
+    )
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}).  The generic C
+    extraction follows only the attribute branch reachable under the
+    installer/runtime guard.  CompCert compares result identity,
+    new-reference and owner-routing events, trace, final memory, return
+    outcome, and the source-shaped macro stack transition. *)
+From Stdlib Require Import Bool List String ZArith.
+From compcert Require Import Integers Clight ClightBigstep Events Memory Values Maps.
+From CRIS.cpython_common Require Import Specialization.
+From CRISCompCert Require Import CompCertIdenticalActionObservation.
+From ClightGenerated Require Import {certificate}.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition compcert_evidence_id : string :=
+    {_rocq_string(evidence.evidence_id)}.
+  Definition selected_source_profile : string :=
+    {_rocq_string(evidence.source_profile)}.
+  Definition source_normalization_profile : string :=
+    {_rocq_string(evidence.source_normalization_profile)}.
+  Definition observation_model_id : string :=
+    {_rocq_string(evidence.observation_model_id)}.
+  Definition retained_context_frontiers : list string :=
+    {_string_list(evidence.retained_frontier_contracts)}.
+  Definition owner_transition : string :=
+    {_rocq_string(evidence.owner_transition)}.
+  Definition result_normalization : string :=
+    {_rocq_string(evidence.result_normalization)}.
+  Definition stack_observation : string :=
+    {_rocq_string(evidence.stack_observation)}.
+  Definition macro_effect_semantic_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_semantic_sha256)}.
+  Definition macro_effect_source_witness_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_source_witness_sha256)}.
+
+  Definition extracted_checked_clight_pair :
+      checked_identical_action_pair :=
+    {certificate}.{evidence.rocq_checked_pair}.
+  Definition extracted_clight_relational_witness :=
+    {certificate}.{evidence.rocq_relational_theorem}.
+  Definition extracted_action_globalenv : genv :=
+    {certificate}.{evidence.rocq_globalenv}.
+  Definition extracted_fast_globalenv_binding :=
+    {certificate}.{evidence.rocq_fast_globalenv_theorem}.
+  Definition extracted_generic_globalenv_binding :=
+    {certificate}.{evidence.rocq_generic_globalenv_theorem}.
+
+  Section RelationalSpecialization.
+    Record CObservation : Type := {{
+      observed_trace : Events.trace;
+      observed_temps : temp_env;
+      observed_memory : Memory.Mem.mem;
+      observed_outcome : ClightBigstep.outcome;
+    }}.
+    Definition COutcome : Type := CObservation -> Prop.
+
+    Record MacroObservation : Type := {{
+      macro_action_observation : CObservation;
+      observed_input_consumption : nat;
+      observed_primary_output_count : nat;
+      observed_conditional_output_count : nat;
+    }}.
+    Definition Outcome : Type := MacroObservation -> Prop.
+
+    Definition extracted_observable_postlude
+        (conditional_tail : bool)
+        (action_observation : CObservation)
+        (observation : MacroObservation) : Prop :=
+      macro_action_observation observation = action_observation /\\
+      observed_input_consumption observation =
+        {evidence.macro_input_extent[0]}%nat /\\
+      observed_primary_output_count observation =
+        {evidence.macro_output_extent[0]}%nat /\\
+      observed_conditional_output_count observation =
+        {conditional_output}.
+
+    Definition contextual_refinement (left right : Outcome) : Prop :=
+      forall observation, left observation <-> right observation.
+
+    Definition execute_body_at
+        (body : statement)
+        (initial_environment : env)
+        (initial_temporary_environment : temp_env)
+        (initial_memory : Memory.Mem.mem) : COutcome :=
+      fun observation =>
+        identical_action_execution Clight.function_entry2
+          extracted_action_globalenv body initial_environment
+          initial_temporary_environment initial_memory
+          (observed_trace observation) (observed_temps observation)
+          (observed_memory observation) (observed_outcome observation).
+
+    Definition selected_macro
+        (conditional_tail : bool) (action : COutcome) : Outcome :=
+      fun observation =>
+        exists action_observation,
+          action action_observation /\\
+          extracted_observable_postlude
+            conditional_tail action_observation observation.
+
+    Record State : Type := {{
+      runtime_guard : bool;
+      oparg_low_bit : bool;
+      initial_env : env;
+      initial_temps : temp_env;
+      initial_memory : Memory.Mem.mem;
+{frontier_fields}
+      installed_frontiers :
+        runtime_guard = true ->
+        {frontier_record_conjunction};
+      (** Generic behavior outside the checked guard stays opaque. *)
+      opaque_generic_outside_guard : Outcome;
+    }}.
+
+    Definition extracted_guard (s : State) : bool := runtime_guard s.
+    Definition extracted_fast_path_precondition (s : State) : Prop :=
+      {frontier_state_conjunction}.
+
+    Definition execute_body (body : statement) (s : State) : COutcome :=
+      execute_body_at body
+        (initial_env s) (initial_temps s) (initial_memory s).
+
+    Definition extracted_specialized (s : State) : Outcome :=
+      selected_macro (oparg_low_bit s)
+        (execute_body
+          (fn_body (ciap_fast_function extracted_checked_clight_pair)) s).
+
+    Definition extracted_selected_generic (s : State) : Outcome :=
+      selected_macro (oparg_low_bit s)
+        (execute_body
+          (fn_body (ciap_generic_function extracted_checked_clight_pair)) s).
+
+    Definition extracted_generic (s : State) : Outcome :=
+      if runtime_guard s
+      then extracted_selected_generic s
+      else opaque_generic_outside_guard s.
+
+    Definition extracted_deopt (s : State) : State := s.
+
+    Theorem extracted_guard_sufficient :
+      forall s,
+        extracted_guard s = true ->
+        extracted_fast_path_precondition s.
+    Proof.
+      intros s Hguard.
+      exact (installed_frontiers s Hguard).
+    Qed.
+
+    Theorem extracted_guarded_refinement :
+      forall s,
+        extracted_guard s = true ->
+        contextual_refinement
+          (extracted_specialized s) (extracted_generic s).
+    Proof.
+      intros s Hguard.
+      assert (Haction :
+        forall action_observation,
+          execute_body
+            (fn_body (ciap_fast_function
+              extracted_checked_clight_pair)) s action_observation <->
+          execute_body
+            (fn_body (ciap_generic_function
+              extracted_checked_clight_pair)) s action_observation).
+      {{
+        intro action_observation.
+        unfold execute_body, execute_body_at.
+        exact ({certificate}.{evidence.rocq_relational_theorem}
+          (initial_env s) (initial_temps s) (initial_memory s)
+          (observed_trace action_observation)
+          (observed_temps action_observation)
+          (observed_memory action_observation)
+          (observed_outcome action_observation)).
+      }}
+      unfold contextual_refinement.
+      intro observation.
+      unfold extracted_guard in Hguard.
+      unfold extracted_generic.
+      rewrite Hguard.
+      unfold extracted_specialized, extracted_selected_generic,
+        selected_macro.
+      split.
+      - intros (action_observation & Hrun & Hpostlude).
+        exists action_observation. split.
+        + apply (proj1 (Haction action_observation)). exact Hrun.
+        + exact Hpostlude.
+      - intros (action_observation & Hrun & Hpostlude).
+        exists action_observation. split.
+        + apply (proj2 (Haction action_observation)). exact Hrun.
+        + exact Hpostlude.
+    Qed.
+
+    Theorem extracted_deopt_preservation :
+      forall s,
+        extracted_guard s = false ->
+        contextual_refinement
+          (extracted_generic (extracted_deopt s))
+          (extracted_generic s).
+    Proof. intros s _. unfold extracted_deopt, contextual_refinement; tauto. Qed.
+
+    Definition extracted_semantics : CPythonSpecialization.Semantics :=
+      {{| CPythonSpecialization.State := State;
+         CPythonSpecialization.Outcome := Outcome;
+         CPythonSpecialization.guard := extracted_guard;
+         CPythonSpecialization.fast_path_precondition :=
+           extracted_fast_path_precondition;
+         CPythonSpecialization.specialized := extracted_specialized;
+         CPythonSpecialization.generic := extracted_generic;
+         CPythonSpecialization.deopt := extracted_deopt;
+         CPythonSpecialization.contextual_refinement :=
+           contextual_refinement |}}.
+
+    Definition extracted_base_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics.
+    Proof.
+      constructor.
+      - exact extracted_guard_sufficient.
+      - exact extracted_guarded_refinement.
+      - exact extracted_deopt_preservation.
+    Defined.
+
+    Definition extracted_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics :=
+      CPythonEffectBridges.expose_selected_stage_obligations
+        __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+        extracted_base_proof_obligations.
+
+    Definition extracted_dispatch (s : State) : Outcome :=
+      CPythonSpecialization.dispatch extracted_semantics s.
+
+    Theorem extracted_conditional_contextual_refinement :
+      forall s,
+        contextual_refinement
+          (extracted_dispatch s) (extracted_generic s).
+    Proof.
+      intros s.
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations s).
+    Qed.
+  End RelationalSpecialization.
+End {module_name}.
+
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+'''
+
+
 def _generate_load_attr_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     """Select a logical LOAD_ATTR proof solely from extracted structure."""
+
+    if compcert_evidence is not None:
+        from .compcert_bridge import GuardSelectedLoadAttrClightEvidence
+
+        if (
+            not isinstance(
+                compcert_evidence, GuardSelectedLoadAttrClightEvidence
+            )
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "LOAD_ATTR renderer received unsupported CompCert evidence"
+            )
+        return _generate_guard_selected_load_attr(
+            rule, generic_path_ir, compcert_evidence
+        )
 
     guard_count = len(rule.guards)
     if guard_count == 2:
@@ -11430,8 +12488,26 @@ def _generate_load_attr_method(rule: SpecializationRule) -> str:
 def _generate_load_attr_method_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     """Select method/nondescriptor LOAD_ATTR solely from frame shape."""
+
+    if compcert_evidence is not None:
+        from .compcert_bridge import GuardSelectedLoadAttrClightEvidence
+
+        if (
+            not isinstance(
+                compcert_evidence, GuardSelectedLoadAttrClightEvidence
+            )
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "method LOAD_ATTR renderer received unsupported "
+                "CompCert evidence"
+            )
+        return _generate_guard_selected_load_attr(
+            rule, generic_path_ir, compcert_evidence
+        )
 
     outputs = rule.fast_action.outputs
     method_descriptor = "Py_TPFLAGS_METHOD_DESCRIPTOR" in rule.fast_action.body
@@ -11693,8 +12769,26 @@ def _generate_load_attr_class(rule: SpecializationRule) -> str:
 def _generate_load_attr_class_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     """Select the class/metaclass proof from extracted guard/action shape."""
+
+    if compcert_evidence is not None:
+        from .compcert_bridge import GuardSelectedLoadAttrClightEvidence
+
+        if (
+            not isinstance(
+                compcert_evidence, GuardSelectedLoadAttrClightEvidence
+            )
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "class LOAD_ATTR renderer received unsupported "
+                "CompCert evidence"
+            )
+        return _generate_guard_selected_load_attr(
+            rule, generic_path_ir, compcert_evidence
+        )
 
     candidates = tuple(
         spec
@@ -11954,23 +13048,83 @@ def _generate_guard_selected_opaque_binary_call(
     rule: SpecializationRule,
     module_name: str,
     generic_path_ir: "GenericPathIR",
-    evidence: "GuardSelectedOpaqueBinaryCallClightEvidence",
+    evidence: (
+        "GuardSelectedOpaqueBinaryCallClightEvidence"
+        " | GuardSelectedIndexedSequenceClightEvidence"
+        " | GuardSelectedNormalizedBinaryClightEvidence"
+    ),
 ) -> str:
-    """Render a guard-selected opaque binary refinement.
+    """Render a guard-selected source-normalized binary refinement.
 
-    The selected C leaf stays opaque.  The generated theorem observes the
-    common return/NULL-error/stack suffix and leaves generic behavior outside
-    the runtime guard as an uninterpreted state component.
+    The opaque-leaf profile proves same-leaf routing.  The indexed-sequence
+    profile independently normalizes distinct fast/generic source bodies to
+    one indexed-result/ownership observation.  Both leave generic behavior
+    outside the runtime guard as an uninterpreted state component.
     """
 
-    from .subscript_compcert import (
-        validate_guard_selected_opaque_binary_call_macro_binding,
+    from .compcert_bridge import (
+        GuardSelectedIndexedSequenceClightEvidence,
+        GuardSelectedNormalizedBinaryClightEvidence,
+    )
+    from .opaque_binary_call_compcert import (
+        OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION,
+        OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION,
+        OPAQUE_BINARY_POINTER_NULL_OBSERVATION,
     )
 
-    validate_guard_selected_opaque_binary_call_macro_binding(rule, evidence)
-    expected_contract = (
-        "compcert-guard-selected-opaque-binary-call:" + evidence.evidence_id
+    normalized_binary = isinstance(
+        evidence, GuardSelectedNormalizedBinaryClightEvidence
     )
+    indexed_sequence = isinstance(
+        evidence, GuardSelectedIndexedSequenceClightEvidence
+    )
+    if normalized_binary:
+        from .comparison_compcert import (
+            COMPARISON_RECURSION_RESOURCE_PRECONDITION,
+            validate_guard_selected_normalized_binary_macro_binding,
+        )
+
+        validate_guard_selected_normalized_binary_macro_binding(
+            rule, evidence
+        )
+        expected_output_arity = 3
+        expected_contract = (
+            "compcert-guard-selected-normalized-binary:"
+            + evidence.evidence_id
+        )
+        unicode_ascii_borrow = False
+    elif indexed_sequence:
+        from .indexed_sequence_compcert import (
+            INDEXED_UNICODE_OWNERSHIP_PROJECTION,
+            validate_guard_selected_indexed_sequence_macro_binding,
+        )
+
+        validate_guard_selected_indexed_sequence_macro_binding(rule, evidence)
+        unicode_ascii_borrow = (
+            evidence.ownership_projection_kind
+            == INDEXED_UNICODE_OWNERSHIP_PROJECTION
+        )
+        expected_output_arity = 3
+        expected_contract = (
+            "compcert-guard-selected-indexed-sequence:"
+            + evidence.evidence_id
+        )
+    else:
+        from .subscript_compcert import (
+            validate_guard_selected_opaque_binary_call_macro_binding,
+        )
+
+        validate_guard_selected_opaque_binary_call_macro_binding(rule, evidence)
+        expected_output_arity = (
+            1
+            if evidence.result_observation_kind
+            == OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION
+            else 3
+        )
+        expected_contract = (
+            "compcert-guard-selected-opaque-binary-call:"
+            + evidence.evidence_id
+        )
     if (
         rule.fast_action.trusted_contract != expected_contract
         or generic_path_ir.semantic_operation != evidence.operation
@@ -11982,18 +13136,81 @@ def _generate_guard_selected_opaque_binary_call(
         or generic_path_ir.diagnostics
         != ("relational-c-evidence-required",)
         or generic_path_ir.input_arity != 2
-        or generic_path_ir.output_arity != 3
+        or generic_path_ir.output_arity != expected_output_arity
     ):
         raise CodegenError(
-            "opaque-binary CompCert evidence does not bind this generic path"
+            "source-normalized binary CompCert evidence does not bind this "
+            "generic path"
         )
 
-    from .opaque_binary_call_compcert import (
-        OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION,
-        OPAQUE_BINARY_POINTER_NULL_OBSERVATION,
-    )
+    if normalized_binary:
+        frontier_ids = tuple(
+            item.contract_id for item in generic_path_ir.semantic_frontier
+        )
+        if frontier_ids != (
+            COMPARISON_RECURSION_RESOURCE_PRECONDITION,
+        ):
+            raise CodegenError(
+                "normalized-binary comparison path lost its explicit "
+                "resource precondition"
+            )
+        observation_description = (
+            "canonical-bool/success-stack under an explicit generic "
+            "C-stack precondition"
+        )
+        postlude_block = '''
+    Definition MacroObservation : Type := retained_binary_macro_observation.
+    Definition Outcome : Type := MacroObservation -> Prop.
 
-    if evidence.result_observation_kind == OPAQUE_BINARY_POINTER_NULL_OBSERVATION:
+    Definition extracted_observable_postlude :
+        CObservation -> MacroObservation -> Prop :=
+      generated_success_only_mixed_binary_postlude
+        extracted_generated_postlude_receipt observed_outcome.
+
+    Theorem extracted_observable_postlude_stack_shape :
+      forall action_observation observation,
+        extracted_observable_postlude action_observation observation ->
+        retained_binary_observed_input_consumption observation = 2%nat /\\
+        retained_binary_observed_output_count observation = 1%nat.
+    Proof.
+      intros action_observation observation Hpostlude.
+      exact (generated_success_only_mixed_binary_postlude_stack_shape
+        extracted_generated_postlude_receipt CObservation observed_outcome
+        action_observation observation Hpostlude).
+    Qed.
+'''
+    elif indexed_sequence:
+        if generic_path_ir.semantic_frontier:
+            raise CodegenError(
+                "indexed-sequence path retained a semantic frontier"
+            )
+        observation_description = (
+            "indexed-codepoint/ASCII-singleton-borrow/success-stack"
+            if unicode_ascii_borrow
+            else "indexed-cell/new-reference/success-stack"
+        )
+        postlude_block = '''
+    Definition MacroObservation : Type := retained_binary_macro_observation.
+    Definition Outcome : Type := MacroObservation -> Prop.
+
+    Definition extracted_observable_postlude :
+        CObservation -> MacroObservation -> Prop :=
+      generated_success_only_retained_binary_postlude
+        extracted_generated_postlude_receipt observed_outcome.
+
+    Theorem extracted_observable_postlude_stack_shape :
+      forall action_observation observation,
+        extracted_observable_postlude action_observation observation ->
+        retained_binary_observed_input_consumption observation = 2%nat /\\
+        retained_binary_observed_output_count observation = 1%nat.
+    Proof.
+      intros action_observation observation Hpostlude.
+      exact (generated_success_only_retained_binary_postlude_stack_shape
+        extracted_generated_postlude_receipt CObservation observed_outcome
+        action_observation observation Hpostlude).
+    Qed.
+'''
+    elif evidence.result_observation_kind == OPAQUE_BINARY_POINTER_NULL_OBSERVATION:
         if generic_path_ir.semantic_frontier:
             raise CodegenError(
                 "pointer/NULL opaque-binary path retained a semantic frontier"
@@ -12066,6 +13283,46 @@ def _generate_guard_selected_opaque_binary_call(
         action_observation observation Hpostlude).
     Qed.
 '''
+    elif (
+        evidence.result_observation_kind
+        == OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION
+    ):
+        if not generic_path_ir.semantic_frontier:
+            raise CodegenError(
+                "membership opaque-binary path lost its context frontier"
+            )
+        observation_description = (
+            "Boolean/negative-error/consuming-stack"
+        )
+        postlude_block = '''
+    Definition MacroObservation : Type :=
+      consuming_membership_macro_observation.
+    Definition Outcome : Type := MacroObservation -> Prop.
+
+    Definition extracted_observable_postlude :
+        CObservation -> MacroObservation -> Prop :=
+      generated_consuming_membership_postlude
+        extracted_generated_postlude_receipt observed_outcome.
+
+    Theorem extracted_observable_postlude_stack_shape :
+      forall action_observation observation,
+        extracted_observable_postlude action_observation observation ->
+        consuming_membership_observed_input_consumption observation =
+          2%nat /\\
+        match observation with
+        | RetainedMembershipFalse
+        | RetainedMembershipTrue =>
+            consuming_membership_observed_output_count observation = 1%nat
+        | RetainedMembershipError =>
+            consuming_membership_observed_output_count observation = 0%nat
+        end.
+    Proof.
+      intros action_observation observation Hpostlude.
+      exact (generated_consuming_membership_postlude_stack_shape
+        extracted_generated_postlude_receipt CObservation observed_outcome
+        action_observation observation Hpostlude).
+    Qed.
+'''
     else:
         raise CodegenError("unknown opaque-binary result observation kind")
 
@@ -12076,10 +13333,91 @@ def _generate_guard_selected_opaque_binary_call(
     generated_metadata_block = _generated_binary_postlude_metadata_rocq(
         evidence.generated_postlude_ir
     )
+    generated_postlude_valid = (
+        "generated_success_only_mixed_binary_postlude_valid"
+        if normalized_binary
+        else (
+            "generated_success_only_retained_binary_postlude_valid"
+            if indexed_sequence
+            else (
+                "generated_consuming_binary_postlude_valid"
+                if evidence.result_observation_kind
+                == OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION
+                else "generated_retained_binary_postlude_valid"
+            )
+        )
+    )
+    if normalized_binary:
+        source_claim_description = (
+            "the distinct fast and guard-selected generic C routes are "
+            "source-normalized to one typed binary observation"
+        )
+        state_resource_fields = '''
+      (** The source-selected generic route enters [do_richcompare] only
+          after its C-stack recursion check succeeds.  This is a real
+          precondition of the observational quotient, not metadata. *)
+      selected_generic_resource_precondition : Prop;
+      selected_generic_resource_precondition_holds :
+        runtime_guard = true ->
+        selected_generic_resource_precondition;
+'''
+        fast_path_precondition = (
+            "selected_generic_resource_precondition s"
+        )
+        guard_sufficiency_proof = '''intros s Hguard.
+      exact (selected_generic_resource_precondition_holds s Hguard).'''
+        selector_cases = "; ".join(
+            f"({selector},{mask})"
+            for selector, mask in evidence.selector_cases
+        )
+        route_metadata_block = f'''
+  Definition operand_projection_kind : string :=
+    {_rocq_string(evidence.operand_projection_kind)}.
+  Definition selector_projection_kind : string :=
+    {_rocq_string(evidence.selector_projection_kind)}.
+  Definition selector_cases : string :=
+    {_rocq_string(selector_cases)}.
+  Definition result_projection_kind : string :=
+    {_rocq_string(evidence.result_projection_kind)}.
+  Definition resource_preconditions : list string :=
+    {_string_list(list(evidence.resource_preconditions))}.
+'''
+    elif indexed_sequence:
+        source_claim_description = (
+            "the distinct fast and guard-selected generic C routes are "
+            "independently normalized to one indexed-result/ownership "
+            "observation"
+        )
+        state_resource_fields = ""
+        fast_path_precondition = "True"
+        guard_sufficiency_proof = "intros s _. exact I."
+        route_metadata_block = f'''
+  Definition fast_cell_reader : string :=
+    {_rocq_string(evidence.fast_cell_reader)}.
+  Definition generic_cell_reader : string :=
+    {_rocq_string(evidence.generic_cell_reader)}.
+  Definition index_projection_kind : string :=
+    {_rocq_string(evidence.index_projection_kind)}.
+  Definition cell_projection_kind : string :=
+    {_rocq_string(evidence.cell_projection_kind)}.
+  Definition ownership_projection_kind : string :=
+    {_rocq_string(evidence.ownership_projection_kind)}.
+'''
+    else:
+        source_claim_description = (
+            "the selected C leaf is opaque and both routes select that same "
+            "leaf"
+        )
+        state_resource_fields = ""
+        fast_path_precondition = "True"
+        guard_sufficiency_proof = "intros s _. exact I."
+        route_metadata_block = f'''
+  Definition selected_opaque_c_leaf : string :=
+    {_rocq_string(evidence.selected_leaf)}.
+'''
     return f'''(** Generated from [{rule.name}] in CPython
-    {rule.source.cpython_version} ({rule.source.commit}).  The selected C leaf
-    is opaque; only same-leaf Clight observations and the generated Tier-1
-    {observation_description} postlude are compared. *)
+    {rule.source.cpython_version} ({rule.source.commit}).  {source_claim_description};
+    only the generated Tier-1 {observation_description} postlude is compared. *)
 From Stdlib Require Import Bool List String ZArith.
 From compcert Require Import Integers Clight ClightBigstep Events Memory Values Maps.
 From CRIS.cpython_common Require Import Specialization.
@@ -12107,8 +13445,7 @@ Module {module_name}.
     {_rocq_string(evidence.evidence_id)}.
   Definition observation_model_id : string :=
     {_rocq_string(evidence.observation_model_id)}.
-  Definition selected_opaque_c_leaf : string :=
-    {_rocq_string(evidence.selected_leaf)}.
+{route_metadata_block}
   Definition source_normalization_profile : string :=
     {_rocq_string(evidence.source_normalization_profile)}.
   Definition canonical_postlude_profile : string :=
@@ -12145,7 +13482,7 @@ Module {module_name}.
 {generated_receipt_block}
 
     Definition extracted_generated_postlude_valid : bool :=
-      generated_retained_binary_postlude_valid
+      {generated_postlude_valid}
         extracted_generated_postlude_receipt.
 
     Theorem extracted_generated_postlude_valid_checked :
@@ -12177,6 +13514,7 @@ Module {module_name}.
 
     Record State : Type := {{
       runtime_guard : bool;
+{state_resource_fields}
       initial_env : env;
       initial_temps : temp_env;
       initial_memory : Memory.Mem.mem;
@@ -12186,7 +13524,8 @@ Module {module_name}.
     }}.
 
     Definition extracted_guard (s : State) : bool := runtime_guard s.
-    Definition extracted_fast_path_precondition (_ : State) : Prop := True.
+    Definition extracted_fast_path_precondition (s : State) : Prop :=
+      {fast_path_precondition}.
 
     Definition execute_body (body : statement) (s : State) : COutcome :=
       execute_body_at body
@@ -12213,7 +13552,7 @@ Module {module_name}.
       forall s,
         extracted_guard s = true ->
         extracted_fast_path_precondition s.
-    Proof. intros s _. exact I. Qed.
+    Proof. {guard_sufficiency_proof} Qed.
 
     Theorem extracted_guarded_refinement :
       forall s,
@@ -12343,6 +13682,7 @@ def _generate_direct_subscript_template(
     ):
         raise CodegenError("direct subscript action changed")
     from .compcert_bridge import (
+        GuardSelectedIndexedSequenceClightEvidence,
         GuardSelectedOpaqueBinaryCallClightEvidence,
     )
 
@@ -12354,7 +13694,10 @@ def _generate_direct_subscript_template(
             raise CodegenError("direct subscript contract changed")
     elif not isinstance(
         compcert_evidence,
-        GuardSelectedOpaqueBinaryCallClightEvidence,
+        (
+            GuardSelectedOpaqueBinaryCallClightEvidence,
+            GuardSelectedIndexedSequenceClightEvidence,
+        ),
     ):
         raise CodegenError("direct subscript received unsupported C evidence")
     if len(rule.guards) != len(spec.expected_guards):
@@ -12396,7 +13739,8 @@ def _generate_direct_subscript_template(
     if compcert_evidence is not None:
         if generic_path_ir is None:
             raise CodegenError(
-                "opaque-binary CompCert evidence lacks its generic path"
+                "source-normalized binary CompCert evidence lacks its "
+                "generic path"
             )
         return _generate_guard_selected_opaque_binary_call(
             rule, spec.generated_module, generic_path_ir, compcert_evidence
@@ -16610,7 +17954,14 @@ def _generate_call_non_py_clight_relational(
 
     validate_guard_selected_non_python_call_macro_binding(rule, evidence)
     if (
-        evidence.variant_id != "general-vectorcall"
+        evidence.variant_id not in {
+            "general-vectorcall",
+            "keyword-non-python-vectorcall",
+            "extended-non-python-direct",
+            "observable-builtin-class",
+            "observable-isinstance",
+            "observable-list-append",
+        }
         or generic_path_ir.semantic_operation != evidence.operation
         or generic_path_ir.value_domain != evidence.value_domain
         or generic_path_ir.semantic_sha256
@@ -16624,13 +17975,60 @@ def _generate_call_non_py_clight_relational(
             "selected non-Python CALL CompCert evidence does not bind this rule"
         )
     certificate = evidence.rocq_certificate_module
-    module_name = "CallNonPyGeneralExtracted"
+    builtin_class = evidence.variant_id == "observable-builtin-class"
+    keyword_non_python = (
+        evidence.variant_id == "keyword-non-python-vectorcall"
+    )
+    extended_non_python = (
+        evidence.variant_id == "extended-non-python-direct"
+    )
+    fixed_isinstance = evidence.variant_id == "observable-isinstance"
+    fixed_list_append = evidence.variant_id == "observable-list-append"
+    module_name = (
+        "CallBuiltinClassExtracted"
+        if builtin_class
+        else "CallKwNonPyExtracted"
+        if keyword_non_python
+        else "CallExNonPyGeneralExtracted"
+        if extended_non_python
+        else "CallIsInstanceExtracted"
+        if fixed_isinstance
+        else "CallListAppendExtracted"
+        if fixed_list_append
+        else "CallNonPyGeneralExtracted"
+    )
+    route_description = (
+        "builtin-class route selected by its class/vectorcall guards"
+        if builtin_class
+        else "non-Python keyword route selected by its callable guards; "
+             "method expansion, Python-frame inline dispatch and monitoring "
+             "are residualized false"
+        if keyword_non_python
+        else "non-Python CALL_FUNCTION_EX route selected by its callable "
+             "guard; instrumentation and Python-frame inline dispatch are "
+             "residualized false"
+        if extended_non_python
+        else "cached two-argument C-call route selected by its null-marker "
+             "and callable-identity guards"
+        if fixed_isinstance
+        else "cached exact-list method-descriptor route selected by its "
+             "callable, non-null receiver, exact-list and lock guards"
+        if fixed_list_append
+        else "ordinary non-Python route selected by installer facts and "
+             "runtime guards"
+    )
+    memory_description = (
+        "projected list-heap memory"
+        if fixed_list_append
+        else "final memory"
+    )
     return f'''(** Generated from [{rule.name}] in CPython
-    {rule.source.cpython_version} ({rule.source.commit}).  Only ordinary
-    CALL's non-Python route selected by installer facts and runtime guards is
-    compiled.  Python-inline, bound-method and instrumented routes remain
-    opaque outside that guard.  The observation retains result/error writes,
-    trace, temporary environment, final memory and statement outcome. *)
+    {rule.source.cpython_version} ({rule.source.commit}).  Only the
+    {route_description} is compiled.  Python-inline, bound-method and
+    instrumented routes remain opaque outside that guard.  The selected
+    shared selected leaf remains opaque.  The observation retains result/error
+    writes, trace, temporary environment, {memory_description} and statement
+    outcome. *)
 From Stdlib Require Import Bool List String.
 From compcert Require Import Clight ClightBigstep Events Memory Maps.
 From CRIS.cpython_common Require Import Specialization.
@@ -22242,10 +23640,355 @@ def _generate_load_global(rule: SpecializationRule) -> str:
     return _render_load_global(rule, spec, name_independent=False)
 
 
+def _generate_guard_selected_load_global(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR",
+    evidence: "GuardSelectedLoadGlobalClightEvidence",
+) -> str:
+    """Render the non-circular selected ``LOAD_GLOBAL`` C relation."""
+
+    from .load_global_compcert import (
+        validate_guard_selected_load_global_macro_binding,
+    )
+
+    validate_guard_selected_load_global_macro_binding(rule, evidence)
+    expected_contract = (
+        "compcert-guard-selected-load-global:" + evidence.evidence_id
+    )
+    if (
+        rule.fast_action.trusted_contract != expected_contract
+        or generic_path_ir.semantic_operation != evidence.operation
+        or generic_path_ir.value_domain != evidence.value_domain
+        or generic_path_ir.semantic_sha256
+        != evidence.generic_path_semantic_sha256
+        or generic_path_ir.binding_sha256
+        != evidence.generic_path_binding_sha256
+        or generic_path_ir.input_arity != 0
+        or generic_path_ir.output_arity != 1
+        or evidence.macro_input_extent != (0, 0, 0)
+        or evidence.macro_output_extent != (1, 0, 1)
+        or generic_path_ir.diagnostics
+        or len(generic_path_ir.semantic_frontier) != 2
+        or tuple(
+            item.contract_id for item in generic_path_ir.semantic_frontier
+        )
+        != evidence.retained_frontier_contracts
+    ):
+        raise CodegenError(
+            "LOAD_GLOBAL CompCert evidence does not bind this generic path"
+        )
+    certificate = evidence.rocq_certificate_module
+    module_name = evidence.rocq_module_name
+    frontier_fields = "\n".join(
+        f"      context_frontier_{index} : Prop;"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    frontier_record_conjunction = " /\\\n        ".join(
+        f"context_frontier_{index}"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    frontier_state_conjunction = " /\\\n        ".join(
+        f"context_frontier_{index} s"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}).  The generic C
+    extraction follows only the exact-dictionary globals-hit or
+    globals-miss/builtins-hit route selected by installation and runtime
+    guards.  Equality observes Clight trace, temporaries, final memory,
+    return outcome, logical new-reference result, and the common
+    zero-input/one-result/conditional-null macro suffix.  Generic behavior
+    outside the checked guard remains opaque. *)
+From Stdlib Require Import Bool List String ZArith.
+From compcert Require Import Integers Clight ClightBigstep Events Memory Values Maps.
+From CRIS.cpython_common Require Import Specialization.
+From CRISCompCert Require Import CompCertIdenticalActionObservation.
+From ClightGenerated Require Import {certificate}.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition compcert_evidence_id : string :=
+    {_rocq_string(evidence.evidence_id)}.
+  Definition selected_source_profile : string :=
+    {_rocq_string(evidence.source_profile)}.
+  Definition selected_namespace : string :=
+    {_rocq_string(evidence.selected_namespace)}.
+  Definition source_normalization_profile : string :=
+    {_rocq_string(evidence.source_normalization_profile)}.
+  Definition observation_model_id : string :=
+    {_rocq_string(evidence.observation_model_id)}.
+  Definition guard_scope : string :=
+    {_rocq_string(evidence.guard_scope)}.
+  Definition lookup_normalization : string :=
+    {_rocq_string(evidence.lookup_normalization)}.
+  Definition result_observation : string :=
+    {_rocq_string(evidence.result_observation)}.
+  Definition stack_observation : string :=
+    {_rocq_string(evidence.stack_observation)}.
+  Definition retained_context_frontiers : list string :=
+    {_string_list(evidence.retained_frontier_contracts)}.
+  Definition macro_effect_semantic_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_semantic_sha256)}.
+  Definition macro_effect_source_witness_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_source_witness_sha256)}.
+
+  Definition extracted_checked_clight_pair :
+      checked_identical_action_pair :=
+    {certificate}.{evidence.rocq_checked_pair}.
+  Definition extracted_clight_relational_witness :=
+    {certificate}.{evidence.rocq_relational_theorem}.
+  Definition extracted_action_globalenv : genv :=
+    {certificate}.{evidence.rocq_globalenv}.
+  Definition extracted_fast_globalenv_binding :=
+    {certificate}.{evidence.rocq_fast_globalenv_theorem}.
+  Definition extracted_generic_globalenv_binding :=
+    {certificate}.{evidence.rocq_generic_globalenv_theorem}.
+
+  Section RelationalSpecialization.
+    Record CObservation : Type := {{
+      observed_trace : Events.trace;
+      observed_temps : temp_env;
+      observed_memory : Memory.Mem.mem;
+      observed_outcome : ClightBigstep.outcome;
+    }}.
+    Definition COutcome : Type := CObservation -> Prop.
+
+    Record MacroObservation : Type := {{
+      macro_action_observation : CObservation;
+      observed_input_consumption : nat;
+      observed_primary_output_count : nat;
+      observed_conditional_output_count : nat;
+      observed_conditional_output_is_null : bool;
+    }}.
+    Definition Outcome : Type := MacroObservation -> Prop.
+
+    Definition extracted_observable_postlude
+        (push_null : bool)
+        (action_observation : CObservation)
+        (observation : MacroObservation) : Prop :=
+      macro_action_observation observation = action_observation /\\
+      observed_input_consumption observation = 0%nat /\\
+      observed_primary_output_count observation = 1%nat /\\
+      observed_conditional_output_count observation =
+        (if push_null then 1%nat else 0%nat) /\\
+      observed_conditional_output_is_null observation = push_null.
+
+    Definition contextual_refinement (left right : Outcome) : Prop :=
+      forall observation, left observation <-> right observation.
+
+    Definition execute_body_at
+        (body : statement)
+        (initial_environment : env)
+        (initial_temporary_environment : temp_env)
+        (initial_memory : Memory.Mem.mem) : COutcome :=
+      fun observation =>
+        identical_action_execution Clight.function_entry2
+          extracted_action_globalenv body initial_environment
+          initial_temporary_environment initial_memory
+          (observed_trace observation) (observed_temps observation)
+          (observed_memory observation) (observed_outcome observation).
+
+    Definition selected_macro
+        (push_null : bool) (action : COutcome) : Outcome :=
+      fun observation =>
+        exists action_observation,
+          action action_observation /\\
+          extracted_observable_postlude
+            push_null action_observation observation.
+
+    Record State : Type := {{
+      runtime_guard : bool;
+      push_null_requested : bool;
+      initial_env : env;
+      initial_temps : temp_env;
+      initial_memory : Memory.Mem.mem;
+{frontier_fields}
+      installed_frontiers :
+        runtime_guard = true ->
+        {frontier_record_conjunction};
+      (** Generic behavior outside the checked guard stays opaque. *)
+      opaque_generic_outside_guard : Outcome;
+    }}.
+
+    Definition extracted_guard (s : State) : bool := runtime_guard s.
+    Definition extracted_fast_path_precondition (s : State) : Prop :=
+      {frontier_state_conjunction}.
+
+    Definition execute_body (body : statement) (s : State) : COutcome :=
+      execute_body_at body
+        (initial_env s) (initial_temps s) (initial_memory s).
+
+    Definition extracted_specialized (s : State) : Outcome :=
+      selected_macro (push_null_requested s)
+        (execute_body
+          (fn_body (ciap_fast_function extracted_checked_clight_pair)) s).
+
+    Definition extracted_selected_generic (s : State) : Outcome :=
+      selected_macro (push_null_requested s)
+        (execute_body
+          (fn_body (ciap_generic_function extracted_checked_clight_pair)) s).
+
+    Definition extracted_generic (s : State) : Outcome :=
+      if runtime_guard s
+      then extracted_selected_generic s
+      else opaque_generic_outside_guard s.
+
+    Definition extracted_deopt (s : State) : State := s.
+
+    Theorem extracted_guard_sufficient :
+      forall s,
+        extracted_guard s = true ->
+        extracted_fast_path_precondition s.
+    Proof.
+      intros s Hguard.
+      exact (installed_frontiers s Hguard).
+    Qed.
+
+    Theorem extracted_selected_action_execution_agreement :
+      forall s action_observation,
+        execute_body
+          (fn_body (ciap_fast_function
+            extracted_checked_clight_pair)) s action_observation <->
+        execute_body
+          (fn_body (ciap_generic_function
+            extracted_checked_clight_pair)) s action_observation.
+    Proof.
+      intros s action_observation.
+      unfold execute_body, execute_body_at.
+      exact ({certificate}.{evidence.rocq_relational_theorem}
+        (initial_env s) (initial_temps s) (initial_memory s)
+        (observed_trace action_observation)
+        (observed_temps action_observation)
+        (observed_memory action_observation)
+        (observed_outcome action_observation)).
+    Qed.
+
+    Theorem extracted_guarded_refinement :
+      forall s,
+        extracted_guard s = true ->
+        contextual_refinement
+          (extracted_specialized s) (extracted_generic s).
+    Proof.
+      intros s Hguard observation.
+      unfold extracted_guard in Hguard.
+      unfold extracted_generic. rewrite Hguard.
+      unfold extracted_specialized, extracted_selected_generic,
+        selected_macro.
+      split.
+      - intros (action_observation & Hrun & Hpostlude).
+        exists action_observation. split.
+        + apply (proj1
+            (extracted_selected_action_execution_agreement
+              s action_observation)).
+          exact Hrun.
+        + exact Hpostlude.
+      - intros (action_observation & Hrun & Hpostlude).
+        exists action_observation. split.
+        + apply (proj2
+            (extracted_selected_action_execution_agreement
+              s action_observation)).
+          exact Hrun.
+        + exact Hpostlude.
+    Qed.
+
+    Theorem extracted_deopt_preservation :
+      forall s,
+        extracted_guard s = false ->
+        contextual_refinement
+          (extracted_generic (extracted_deopt s))
+          (extracted_generic s).
+    Proof. intros s _. unfold extracted_deopt, contextual_refinement; tauto. Qed.
+
+    Definition extracted_semantics : CPythonSpecialization.Semantics :=
+      {{| CPythonSpecialization.State := State;
+         CPythonSpecialization.Outcome := Outcome;
+         CPythonSpecialization.guard := extracted_guard;
+         CPythonSpecialization.fast_path_precondition :=
+           extracted_fast_path_precondition;
+         CPythonSpecialization.specialized := extracted_specialized;
+         CPythonSpecialization.generic := extracted_generic;
+         CPythonSpecialization.deopt := extracted_deopt;
+         CPythonSpecialization.contextual_refinement :=
+           contextual_refinement |}}.
+
+    Definition extracted_base_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics.
+    Proof.
+      constructor.
+      - exact extracted_guard_sufficient.
+      - exact extracted_guarded_refinement.
+      - exact extracted_deopt_preservation.
+    Defined.
+
+    Definition extracted_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics :=
+      CPythonEffectBridges.expose_selected_stage_obligations
+        __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+        extracted_base_proof_obligations.
+
+    Definition extracted_dispatch (s : State) : Outcome :=
+      CPythonSpecialization.dispatch extracted_semantics s.
+
+    Theorem extracted_conditional_contextual_refinement :
+      forall s,
+        contextual_refinement
+          (extracted_dispatch s) (extracted_generic s).
+    Proof.
+      intros s.
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations s).
+    Qed.
+  End RelationalSpecialization.
+End {module_name}.
+
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+'''
+
+
 def _generate_load_global_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
+    if compcert_evidence is not None:
+        from .compcert_bridge import GuardSelectedLoadGlobalClightEvidence
+
+        if (
+            generic_path_ir is None
+            or not isinstance(
+                compcert_evidence, GuardSelectedLoadGlobalClightEvidence
+            )
+        ):
+            raise CodegenError(
+                "LOAD_GLOBAL received mismatched CompCert evidence"
+            )
+        return _generate_guard_selected_load_global(
+            rule, generic_path_ir, compcert_evidence
+        )
     candidates = tuple(
         spec
         for spec in _load_global_specs().values()
@@ -22261,6 +24004,366 @@ def _generate_load_global_template(
         name_independent=True,
         generic_path_ir=generic_path_ir,
     )
+
+
+def _generate_guard_selected_store_subscr(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR",
+    evidence: "GuardSelectedStoreSubscrClightEvidence",
+) -> str:
+    """Render one source-routed item-mutation observation theorem."""
+
+    from .store_subscr_compcert import (
+        validate_guard_selected_store_subscr_macro_binding,
+    )
+
+    validate_guard_selected_store_subscr_macro_binding(rule, evidence)
+    expected_contract = (
+        "compcert-guard-selected-store-subscr:" + evidence.evidence_id
+    )
+    if (
+        rule.fast_action.trusted_contract != expected_contract
+        or generic_path_ir.semantic_operation != evidence.operation
+        or generic_path_ir.value_domain != evidence.value_domain
+        or generic_path_ir.semantic_sha256
+        != evidence.generic_path_semantic_sha256
+        or generic_path_ir.binding_sha256
+        != evidence.generic_path_binding_sha256
+        or generic_path_ir.diagnostics
+        != ("relational-c-evidence-required",)
+        or generic_path_ir.input_arity != 3
+        or generic_path_ir.output_arity
+        != len(rule.fast_action.outputs)
+        or len(generic_path_ir.semantic_frontier) != 2
+    ):
+        raise CodegenError(
+            "STORE_SUBSCR CompCert evidence does not bind this generic path"
+        )
+    postlude = evidence.generated_postlude_ir
+    certificate = evidence.rocq_certificate_module
+    module_name = evidence.rocq_module_name
+    source_observation = (
+        evidence.selected_leaf
+        if evidence.selected_leaf is not None
+        else evidence.source_observation_kind
+    )
+    fast_error_delta = (
+        "None"
+        if postlude.fast.error_stack_delta is None
+        else f"Some (({postlude.fast.error_stack_delta})%Z)"
+    )
+    generic_error_delta = (
+        "None"
+        if postlude.generic.error_stack_delta is None
+        else f"Some (({postlude.generic.error_stack_delta})%Z)"
+    )
+    frontier_text = "; ".join(
+        item.contract_id for item in generic_path_ir.semantic_frontier
+    )
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}).  Source extraction
+    follows only the generic branches selected by the runtime guard.  The
+    observation compares the normalized C trace, final non-refcount memory,
+    outcome, and generated 3-to-0 stack suffix.  Refcount/finalizer behavior
+    remains an explicit frontier. *)
+From Stdlib Require Import Bool List String ZArith.
+From compcert Require Import Integers Clight ClightBigstep Events Memory Values Maps.
+From CRIS.cpython_common Require Import Specialization.
+From CRISCompCert Require Import CompCertIdenticalActionObservation.
+From ClightGenerated Require Import {certificate}.
+
+Import ListNotations.
+Open Scope string_scope.
+Open Scope Z_scope.
+
+Module {module_name}.
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition compcert_evidence_id : string :=
+    {_rocq_string(evidence.evidence_id)}.
+  Definition selected_source_observation : string :=
+    {_rocq_string(source_observation)}.
+  Definition source_observation_kind : string :=
+    {_rocq_string(evidence.source_observation_kind)}.
+  Definition observation_model_id : string :=
+    {_rocq_string(evidence.observation_model_id)}.
+  Definition source_normalization_profile : string :=
+    {_rocq_string(evidence.source_normalization_profile)}.
+  Definition retained_semantic_frontiers : string :=
+    {_rocq_string(frontier_text)}.
+  Definition generated_postlude_semantic_sha256 : string :=
+    {_rocq_string(postlude.semantic_sha256)}.
+  Definition generated_postlude_source_witness_sha256 : string :=
+    {_rocq_string(postlude.source_witness_sha256)}.
+  Definition generated_fast_target_sha256 : string :=
+    {_rocq_string(postlude.fast.target_binding.content_sha256)}.
+  Definition generated_generic_target_sha256 : string :=
+    {_rocq_string(postlude.generic.target_binding.content_sha256)}.
+
+  Definition extracted_checked_clight_pair :
+      checked_identical_action_pair :=
+    {certificate}.{evidence.rocq_checked_pair}.
+  Definition extracted_clight_relational_witness :=
+    {certificate}.{evidence.rocq_relational_theorem}.
+  Definition extracted_action_globalenv : genv :=
+    {certificate}.{evidence.rocq_globalenv}.
+  Definition extracted_fast_globalenv_binding :=
+    {certificate}.{evidence.rocq_fast_globalenv_theorem}.
+  Definition extracted_generic_globalenv_binding :=
+    {certificate}.{evidence.rocq_generic_globalenv_theorem}.
+
+  Section RelationalSpecialization.
+    Record CObservation : Type := {{
+      observed_trace : Events.trace;
+      observed_temps : temp_env;
+      observed_memory : Memory.Mem.mem;
+      observed_outcome : ClightBigstep.outcome;
+    }}.
+
+    Definition COutcome : Type := CObservation -> Prop.
+
+    Record GeneratedStoreSubscrPostludeReceipt : Type := {{
+      fast_logical_inputs : nat;
+      fast_logical_outputs : nat;
+      fast_success_stack_delta : Z;
+      fast_error_stack_delta : option Z;
+      fast_guard_deopt_count : nat;
+      fast_guard_deopt_before_action : bool;
+      generic_logical_inputs : nat;
+      generic_logical_outputs : nat;
+      generic_success_stack_delta : Z;
+      generic_error_stack_delta : option Z;
+    }}.
+
+    Definition extracted_generated_postlude_receipt :
+        GeneratedStoreSubscrPostludeReceipt :=
+      {{| fast_logical_inputs := {postlude.fast.logical_input_consumption};
+         fast_logical_outputs := {postlude.fast.logical_output_count};
+         fast_success_stack_delta := ({postlude.fast.success_stack_delta})%Z;
+         fast_error_stack_delta := {fast_error_delta};
+         fast_guard_deopt_count := {postlude.fast.guard_deopt_count};
+         fast_guard_deopt_before_action :=
+           {str(postlude.fast.guard_deopt_before_action).lower()};
+         generic_logical_inputs := {postlude.generic.logical_input_consumption};
+         generic_logical_outputs := {postlude.generic.logical_output_count};
+         generic_success_stack_delta :=
+           ({postlude.generic.success_stack_delta})%Z;
+         generic_error_stack_delta := {generic_error_delta} |}}.
+
+    Definition generated_store_subscr_postlude_valid
+        (receipt : GeneratedStoreSubscrPostludeReceipt) : bool :=
+      Nat.eqb (fast_logical_inputs receipt) 3 &&
+      Nat.eqb (fast_logical_outputs receipt) 0 &&
+      Z.eqb (fast_success_stack_delta receipt) (-3) &&
+      (match fast_error_stack_delta receipt with
+       | None => true
+       | Some delta => Z.eqb delta (-3)
+       end) &&
+      Nat.leb 1 (fast_guard_deopt_count receipt) &&
+      fast_guard_deopt_before_action receipt &&
+      Nat.eqb (generic_logical_inputs receipt) 3 &&
+      Nat.eqb (generic_logical_outputs receipt) 0 &&
+      Z.eqb (generic_success_stack_delta receipt) (-3) &&
+      (match generic_error_stack_delta receipt with
+       | None => true
+       | Some delta => Z.eqb delta (-3)
+       end).
+
+    Theorem extracted_generated_postlude_valid_checked :
+      generated_store_subscr_postlude_valid
+        extracted_generated_postlude_receipt = true.
+    Proof. vm_compute. reflexivity. Qed.
+
+    Record MacroObservation : Type := {{
+      macro_action_observation : CObservation;
+      observed_input_consumption : nat;
+      observed_output_count : nat;
+    }}.
+    Definition Outcome : Type := MacroObservation -> Prop.
+
+    Definition extracted_observable_postlude
+        (action_observation : CObservation)
+        (observation : MacroObservation) : Prop :=
+      macro_action_observation observation = action_observation /\\
+      observed_input_consumption observation = 3%nat /\\
+      observed_output_count observation = 0%nat.
+
+    Theorem extracted_observable_postlude_stack_shape :
+      forall action_observation observation,
+        extracted_observable_postlude action_observation observation ->
+        observed_input_consumption observation = 3%nat /\\
+        observed_output_count observation = 0%nat.
+    Proof. intros action observation (_ & H); exact H. Qed.
+
+    Definition contextual_refinement (left right : Outcome) : Prop :=
+      forall observation, left observation <-> right observation.
+
+    Definition execute_body_at
+        (body : statement)
+        (initial_environment : env)
+        (initial_temporary_environment : temp_env)
+        (initial_memory : Memory.Mem.mem) : COutcome :=
+      fun observation =>
+        identical_action_execution Clight.function_entry2
+          extracted_action_globalenv body initial_environment
+          initial_temporary_environment initial_memory
+          (observed_trace observation) (observed_temps observation)
+          (observed_memory observation) (observed_outcome observation).
+
+    Definition selected_macro (action : COutcome) : Outcome :=
+      fun observation =>
+        exists action_observation,
+          action action_observation /\\
+          extracted_observable_postlude action_observation observation.
+
+    Record State : Type := {{
+      runtime_guard : bool;
+      initial_env : env;
+      initial_temps : temp_env;
+      initial_memory : Memory.Mem.mem;
+      (** Behavior outside the checked mapping-slot guard is opaque. *)
+      opaque_generic_outside_guard : Outcome;
+    }}.
+
+    Definition extracted_guard (s : State) : bool := runtime_guard s.
+    Definition extracted_fast_path_precondition (_s : State) : Prop := True.
+
+    Definition execute_body (body : statement) (s : State) : COutcome :=
+      execute_body_at body
+        (initial_env s) (initial_temps s) (initial_memory s).
+
+    Definition extracted_specialized (s : State) : Outcome :=
+      selected_macro
+        (execute_body
+          (fn_body (ciap_fast_function extracted_checked_clight_pair)) s).
+
+    Definition extracted_selected_generic (s : State) : Outcome :=
+      selected_macro
+        (execute_body
+          (fn_body (ciap_generic_function extracted_checked_clight_pair)) s).
+
+    Definition extracted_generic (s : State) : Outcome :=
+      if runtime_guard s
+      then extracted_selected_generic s
+      else opaque_generic_outside_guard s.
+
+    Definition extracted_deopt (s : State) : State := s.
+
+    Theorem extracted_guard_sufficient :
+      forall s,
+        extracted_guard s = true ->
+        extracted_fast_path_precondition s.
+    Proof. intros s _. exact I. Qed.
+
+    Theorem extracted_guarded_refinement :
+      forall s,
+        extracted_guard s = true ->
+        contextual_refinement
+          (extracted_specialized s) (extracted_generic s).
+    Proof.
+      intros s Hguard.
+      assert (Haction :
+        forall action_observation,
+          execute_body
+            (fn_body (ciap_fast_function
+              extracted_checked_clight_pair)) s action_observation <->
+          execute_body
+            (fn_body (ciap_generic_function
+              extracted_checked_clight_pair)) s action_observation).
+      {{
+        intro action_observation.
+        unfold execute_body, execute_body_at.
+        exact ({certificate}.{evidence.rocq_relational_theorem}
+          (initial_env s) (initial_temps s) (initial_memory s)
+          (observed_trace action_observation)
+          (observed_temps action_observation)
+          (observed_memory action_observation)
+          (observed_outcome action_observation)).
+      }}
+      unfold contextual_refinement.
+      intro observation.
+      unfold extracted_guard in Hguard.
+      unfold extracted_generic.
+      rewrite Hguard.
+      unfold extracted_specialized, extracted_selected_generic,
+        selected_macro.
+      split.
+      - intros (action_observation & Hrun & Hpostlude).
+        exists action_observation. split.
+        + apply (proj1 (Haction action_observation)). exact Hrun.
+        + exact Hpostlude.
+      - intros (action_observation & Hrun & Hpostlude).
+        exists action_observation. split.
+        + apply (proj2 (Haction action_observation)). exact Hrun.
+        + exact Hpostlude.
+    Qed.
+
+    Theorem extracted_deopt_preservation :
+      forall s,
+        extracted_guard s = false ->
+        contextual_refinement
+          (extracted_generic (extracted_deopt s))
+          (extracted_generic s).
+    Proof. intros s _. unfold extracted_deopt, contextual_refinement; tauto. Qed.
+
+    Definition extracted_semantics : CPythonSpecialization.Semantics :=
+      {{| CPythonSpecialization.State := State;
+         CPythonSpecialization.Outcome := Outcome;
+         CPythonSpecialization.guard := extracted_guard;
+         CPythonSpecialization.fast_path_precondition :=
+           extracted_fast_path_precondition;
+         CPythonSpecialization.specialized := extracted_specialized;
+         CPythonSpecialization.generic := extracted_generic;
+         CPythonSpecialization.deopt := extracted_deopt;
+         CPythonSpecialization.contextual_refinement :=
+           contextual_refinement |}}.
+
+    Definition extracted_base_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics.
+    Proof.
+      constructor.
+      - exact extracted_guard_sufficient.
+      - exact extracted_guarded_refinement.
+      - exact extracted_deopt_preservation.
+    Defined.
+
+    Definition extracted_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics :=
+      CPythonEffectBridges.expose_selected_stage_obligations
+        __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+        extracted_base_proof_obligations.
+
+    Definition extracted_dispatch (s : State) : Outcome :=
+      CPythonSpecialization.dispatch extracted_semantics s.
+
+    Theorem extracted_conditional_contextual_refinement :
+      forall s,
+        contextual_refinement
+          (extracted_dispatch s) (extracted_generic s).
+    Proof.
+      intros s.
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations s).
+    Qed.
+  End RelationalSpecialization.
+End {module_name}.
+
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+'''
 
 
 def _generate_store_subscr(
@@ -23913,8 +26016,28 @@ def _generate_call_kw_template(
 def _generate_call_kw_non_py_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     """Render raw keyword vectorcall from its extracted structure."""
+
+    if compcert_evidence is not None:
+        from .compcert_bridge import GuardSelectedNonPythonCallClightEvidence
+
+        if (
+            not isinstance(
+                compcert_evidence, GuardSelectedNonPythonCallClightEvidence
+            )
+            or compcert_evidence.variant_id
+            != "keyword-non-python-vectorcall"
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "non-Python keyword CALL received incompatible CompCert "
+                "evidence"
+            )
+        return _generate_call_non_py_clight_relational(
+            rule, generic_path_ir, compcert_evidence
+        )
 
     body = rule.fast_action.body
     retained = "_Py_VectorCall_StackRefSteal" in body
@@ -23979,8 +26102,27 @@ def _generate_call_kw_non_py_template(
 def _generate_call_ex_non_py_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     """Render direct non-Python CALL_FUNCTION_EX from structure."""
+
+    if compcert_evidence is not None:
+        from .compcert_bridge import GuardSelectedNonPythonCallClightEvidence
+
+        if (
+            not isinstance(
+                compcert_evidence, GuardSelectedNonPythonCallClightEvidence
+            )
+            or compcert_evidence.variant_id != "extended-non-python-direct"
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "non-Python CALL_FUNCTION_EX received incompatible "
+                "CompCert evidence"
+            )
+        return _generate_call_non_py_clight_relational(
+            rule, generic_path_ir, compcert_evidence
+        )
 
     if (
         rule.family != "CALL_FUNCTION_EX"
@@ -24323,12 +26465,302 @@ Print Assumptions {module_name}.extracted_failure_region.
 '''
 
 
+def _generate_guard_selected_control_transfer(
+    rule: SpecializationRule,
+    generic_path_ir: "GenericPathIR",
+    evidence: "GuardSelectedControlTransferClightEvidence",
+) -> str:
+    """Render an independent fast/generic Clight control-flow observation."""
+
+    from .control_transfer_compcert import (
+        validate_guard_selected_control_transfer_macro_binding,
+    )
+
+    validate_guard_selected_control_transfer_macro_binding(rule, evidence)
+    expected_contract = (
+        "compcert-guard-selected-control-transfer:" + evidence.evidence_id
+    )
+    if (
+        rule.fast_action.trusted_contract != expected_contract
+        or generic_path_ir.semantic_operation != evidence.operation
+        or generic_path_ir.value_domain != evidence.value_domain
+        or generic_path_ir.semantic_sha256
+        != evidence.generic_path_semantic_sha256
+        or generic_path_ir.binding_sha256
+        != evidence.generic_path_binding_sha256
+        or generic_path_ir.input_arity != 0
+        or generic_path_ir.output_arity != 0
+        or generic_path_ir.diagnostics
+        or len(generic_path_ir.semantic_frontier)
+        != len(evidence.retained_frontier_contracts)
+    ):
+        raise CodegenError(
+            "control CompCert evidence does not bind this selected path"
+        )
+    certificate = evidence.rocq_certificate_module
+    module_name = evidence.rocq_module_name
+    frontier_fields = "\n".join(
+        f"      context_frontier_{index} : Prop;"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    frontier_record_conjunction = " /\\\n        ".join(
+        f"context_frontier_{index}"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    frontier_state_conjunction = " /\\\n        ".join(
+        f"context_frontier_{index} s"
+        for index, _frontier in enumerate(
+            evidence.retained_frontier_contracts, start=1
+        )
+    )
+    return f'''(** Generated from [{rule.name}] in CPython
+    {rule.source.cpython_version} ({rule.source.commit}).  The generic source
+    extraction follows only the installer-selected tier-1 redispatch route.
+    CompCert compares the selected control observation's trace, temporary
+    environment, memory, and outcome.  Generic behavior outside that selected
+    route stays opaque. *)
+From Stdlib Require Import Bool List String ZArith.
+From compcert Require Import Integers Clight ClightBigstep Events Memory Values Maps.
+From CRIS.cpython_common Require Import Specialization.
+From CRISCompCert Require Import CompCertIdenticalActionObservation.
+From ClightGenerated Require Import {certificate}.
+
+Import ListNotations.
+Open Scope string_scope.
+
+Module {module_name}.
+  Definition source_version : string :=
+    {_rocq_string(rule.source.cpython_version)}.
+  Definition source_commit : string := {_rocq_string(rule.source.commit)}.
+  Definition source_file : string := {_rocq_string(rule.source.file)}.
+  Definition source_line : nat := {rule.source.line}.
+  Definition opcode_name : string := {_rocq_string(rule.name)}.
+  Definition opcode_number : nat := {rule.opcode}.
+  Definition family_name : string := {_rocq_string(rule.family)}.
+  Definition deopt_target : string := {_rocq_string(rule.deopt.target)}.
+  Definition generic_path_semantic_sha256 : string :=
+    {_rocq_string(generic_path_ir.semantic_sha256)}.
+  Definition generic_path_binding_sha256 : string :=
+    {_rocq_string(generic_path_ir.binding_sha256)}.
+  Definition compcert_evidence_id : string :=
+    {_rocq_string(evidence.evidence_id)}.
+  Definition selected_source_profile : string :=
+    {_rocq_string(evidence.source_profile)}.
+  Definition source_normalization_profile : string :=
+    {_rocq_string(evidence.source_normalization_profile)}.
+  Definition observation_model_id : string :=
+    {_rocq_string(evidence.observation_model_id)}.
+  Definition retained_context_frontiers : list string :=
+    {_string_list(evidence.retained_frontier_contracts)}.
+  Definition control_normalization : string :=
+    {_rocq_string(evidence.control_normalization)}.
+  Definition stack_observation : string :=
+    {_rocq_string(evidence.stack_observation)}.
+  Definition macro_effect_semantic_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_semantic_sha256)}.
+  Definition macro_effect_source_witness_sha256 : string :=
+    {_rocq_string(evidence.macro_effect_source_witness_sha256)}.
+
+  Definition extracted_checked_clight_pair :
+      checked_identical_action_pair :=
+    {certificate}.{evidence.rocq_checked_pair}.
+  Definition extracted_clight_relational_witness :=
+    {certificate}.{evidence.rocq_relational_theorem}.
+  Definition extracted_action_globalenv : genv :=
+    {certificate}.{evidence.rocq_globalenv}.
+  Definition extracted_fast_globalenv_binding :=
+    {certificate}.{evidence.rocq_fast_globalenv_theorem}.
+  Definition extracted_generic_globalenv_binding :=
+    {certificate}.{evidence.rocq_generic_globalenv_theorem}.
+
+  Section RelationalSpecialization.
+    Record CObservation : Type := {{
+      observed_trace : Events.trace;
+      observed_temps : temp_env;
+      observed_memory : Memory.Mem.mem;
+      observed_outcome : ClightBigstep.outcome;
+    }}.
+    Definition Outcome : Type := CObservation -> Prop.
+
+    Definition contextual_refinement (left right : Outcome) : Prop :=
+      forall observation, left observation <-> right observation.
+
+    Definition execute_body_at
+        (body : statement)
+        (initial_environment : env)
+        (initial_temporary_environment : temp_env)
+        (initial_memory : Memory.Mem.mem) : Outcome :=
+      fun observation =>
+        identical_action_execution Clight.function_entry2
+          extracted_action_globalenv body initial_environment
+          initial_temporary_environment initial_memory
+          (observed_trace observation) (observed_temps observation)
+          (observed_memory observation) (observed_outcome observation).
+
+    Record State : Type := {{
+      runtime_guard : bool;
+      initial_env : env;
+      initial_temps : temp_env;
+      initial_memory : Memory.Mem.mem;
+{frontier_fields}
+      installed_frontiers :
+        runtime_guard = true ->
+        {frontier_record_conjunction};
+      (** Generic behavior outside the selected installer route is opaque. *)
+      opaque_generic_outside_guard : Outcome;
+    }}.
+
+    Definition extracted_guard (s : State) : bool := runtime_guard s.
+    Definition extracted_fast_path_precondition (s : State) : Prop :=
+      {frontier_state_conjunction}.
+
+    Definition execute_body (body : statement) (s : State) : Outcome :=
+      execute_body_at body
+        (initial_env s) (initial_temps s) (initial_memory s).
+
+    Definition extracted_specialized (s : State) : Outcome :=
+      execute_body
+        (fn_body (ciap_fast_function extracted_checked_clight_pair)) s.
+
+    Definition extracted_selected_generic (s : State) : Outcome :=
+      execute_body
+        (fn_body (ciap_generic_function extracted_checked_clight_pair)) s.
+
+    Definition extracted_generic (s : State) : Outcome :=
+      if runtime_guard s
+      then extracted_selected_generic s
+      else opaque_generic_outside_guard s.
+
+    Definition extracted_deopt (s : State) : State := s.
+
+    Theorem extracted_guard_sufficient :
+      forall s,
+        extracted_guard s = true ->
+        extracted_fast_path_precondition s.
+    Proof.
+      intros s Hguard.
+      exact (installed_frontiers s Hguard).
+    Qed.
+
+    Theorem extracted_guarded_refinement :
+      forall s,
+        extracted_guard s = true ->
+        contextual_refinement
+          (extracted_specialized s) (extracted_generic s).
+    Proof.
+      intros s Hguard.
+      assert (Haction :
+        forall observation,
+          execute_body
+            (fn_body (ciap_fast_function
+              extracted_checked_clight_pair)) s observation <->
+          execute_body
+            (fn_body (ciap_generic_function
+              extracted_checked_clight_pair)) s observation).
+      {{
+        intro observation.
+        unfold execute_body, execute_body_at.
+        exact (extracted_clight_relational_witness
+          (initial_env s) (initial_temps s) (initial_memory s)
+          (observed_trace observation)
+          (observed_temps observation)
+          (observed_memory observation)
+          (observed_outcome observation)).
+      }}
+      unfold contextual_refinement.
+      intro observation.
+      unfold extracted_guard in Hguard.
+      unfold extracted_generic.
+      rewrite Hguard.
+      exact (Haction observation).
+    Qed.
+
+    Theorem extracted_deopt_preservation :
+      forall s,
+        extracted_guard s = false ->
+        contextual_refinement
+          (extracted_generic (extracted_deopt s))
+          (extracted_generic s).
+    Proof. intros s _. unfold extracted_deopt, contextual_refinement; tauto. Qed.
+
+    Definition extracted_semantics : CPythonSpecialization.Semantics :=
+      {{| CPythonSpecialization.State := State;
+         CPythonSpecialization.Outcome := Outcome;
+         CPythonSpecialization.guard := extracted_guard;
+         CPythonSpecialization.fast_path_precondition :=
+           extracted_fast_path_precondition;
+         CPythonSpecialization.specialized := extracted_specialized;
+         CPythonSpecialization.generic := extracted_generic;
+         CPythonSpecialization.deopt := extracted_deopt;
+         CPythonSpecialization.contextual_refinement :=
+           contextual_refinement |}}.
+
+    Definition extracted_base_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics.
+    Proof.
+      constructor.
+      - exact extracted_guard_sufficient.
+      - exact extracted_guarded_refinement.
+      - exact extracted_deopt_preservation.
+    Defined.
+
+    Definition extracted_proof_obligations :
+        CPythonSpecialization.ProofObligations extracted_semantics :=
+      CPythonEffectBridges.expose_selected_stage_obligations
+        __CAPABILITY_BRIDGE_GUARD_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_FAST_OBLIGATIONS__
+        __CAPABILITY_BRIDGE_DEOPT_OBLIGATIONS__
+        extracted_base_proof_obligations.
+
+    Definition extracted_dispatch (s : State) : Outcome :=
+      CPythonSpecialization.dispatch extracted_semantics s.
+
+    Theorem extracted_conditional_contextual_refinement :
+      forall s,
+        contextual_refinement
+          (extracted_dispatch s) (extracted_generic s).
+    Proof.
+      intros s.
+      exact (CPythonSpecialization.conditional_contextual_refinement
+        extracted_semantics extracted_proof_obligations s).
+    Qed.
+  End RelationalSpecialization.
+End {module_name}.
+
+Print Assumptions
+  {module_name}.extracted_conditional_contextual_refinement.
+'''
+
+
 def _generate_control_flow(
     rule: SpecializationRule, *, structural: bool = False,
     normalized_rule: "NormalizedRule | None" = None,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
     renderer_terminal_id: str | None = None,
 ) -> str:
+    if compcert_evidence is not None:
+        from .compcert_bridge import (
+            GuardSelectedControlTransferClightEvidence,
+        )
+
+        if (
+            not isinstance(
+                compcert_evidence,
+                GuardSelectedControlTransferClightEvidence,
+            )
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "control renderer received unsupported CompCert evidence"
+            )
+        return _generate_guard_selected_control_transfer(
+            rule, generic_path_ir, compcert_evidence
+        )
     specs = {
         "JumpBackwardNoJit": (
             "JumpBackwardNoJitExtracted",
@@ -24929,12 +27361,14 @@ def _generate_control_backward_template(
     rule: SpecializationRule,
     normalized_rule: "NormalizedRule",
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     return _generate_control_flow(
         rule,
         structural=True,
         normalized_rule=normalized_rule,
         generic_path_ir=generic_path_ir,
+        compcert_evidence=compcert_evidence,
         renderer_terminal_id="control-flow.backward-transfer.v1",
     )
 
@@ -24943,12 +27377,14 @@ def _generate_control_resume_template(
     rule: SpecializationRule,
     normalized_rule: "NormalizedRule",
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
     return _generate_control_flow(
         rule,
         structural=True,
         normalized_rule=normalized_rule,
         generic_path_ir=generic_path_ir,
+        compcert_evidence=compcert_evidence,
         renderer_terminal_id="control-flow.resume-maintenance.v1",
     )
 
@@ -24997,7 +27433,26 @@ def _generate_for_iter_template(
 def _generate_store_subscr_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
+    if compcert_evidence is not None:
+        from .compcert_bridge import (
+            GuardSelectedStoreSubscrClightEvidence,
+        )
+
+        if (
+            not isinstance(
+                compcert_evidence,
+                GuardSelectedStoreSubscrClightEvidence,
+            )
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "STORE_SUBSCR renderer received unsupported CompCert evidence"
+            )
+        return _generate_guard_selected_store_subscr(
+            rule, generic_path_ir, compcert_evidence
+        )
     return _generate_store_subscr(
         rule,
         structural=True,
@@ -25337,7 +27792,29 @@ def _generate_call_alloc_init_template(
 def _generate_call_purpose_template(
     rule: SpecializationRule,
     generic_path_ir: "GenericPathIR | None" = None,
+    compcert_evidence: "CompCertClightEvidence | None" = None,
 ) -> str:
+    if compcert_evidence is not None:
+        from .compcert_bridge import GuardSelectedNonPythonCallClightEvidence
+
+        if (
+            not isinstance(
+                compcert_evidence,
+                GuardSelectedNonPythonCallClightEvidence,
+            )
+            or compcert_evidence.variant_id not in {
+                "observable-builtin-class",
+                "observable-isinstance",
+                "observable-list-append",
+            }
+            or generic_path_ir is None
+        ):
+            raise CodegenError(
+                "fixed-purpose CALL received incompatible CompCert evidence"
+            )
+        return _generate_call_non_py_clight_relational(
+            rule, generic_path_ir, compcert_evidence
+        )
     return _generate_call_purpose(
         rule,
         structural=True,
@@ -25886,6 +28363,8 @@ def generate_template_rocq(
                 "call-fixed-purpose-native-one-arg",
                 "iterator-for-iter-tagged-dispatch",
                 "contains-op-exact-container",
+                "control-backward-transfer",
+                "control-resume-check",
             }:
                 rendered = backend(
                     rule,
@@ -25903,17 +28382,30 @@ def generate_template_rocq(
             if extraction_adapter in {
                 "pure-binary-float",
                 "pure-binary-float-consuming",
+                "comparison-exact-value",
                 "truthiness-exact-value",
                 "truthiness-type-version-always-true",
                 "unicode-add-exact",
                 "iterator-get-iter-ordered-marker",
                 "send-ordered-dispatch",
+                "load-global-ordered-cache",
+                "load-attr-versioned-cache",
+                "load-attr-method-descriptor-cache",
+                "load-attr-class-descriptor-cache",
                 "call-python-function-frame",
                 "call-non-python-general-vectorcall",
+                "call-keyword-non-python-vectorcall",
+                "call-extended-non-python-direct",
                 "call-exact-cfunction-fastcall",
                 "call-exact-builtin-class-one-arg",
+                "call-fixed-purpose-observable",
                 "binary-extend-descriptor-dispatch",
                 "subscript-direct",
+                "store-subscr-direct-mutation",
+                "store-attr-versioned-mutation",
+                "unpack-exact-list",
+                "unpack-exact-tuple",
+                "unpack-exact-two-tuple",
             }:
                 rendered = backend(
                     rule,

@@ -10,7 +10,9 @@ The only opcode-specific datum consumed here is the result observation kind:
 
 * ``pointer-null-retained`` observes a pointer result or NULL/error; and
 * ``membership-int-retained`` observes negative/error versus canonical
-  Boolean membership after the common ``res ^ oparg`` normalization.
+  Boolean membership before separate cleanup; and
+* ``membership-int-consuming`` observes the same normalized result when the
+  action has already consumed both inputs before success or error transfer.
 
 Neither kind assigns a Python denotation to the opaque leaf or inspects its
 implementation body.
@@ -28,6 +30,8 @@ from .compcert_bridge import (
     GUARD_SELECTED_OPAQUE_BINARY_CALL_CLIGHT_EVIDENCE_SCHEMA_VERSION,
     GUARD_SELECTED_OPAQUE_BINARY_CALL_OBSERVATION_MODEL_ID,
     GUARD_SELECTED_OPAQUE_BINARY_CALL_POSTLUDE_PROFILE,
+    GUARD_SELECTED_OPAQUE_CONSUMING_MEMBERSHIP_CALL_OBSERVATION_MODEL_ID,
+    GUARD_SELECTED_OPAQUE_CONSUMING_MEMBERSHIP_CALL_POSTLUDE_PROFILE,
     GUARD_SELECTED_OPAQUE_MEMBERSHIP_CALL_OBSERVATION_MODEL_ID,
     GUARD_SELECTED_OPAQUE_MEMBERSHIP_CALL_POSTLUDE_PROFILE,
     GuardSelectedOpaqueBinaryCallClightEvidence,
@@ -39,6 +43,7 @@ from .compcert_bridge import (
     render_identical_action_certificate,
 )
 from .generated_tier1_ir import (
+    GENERATED_CONSUMING_BINARY_POSTLUDE_KIND,
     GENERATED_RETAINED_BINARY_POSTLUDE_KIND,
     GeneratedTier1IRError,
     extract_generated_tier1_binary_postlude,
@@ -50,6 +55,9 @@ from .ir import SpecializationRule, UopPart
 
 OPAQUE_BINARY_POINTER_NULL_OBSERVATION = "pointer-null-retained"
 OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION = "membership-int-retained"
+OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION = (
+    "membership-int-consuming"
+)
 
 OPAQUE_BINARY_PYOBJECT_PAIR_ABI = "pyobject-pair"
 OPAQUE_BINARY_PYSETOBJECT_FIRST_ABI = "pysetobject-first"
@@ -62,6 +70,10 @@ _OBSERVATION_PROFILES = {
     OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION: (
         GUARD_SELECTED_OPAQUE_MEMBERSHIP_CALL_OBSERVATION_MODEL_ID,
         GUARD_SELECTED_OPAQUE_MEMBERSHIP_CALL_POSTLUDE_PROFILE,
+    ),
+    OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION: (
+        GUARD_SELECTED_OPAQUE_CONSUMING_MEMBERSHIP_CALL_OBSERVATION_MODEL_ID,
+        GUARD_SELECTED_OPAQUE_CONSUMING_MEMBERSHIP_CALL_POSTLUDE_PROFILE,
     ),
 }
 
@@ -136,7 +148,10 @@ PyObject *_CRISGeneric(PyObject *container, PyObject *key) {{
 }}
 """
 
-    if result_observation_kind != OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION:
+    if result_observation_kind not in {
+        OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION,
+        OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION,
+    }:
         raise CompCertBridgeError("unknown opaque binary result observation")
     return f"""struct _object;
 typedef struct _object PyObject;
@@ -163,6 +178,7 @@ int _CRISGeneric(PyObject *container, PyObject *key, int oparg) {{
 
 def _macro_components(
     rule: SpecializationRule,
+    result_observation_kind: str,
 ) -> tuple[object, UopPart]:
     from .templates.macro_effect_ir import compose_macro_effect
     from .templates.normalize import normalize_rule
@@ -182,19 +198,38 @@ def _macro_components(
         and part.stack.inputs
         and not part.stack.outputs
     )
+    if result_observation_kind in {
+        OPAQUE_BINARY_POINTER_NULL_OBSERVATION,
+        OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION,
+    }:
+        expected_outputs = 3
+        expected_cleanup_count = 2
+        expected_realization = "retained-action-then-cleanup"
+    elif (
+        result_observation_kind
+        == OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION
+    ):
+        expected_outputs = 1
+        expected_cleanup_count = 0
+        expected_realization = "consuming-action"
+    else:
+        raise CompCertBridgeError(
+            "opaque binary macro has an unknown observation kind"
+        )
     if (
         macro_result.status != "ready"
         or macro_effect is None
         or len(action_parts) != 1
-        or len(cleanup_parts) != 2
+        or len(rule.fast_action.outputs) != expected_outputs
+        or len(cleanup_parts) != expected_cleanup_count
         or macro_effect.input_extent.key() != (2, 0, 0)
         or macro_effect.output_extent.key() != (1, 0, 0)
-        or macro_effect.realization_kind != "retained-action-then-cleanup"
+        or macro_effect.realization_kind != expected_realization
         or macro_effect.action_member_count != 1
-        or macro_effect.cleanup_member_count != 2
+        or macro_effect.cleanup_member_count != expected_cleanup_count
     ):
         raise CompCertBridgeError(
-            "opaque binary macro lost its retained 2-to-1 postlude"
+            "opaque binary macro lost its source-selected 2-to-1 postlude"
         )
     return macro_effect, action_parts[0]
 
@@ -242,17 +277,25 @@ def build_guard_selected_opaque_binary_call_from_route(
     if profile is None:
         raise CompCertBridgeError("opaque binary route has no observation")
     observation_model_id, canonical_postlude_profile = profile
-    macro_effect, action_part = _macro_components(rule)
+    macro_effect, action_part = _macro_components(
+        rule, route.result_observation_kind
+    )
     runtime_guard_bindings = _runtime_guard_bindings(rule)
 
     try:
+        canonical_kind = (
+            GENERATED_CONSUMING_BINARY_POSTLUDE_KIND
+            if route.result_observation_kind
+            == OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION
+            else GENERATED_RETAINED_BINARY_POSTLUDE_KIND
+        )
         generated_postlude_ir = extract_generated_tier1_binary_postlude(
             cpython_root=cpython_root,
             fast_target=rule.name,
             generic_target=rule.deopt.target,
             fast_action_marker=rule.fast_action.uop,
             generic_action_marker="_" + rule.deopt.target,
-            canonical_kind=GENERATED_RETAINED_BINARY_POSTLUDE_KIND,
+            canonical_kind=canonical_kind,
             canonical_profile=canonical_postlude_profile,
         )
     except GeneratedTier1IRError as exc:
@@ -452,6 +495,21 @@ def validate_guard_selected_opaque_binary_call_clight_evidence(
         "generic-selected-leaf-route",
     }
     generated = evidence.generated_postlude_ir
+    consuming_membership = (
+        evidence.result_observation_kind
+        == OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION
+    )
+    expected_generated_kind = (
+        GENERATED_CONSUMING_BINARY_POSTLUDE_KIND
+        if consuming_membership
+        else GENERATED_RETAINED_BINARY_POSTLUDE_KIND
+    )
+    expected_fast_cleanup = (
+        "action-consumes-two"
+        if consuming_membership
+        else "post-action-consumes-two"
+    )
+    expected_generic_cleanup = expected_fast_cleanup
     if (
         expected_profile is None
         or evidence.schema_version
@@ -514,15 +572,14 @@ def validate_guard_selected_opaque_binary_call_clight_evidence(
             evidence.observation_model_id,
             evidence.canonical_postlude_profile,
         ) != expected_profile
-        or generated.canonical_kind
-        != GENERATED_RETAINED_BINARY_POSTLUDE_KIND
+        or generated.canonical_kind != expected_generated_kind
         or generated.canonical_profile != evidence.canonical_postlude_profile
         or generated.fast.action_marker == ""
-        or generated.fast.cleanup_realization != "post-action-consumes-two"
+        or generated.fast.cleanup_realization != expected_fast_cleanup
         or generated.generic.action_marker
         != "_" + generated.generic.target
         or generated.generic.cleanup_realization
-        != "post-action-consumes-two"
+        != expected_generic_cleanup
         or evidence.rocq_common_proof_module
         != "CompCertIdenticalActionObservation"
         or evidence.rocq_fast_generic_identity_theorem
@@ -553,7 +610,9 @@ def validate_guard_selected_opaque_binary_call_macro_binding(
     """Bind a family-neutral opaque-binary receipt to current RuleIR."""
 
     validate_guard_selected_opaque_binary_call_clight_evidence(evidence)
-    macro_effect, action_part = _macro_components(rule)
+    macro_effect, action_part = _macro_components(
+        rule, evidence.result_observation_kind
+    )
     current_guards = _runtime_guard_bindings(rule)
     derived_source_contract = (
         "compcert-guard-selected-opaque-binary-call:" + evidence.evidence_id
@@ -564,12 +623,22 @@ def validate_guard_selected_opaque_binary_call_macro_binding(
         for item in rule.runtime_effects
         if item.uop == rule.fast_action.uop
     )
+    consuming_membership = (
+        evidence.result_observation_kind
+        == OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION
+    )
+    expected_outputs = 1 if consuming_membership else 3
+    expected_action_effect = (
+        ("ERROR_IF", "python_exception")
+        if consuming_membership
+        else ("ERROR_NO_POP", "python_exception")
+    )
     if (
         rule.fast_action.kind != "uop"
         or rule.fast_action.helper is not None
         or rule.fast_action.semantic_operation is not None
         or len(rule.fast_action.inputs) != 2
-        or len(rule.fast_action.outputs) != 3
+        or len(rule.fast_action.outputs) != expected_outputs
         or re.search(
             rf"\b{re.escape(evidence.fast_entry_symbol)}\s*\(",
             rule.fast_action.body,
@@ -588,7 +657,7 @@ def validate_guard_selected_opaque_binary_call_macro_binding(
         != evidence.macro_effect_semantic_sha256
         or macro_effect.source_witness_sha256
         != evidence.macro_effect_source_witness_sha256
-        or action_effects != (("ERROR_NO_POP", "python_exception"),)
+        or action_effects != (expected_action_effect,)
         or tuple(rule.runtime_effects)
         != tuple(
             effect

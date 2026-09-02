@@ -1,0 +1,22 @@
+{
+  "capability": "guard-selected-iterator-observation",
+  "dependency_sha256": "fc677fce435b7c451b71eb1d49f18369c5c746af57b2cc8bede2f7ca3e7d3754",
+  "generated_kernel_sha256": "068a138a2c00d61f889c8d223d721278faa232280da7920187b718e051223aa5",
+  "generated_source_sha256": "7b9cbd45acd14974d243f0415a9a84ea2ae6a2953752b8c86352e43e3b8a5124",
+  "receipt_paths": [
+    [
+      "GuardSelectedIteratorClightCertificate",
+      "extracted_guard_selected_iterator_projection",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_dispatch_matches_generic",
+  "rule": "FOR_ITER_TUPLE",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

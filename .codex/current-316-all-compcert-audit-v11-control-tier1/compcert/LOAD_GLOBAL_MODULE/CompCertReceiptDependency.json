@@ -1,0 +1,23 @@
+{
+  "capability": "guard-selected-load-global-observation",
+  "dependency_sha256": "7ea4a0b0fec50d47800169f48830c4eb8ff9be3792fff523f383c841c13ae100",
+  "generated_kernel_sha256": "6532826689db1e424f5e89cad0f35439daa2d52bb47e6946fda52a51caa8c3d4",
+  "generated_source_sha256": "dfb631278abe660e338417db660891561e600fe098bc90296a1d8558098c0f12",
+  "receipt_paths": [
+    [
+      "GuardSelectedLoadGlobalClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement",
+        "extracted_selected_action_execution_agreement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "LOAD_GLOBAL_MODULE",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

@@ -1,0 +1,285 @@
+{
+  "call_abi_profile": "pyobject-pair",
+  "canonical_postlude_profile": "cpython.guard-selected-opaque-binary-call.retained-action+two-pops.v1",
+  "clight_ast_sha256": "910a8fa4d091c560fcf923ba23b5a6ef73765823b0d7807aed519a92421c5d64",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "f3d30966dcca41699657d091068640d924356c62b26a663f76579612e6b50810",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "eb69758bdd01b83075eb64970746c409d6adfd3bc64dfc8ab8494f9b16ed0624",
+  "fast_body_sha256": "2ce5910c61d7c69b85c766a26748c210a18532acdbe07ad65e679e876de8f44b",
+  "fast_entry_symbol": "_PyList_SliceSubscript",
+  "fast_macro_body_sha256": "2ce5910c61d7c69b85c766a26748c210a18532acdbe07ad65e679e876de8f44b",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 1169,
+  "fast_postlude_source_protocol": "one-wrapper-leaf+error-no-pop+steal-result+retained-inputs+two-pops",
+  "fast_region_source_sha256": "1f34c86fd5bdbbe9cc28edea306e04d9985e92d045f1db8bd2167115310abb82",
+  "fast_source_end_line": 1185,
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 1169,
+  "generated_postlude_ir": {
+    "canonical_kind": "retained-binary",
+    "canonical_profile": "cpython.guard-selected-opaque-binary-call.retained-action+two-pops.v1",
+    "fast": {
+      "action_binding": {
+        "content_sha256": "319cc95987b03d78fabadd6b9aefc9c9a8b257afcbb6af4803e5b36252bb8a5c",
+        "end_line": 963,
+        "end_offset": 39509,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 944,
+        "start_offset": 38644
+      },
+      "action_marker": "_BINARY_OP_SUBSCR_LIST_SLICE",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_XCLOSE",
+        "PyStackRef_XCLOSE"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP",
+        "_POP_TOP"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": "error",
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_transfer": "interpreter-error-unwind",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "5c6f8447352c95d096cca772037676027366666f04b8026cf399f60bc36a25a5",
+      "source_witness_sha256": "05bd59f7975eaa54b414a52fa8d8eb819cfe6fbf5bf4d83836e5ac769709c783",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "BINARY_OP_SUBSCR_LIST_SLICE",
+      "target_binding": {
+        "content_sha256": "778891602a5208d75d3cc116c3b899372ee6b8fb8b54f499ce44962500a7b1f5",
+        "end_line": 985,
+        "end_offset": 40327,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 904,
+        "start_offset": 37088
+      }
+    },
+    "generic": {
+      "action_binding": {
+        "content_sha256": "46a1c21449ed560721a005466f70968d1e54697d9a9b3a49008de466d3caad26",
+        "end_line": 75,
+        "end_offset": 2667,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 60,
+        "start_offset": 1974
+      },
+      "action_marker": "_BINARY_OP",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_XCLOSE",
+        "PyStackRef_XCLOSE"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP",
+        "_POP_TOP"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": "error",
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_transfer": "interpreter-error-unwind",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "62ae7f90d39882b594b9af9759f316f1a71ad8cf561a67535247352a4557b321",
+      "source_witness_sha256": "12a02fad5ea025974d9977fc6371dd964fc01b6745f8aef6aa2224a888c6d52a",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "BINARY_OP",
+      "target_binding": {
+        "content_sha256": "2ff460ac801236f817ae7384d577eadb7121e4f8a3fe66aabe9b951301e14e93",
+        "end_line": 97,
+        "end_offset": 3482,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 21,
+        "start_offset": 397
+      }
+    },
+    "schema_version": 10,
+    "semantic_sha256": "0dcc4746a4ff07adc2db9e0faa0ec36b510fee5848e7d3aaf99d5e61af8d4903",
+    "source_witness_sha256": "e3a7f05ef75df2526a18becf2e768eeaa643263cdf801c0c1a4cce034d4737fa"
+  },
+  "generic_dispatch_symbol": "_PyEval_BinaryOps",
+  "generic_path_binding_sha256": "dd3eced6ded94f3b1d1da7fc4fa66c21940ef6421ecbe3a689290fa0fa7a9d45",
+  "generic_path_semantic_sha256": "36aee3eaba5385a76b88dec034c3e67e4ea08cccac38761353da40401eba73c9",
+  "generic_postlude_source_protocol": "selector+mapping-slot+slice-branch-leaf+error-no-pop+steal-result+two-pops",
+  "generic_wrapper_symbol": "PyObject_GetItem",
+  "helper": null,
+  "installation_semantic_sha256": "3a182afc946107f1fec05f94a84c364b714573e2703be3e0b75755d64592ef9a",
+  "installation_source_facts": [
+    [
+      "PyList_CheckExact ( lhs ) && PySlice_Check ( rhs )",
+      true
+    ]
+  ],
+  "macro_effect_semantic_sha256": "b40840ea80cc158828f2891aad3bedfced914004c33dd388a958e59a3b963c98",
+  "macro_effect_source_witness_sha256": "1b7de579f04a1c09a92aa6a426df9d9a5da3e236bf90905a205d848a29d86df7",
+  "observation_model_id": "cpython-guard-selected-opaque-binary-call-result-null-error-stack.v1",
+  "operation": "subscript",
+  "result_observation_kind": "pointer-null-retained",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedOpaqueBinaryCallClightCertificate",
+  "rocq_certificate_sha256": "c416744ef5d1c9ad6b9cf77a3ad29c832588e2252e4409677388781f9d12a9af",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_generic_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_TOS_SLICE",
+      0,
+      "Python/bytecodes.c",
+      541,
+      "5a0363db46214ad3f06db285e22e069b73394fc8eb4000bd4c9f11ca67fc8d01"
+    ],
+    [
+      "_GUARD_NOS_LIST",
+      1,
+      "Python/bytecodes.c",
+      531,
+      "30d3924bcbf79cfdc67732847e511a6ce840ffcbb6f06a8183e0916583cf906c"
+    ]
+  ],
+  "schema_version": 2,
+  "selected_leaf": "list_slice_subscript",
+  "source_normalization_bindings": [
+    [
+      "fast-action-entry",
+      "_PyList_SliceSubscript",
+      "Python/bytecodes.c",
+      1169,
+      1185,
+      "1f34c86fd5bdbbe9cc28edea306e04d9985e92d045f1db8bd2167115310abb82"
+    ],
+    [
+      "fast-forwarding-wrapper",
+      "_PyList_SliceSubscript",
+      "Objects/listobject.c",
+      3683,
+      3686,
+      "17f09fde1e8c96a63ef72192f81811ec674b38116b4a6090d5fc7219cbd6463d"
+    ],
+    [
+      "fast-selected-leaf-route",
+      "list_slice_subscript",
+      "Objects/listobject.c",
+      3683,
+      3686,
+      "17f09fde1e8c96a63ef72192f81811ec674b38116b4a6090d5fc7219cbd6463d"
+    ],
+    [
+      "generic-selector-route",
+      "_PyEval_BinaryOps",
+      "Python/ceval.c",
+      317,
+      345,
+      "cec27b9a1d08fae0d3ecfa29d6f75fab14af31bac0ce31b289a505144e218a43"
+    ],
+    [
+      "generic-dispatch-uop",
+      "_BINARY_OP",
+      "Python/bytecodes.c",
+      5917,
+      5931,
+      "1a356ce6c506539429c264038f92b191cfc8b1a491f94e11235ab4bd1fe73662"
+    ],
+    [
+      "generic-mapping-slot-dispatch",
+      "PyObject_GetItem",
+      "Objects/abstract.c",
+      155,
+      206,
+      "07f69b14a53cc6ba0a366341e0ef95b59fbcd41220ac04deb20c0af0081c7785"
+    ],
+    [
+      "generic-exact-container-type",
+      "PyList_Type",
+      "Objects/listobject.c",
+      3926,
+      3971,
+      "46d0986801a1819e2a71b0533f288a63a3f6718f13b4f686d67542849844e952"
+    ],
+    [
+      "generic-mapping-table",
+      "list_as_mapping",
+      "Objects/listobject.c",
+      3920,
+      3924,
+      "59e771d260126e459785955799c77ce4116a8d65f00cb838b1d77a3d04324638"
+    ],
+    [
+      "generic-slot-provider",
+      "list_subscript",
+      "Objects/listobject.c",
+      3689,
+      3710,
+      "4bcd778ac509f0a670feb6cf31d5707a478c70e3c38dcb9ba80b7002930e1203"
+    ],
+    [
+      "generic-selected-leaf-route",
+      "list_slice_subscript",
+      "Objects/listobject.c",
+      3689,
+      3710,
+      "4bcd778ac509f0a670feb6cf31d5707a478c70e3c38dcb9ba80b7002930e1203"
+    ],
+    [
+      "slice-exact-type-predicate",
+      "PySlice_Check",
+      "Include/sliceobject.h",
+      22,
+      22,
+      "373036a4d83c9501191ac4bd6256d0786e4a660de73952783ba441e3aac4665f"
+    ],
+    [
+      "slice-index-predicate",
+      "_PyIndex_Check",
+      "Include/internal/pycore_abstract.h",
+      13,
+      17,
+      "2c6a8d061376c87ec3f7c2bff65fcc924af90651e360d81837a6412701a8b206"
+    ],
+    [
+      "slice-type-layout",
+      "PySlice_Type",
+      "Objects/sliceobject.c",
+      666,
+      705,
+      "e17bf52a93655430c79aa0098d9247583676b7a7b434f16d35ddedfc42cd3ff2"
+    ]
+  ],
+  "source_normalization_profile": "cpython.mapping-slot.slice-branch.same-opaque-binary-leaf-under-exact-container-guard.v1",
+  "source_variant": "guard-selected-mapping-slot-one-wrapper-binary-call",
+  "status": "clight-guard-selected-opaque-binary-call-observation-kernel-checked",
+  "value_domain": "subscript-source-slice"
+}

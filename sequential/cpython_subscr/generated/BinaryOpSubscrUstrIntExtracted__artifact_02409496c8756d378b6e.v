@@ -55,7 +55,7 @@ Module BinaryOpSubscrUstrIntExtracted__artifact_02409496c8756d378b6e.
   Definition proof_binding_predicate_semantics_sha256 : string :=
     "e712e5bf45004c6c39fd69ff488382bd545341269e3b3f05466c8f6a4448992b".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "8309c3d1fe65c421e7779974861279d6ac870419318fc150a30ec975a31f326c".
+    "cab5bc683d80fc3e3982b78dcb7625905ac9df752a1c6c6d1b58bf386977bf6c".
 
   Definition source_version : string := "3.16.0a0".
   Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
@@ -95,7 +95,7 @@ Module BinaryOpSubscrUstrIntExtracted__artifact_02409496c8756d378b6e.
   Definition generic_path_semantic_sha256 : string :=
     "0e8c4bde10851a4a2cbf5044797f2ead165a811d80d57323726d092ef76e12e8".
   Definition generic_path_binding_sha256 : string :=
-    "5216f19817b889367c6c31fb54994ecdf7a4dd45f8a74f3cebc7c04fd61f8bc7".
+    "c0fe9c77fd3976f365574cb0e8f49c03c297a2be0c16a9de8fbe8dbc9bd2771e".
   Definition generic_path_source_content_sha256 : string :=
     "b3d11cca8828022b4a453f727f6b0456cd4c7a5fb5134600f2e9d6ef01418a53".
 
@@ -198,9 +198,9 @@ Definition extracted_capability_bridge_composition :=
 (** Goal-directed proof binding.  The hash is computed after erasing opcode, family, uop, helper, and provenance names. *)
 (** Automatically synthesized atomic extraction adapter. *)
 (** automatic-adapter-schema: effect-ir.semantic-atoms.v1 *)
-(** automatic-adapter-sha256: 78bfcd5d833801575c4abaa6599dac8ee235e209edae0176725f50ebc8d50493 *)
-(** adapter-effect-ir-sha256: 5f83997df9f01c56b67b7c57a8f8f55a1c567ab3265e1e43bfc8180813db9b09 *)
-(** semantic-binding-ir-sha256: b949444a0aada3f7233224443b3d281a19b1a7692aa35f2a505634d5cd310c2e *)
+(** automatic-adapter-sha256: 34554cd031eb23d04b8e9f38c43ab9b0960a2d98958c94d8d969bc330a540f57 *)
+(** adapter-effect-ir-sha256: 7910f14b7706095b5ec525e1793101fb88da5a5f2a9127f6b0c0ae60738c31e2 *)
+(** semantic-binding-ir-sha256: 25cb0a57c484d757828c07e4d58d00816371e020e85338749156785769fbb054 *)
 (** semantic-contract-id: direct.atomic.9ef571c1635a8dbd5e59.v1 *)
 (** semantic-contract-sha256: 9ef571c1635a8dbd5e59abe69fc926ee7bab9e4ba5ae474979ef241b6216d443 *)
 (** proof-schema: proof-schema.conditional-dispatch.v1 *)

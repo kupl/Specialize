@@ -7,7 +7,7 @@ Import ListNotations.
 Open Scope string_scope.
 
 Module CallFixedPurposeOneArgConstructionExtracted.
-  Import CPythonCallFixedPurpose CPythonCallNonPyGeneral.
+  Import CPythonCallNonPyGeneral CPythonCallFixedPurpose.
 
   Definition source_version : string := "3.16.0a0".
   Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
@@ -35,6 +35,12 @@ Module CallFixedPurposeOneArgConstructionExtracted.
     forall kind (input : FixedPurposeInstalledInput kind),
       fixed_direct_contract kind (installed_fixed_state input).
   Proof. intros kind input; exact (installed_fixed_direct_contract input). Qed.
+
+  (** CALL_LEN's CompCert path must not inherit the historical whole-call
+      equality stored in [FixedPurposeInstalledInput].  Its input carries
+      only the extracted arity fact, the cache-identity adequacy frontier,
+      the two source-derived generic residual conditions, and periodic
+      quiescence. *)
   Record FixedPurposeLenInstalledInput : Type := {
     installed_len_source_path : SuccessfulFixedPurposeSourcePath CallLen;
     installed_len_state : FixedPurposeState;

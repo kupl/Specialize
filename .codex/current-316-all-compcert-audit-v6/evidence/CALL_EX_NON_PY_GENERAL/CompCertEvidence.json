@@ -1,0 +1,161 @@
+{
+  "branch_residualization_kind": "instrumentation-false+python-inline-false+shared-tuple-normalization+selected-PyObject_Call+shared-cleanup+shared-periodic",
+  "ceval_source_file": "Python/bytecodes.c",
+  "clight_ast_sha256": "402133b5276a2d82500e5188db0a95426af4f0fcbe45c413fb4ec32eb4f7197b",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "944a200d967c1882366d4c946bb486866a14b43919daaafacf4fbdff10ba24b7",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "direct_helper_body_sha256": "8ae1683a48796c1681eafb1a06b309633e0ed0ac62116d7a0cf774e674a975f1",
+  "direct_helper_end_line": 5785,
+  "direct_helper_source_file": "Python/bytecodes.c",
+  "direct_helper_start_line": 5770,
+  "discharged_frontier_contracts": [
+    "successful tuple conversion preserves the logical positional argument sequence; allocation behavior is excluded",
+    "generic object call agrees with the generic non-instrumented external-call branch"
+  ],
+  "evidence_id": "3e460376c447bea48a7ecaaaf81b575927232c412bff75bb09f0f09dfd3ca871",
+  "fast_action_body_sha256": "2949b8885fa9c90c6483c05726272e4c1e9795ddc88979797007b351960630df",
+  "fast_action_end_line": 5785,
+  "fast_action_start_line": 5770,
+  "fast_macro_end_line": 5792,
+  "fast_macro_sha256": "b15bda3c9d237fa12c3d165d049cc142223f512251390e8e6025c6736ecb648b",
+  "fast_macro_start_line": 5786,
+  "frontier_contracts": [
+    "the bytecode verifier supplies NULL in the reserved slot and NULL or an exact dict for kwargs"
+  ],
+  "generic_action_body_sha256": "fe732b05eb82859b3f108e5665c4fe502f13a6afeaa3ef11c670648e7a8c1def",
+  "generic_action_end_line": 5706,
+  "generic_action_start_line": 5629,
+  "generic_macro_end_line": 5724,
+  "generic_macro_sha256": "c71b2ff74ba2db3ac12241dfcfa96dfa30d4b560524c4447163b0b8cce868c8d",
+  "generic_macro_start_line": 5719,
+  "generic_path_binding_sha256": "cf64602a35a6a77196ad9189df183fe9b4071a9f488b46b369cba118a11ce607",
+  "generic_path_predicates": [
+    [
+      "opcode == INSTRUMENTED_CALL_FUNCTION_EX",
+      "false"
+    ],
+    [
+      "Py_TYPE(func) == &PyFunction_Type && !IS_PEP523_HOOKED(tstate) && ((PyFunctionObject *)func)->vectorcall == _PyFunction_Vectorcall",
+      "false"
+    ]
+  ],
+  "generic_path_semantic_sha256": "c4bbc4756f0d5f55938ad3f7bdd06f11066d2c4f5bdc9067132359b3073424e1",
+  "generic_route_source_bindings": [
+    [
+      "generic-transition",
+      "call-ex-generic-dispatch",
+      "Python/bytecodes.c",
+      5693,
+      5699,
+      "bd08b3a10a3e58063a5477487ae47f3604fdd43546281b693195ede301532f15"
+    ],
+    [
+      "shared-normalization",
+      "_MAKE_CALLARGS_A_TUPLE",
+      "Python/bytecodes.c",
+      5611,
+      5627,
+      "c871df87a8e9c5be885412ee20c3196e003087efe82624e7847ba66cc2ee1a8e"
+    ],
+    [
+      "fast-dispatch",
+      "_CALL_FUNCTION_EX_NON_PY_GENERAL",
+      "Python/bytecodes.c",
+      5770,
+      5785,
+      "8ae1683a48796c1681eafb1a06b309633e0ed0ac62116d7a0cf774e674a975f1"
+    ],
+    [
+      "generic-prelude",
+      "_DO_CALL_FUNCTION_EX.prelude",
+      "Python/bytecodes.c",
+      5629,
+      5638,
+      "bee79441768962435c52c232c36b711d460dc0ec240c60d98e22b28e72ffb9b8"
+    ],
+    [
+      "generic-selector",
+      "_DO_CALL_FUNCTION_EX.instrumentation-selector",
+      "Python/bytecodes.c",
+      5638,
+      5638,
+      "eb8e176f2ce9cbbce2ecce4dc38ab574a49f7f9a2a0dc8a08447f53a31121294"
+    ],
+    [
+      "generic-selector",
+      "_DO_CALL_FUNCTION_EX.python-inline-selector",
+      "Python/bytecodes.c",
+      5670,
+      5672,
+      "1a3f498888ace14916fbe4f19dd2ed5b81d455dcfc8aae50453b9dcf9436a64f"
+    ],
+    [
+      "generic-cleanup",
+      "_DO_CALL_FUNCTION_EX.common-cleanup",
+      "Python/bytecodes.c",
+      5699,
+      5706,
+      "e7521155ede5513845d05345b975a28f6b531679f021ebc7dd6dd3085f908991"
+    ]
+  ],
+  "helper": null,
+  "instrumentation_false_branch_sha256": "eb8e176f2ce9cbbce2ecce4dc38ab574a49f7f9a2a0dc8a08447f53a31121294",
+  "instrumentation_helper_body_sha256": "fe732b05eb82859b3f108e5665c4fe502f13a6afeaa3ef11c670648e7a8c1def",
+  "instrumentation_helper_end_line": 5706,
+  "instrumentation_helper_start_line": 5628,
+  "macro_effect_semantic_sha256": "f0085f8e95abb3bebd56cae3b017640e601f75e8617497d5ee27ea190c941cfc",
+  "macro_effect_source_witness_sha256": "37fbbe43c3a565f0fe63d6221b74731c0905161ec6fad1e1ea5bd28459b1835d",
+  "observation_model_id": "cpython.call-function-ex.guard-selected-non-python-object-call-observation.v1",
+  "operation": "non-python-extended-call-with-tuple-and-periodic-effects",
+  "periodic_body_sha256": "a690bcba2b940874545842cd1d26fd300d530964dc43803884617bba1b9bfa4e",
+  "periodic_end_line": 166,
+  "periodic_prelude_atoms": [],
+  "periodic_provider": "check_periodics_at_end",
+  "periodic_shape": "direct-provider-error-check",
+  "periodic_start_line": 162,
+  "periodic_uop": "_CHECK_PERIODIC_AT_END",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedNonPythonCallClightCertificate",
+  "rocq_certificate_sha256": "9380cb60c70117ecee99732099c3306f126cb66f89ae48f21e05af3f77bcbea6",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_function": "extracted_fast_guard_selected_non_python_call_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_non_python_call_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_non_python_call_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_non_python_call_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_non_python_call_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_non_python_call_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_non_python_call_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_non_python_call_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_CHECK_IS_NOT_PY_CALLABLE_EX",
+      [
+        3
+      ],
+      "Python/bytecodes.c",
+      5766,
+      "af7267e2c27746a7fa7a2c2a8b6f0369c98501dd499f0657703a88c45cc5f464",
+      "Py_TYPE ( func ) == & PyFunction_Type && ( ( PyFunctionObject * ) func ) -> vectorcall == _PyFunction_Vectorcall"
+    ]
+  ],
+  "schema_version": 2,
+  "selected_helper_core_sha256": "b87abd2917865bc5b2a9e4680907c45f934cc0c1a1d4ea0fc171d49625805c50",
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.call-function-ex.instrumentation-false+python-inline-false+shared-tuple-normalization+selected-PyObject_Call+shared-cleanup+common-periodic-suffix.v1",
+  "source_projection_kind": "source-normalized-identical-call-ex-object-call+same-callargs+kwargs+cleanup+direct-provider-error-check+result+exception+trace+memory+temporary-environment+statement-outcome",
+  "status": "guard-selected-non-python-call-clight-kernel-checked",
+  "value_domain": "non-python-extended-direct-call",
+  "variant_id": "extended-non-python-direct"
+}

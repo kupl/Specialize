@@ -1,0 +1,22 @@
+{
+  "capability": "unicode-identical-action",
+  "dependency_sha256": "4b5dcfd8d9df0ae44fc71533d1ccefccf7bc7f4122858e0407a97af8fbb48c2e",
+  "generated_kernel_sha256": "cc089ba4c714ccd04866303ab2befd9e4bd3044891e64d61298eb54a3740bb0d",
+  "generated_source_sha256": "64238ffb9b3b19addb3e5caddbaac48cd4945a83f2289b0e8674b281a4801a0e",
+  "receipt_paths": [
+    [
+      "UnicodeAddIdenticalActionClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "BINARY_OP_ADD_UNICODE",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

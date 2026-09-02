@@ -218,6 +218,39 @@ Theorem retained_membership_postlude_stack_shape :
     end.
 Proof. intros; inversion H; subst; cbn; auto. Qed.
 
+(** The consuming membership dialect has the same normalized C result, but
+    both operands have already been closed and removed before either success
+    or the interpreter error edge becomes observable. *)
+Definition consuming_membership_macro_observation : Type :=
+  retained_membership_macro_observation.
+
+Definition consuming_membership_observed_input_consumption
+    (_ : consuming_membership_macro_observation) : nat := 2%nat.
+
+Definition consuming_membership_observed_output_count
+    (observation : consuming_membership_macro_observation) : nat :=
+  retained_membership_observed_output_count observation.
+
+Definition consuming_membership_postlude
+    {ActionObservation : Type}
+    (outcome_of : ActionObservation -> ClightBigstep.outcome)
+    : ActionObservation -> consuming_membership_macro_observation -> Prop :=
+  retained_membership_postlude outcome_of.
+
+Theorem consuming_membership_postlude_stack_shape :
+  forall ActionObservation outcome_of action_observation observation,
+    @consuming_membership_postlude ActionObservation outcome_of
+      action_observation observation ->
+    consuming_membership_observed_input_consumption observation = 2%nat /\
+    match observation with
+    | RetainedMembershipFalse
+    | RetainedMembershipTrue =>
+        consuming_membership_observed_output_count observation = 1%nat
+    | RetainedMembershipError =>
+        consuming_membership_observed_output_count observation = 0%nat
+    end.
+Proof. intros; inversion H; subst; cbn; auto. Qed.
+
 (** Observation boundary for a consuming binary action.  This covers source
     realizations in which the action consumes both operands before its error
     transfer.  A NULL result is observed only after Python error unwinding,
@@ -278,8 +311,10 @@ Inductive generated_binary_cleanup_realization : Type :=
   | GeneratedPostActionConsumesTwo.
 
 Inductive generated_binary_error_transfer : Type :=
+  | GeneratedNoActionErrorTransfer
   | GeneratedInterpreterErrorUnwind
-  | GeneratedPopTwoThenInterpreterErrorUnwind.
+  | GeneratedPopTwoThenInterpreterErrorUnwind
+  | GeneratedActionPopTwoBeforeInterpreterErrorUnwind.
 
 Record generated_binary_postlude_receipt : Type := {
   gbpr_fast_cleanup : generated_binary_cleanup_realization;
@@ -321,6 +356,34 @@ Definition generated_retained_binary_postlude_valid
   | _, _, _ => false
   end.
 
+(** Some guarded fast actions are total on the selected source domain and
+    therefore have no generated error jump.  Their generic parent still has
+    the ordinary interpreter error edge outside that domain. *)
+Definition generated_success_only_retained_binary_postlude_valid
+    (receipt : generated_binary_postlude_receipt) : bool :=
+  match gbpr_fast_cleanup receipt,
+      gbpr_fast_error receipt, gbpr_generic_error receipt with
+  | GeneratedPostActionConsumesTwo,
+      GeneratedNoActionErrorTransfer, GeneratedInterpreterErrorUnwind =>
+      generated_binary_common_shape_valid receipt
+  | _, _, _ => false
+  end.
+
+(** A retained specialized action can be total on its guard while the generic
+    action closes both inputs before either of several shared error transfers.
+    Only the common success observation is composed by this profile; the
+    generic error edge remains represented in the source receipt. *)
+Definition generated_success_only_mixed_binary_postlude_valid
+    (receipt : generated_binary_postlude_receipt) : bool :=
+  match gbpr_fast_cleanup receipt, gbpr_generic_cleanup receipt,
+      gbpr_fast_error receipt, gbpr_generic_error receipt with
+  | GeneratedPostActionConsumesTwo, GeneratedActionConsumesTwo,
+      GeneratedNoActionErrorTransfer,
+      GeneratedActionPopTwoBeforeInterpreterErrorUnwind =>
+      generated_binary_common_shape_valid receipt
+  | _, _, _, _ => false
+  end.
+
 Definition generated_consuming_binary_postlude_valid
     (receipt : generated_binary_postlude_receipt) : bool :=
   match gbpr_fast_cleanup receipt,
@@ -333,6 +396,10 @@ Definition generated_consuming_binary_postlude_valid
       GeneratedPopTwoThenInterpreterErrorUnwind,
       GeneratedInterpreterErrorUnwind =>
       generated_binary_common_shape_valid receipt
+  | GeneratedActionConsumesTwo,
+      GeneratedActionPopTwoBeforeInterpreterErrorUnwind,
+      GeneratedActionPopTwoBeforeInterpreterErrorUnwind =>
+      generated_binary_common_shape_valid receipt
   | _, _, _ => false
   end.
 
@@ -344,6 +411,39 @@ Definition generated_retained_binary_postlude
     (observation : retained_binary_macro_observation) : Prop :=
   generated_retained_binary_postlude_valid receipt = true /\
   retained_binary_postlude outcome_of action_observation observation.
+
+(** The guard-selected indexed-cell quotient admits only a non-NULL success.
+    A NULL return is not a reachable observation of a valid exact tuple, so it
+    is excluded instead of fabricating an error edge for the fast target. *)
+Inductive retained_binary_success_postlude
+    {ActionObservation : Type}
+    (outcome_of : ActionObservation -> ClightBigstep.outcome)
+    : ActionObservation -> retained_binary_macro_observation -> Prop :=
+  | retained_binary_success_postlude_intro :
+      forall action_observation result return_type,
+        result <> Values.Vnullptr ->
+        outcome_of action_observation =
+          ClightBigstep.Out_return (Some (result, return_type)) ->
+        retained_binary_success_postlude outcome_of action_observation
+          (DirectFloatBinarySuccess result).
+
+Definition generated_success_only_retained_binary_postlude
+    {ActionObservation : Type}
+    (receipt : generated_binary_postlude_receipt)
+    (outcome_of : ActionObservation -> ClightBigstep.outcome)
+    (action_observation : ActionObservation)
+    (observation : retained_binary_macro_observation) : Prop :=
+  generated_success_only_retained_binary_postlude_valid receipt = true /\
+  retained_binary_success_postlude outcome_of action_observation observation.
+
+Definition generated_success_only_mixed_binary_postlude
+    {ActionObservation : Type}
+    (receipt : generated_binary_postlude_receipt)
+    (outcome_of : ActionObservation -> ClightBigstep.outcome)
+    (action_observation : ActionObservation)
+    (observation : retained_binary_macro_observation) : Prop :=
+  generated_success_only_mixed_binary_postlude_valid receipt = true /\
+  retained_binary_success_postlude outcome_of action_observation observation.
 
 Definition generated_consuming_binary_postlude
     {ActionObservation : Type}
@@ -373,6 +473,30 @@ Proof.
     ActionObservation outcome_of action_observation observation Hpostlude).
 Qed.
 
+Theorem generated_success_only_retained_binary_postlude_stack_shape :
+  forall receipt ActionObservation outcome_of action_observation observation,
+    @generated_success_only_retained_binary_postlude ActionObservation
+      receipt outcome_of action_observation observation ->
+    retained_binary_observed_input_consumption observation = 2%nat /\
+    retained_binary_observed_output_count observation = 1%nat.
+Proof.
+  intros receipt ActionObservation outcome_of action_observation observation
+    (_ & Hpostlude).
+  inversion Hpostlude; subst; cbn; auto.
+Qed.
+
+Theorem generated_success_only_mixed_binary_postlude_stack_shape :
+  forall receipt ActionObservation outcome_of action_observation observation,
+    @generated_success_only_mixed_binary_postlude ActionObservation
+      receipt outcome_of action_observation observation ->
+    retained_binary_observed_input_consumption observation = 2%nat /\
+    retained_binary_observed_output_count observation = 1%nat.
+Proof.
+  intros receipt ActionObservation outcome_of action_observation observation
+    (_ & Hpostlude).
+  inversion Hpostlude; subst; cbn; auto.
+Qed.
+
 Definition generated_retained_membership_postlude
     {ActionObservation : Type}
     (receipt : generated_binary_postlude_receipt)
@@ -399,6 +523,34 @@ Proof.
   intros receipt ActionObservation outcome_of action_observation observation
     (_ & Hpostlude).
   exact (retained_membership_postlude_stack_shape
+    ActionObservation outcome_of action_observation observation Hpostlude).
+Qed.
+
+Definition generated_consuming_membership_postlude
+    {ActionObservation : Type}
+    (receipt : generated_binary_postlude_receipt)
+    (outcome_of : ActionObservation -> ClightBigstep.outcome)
+    (action_observation : ActionObservation)
+    (observation : consuming_membership_macro_observation) : Prop :=
+  generated_consuming_binary_postlude_valid receipt = true /\
+  consuming_membership_postlude outcome_of action_observation observation.
+
+Theorem generated_consuming_membership_postlude_stack_shape :
+  forall receipt ActionObservation outcome_of action_observation observation,
+    @generated_consuming_membership_postlude ActionObservation receipt
+      outcome_of action_observation observation ->
+    consuming_membership_observed_input_consumption observation = 2%nat /\
+    match observation with
+    | RetainedMembershipFalse
+    | RetainedMembershipTrue =>
+        consuming_membership_observed_output_count observation = 1%nat
+    | RetainedMembershipError =>
+        consuming_membership_observed_output_count observation = 0%nat
+    end.
+Proof.
+  intros receipt ActionObservation outcome_of action_observation observation
+    (_ & Hpostlude).
+  exact (consuming_membership_postlude_stack_shape
     ActionObservation outcome_of action_observation observation Hpostlude).
 Qed.
 
@@ -3599,6 +3751,8 @@ Print Assumptions checked_identical_action_pair_observation_agreement.
 Print Assumptions direct_float_binary_postlude_stack_shape.
 Print Assumptions retained_binary_postlude_stack_shape.
 Print Assumptions consuming_binary_postlude_stack_shape.
+Print Assumptions consuming_membership_postlude_stack_shape.
+Print Assumptions generated_consuming_membership_postlude_stack_shape.
 Print Assumptions generated_unary_postlude_agreement.
 Print Assumptions generated_unary_postlude_stack_shape.
 Print Assumptions identical_action_observation_bind_congruence.

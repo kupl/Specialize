@@ -1,0 +1,22 @@
+{
+  "capability": "guard-selected-store-subscr-observation",
+  "dependency_sha256": "a72a32428fbc800939e361cdbd9c35b02545603c2499dbd358f5ecdf8e59ba56",
+  "generated_kernel_sha256": "4914ce8f5e9e44af40af0913dedf2dcdd360b44351d9f2e192c8b0c9de2c76d7",
+  "generated_source_sha256": "725a790cb6ea1d2f18ab775bea9611cf17094c46cdb233a629d44e36587ba967",
+  "receipt_paths": [
+    [
+      "GuardSelectedStoreSubscrClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "STORE_SUBSCR_DICT",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

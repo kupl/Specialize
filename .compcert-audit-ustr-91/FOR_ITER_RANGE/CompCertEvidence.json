@@ -1,0 +1,265 @@
+{
+  "branch_residualization_kind": "selected-true-for-iter-step",
+  "clight_ast_sha256": "cd2bf9bd2ddf728557314ccc36efffe1a3d72606bad21eaa7606d7c5ecc95552",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "f41a69fa477c4dab69941242790b592c72c62fb0fe2a061dfabf854bee4e72fe",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "a11258dcc127aac63dac4a4fb949db478bf87c9bb107434c036c41946d42d550",
+  "fast_body_sha256": "0ece209b7017400c7fe9f5fd57676983b34995a79e44de2d4a3d74db4444c078",
+  "fast_source_line": 4103,
+  "frontier_contracts": [
+    "the FOR_ITER input state originates from the selected iterator producer and current type slots preserve that protocol"
+  ],
+  "generic_path_binding_sha256": "f637aab7803bb42acd8327d2270148e41f86e89704cb8e20f2d8765492416fcb",
+  "generic_path_semantic_sha256": "7a2cdc4f8d1a5f66a70e521073f8f4563d845d74a4db59fd51334596840f6e17",
+  "generic_route_source_bindings": [
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:range-iterator-step",
+      "Python/ceval.c",
+      3759,
+      3789,
+      "6dfd35b607d8c5394e93227bc2910d228e19253f5b2e5ab28ab8213719d2d06c"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:range-iterator-step",
+      "Python/bytecodes.c",
+      4067,
+      4079,
+      "36301e21171c73ff3cf042a8e0221495a76f02d7ee69a129a1f45b9f69e5b5ea"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:range-iterator-step",
+      "Python/bytecodes.c",
+      4059,
+      4065,
+      "72543fbf548ac8be03a3177723677addd1110ae1b4f5bef3982ae95d35fde08f"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:range-iterator-step",
+      "Python/specialize.c",
+      2681,
+      2739,
+      "e14f36ec6d3d1067f6cc8ab50744d75e74946bb6078c93aaff4c20fc29ed667d"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:range-iterator-step",
+      "Python/bytecodes.c",
+      4088,
+      4101,
+      "1232f9b54180e74742a905d40648dc6de3b47722dd8601eedfd9268ddd6dc126"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:range-iterator-step",
+      "Python/bytecodes.c",
+      4103,
+      4107,
+      "5e59a882127a1981cc4b6da9df247a5fdb3c4c9590436fe972c8fb2888081f16"
+    ],
+    [
+      "generic-specialized-relation",
+      "iterator-dispatch-safety:range-iterator-step",
+      "Python/ceval.c",
+      1117,
+      1149,
+      "6d05a474f048918a9293e31e43fb32a8e861fd391d25416fa45f9ca4c3764c95"
+    ],
+    [
+      "generic-transition-provider",
+      "for-iter-exact-range-tp-iternext-route",
+      "Objects/rangeobject.c",
+      955,
+      986,
+      "493302e12a6a1e3e41eaf63cf12f09f0e8f299b828134e92f004da9068bff972"
+    ],
+    [
+      "generic-transition-provider",
+      "for-iter-exact-range-tp-iternext-route",
+      "Objects/rangeobject.c",
+      846,
+      859,
+      "1db8710ca2f6a7a0130e1a9b54d1be764773cab5e6cc76089a81e6d7f5cd6037"
+    ],
+    [
+      "configured-build",
+      "Makefile:OPT",
+      "Makefile",
+      85,
+      85,
+      "91588231102ad7275e72b531b939f4b264983d705ffb45fda40972c4a6b83bd0"
+    ],
+    [
+      "configured-source-unit",
+      "Objects/rangeobject.c",
+      "Objects/rangeobject.c",
+      1,
+      1384,
+      "3b617974f7c5d5bc02993a821395dfd376e875f801ea836738697ce94079e4e6"
+    ],
+    [
+      "configured-provider-projection",
+      "compcert-clightgen-E-configured-provider-v2;symbol=rangeiter_next;cpp=x86_64-linux-gnu-gcc-13;cpp-version=13.3.0;cpp-sha256=1b99826121ae6682a634e5efe09bd3e3df58ce58e0b28f849114ab5b89139c26;translation-sha256=eb090bb173280ea370bd52dc1ec4d32857d296faa981c23978eff3ad485b0522",
+      "Objects/rangeobject.c",
+      846,
+      859,
+      "4edcb6df7b8aa87d0869f4f993f3aa6774a0964eb8566eb4d878fa6d6aa15929"
+    ],
+    [
+      "boxing-null-error-source",
+      "PYLONG_FROM_INT",
+      "Objects/longobject.c",
+      370,
+      401,
+      "def803e863cd4df1a5efa0ac506c95f6275eb6c77a2760c4faddd1b283fef3ed"
+    ],
+    [
+      "boxing-null-error-source",
+      "PyLong_FromLong",
+      "Objects/longobject.c",
+      408,
+      410,
+      "4da5a05d3d48e89bef222b7d5e63d9d005f30d2c840b06121f681f5090875fd2"
+    ],
+    [
+      "boxing-null-error-source",
+      "_PyLong_FromMedium",
+      "Objects/longobject.c",
+      252,
+      270,
+      "5f083d3b1af3b09391d4ba2eeafcb5476a219e092c879073c27a4176db53e26f"
+    ],
+    [
+      "boxing-null-error-source",
+      "long_alloc",
+      "Objects/longobject.c",
+      160,
+      197,
+      "c5b892f028dfd70be63441642afe3026d97f8dde279559de4e89d6623869f484"
+    ],
+    [
+      "boxing-null-error-source",
+      "PyErr_NoMemory",
+      "Python/errors.c",
+      803,
+      806,
+      "82b934483ce407e351ab03d8e4341f27a597cfdcf82e109029000f94d92a7ab4"
+    ],
+    [
+      "boxing-null-error-source",
+      "_PyErr_NoMemory",
+      "Objects/exceptions.c",
+      4212,
+      4224,
+      "742494df1be6dd0288a54fbc87f96a4f650c36df475e6dc13f43a1677bd89b14"
+    ],
+    [
+      "boxing-null-error-source",
+      "get_memory_error",
+      "Objects/exceptions.c",
+      4170,
+      4197,
+      "004358e90b1adda1a25fbbdce0083b9d08104cd9f84fddcc3ca586bb0d38e9ec"
+    ],
+    [
+      "boxing-null-error-source",
+      "_PyErr_SetRaisedException",
+      "Python/errors.c",
+      25,
+      29,
+      "ac4fd8f4482290850065a33715cb49fb8b084042f22325a751d6f3887d8a1f11"
+    ],
+    [
+      "boxing-null-error-source",
+      "_PyErr_Occurred",
+      "Include/internal/pycore_pyerrors.h",
+      76,
+      82,
+      "e8d6281d8a5b53c0e7dac59c6c8e664ccd6e958ce78f2a492a311e900a6618fa"
+    ]
+  ],
+  "helper": null,
+  "macro_effect_semantic_sha256": "3bf491a5b62b11e32bdfc683dd61c56ed9a8464627323f92b1de0472f7e74511",
+  "macro_effect_source_witness_sha256": "4c92947e6893f3af7bd40346424a128d9c6ae7f59a5fea15f2bcad8a4107132d",
+  "observation_model_id": "cpython.for-iter.range-selected-state-box-control-error.v1",
+  "operation": "tagged-marker-iteration-dispatch",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedIteratorClightCertificate",
+  "rocq_certificate_sha256": "9708248e692f74df95ba6cd59d28214c3189509de91ccd6ab4885126d5cc4fd1",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "be7504e19592001c729f78076ad1c0cbd322c29e72a5a24fe0064f5864c6e56f",
+  "rocq_fast_function": "extracted_fast_guard_selected_iterator_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_iterator_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_iterator_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_iterator_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_iterator_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_iterator_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_iterator_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_iterator_execution_agreement",
+  "runtime_guard_conditions": [
+    "Py_TYPE ( r ) != & PyRangeIter_Type",
+    "! _PyObject_IsUniquelyReferenced ( ( PyObject * ) r )"
+  ],
+  "runtime_guard_source_bindings": [
+    [
+      "_ITER_CHECK_RANGE",
+      1,
+      "Python/bytecodes.c",
+      4059,
+      "d19d5a20ac0aeb2757ba966ff7f59833c533e890d931f37acb2d926998203f4b"
+    ],
+    [
+      "_ITER_CHECK_RANGE",
+      1,
+      "Python/bytecodes.c",
+      4059,
+      "d19d5a20ac0aeb2757ba966ff7f59833c533e890d931f37acb2d926998203f4b"
+    ]
+  ],
+  "schema_version": 6,
+  "selected_marker_kind": "null-marker-next-or-popped",
+  "semantic_atoms": [
+    "aggregate-slot-binding",
+    "assertion",
+    "control-transfer",
+    "critical-section",
+    "exact-type-projection",
+    "exception-boundary",
+    "guard-control-exit",
+    "inline-cache-layout",
+    "integer-boxing-allocation",
+    "integer-boxing-null-error-coherence",
+    "iterator-boundary",
+    "iterator-producer",
+    "monitoring-boundary",
+    "null-marker-write",
+    "range-state-transition",
+    "runtime-state-predicate",
+    "specialization-statistic",
+    "stackref-borrow-projection",
+    "stackref-ownership",
+    "stackref-type-projection",
+    "tagged-index-codec",
+    "tagged-index-predicate"
+  ],
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.for-iter.configured-exact-range+tp-iternext+boxing-null-error.v1",
+  "source_projection_kind": "runtime-exact-range+configured-gil+null-marker+tp-iternext+state-boxing+yield-exhaust-error",
+  "status": "guard-selected-iterator-distinct-clight-kernel-checked",
+  "value_domain": "ordered-for-iter-construction",
+  "variant_id": "null-range-direct-step"
+}

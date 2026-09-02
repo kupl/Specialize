@@ -1,0 +1,319 @@
+{
+  "canonical_postlude_profile": "cpython.exact-float-binary.consume2-result-or-no-pop-null-error.v1",
+  "clight_ast_sha256": "5e7ab722771870cb5a33b2e549ccc0cb7cf6b0d93b607a3cfecf84179acb1613",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "4dca06a9cb13cdac7956585a5ae42c5b5b3a3a47c8f9f31660cf11d5c5d57790",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "285b46d9c48148ff75bd6629740d2f5deca1ccf04e07bcafb9864547f4b8d48b",
+  "fast_body_sha256": "1cceea3091e7f33a6b3434ab24bc6c55bfb2a539f6d7aa2c863f3130a7dba9f6",
+  "fast_macro_body_sha256": "1cceea3091e7f33a6b3434ab24bc6c55bfb2a539f6d7aa2c863f3130a7dba9f6",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 779,
+  "fast_postlude_source_protocol": "same-leaf-result+error-no-pop+steal-result+retained-inputs+two-exact-float-pops",
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 779,
+  "generated_postlude_ir": {
+    "canonical_kind": "retained-binary",
+    "canonical_profile": "cpython.exact-float-binary.consume2-result-or-no-pop-null-error.v1",
+    "fast": {
+      "action_binding": {
+        "content_sha256": "95a24596add1be42bac07baed5798db1779168e6d12928af6309123e61aca4d8",
+        "end_line": 549,
+        "end_offset": 22205,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 531,
+        "start_offset": 21424
+      },
+      "action_marker": "_BINARY_OP_MULTIPLY_FLOAT",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_CLOSE_SPECIALIZED",
+        "PyStackRef_CLOSE_SPECIALIZED"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP_FLOAT",
+        "_POP_TOP_FLOAT"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": "error",
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_transfer": "interpreter-error-unwind",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "07f4d78af6d56a5776a512c75c97818ec3f89569514476b29d69de0c6af3b99e",
+      "source_witness_sha256": "d705e1e6fd02beb19282719aaf40c7ffcc58cb01a88cfb89629c3b7407d27da2",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "BINARY_OP_MULTIPLY_FLOAT",
+      "target_binding": {
+        "content_sha256": "719a29b19f4cbf5b2a17074390d678d4d731f5d938dab5ef11a58694a06033c9",
+        "end_line": 566,
+        "end_offset": 22851,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 493,
+        "start_offset": 19906
+      }
+    },
+    "generic": {
+      "action_binding": {
+        "content_sha256": "46a1c21449ed560721a005466f70968d1e54697d9a9b3a49008de466d3caad26",
+        "end_line": 75,
+        "end_offset": 2667,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 60,
+        "start_offset": 1974
+      },
+      "action_marker": "_BINARY_OP",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_XCLOSE",
+        "PyStackRef_XCLOSE"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP",
+        "_POP_TOP"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": "error",
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_transfer": "interpreter-error-unwind",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "62ae7f90d39882b594b9af9759f316f1a71ad8cf561a67535247352a4557b321",
+      "source_witness_sha256": "12a02fad5ea025974d9977fc6371dd964fc01b6745f8aef6aa2224a888c6d52a",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "BINARY_OP",
+      "target_binding": {
+        "content_sha256": "2ff460ac801236f817ae7384d577eadb7121e4f8a3fe66aabe9b951301e14e93",
+        "end_line": 97,
+        "end_offset": 3482,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 21,
+        "start_offset": 397
+      }
+    },
+    "schema_version": 10,
+    "semantic_sha256": "fb461cbac5adb43848be5401515cdefe2aafabd04d350b20ab1712bf7be4facc",
+    "source_witness_sha256": "45e89fed854e2548bfda4ae48aeaf3d7439f15f0d3d193f4160449eca7ebfe6d"
+  },
+  "generic_body_sha256": "a56cf16207f842e4c08a03f1e34150796a5cf62efd8903afe8a41eb5088aeaa5",
+  "generic_end_line": 569,
+  "generic_method": "float_mul",
+  "generic_path_binding_sha256": "0f694fcb305c8cdf7de2258403a8fad429dacfcabe59a5a56e8810ff37f4d5af",
+  "generic_path_semantic_sha256": "28ba82fafc349f8fa176c392a8f93a7a6439d09161f741d1054120c34052c65b",
+  "generic_postlude_source_protocol": "selector-call+error-no-pop+steal-result+retained-inputs+generic-two-pops",
+  "generic_route_source_bindings": [
+    [
+      "generic-dispatch",
+      "selector-indexed-binary-call",
+      "_BINARY_OP",
+      "Python/bytecodes.c",
+      5917,
+      5931,
+      "d20a1eed72bd8685ac01b73f51ca416b5eae0dd7b5a3a0eded15a8883bc0db56"
+    ],
+    [
+      "selector-binding",
+      "selector-to-provider",
+      "_PyEval_BinaryOps",
+      "Python/ceval.c",
+      317,
+      345,
+      "549f3017f89427112eb3ff2ef8dac118ceebbdfbefd0a59b029ce80a785c0cb5"
+    ],
+    [
+      "protocol-dispatch",
+      "normal-binary-slot-dispatch",
+      "PyNumber_Multiply",
+      "Objects/abstract.c",
+      1176,
+      1192,
+      "633e39217124950b575f2adcc96a7dbd6433f99c557fa8e43aa92c3e84969de0"
+    ],
+    [
+      "protocol-dispatch",
+      "inplace-slot-fallback-to-normal-binary-slot",
+      "PyNumber_InPlaceMultiply",
+      "Objects/abstract.c",
+      1330,
+      1356,
+      "74e5a62739dddd55470d32ce5485f995b6003ffa1780037e7b4ffaa274ab26b7"
+    ],
+    [
+      "exact-type-slot-binding",
+      "exact-type-to-number-method",
+      "PyFloat_Type",
+      "Objects/floatobject.c",
+      1809,
+      1851,
+      "288253ae4284510f439871ff6406abed90dbc788f9bd9bf93127aefbe577bbe3"
+    ],
+    [
+      "number-method-binding",
+      "number-slot-to-method",
+      "float_as_number",
+      "Objects/floatobject.c",
+      1773,
+      1807,
+      "036054d8c02fa88ff8d72d0d15aabaa1349c6ecd66022310780a2ee4b7354875"
+    ],
+    [
+      "primitive-transition",
+      "c-arithmetic:multiply",
+      "float_mul",
+      "Objects/floatobject.c",
+      562,
+      569,
+      "8476013d2432c43ba43ecc56bfc2df3aff0bf2894ed897dc68e7988980c5760c"
+    ]
+  ],
+  "generic_selected_path_sha256": "5cbfa329e122505e89443d24e854bcb2f75f7ddd3fae1c2b0e4f9a8d8085d1d3",
+  "generic_selector_cases": [
+    "NB_MULTIPLY",
+    "NB_INPLACE_MULTIPLY"
+  ],
+  "generic_source_file": "Objects/floatobject.c",
+  "generic_start_line": 563,
+  "guarded_route_profile": "cpython.exact-float-binary.two-guards+two-selectors+number-slot.v1",
+  "helper": null,
+  "installer_branch_sha256": "5fdc084146be346463c7d393ec6ec68937438c882433c34815a824b99ce525c4",
+  "installer_end_line": 2394,
+  "installer_source_file": "Python/specialize.c",
+  "installer_start_line": 2380,
+  "macro_effect_semantic_sha256": "b40840ea80cc158828f2891aad3bedfced914004c33dd388a958e59a3b963c98",
+  "macro_effect_source_witness_sha256": "08c734e7b107b109002358f096457d96ccc891232777bdb6c1d20cc72d588cd2",
+  "observation_model_id": "cpython-exact-float-binary-guarded-identical-clight-action.v1",
+  "opaque_leaf": "PyFloat_FromDouble",
+  "operation": "multiply",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "FloatMultiplyBinaryClightCertificate",
+  "rocq_certificate_sha256": "2c6d3b7a53a645efd102a80901d7fe51d8df4a405b86f25fd2449c95049b1606",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "be7504e19592001c729f78076ad1c0cbd322c29e72a5a24fe0064f5864c6e56f",
+  "rocq_fast_generic_identity_theorem": "extracted_float_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_float_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_float_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_float_action_globalenv",
+  "rocq_relational_theorem": "extracted_float_action_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_TOS_FLOAT",
+      0,
+      "Python/bytecodes.c",
+      774,
+      "03c106aa467cf7c3147dbbcb5666680fe3fefc47c1b83febd92f7cceb58f60c8"
+    ],
+    [
+      "_GUARD_NOS_FLOAT",
+      1,
+      "Python/bytecodes.c",
+      769,
+      "4cc0dc5e107a8a5150c6a60bde80e6590389ce03ad1b00c539e754ef5c45b978"
+    ]
+  ],
+  "schema_version": 2,
+  "selector_provider_bindings": [
+    [
+      "NB_MULTIPLY",
+      "PyNumber_Multiply"
+    ],
+    [
+      "NB_INPLACE_MULTIPLY",
+      "PyNumber_InPlaceMultiply"
+    ]
+  ],
+  "source_normalization_bindings": [
+    [
+      "PyFloat_CheckExact/exact-PyFloat-Type",
+      "Include/floatobject.h",
+      17,
+      18,
+      "a6d44c4915d9e0b73368eeba3b69ad8a54858a435d23a18d9d3527143105a6b7"
+    ],
+    [
+      "PyFloat_Check/exact-float-accepted",
+      "Include/floatobject.h",
+      16,
+      16,
+      "9c1d1c414305bce68b5d5a07906dcce8b12164478319695106c12ced0057d84f"
+    ],
+    [
+      "CONVERT_TO_DOUBLE",
+      "Objects/floatobject.c",
+      311,
+      315,
+      "5bcd7045f36b2c56b3248dcfe57dceafa9745b9fd89c6dcca5fd86ac9e22fe27"
+    ],
+    [
+      "PyFloat_AS_DOUBLE/unchecked-ob_fval-read",
+      "Include/cpython/floatobject.h",
+      15,
+      17,
+      "0aca3c2dc8e7f4959737c8b46a8732417c033ec97938d891b73d68e2c6174a5a"
+    ],
+    [
+      "PyFloat_AS_DOUBLE",
+      "Include/cpython/floatobject.h",
+      18,
+      18,
+      "8ab257ec731f48be35158e319ecab4812bdbff31872fd5091b482e588944d028"
+    ],
+    [
+      "PyFloatObject/layout-ob_fval-after-PyObject_HEAD",
+      "Include/cpython/floatobject.h",
+      5,
+      8,
+      "2e0ca9947767e041a3ac71be2b3a14b246ed8b19685df6747d54257a41cd0001"
+    ],
+    [
+      "PyFloat_FromDouble/C-ABI",
+      "Include/floatobject.h",
+      39,
+      40,
+      "3e275d8570375ab3754b9f5cc538e7ef8e590bc7f16409926c2ba4d83219c715"
+    ],
+    [
+      "PyFloat_FromDouble",
+      "Objects/floatobject.c",
+      126,
+      137,
+      "fa62dc371f89b28d420cea36f132ec85a2f288e3ace99250120f79721de77683"
+    ],
+    [
+      "BINARY_OP/generic-two-pop-macro-postlude",
+      "Python/bytecodes.c",
+      5932,
+      5934,
+      "6fbd8a2264be2ec6c369ee4fcbbe20aac85c1c283c9ca71144e44618834a0d24"
+    ]
+  ],
+  "source_normalization_profile": "cpython.exact-float-ob-fval+c-double-op+opaque-PyFloat_FromDouble.v1",
+  "status": "clight-identical-float-action-observation-kernel-checked",
+  "value_domain": "exact-float"
+}

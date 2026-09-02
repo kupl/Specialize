@@ -1,0 +1,420 @@
+{
+  "canonical_postlude_profile": "cpython.guard-selected-indexed-sequence.indexed-result+retained-action+two-pops.v2",
+  "cell_projection_kind": "exact-tuple-ob-item-at-selected-index",
+  "clight_ast_sha256": "cfed5414754dfd5a5193acea3d5bd5edf2bdc2f1803f6cd5b717d11d295bed61",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "8eeb0960520f6892965a3f107704208f50e3cb762d04d1d69c3dd584c1306857",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "962eedf853ff90338a1ee4cb7663e23eedcda432c902d846a387872e72ec6b85",
+  "fast_body_sha256": "e53071ad2562be7d5bb40a20be504c09a51e1ae120e07df2d784b3b43aed7b35",
+  "fast_cell_reader": "PyTuple_GET_ITEM",
+  "fast_entry_symbol": "_BINARY_OP_SUBSCR_TUPLE_INT",
+  "fast_macro_body_sha256": "e53071ad2562be7d5bb40a20be504c09a51e1ae120e07df2d784b3b43aed7b35",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 1265,
+  "fast_postlude_source_protocol": "direct-cell-read+stackref-new+retained-inputs+two-pops",
+  "fast_region_source_sha256": "c7068e992d19e9e5ca38cecf5d5026ebfe6b006f911daf2e416848bcabf9be06",
+  "fast_source_end_line": 1280,
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 1265,
+  "generated_postlude_ir": {
+    "canonical_kind": "retained-binary-success-only",
+    "canonical_profile": "cpython.guard-selected-indexed-sequence.indexed-result+retained-action+two-pops.v2",
+    "fast": {
+      "action_binding": {
+        "content_sha256": "334ddd47f6a429254a0f813d0381c0b76a06fe6fcd355fa6bfb78ed4d0cf8153",
+        "end_line": 1148,
+        "end_offset": 47242,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 1135,
+        "start_offset": 46586
+      },
+      "action_marker": "_BINARY_OP_SUBSCR_TUPLE_INT",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_CLOSE_SPECIALIZED",
+        "PyStackRef_XCLOSE"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP_INT",
+        "_POP_TOP"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": null,
+      "error_label_binding": null,
+      "error_transfer": "no-action-error-transfer",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "fdb29b0e2f873ad0ff6e98dee4e235f189650e84327623f9197dc4a5524ebe21",
+      "source_witness_sha256": "5030ebb01f2ef44bca74b4880afa64cd3767fcd90a96aef0ecc40c8d27d344d2",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "BINARY_OP_SUBSCR_TUPLE_INT",
+      "target_binding": {
+        "content_sha256": "51dd4e6b8f0dfe651f209dea4817ee37df12881d37144bb62c1d32b1d7f67963",
+        "end_line": 1167,
+        "end_offset": 47952,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 1076,
+        "start_offset": 44058
+      }
+    },
+    "generic": {
+      "action_binding": {
+        "content_sha256": "46a1c21449ed560721a005466f70968d1e54697d9a9b3a49008de466d3caad26",
+        "end_line": 75,
+        "end_offset": 2667,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 60,
+        "start_offset": 1974
+      },
+      "action_marker": "_BINARY_OP",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_XCLOSE",
+        "PyStackRef_XCLOSE"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP",
+        "_POP_TOP"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": "error",
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_transfer": "interpreter-error-unwind",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "62ae7f90d39882b594b9af9759f316f1a71ad8cf561a67535247352a4557b321",
+      "source_witness_sha256": "12a02fad5ea025974d9977fc6371dd964fc01b6745f8aef6aa2224a888c6d52a",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "BINARY_OP",
+      "target_binding": {
+        "content_sha256": "2ff460ac801236f817ae7384d577eadb7121e4f8a3fe66aabe9b951301e14e93",
+        "end_line": 97,
+        "end_offset": 3482,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 21,
+        "start_offset": 397
+      }
+    },
+    "schema_version": 10,
+    "semantic_sha256": "11326bda31d0c5294355a94bf9145e856c18ca112e36a71c91c9529e4e1ee622",
+    "source_witness_sha256": "3a1f0e46a5e8de05151490ebbc40fd2220e8b6b019663f1c7cdaf26ec7685e6d"
+  },
+  "generic_cell_reader": "tuple_item",
+  "generic_dispatch_symbol": "_PyEval_BinaryOps",
+  "generic_path_binding_sha256": "6133612f1de9d893fa67a5c5d6030893b909108086d1f29066806490fc02b8bf",
+  "generic_path_semantic_sha256": "b0d2d38214a097bac9742da187c3a0f615ad4e017120678bc925ac112ee8afc8",
+  "generic_postlude_source_protocol": "selector+mapping-slot+exact-index-conversion+tuple-item-new-ref+two-pops",
+  "helper": null,
+  "index_projection_kind": "nonnegative-compact-long-digit-equals-py-ssize-index",
+  "installation_semantic_sha256": "07b16062790a9c38bbc7e43cc5e3fd792d12ed49fe014c71eb7cff04af9b109d",
+  "installation_source_facts": [
+    [
+      "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+      true
+    ],
+    [
+      "PyTuple_CheckExact ( lhs )",
+      true
+    ]
+  ],
+  "macro_effect_semantic_sha256": "b40840ea80cc158828f2891aad3bedfced914004c33dd388a958e59a3b963c98",
+  "macro_effect_source_witness_sha256": "c79fccd09659b639acbae3e10b59a9f037d85735a78109f2bba01c53c03830a0",
+  "observation_model_id": "cpython-guard-selected-indexed-sequence-result-ownership-stack.v2",
+  "operation": "subscript",
+  "ownership_projection_kind": "logical-new-reference-acquisition",
+  "result_observation_kind": "nonnull-pointer-retained",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedIndexedSequenceClightCertificate",
+  "rocq_certificate_sha256": "37cc359dfac55e668cb3f1db0676e2bac2582e205824741a5c0a25e776a2488b",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_generic_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_TOS_INT",
+      [
+        0
+      ],
+      "Python/bytecodes.c",
+      641,
+      "61ed81594fdc2c2f071a48de199e418f2f81ae12631730a8de99922b0dce3294"
+    ],
+    [
+      "_GUARD_NOS_TUPLE",
+      [
+        1
+      ],
+      "Python/bytecodes.c",
+      1232,
+      "091bf443097a5f2a8dce2adc5b60420982ad7769ca42acccfb79f2abb4fc088d"
+    ],
+    [
+      "_GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS",
+      [
+        1,
+        0
+      ],
+      "Python/bytecodes.c",
+      1252,
+      "ea8551b8346cb774eba75afb0200985aa9d77fe4eac5e6e0870bd30b8df3c018"
+    ],
+    [
+      "_GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS",
+      [
+        1,
+        0
+      ],
+      "Python/bytecodes.c",
+      1252,
+      "ea8551b8346cb774eba75afb0200985aa9d77fe4eac5e6e0870bd30b8df3c018"
+    ]
+  ],
+  "schema_version": 2,
+  "source_normalization_bindings": [
+    [
+      "fast-action-entry",
+      "_BINARY_OP_SUBSCR_TUPLE_INT",
+      "Python/bytecodes.c",
+      1265,
+      1280,
+      "c7068e992d19e9e5ca38cecf5d5026ebfe6b006f911daf2e416848bcabf9be06"
+    ],
+    [
+      "generic-selector-route",
+      "_PyEval_BinaryOps",
+      "Python/ceval.c",
+      317,
+      345,
+      "cec27b9a1d08fae0d3ecfa29d6f75fab14af31bac0ce31b289a505144e218a43"
+    ],
+    [
+      "generic-dispatch-uop",
+      "_BINARY_OP",
+      "Python/bytecodes.c",
+      5917,
+      5931,
+      "1a356ce6c506539429c264038f92b191cfc8b1a491f94e11235ab4bd1fe73662"
+    ],
+    [
+      "generic-mapping-dispatch",
+      "PyObject_GetItem",
+      "Objects/abstract.c",
+      155,
+      206,
+      "07f69b14a53cc6ba0a366341e0ef95b59fbcd41220ac04deb20c0af0081c7785"
+    ],
+    [
+      "exact-container-type",
+      "PyTuple_Type",
+      "Objects/tupleobject.c",
+      981,
+      1026,
+      "ce8c627280166eef8128f8208dd61d5e74d1027bda319455c884fbfe45144dfa"
+    ],
+    [
+      "container-mapping-table",
+      "tuple_as_mapping",
+      "Objects/tupleobject.c",
+      973,
+      977,
+      "c4f7405cf19c0874f7395dcf2ac34a01745b52fbd88b5138e6a1e7141c1c9c9e"
+    ],
+    [
+      "generic-slot-provider",
+      "tuple_subscript",
+      "Objects/tupleobject.c",
+      891,
+      944,
+      "162e236ce47a96d1b7178147cefbbca51c18048483b8640d570cb94bd3f98e29"
+    ],
+    [
+      "generic-cell-reader",
+      "tuple_item",
+      "Objects/tupleobject.c",
+      425,
+      433,
+      "cf94d4364e85b8f9a25f837835a11ecb6787f31778a3458d9c1206f49b11eed6"
+    ],
+    [
+      "exact-int-type",
+      "PyLong_Type",
+      "Objects/longobject.c",
+      6646,
+      6690,
+      "db13339828dabaafd9858112789f34a0829090d7f71e5cc11dff898e7a11db70"
+    ],
+    [
+      "int-number-table",
+      "long_as_number",
+      "Objects/longobject.c",
+      6609,
+      6644,
+      "792ad641a82a4d792ce8b4f2b0d71062a17c9bfe1aee2faa67adf34bc257c2ee"
+    ],
+    [
+      "index-predicate",
+      "_PyIndex_Check",
+      "Include/internal/pycore_abstract.h",
+      13,
+      17,
+      "2c6a8d061376c87ec3f7c2bff65fcc924af90651e360d81837a6412701a8b206"
+    ],
+    [
+      "number-index-exact-branch",
+      "_PyNumber_Index",
+      "Objects/abstract.c",
+      1410,
+      1449,
+      "8f6a1eca5fe8f61ae27517612e788cda99df3d5af844fb0fe4c37d4765584b8d"
+    ],
+    [
+      "number-as-ssize",
+      "PyNumber_AsSsize_t",
+      "Objects/abstract.c",
+      1468,
+      1515,
+      "adc3c9e06f628d22113cd1e34333d042a9e4e9db49ab526331cc9a55db6e0595"
+    ],
+    [
+      "long-as-ssize-compact",
+      "PyLong_AsSsize_t",
+      "Objects/longobject.c",
+      708,
+      751,
+      "f6314f7b27b1a5adb975409c28388eedaedd8a7c116e0ea1f6ba9db77086b43d"
+    ],
+    [
+      "compact-predicate",
+      "_PyLong_IsCompact",
+      "Include/cpython/longintrepr.h",
+      122,
+      125,
+      "8fc3b99cf5b60e7fa1af412251c565b556e7b9425150846fd6563e45a25f5db9"
+    ],
+    [
+      "compact-value",
+      "_PyLong_CompactValue",
+      "Include/cpython/longintrepr.h",
+      130,
+      142,
+      "b140655511b34d5adc9ad65a77a092834608fbf2926964d0e1f95fca94db9503"
+    ],
+    [
+      "nonnegative-compact-guard",
+      "_PyLong_IsNonNegativeCompact",
+      "Include/internal/pycore_long.h",
+      205,
+      208,
+      "7acdc768788ed2fc2122312fdd07a9b08aed86100b4c6ba643c938c061787553"
+    ],
+    [
+      "generic-new-reference",
+      "_Py_NewRef",
+      "Include/refcount.h",
+      534,
+      538,
+      "f28bc1107fe112326122bde6b39bdebc981bfde5f2fcf30d5d70b0210ebb4719"
+    ],
+    [
+      "fast-stackref-new-implementation-1",
+      "_PyStackRef_FromPyObjectNew",
+      "Include/internal/pycore_stackref.h",
+      183,
+      193,
+      "b5758c31da38bfadef6360cd307324f5790b2ad368717297d1e5ec2b66c60a7a"
+    ],
+    [
+      "fast-stackref-new-implementation-2",
+      "_PyStackRef_FromPyObjectNew",
+      "Include/internal/pycore_stackref.h",
+      594,
+      610,
+      "5c28ab72f4cd0888627d336aba03ec8bfd12c1b56d361ea9cbddac1d19c50619"
+    ],
+    [
+      "fast-cell-layout",
+      "PyTuple_GET_ITEM",
+      "Include/cpython/tupleobject.h",
+      29,
+      29,
+      "a973ea5407e4f0a28b63935f1d33ad070c181e849354b91a3902cc92e230273f"
+    ],
+    [
+      "exact-int-predicate",
+      "PyLong_CheckExact",
+      "Include/longobject.h",
+      14,
+      14,
+      "91a1e351dae0a5a528c7b70a8260435459285699471fdeee3406847429125336"
+    ],
+    [
+      "exact-container-predicate",
+      "PyTuple_CheckExact",
+      "Include/tupleobject.h",
+      28,
+      28,
+      "8442b5bea02cb68d4ffd85a2c139f728893173afd93b915955fa33cacb2d0515"
+    ],
+    [
+      "generic-new-reference-macro-1",
+      "Py_NewRef",
+      "Include/refcount.h",
+      550,
+      550,
+      "4550a122411546dc536bb829a63b39a933f31836c4b6f8f039d70261f960432e"
+    ],
+    [
+      "generic-new-reference-macro-2",
+      "Py_NewRef",
+      "Include/refcount.h",
+      553,
+      553,
+      "4499ac6608a8b3cbc9401a19ea8d00bc24513c27a1d84d82a66b1d6369954417"
+    ],
+    [
+      "fast-stackref-new-macro-1",
+      "PyStackRef_FromPyObjectNew",
+      "Include/internal/pycore_stackref.h",
+      194,
+      194,
+      "f5b1d84288b44de4285e3ab178e16ed8a6c529320904e466d2082ccc077f04ca"
+    ],
+    [
+      "fast-stackref-new-macro-2",
+      "PyStackRef_FromPyObjectNew",
+      "Include/internal/pycore_stackref.h",
+      611,
+      611,
+      "18ffa9da80107c1fcf90df644dcc1a764085d3ae5e358557110dc1da732845fd"
+    ]
+  ],
+  "source_normalization_profile": "cpython.indexed-sequence.exact-tuple.compact-index.cell-new-reference-under-runtime-guard.v1",
+  "source_variant": "exact-tuple-nonnegative-compact-index",
+  "status": "clight-guard-selected-indexed-sequence-observation-kernel-checked",
+  "value_domain": "subscript-source-slice"
+}

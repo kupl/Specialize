@@ -1,0 +1,34 @@
+{
+  "capability": "guard-selected-one-arg-call-observation",
+  "dependency_sha256": "3cb3cef4d00dfcc91d9053ff8759bff34cbe9bf3f9df5434d86319b0fe1e9862",
+  "generated_kernel_sha256": "53718d8cf18261ca2c04b7dfec07644902aecfaeafee651d358dfd9ac16246f0",
+  "generated_source_sha256": "53de72a63aac0dc724a0f06ad8914f7101d0e7f3249639bbe418586bb31051a8",
+  "receipt_paths": [
+    [
+      "GuardSelectedOneArgCallClightCertificate",
+      "extracted_one_arg_observation_execution_agreement",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_refinement",
+        "extracted_source_checked_refinement",
+        "extracted_one_arg_source_statement"
+      ]
+    ],
+    [
+      "GuardSelectedOneArgCallClightCertificate",
+      "extracted_one_arg_residual_execution_agreement",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_refinement",
+        "extracted_source_checked_refinement",
+        "extracted_one_arg_residual_source_statement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_dispatch_matches_generic",
+  "rule": "CALL_TYPE_1",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

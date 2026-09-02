@@ -1,0 +1,47 @@
+{
+  "capability": "guard-selected-call-general-frame-observation",
+  "dependency_sha256": "7e802d23070d22867db310eb7170167e14f4fe7c215d14f8176988ac89c37850",
+  "generated_kernel_sha256": "4fd6e66578c81f76ad5104ca56117a62ac7049f50c5ca504afd15e5c26cf2736",
+  "generated_source_sha256": "aacea5f34fc7a101d4d5901e988fa683fd1bbd335f5e0c2375c9f8c603fcfc67",
+  "receipt_paths": [
+    [
+      "GuardSelectedCallGeneralFrameClightCertificate",
+      "extracted_call_general_frame_projection",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_refinement",
+        "frame_transfer_projection"
+      ]
+    ],
+    [
+      "GuardSelectedCallVersionCacheClightCertificate",
+      "extracted_call_version_cache_guard_heap_equivalence",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_guard_sufficient",
+        "extracted_live_default_vectorcall_selected",
+        "cache_guard_heap_receipt"
+      ]
+    ],
+    [
+      "GuardSelectedCallVersionCacheClightCertificate",
+      "extracted_call_version_cache_reachable_lifecycle",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_guard_sufficient",
+        "extracted_live_default_vectorcall_selected",
+        "cache_lifecycle_receipt"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_dispatch_matches_generic",
+  "rule": "CALL_BOUND_METHOD_GENERAL",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

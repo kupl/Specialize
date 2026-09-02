@@ -1,0 +1,22 @@
+{
+  "capability": "guard-selected-load-attr-observation",
+  "dependency_sha256": "5e2eb08f8c866b9ceb1bc17bb4881f364b10e05eff1a91b8873acae8ce767472",
+  "generated_kernel_sha256": "9d053f37492b9a712913963961a00ac61dac6545626a80c126e4c211f8c5d9c7",
+  "generated_source_sha256": "3f7e7f8f544d5ace92f445191821e56e6e651636179037dec313817e831f5737",
+  "receipt_paths": [
+    [
+      "GuardSelectedLoadAttrClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

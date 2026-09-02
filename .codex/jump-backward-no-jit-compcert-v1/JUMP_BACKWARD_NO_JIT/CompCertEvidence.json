@@ -1,0 +1,126 @@
+{
+  "action_member_source_bindings": [
+    [
+      "periodic-check",
+      "_CHECK_PERIODIC",
+      "Python/bytecodes.c",
+      158,
+      "8c336bc51bf730aa783abd78a8f5e0cd0ee08e80ce4248fc1f5bb4ec00c139a1"
+    ],
+    [
+      "backward-target",
+      "_JUMP_BACKWARD_NO_INTERRUPT",
+      "Python/bytecodes.c",
+      3662,
+      "062708dc20c008f554c1e279aefc0ac7cd5703de2cd0038bcb1e5df4742fdb77"
+    ]
+  ],
+  "clight_ast_sha256": "51146c5882965b9a6a58c1fbd342d640cd728924a2c36ab352688a632c537e8e",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "f84bbf564398d8cc9f8ba02ab087b376c78e7582a7876bc4054dfeb696ec9a65",
+  "compcert_version": "3.17",
+  "construction_kind": "control-transfer-construction",
+  "contract_derivation_ready": true,
+  "control_normalization": "same-periodic-call+python-exception-or-current-offset-minus-oparg",
+  "evidence_id": "332999e0648dd74b5381c85b4f7d1272a72366c6fe21b1bd23c2274ff779ea45",
+  "fast_body_sha256": "790e1665a2d95a54f2221c6e4e877a7a98e5149195e7c99c3f789cee90e9c737",
+  "fast_entry_symbol": "macro:JUMP_BACKWARD_NO_JIT",
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 3556,
+  "generic_dispatch_symbol": "JUMP_BACKWARD",
+  "generic_path_binding_sha256": "1cc80889208175a0bfe9998750dd6f14ad6df725e69d3a0761f05ff8316d0dfc",
+  "generic_path_semantic_sha256": "c512862ca86a4b43f93d4989956c993d9334a0ad1a68822569c620ee4e7e707f",
+  "guard_scope": "installer-selected-non-jit-backward-route-only",
+  "helper": null,
+  "installation_provenance": [
+    "Python/bytecodes.c:3513 (_SPECIALIZE_JUMP_BACKWARD)"
+  ],
+  "installation_semantic_sha256": "23f8c18ba7095c066be10b537bc115c0dcee7a157e76c2ee70edd87a84400324",
+  "macro_effect_semantic_sha256": "437d56da355a49aff4b5d92c19e46bee9f6e41d74d36e899538d22edccb05b72",
+  "macro_effect_source_witness_sha256": "3430e5961f7853d5a3603740fd45b3a1ed599ae3291ab84e56965a4b1b5654af",
+  "macro_input_extent": [
+    0,
+    0,
+    0
+  ],
+  "macro_output_extent": [
+    0,
+    0,
+    0
+  ],
+  "observation_model_id": "cpython-guard-selected-periodic-backward-target-exception.v1",
+  "operation": "backward-control-transfer",
+  "retained_frontier_contracts": [
+    "the bytecode verifier and instruction decoder establish oparg <= the current instruction offset for backward jumps"
+  ],
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedControlTransferClightCertificate",
+  "rocq_certificate_sha256": "0d61d69e75e402724f7f952e86df819938b758811c252418bc8663da4e8b19c1",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_generic_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_module_name": "JumpBackwardNoJitCompCertExtracted",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "schema_version": 1,
+  "source_normalization_bindings": [
+    [
+      "selected-control-route-1",
+      "control-transfer-safety:backward-periodic-transfer:tier1",
+      "Python/bytecodes.c",
+      158,
+      161,
+      "5b4c4492e2807b60e5cc0856b78cbf2302592140c1ca5bac0692b0894245a8e6"
+    ],
+    [
+      "selected-control-route-2",
+      "control-transfer-safety:backward-periodic-transfer:tier1",
+      "Python/bytecodes.c",
+      3662,
+      3670,
+      "a80529b4dd34cd5f6946ff85ab95f2bd2bd14f351c9cae18de366c3954e2f78f"
+    ],
+    [
+      "selected-control-route-3",
+      "control-transfer-safety:backward-periodic-transfer:tier1",
+      "Python/bytecodes.c",
+      3556,
+      3559,
+      "ec43699bb9cec95c7bbd032f74e4a0a1aa0ba589671c01941f841eb0f0cad8e4"
+    ],
+    [
+      "selected-control-route-4",
+      "control-transfer-safety:backward-periodic-transfer:tier1",
+      "Python/bytecodes.c",
+      3550,
+      3554,
+      "9990ef4a80231a1c593cbb67be0c87865f59b4351abd068b006f9e82a5f780b7"
+    ],
+    [
+      "selected-control-route-5",
+      "control-transfer-safety:backward-periodic-transfer:tier1",
+      "Python/bytecodes.c",
+      3509,
+      3519,
+      "e8877481a781bfa15788df0720b96fbd6a77d3d74e793632ec6c985a29e40462"
+    ]
+  ],
+  "source_normalization_profile": "cpython.control.guard-selected-periodic+backward-target.v1",
+  "source_profile": "periodic-backward-tier1",
+  "stack_observation": "zero-input+zero-output+periodic-before-transfer",
+  "status": "clight-guard-selected-control-transfer-observation-kernel-checked",
+  "value_domain": "control-transfer-construction",
+  "variant_id": "backward-periodic-tier1"
+}

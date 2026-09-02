@@ -7,4 +7,4 @@
 | `meta.frame-entry-specialization.v1` | 8 | 11 | 0 | 9 |
 | `meta.ordered-tagged-protocol-dispatch.v1` | 5 | 13 | 0 | 13 |
 
-These four TODO3 groupings are retained as the pre-refactor baseline. They are no longer production proof selectors or generated-proof dependencies; Effect-IR goal synthesis now selects the common theorem.
+These four groupings are retained as the pre-refactor baseline. They are no longer production proof selectors or generated-proof dependencies; Effect-IR goal synthesis now selects the common theorem.

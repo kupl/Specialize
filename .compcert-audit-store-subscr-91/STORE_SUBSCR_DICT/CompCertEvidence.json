@@ -1,0 +1,240 @@
+{
+  "canonical_postlude_profile": "cpython.guard-selected-store-subscr.consume3-output0-success-or-error.v1",
+  "clight_ast_sha256": "d2a4b385ac8ba6f97e45ff8835b56f89f38c9490347ffa9d300d8dc6135ed775",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "cb6053d46a4a910caf8dd378baf55fcb3475c1edf9ed3524d3f49cd87a0f7765",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "edc45c6ca4496dcde4c90af4c8acf1335cc9356f5691d0ea3a8b2cf3ce3de3b6",
+  "fast_body_sha256": "cf5e74309a7853c783cfe076a7801ca4863a36ad6914dd4d5651b616e6022302",
+  "fast_entry_symbol": "_STORE_SUBSCR_DICT",
+  "fast_macro_body_sha256": "cf5e74309a7853c783cfe076a7801ca4863a36ad6914dd4d5651b616e6022302",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 1452,
+  "fast_postlude_source_protocol": "owned-key-value-leaf+close-container+consume3+error-unwind",
+  "fast_region_source_sha256": "e2d8905acb6c59a68ddb46795ef4194f926bb10aaa1c4d66943233a1e8ac3df6",
+  "fast_source_end_line": 1465,
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 1452,
+  "generated_postlude_ir": {
+    "canonical_kind": "consuming-ternary-to-zero",
+    "canonical_profile": "cpython.guard-selected-store-subscr.consume3-output0-success-or-error.v1",
+    "fast": {
+      "action_binding": {
+        "content_sha256": "d5adc51d1c08a5db55418ee241e25140a49873bded2b1c8ff9bbd846dddb38e2",
+        "end_line": 12738,
+        "end_offset": 540541,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 12714,
+        "start_offset": 539339
+      },
+      "action_marker": "_STORE_SUBSCR_DICT",
+      "cleanup_call_symbols": [
+        "PyStackRef_CLOSE",
+        "PyStackRef_XCLOSE"
+      ],
+      "cleanup_realization": "owned-two-plus-close-container",
+      "consuming_leaf": "_PyDict_SetItem_Take2",
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_stack_delta": -3,
+      "error_transfer": "interpreter-error-unwind",
+      "logical_input_consumption": 3,
+      "logical_output_count": 0,
+      "semantic_sha256": "ce95fe6508f81f8a0445c9b319ba67ef7a85fa09b140e21beef02eefbbb86d28",
+      "source_witness_sha256": "975ed9d4f4df3c403d3e48e8a7827e236c2e97e672dc604727e99e82769c9130",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -3,
+      "target": "STORE_SUBSCR_DICT",
+      "target_binding": {
+        "content_sha256": "b68b3c8444c6423788f9515bfe92487b4f2bad6d18c9bff901df741f43a4cf74",
+        "end_line": 12750,
+        "end_offset": 540972,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 12682,
+        "start_offset": 537975
+      }
+    },
+    "generic": {
+      "action_binding": {
+        "content_sha256": "7660e0921c2ae9fd58f4ca3fe208c25281524348253bf593b2451a6545612c77",
+        "end_line": 12678,
+        "end_offset": 537939,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 12645,
+        "start_offset": 536318
+      },
+      "action_marker": "_STORE_SUBSCR",
+      "cleanup_call_symbols": [
+        "PyStackRef_CLOSE",
+        "PyStackRef_CLOSE",
+        "PyStackRef_CLOSE"
+      ],
+      "cleanup_realization": "explicit-close-three",
+      "consuming_leaf": null,
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_stack_delta": -3,
+      "error_transfer": "interpreter-error-unwind",
+      "logical_input_consumption": 3,
+      "logical_output_count": 0,
+      "semantic_sha256": "db648da62892b0d501e484dd1910568ddb3fc9660f3c2cc7b26f8d1a63abb5c7",
+      "source_witness_sha256": "d60e35c7d22b685c3a89861ac82675b003fc46725415e839ad0269e3ecb3f322",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -3,
+      "target": "STORE_SUBSCR",
+      "target_binding": {
+        "content_sha256": "31066277febb18f1eef8c1c5c5259bdfc1556d071774f2b2558cbbb35419d18d",
+        "end_line": 12680,
+        "end_offset": 537973,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 12612,
+        "start_offset": 534938
+      }
+    },
+    "schema_version": 10,
+    "semantic_sha256": "4a44d8a34f9e69020e48724f9809275ce1b5012695844ccf00e45737d57dd8df",
+    "source_witness_sha256": "75f2926fc3f120a485b5d87eced93931288df19dc569556cf8296b93c7b99344"
+  },
+  "generic_dispatch_symbol": "_STORE_SUBSCR",
+  "generic_path_binding_sha256": "f8dcd4a744c9953a5743e96525c34466b068b30571de282932a4c72f362b839f",
+  "generic_path_semantic_sha256": "b47326fb66c29d6c32e76722bc161a5172f235bdb4d99b4ed5cf3de29a1a4753",
+  "generic_postlude_source_protocol": "borrow-three+newref-key-value+owned-key-value-leaf+close-three+consume3+error-unwind",
+  "generic_wrapper_symbol": "PyObject_SetItem",
+  "helper": null,
+  "installation_semantic_sha256": "daabda61c49bcf5dbc74a6372a8bfb1272395f9906382e91487d8eea283fbc21",
+  "installation_source_facts": [
+    [
+      "container_type -> tp_as_mapping != NULL && container_type -> tp_as_mapping -> mp_ass_subscript == _PyDict_StoreSubscript",
+      true
+    ]
+  ],
+  "macro_effect_semantic_sha256": "6d75494fa7f2b0f2c5f694f11bfb9fcfe777b88506c9797b460c27ee470ed3c0",
+  "macro_effect_source_witness_sha256": "d448b28caf9523b1a6ce0d3effe49e44114ae102edb4879796bc339e9a7bdc4e",
+  "observation_model_id": "cpython-guard-selected-store-subscr-trace-memory-error-stack.v1",
+  "operation": "alias-visible-item-assignment",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedStoreSubscrClightCertificate",
+  "rocq_certificate_sha256": "8b38ee8435a2c57519b77e5213cec55a273c6993223f8c1660acb8382e7882db",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_generic_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_NOS_DICT_STORE_SUBSCRIPT",
+      [
+        1
+      ],
+      "Python/bytecodes.c",
+      1288,
+      "bbdea0f0d0adb970b50b4f337c8c2dece4dd0dc18c35c6c5f9e66e0e5d4fe4aa"
+    ],
+    [
+      "_GUARD_NOS_DICT_STORE_SUBSCRIPT",
+      [
+        1
+      ],
+      "Python/bytecodes.c",
+      1288,
+      "bbdea0f0d0adb970b50b4f337c8c2dece4dd0dc18c35c6c5f9e66e0e5d4fe4aa"
+    ]
+  ],
+  "schema_version": 1,
+  "selected_leaf": "_PyDict_SetItem_Take2",
+  "source_normalization_bindings": [
+    [
+      "fast-action-entry",
+      "_STORE_SUBSCR_DICT",
+      "Python/bytecodes.c",
+      1452,
+      1465,
+      "e2d8905acb6c59a68ddb46795ef4194f926bb10aaa1c4d66943233a1e8ac3df6"
+    ],
+    [
+      "fast-selected-leaf-route",
+      "_PyDict_SetItem_Take2",
+      "Python/bytecodes.c",
+      1452,
+      1465,
+      "e2d8905acb6c59a68ddb46795ef4194f926bb10aaa1c4d66943233a1e8ac3df6"
+    ],
+    [
+      "generic-dispatch-uop",
+      "_STORE_SUBSCR",
+      "Python/bytecodes.c",
+      1405,
+      1410,
+      "bfbf4233d5c85037d2945ba8ff85c98b0a0ead5e474f5f70747dbbded70b41fd"
+    ],
+    [
+      "generic-mapping-dispatch",
+      "PyObject_SetItem",
+      "Objects/abstract.c",
+      236,
+      267,
+      "e687b3e48677e2e3243f4cd5e77235335b66de7652170b8858178495890c4461"
+    ],
+    [
+      "generic-selected-slot",
+      "_PyDict_StoreSubscript",
+      "Objects/dictobject.c",
+      3840,
+      3846,
+      "1398dd474d3c354a50268c8bfa964fe0ff50443a963a11c199b854f76f4e667a"
+    ],
+    [
+      "generic-dict-setitem",
+      "PyDict_SetItem",
+      "Objects/dictobject.c",
+      2861,
+      2878,
+      "c40f9c1835c15a8e622a0137c6ced55f3b5919603fa3611f9bba7e71e49e5cc2"
+    ],
+    [
+      "generic-newref-identity",
+      "_Py_NewRef",
+      "Include/refcount.h",
+      534,
+      538,
+      "f28bc1107fe112326122bde6b39bdebc981bfde5f2fcf30d5d70b0210ebb4719"
+    ],
+    [
+      "generic-selected-leaf-route",
+      "_PyDict_SetItem_Take2",
+      "Objects/dictobject.c",
+      2861,
+      2878,
+      "c40f9c1835c15a8e622a0137c6ced55f3b5919603fa3611f9bba7e71e49e5cc2"
+    ]
+  ],
+  "source_normalization_profile": "cpython.store-subscr.guard-selected-dict-slot+object-identity-refcount-quotient+same-owned-input-leaf.v1",
+  "source_variant": "native-dict-owned-input-common-leaf",
+  "status": "clight-guard-selected-store-subscr-observation-kernel-checked",
+  "value_domain": "store-subscr-construction"
+}

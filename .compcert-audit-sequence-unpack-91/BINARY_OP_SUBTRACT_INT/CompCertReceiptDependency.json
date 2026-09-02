@@ -1,0 +1,25 @@
+{
+  "capability": "binary-arithmetic-observation",
+  "dependency_sha256": "4d57cffb3590eb17ecfbdf2b6417ddc5d78fb2b63dddfbca52a5a06570e149cc",
+  "generated_kernel_sha256": "b53a5eb7f158bec776f9da2603753bb76ebb36f3c2c8a6cbb04cc92724ac3314",
+  "generated_source_sha256": "35960b526e03d19bfcef09af59f37fa50929c8b4a0b1c1d7664ce9b352436463",
+  "receipt_paths": [
+    [
+      "PyCompactLong_SubtractClightCertificate",
+      "PyCompactLong_Subtract_clight_shape_guarded_generic_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement",
+        "extracted_selected_fast_generic_agreement",
+        "extracted_resource_abstracted_dispatch_contract",
+        "extracted_operation_agreement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "BINARY_OP_SUBTRACT_INT",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

@@ -1,0 +1,167 @@
+{
+  "branch_residualization_kind": "method-expansion-false+python-inline-false+instrumentation-false+selected-keyword-vectorcall+specialized-periodic-quiescence",
+  "ceval_source_file": "Python/ceval.c",
+  "clight_ast_sha256": "9037455318b5704719045b6b15907b666934d3e80cee15d58468754f859a4bad",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "dcab2055941018af562bd326173aaa54bd293438f729a4d19002daa8453ed9c4",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "direct_helper_body_sha256": "5b0085fa583ff028acdfc0a9de8b24645c4d2646758542242c91feca9da1a6c5",
+  "direct_helper_end_line": 743,
+  "direct_helper_source_file": "Python/ceval.c",
+  "direct_helper_start_line": 713,
+  "discharged_frontier_contracts": [
+    "with monitoring inactive, raw keyword vectorcall and the generic instrumentation-aware keyword vectorcall have the same result or Python exception"
+  ],
+  "evidence_id": "880708d9bfeb8dec816d6c5fdc5cd2338be24df519a61f752abb0bddd189c134",
+  "fast_action_body_sha256": "29b6815e9e39d77daa033a5f159a64a62979f8e1c8bf1c2d54c701295db75d6b",
+  "fast_action_end_line": 5598,
+  "fast_action_start_line": 5575,
+  "fast_macro_end_line": 5605,
+  "fast_macro_sha256": "7442594a8d76f0cde820d24f5e479dc5936486cecfd7949729d3ad3566ec4b34",
+  "fast_macro_start_line": 5599,
+  "frontier_contracts": [
+    "the bytecode verifier supplies an exact tuple kwnames operand whose size does not exceed the supplied argument count",
+    "reference ownership, allocation failure, free-threaded mode, tracing/profiling, Tier 2/JIT, signals, and C stack exhaustion remain outside the current profile"
+  ],
+  "generic_action_body_sha256": "fc3c5bff19a4a861ab0966e7bcd1e65ca6e76e6b2f56e5f5b27b566b1dbcbbca",
+  "generic_action_end_line": 5463,
+  "generic_action_start_line": 5423,
+  "generic_macro_end_line": 5561,
+  "generic_macro_sha256": "e1dd81241440a6626461d4e9aa518a07f6a3c9d8e30901b285d9ec2365b4b007",
+  "generic_macro_start_line": 5556,
+  "generic_path_binding_sha256": "1ca0a409018fb3c8c9c6674599b1977b6e22f829c3ac1969d6c1ccf6333c7738",
+  "generic_path_predicates": [
+    [
+      "PyStackRef_TYPE(callable) == &PyMethod_Type && PyStackRef_IsNull(self_or_null)",
+      "false"
+    ],
+    [
+      "Py_TYPE(callable_o) == &PyFunction_Type && !IS_PEP523_HOOKED(tstate) && ((PyFunctionObject *)callable_o)->vectorcall == _PyFunction_Vectorcall",
+      "false"
+    ],
+    [
+      "opcode == INSTRUMENTED_CALL_KW",
+      "false"
+    ]
+  ],
+  "generic_path_semantic_sha256": "ea4d9f05f76d9a08f104a7a736b80a85d029e37051b77e9126d86cdcc11cffae",
+  "generic_route_source_bindings": [
+    [
+      "generic-specialized-relation",
+      "call-kw-action:keyword-non-python",
+      "Python/bytecodes.c",
+      5447,
+      5463,
+      "a2ea1a5d9cc334183ef3a62e052ff4d7235a49af3f749ff7082ac3559446f86c"
+    ],
+    [
+      "generic-prefix-selector",
+      "_MAYBE_EXPAND_METHOD_KW",
+      "Python/bytecodes.c",
+      5399,
+      5399,
+      "00858f2c11167210351e3dca9dd3807f260a0e639a84c5546338ccb1c7be7fcb"
+    ],
+    [
+      "generic-inline-selector",
+      "_DO_CALL_KW.python-inline",
+      "Python/bytecodes.c",
+      5423,
+      5426,
+      "3ab8031b3d5412dfdffdeccd12c0b9bae44022d54f1482d5c425f7fd426601c8"
+    ],
+    [
+      "generic-dispatch",
+      "_DO_CALL_KW.selected-tail",
+      "Python/bytecodes.c",
+      5447,
+      5463,
+      "a2ea1a5d9cc334183ef3a62e052ff4d7235a49af3f749ff7082ac3559446f86c"
+    ],
+    [
+      "selected-helper",
+      "_Py_VectorCall_StackRefSteal",
+      "Python/ceval.c",
+      713,
+      743,
+      "5b0085fa583ff028acdfc0a9de8b24645c4d2646758542242c91feca9da1a6c5"
+    ],
+    [
+      "generic-helper",
+      "_Py_VectorCallInstrumentation_StackRefSteal",
+      "Python/ceval.c",
+      755,
+      802,
+      "ac89703140ed163197faa96cbecc141c334dd8b1be955962baddead4b083a064"
+    ]
+  ],
+  "helper": null,
+  "instrumentation_false_branch_sha256": "649943c53a15563dc4e5e991fa12a46eb01569b98fc7f6e89cfb59d4cf4c145f",
+  "instrumentation_helper_body_sha256": "ac89703140ed163197faa96cbecc141c334dd8b1be955962baddead4b083a064",
+  "instrumentation_helper_end_line": 802,
+  "instrumentation_helper_start_line": 755,
+  "macro_effect_semantic_sha256": "0a2369f80479d65864d063934ca9b8991a808e01f302eb3643da60b33381a794",
+  "macro_effect_source_witness_sha256": "8819a563b5ea7f1c38b11aff3d6f2e3f18a630694d54a1e5b95e1eb2e8afe1f1",
+  "observation_model_id": "cpython.call-kw.guard-selected-non-python-vectorcall-observation.v1",
+  "operation": "non-python-keyword-call-with-vectorcall-and-periodic-effects",
+  "periodic_body_sha256": "a690bcba2b940874545842cd1d26fd300d530964dc43803884617bba1b9bfa4e",
+  "periodic_end_line": 166,
+  "periodic_prelude_atoms": [],
+  "periodic_provider": "check_periodics_at_end",
+  "periodic_shape": "specialized-only-quiescent-profile",
+  "periodic_start_line": 162,
+  "periodic_uop": "_CHECK_PERIODIC_AT_END",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedNonPythonCallClightCertificate",
+  "rocq_certificate_sha256": "9380cb60c70117ecee99732099c3306f126cb66f89ae48f21e05af3f77bcbea6",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_function": "extracted_fast_guard_selected_non_python_call_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_non_python_call_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_non_python_call_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_non_python_call_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_non_python_call_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_non_python_call_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_non_python_call_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_non_python_call_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_CHECK_IS_NOT_PY_CALLABLE_KW",
+      [
+        3
+      ],
+      "Python/bytecodes.c",
+      5570,
+      "710d6751541341e3b8e82a311e5ddcbf8b8f9545330a427405f19e6781b886c7",
+      "PyFunction_Check ( callable_o )"
+    ],
+    [
+      "_CHECK_IS_NOT_PY_CALLABLE_KW",
+      [
+        3
+      ],
+      "Python/bytecodes.c",
+      5570,
+      "710d6751541341e3b8e82a311e5ddcbf8b8f9545330a427405f19e6781b886c7",
+      "Py_TYPE ( callable_o ) == & PyMethod_Type"
+    ]
+  ],
+  "schema_version": 2,
+  "selected_helper_core_sha256": "9dd8aba4a3c0c434f7144f900e14e0e2de002d8c3bae76d9bc7667ec4734f5ad",
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.call-kw.method-expansion-false+python-inline-false+instrumentation-false+selected-keyword-vectorcall-core+argument-shift+specialized-periodic-quiescence.v1",
+  "source_projection_kind": "source-normalized-identical-keyword-vectorcall+same-argument-shift+kwnames+specialized-only-quiescent-profile+result+exception+trace+memory+temporary-environment+statement-outcome",
+  "status": "guard-selected-non-python-call-clight-kernel-checked",
+  "value_domain": "non-python-keyword-vectorcall",
+  "variant_id": "keyword-non-python-vectorcall"
+}

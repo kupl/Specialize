@@ -1,0 +1,22 @@
+{
+  "capability": "binary-arithmetic-observation",
+  "dependency_sha256": "32e29c6a30f53e962d1454470e685bd8c7d35f721a0ada3ec5eaca64163569e1",
+  "generated_kernel_sha256": "0fc7da8806ed8e13c88a4f07ab9af2ce88c88e53b725dbd44c7d3ae49e55ad35",
+  "generated_source_sha256": "29aec5509be2fdf87239c3a3f4c8b2dbdd35eb9b18e6c61087e0c856317b1c09",
+  "receipt_paths": [
+    [
+      "FloatMultiplyBinaryClightCertificate",
+      "extracted_float_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "BINARY_OP_MULTIPLY_FLOAT",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

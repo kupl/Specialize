@@ -33,6 +33,9 @@ class HeldoutConsumingSubscriptTests(unittest.TestCase):
             from tools.cpython_specialize.installations import (
                 build_installation_report,
             )
+            from tools.cpython_specialize.generic_path_ir import (
+                extract_subscript_guard_directed_generic_path,
+            )
             from tools.cpython_specialize.ir import UopPart
             from tools.cpython_specialize.templates import (
                 MatchStatus,
@@ -70,6 +73,14 @@ class HeldoutConsumingSubscriptTests(unittest.TestCase):
                 name: subscript_evidence(rule, installations)
                 for name, rule in rules.items()
             }
+            generic_paths = {
+                name: extract_subscript_guard_directed_generic_path(
+                    rule,
+                    root,
+                    evidence[name],
+                )
+                for name, rule in rules.items()
+            }
             expected_variants = {
                 "BINARY_OP_SUBSCR_DICT": ("exact-dict-consuming", "KExactDict"),
                 "BINARY_OP_SUBSCR_LIST_INT": (
@@ -97,7 +108,7 @@ class HeldoutConsumingSubscriptTests(unittest.TestCase):
                 "BINARY_OP_SUBSCR_TUPLE_INT": "BinaryOpSubscrTupleIntExtracted.v",
             }
 
-            def check_positive(name, rule):
+            def check_positive(name, rule, *, source_bound):
                 item_generic = generic[name]
                 item_evidence = evidence[name]
                 match = match_rule(
@@ -117,12 +128,15 @@ class HeldoutConsumingSubscriptTests(unittest.TestCase):
                     generated_rocq="generated.v",
                     kernel_artifact="proof.vo",
                     generated_rocq_sha256="test",
-                    source_root=root,
+                    source_root=root if source_bound else None,
                 )
                 generated = instantiate_rocq(
                     rule,
                     generic_evidence=item_generic,
                     subscript_evidence=item_evidence,
+                    generic_path_ir=(
+                        generic_paths[name] if source_bound else None
+                    ),
                     fact_provenance_sha256=(
                         provisional.fact_provenance_sha256
                     ),
@@ -136,7 +150,7 @@ class HeldoutConsumingSubscriptTests(unittest.TestCase):
 
             results = {}
             for name, rule in rules.items():
-                match = check_positive(name, rule)
+                match = check_positive(name, rule, source_bound=True)
                 results[name] = dict(match.bindings)["subscript_kind"]
 
                 uop_names = {
@@ -184,7 +198,9 @@ class HeldoutConsumingSubscriptTests(unittest.TestCase):
                     generic[name],
                     subscript_evidence=evidence[name],
                 ).fingerprint()
-                check_positive(name, renamed)
+                # The alpha-renamed rule is a synthetic structural test, not
+                # a claim that the renamed symbol occurs in this checkout.
+                check_positive(name, renamed, source_bound=False)
 
             list_rule = rules["BINARY_OP_SUBSCR_LIST_INT"]
             tuple_rule = rules["BINARY_OP_SUBSCR_TUPLE_INT"]

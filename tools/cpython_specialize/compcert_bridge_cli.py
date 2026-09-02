@@ -13,6 +13,14 @@ from .compcert_bridge import (
     FloatBinaryClightEvidence,
     GuardSelectedCallPeriodicClightEvidence,
     GuardSelectedNonPythonCallClightEvidence,
+    GuardSelectedIndexedSequenceClightEvidence,
+    GuardSelectedLoadGlobalClightEvidence,
+    GuardSelectedLoadAttrClightEvidence,
+    GuardSelectedControlTransferClightEvidence,
+    GuardSelectedStoreAttrClightEvidence,
+    GuardSelectedStoreSubscrClightEvidence,
+    GuardSelectedSequenceUnpackClightEvidence,
+    GuardSelectedNormalizedBinaryClightEvidence,
     GuardSelectedOpaqueBinaryCallClightEvidence,
     GuardedUnaryClightEvidence,
     IntTruthClightEvidence,
@@ -33,16 +41,27 @@ from .call_capability_construction import (
 from .call_non_python_component_construction import (
     build_non_python_general_call_construction_report,
 )
+from .control_flow_component_construction import (
+    build_control_flow_construction_report,
+)
 from .templates import instantiate_rocq
 from .templates.evidence import (
     always_true_construction_evidence,
     call_builtin_construction_evidence,
     call_non_python_construction_evidence,
+    comparison_evidence,
+    control_transfer_construction_evidence,
     generic_operation_evidence,
     subscript_evidence,
+    store_subscr_construction_evidence,
     truthiness_evidence,
+    unpack_sequence_evidence,
     unicode_add_construction_evidence,
 )
+from .store_subscr_component_construction import (
+    build_store_subscr_construction_report,
+)
+from .unpack_installation import build_unpack_installation_report
 from .unicode_add_construction import build_unicode_add_construction_report
 from .to_bool_construction import (
     build_to_bool_always_true_construction_report,
@@ -112,6 +131,8 @@ def main(argv: list[str] | None = None) -> int:
         truth_evidence = None
         direct_subscript_evidence = None
         construction_evidence = None
+        compare_evidence = None
+        unpack_evidence = None
         if rule.family == "TO_BOOL":
             if (
                 rule.fast_action.kind == "macro"
@@ -162,6 +183,22 @@ def main(argv: list[str] | None = None) -> int:
                 construction_evidence = call_builtin_construction_evidence(
                     rule, construction_report
                 )
+        elif rule.family == "COMPARE_OP":
+            compare_evidence = comparison_evidence(rule, installations)
+        elif rule.family == "UNPACK_SEQUENCE":
+            unpack_evidence = unpack_sequence_evidence(
+                rule, build_unpack_installation_report(cpython_root)
+            )
+        elif rule.family == "STORE_SUBSCR":
+            construction_evidence = store_subscr_construction_evidence(
+                rule,
+                build_store_subscr_construction_report(cpython_root),
+            )
+        elif rule.family in {"JUMP_BACKWARD", "RESUME"}:
+            construction_evidence = control_transfer_construction_evidence(
+                rule,
+                build_control_flow_construction_report(cpython_root),
+            )
         else:
             raise CompCertEvidenceFactoryError(
                 f"{rule.name} has no supported CompCert source shape"
@@ -178,6 +215,8 @@ def main(argv: list[str] | None = None) -> int:
             truth_evidence=truth_evidence,
             subscript_evidence=direct_subscript_evidence,
             construction_evidence=construction_evidence,
+            comparison_evidence=compare_evidence,
+            unpack_evidence=unpack_evidence,
         )
         generic_path = bundle.generic_path
         evidence = bundle.evidence
@@ -198,6 +237,8 @@ def main(argv: list[str] | None = None) -> int:
                 rule,
                 generic_evidence=generic_evidence,
                 truth_evidence=truth_evidence,
+                unpack_evidence=unpack_evidence,
+                comparison_evidence=compare_evidence,
                 subscript_evidence=direct_subscript_evidence,
                 construction_evidence=construction_evidence,
                 installation_report=installations,
@@ -259,6 +300,14 @@ def main(argv: list[str] | None = None) -> int:
                             ConsumingFloatBinaryClightEvidence,
                             GuardSelectedCallPeriodicClightEvidence,
                             GuardSelectedNonPythonCallClightEvidence,
+                            GuardSelectedIndexedSequenceClightEvidence,
+                            GuardSelectedLoadGlobalClightEvidence,
+                            GuardSelectedLoadAttrClightEvidence,
+                            GuardSelectedControlTransferClightEvidence,
+                            GuardSelectedStoreAttrClightEvidence,
+                            GuardSelectedStoreSubscrClightEvidence,
+                            GuardSelectedSequenceUnpackClightEvidence,
+                            GuardSelectedNormalizedBinaryClightEvidence,
                             GuardSelectedOpaqueBinaryCallClightEvidence,
                             UnicodeAddClightEvidence,
                             UnicodeInplaceAddClightEvidence,
@@ -603,16 +652,27 @@ def main(argv: list[str] | None = None) -> int:
                     else None
                 ),
                 "resource_observation_policy": (
-                    evidence.resource_observation_policy
+                    (
+                        "explicit-guard-selected-generic-resource-"
+                        "precondition:"
+                        + "|".join(evidence.resource_preconditions)
+                    )
                     if isinstance(
                         evidence,
-                        (
-                            CompactBinaryClightEvidence,
-                            ConsumingFloatBinaryClightEvidence,
-                            UnicodeInplaceAddClightEvidence,
-                        ),
+                        GuardSelectedNormalizedBinaryClightEvidence,
                     )
-                    else None
+                    else (
+                        evidence.resource_observation_policy
+                        if isinstance(
+                            evidence,
+                            (
+                                CompactBinaryClightEvidence,
+                                ConsumingFloatBinaryClightEvidence,
+                                UnicodeInplaceAddClightEvidence,
+                            ),
+                        )
+                        else None
+                    )
                 ),
                 "unicode_inplace_observation_ir": (
                     {

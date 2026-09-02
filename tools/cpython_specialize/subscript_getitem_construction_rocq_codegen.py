@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from .subscript_getitem_construction import SubscriptGetitemConstructionReport
+from .subscript_getitem_construction import (
+    SUBSCRIPT_GETITEM_CONSTRUCTION_SCHEMA_VERSION,
+    SubscriptGetitemConstructionReport,
+)
 
 
 def _rocq_string(value: str) -> str:
@@ -18,22 +21,81 @@ def _nat_list(values: list[int]) -> str:
 def generate_subscript_getitem_construction_rocq(
     report: SubscriptGetitemConstructionReport,
 ) -> str:
+    if report.schema_version != SUBSCRIPT_GETITEM_CONSTRUCTION_SCHEMA_VERSION:
+        raise ValueError("unsupported subscript getitem construction schema")
     installation = report.installation
     constructor = report.cache_constructor
     execution = report.execution
+    generic = report.generic_execution
     invalidation = report.invalidation
     type_sites = invalidation.type_sites
+    result = report.verification_result
+    if execution.has_recursion_guard:
+        if (
+            result.status != "proved"
+            or report.verification_failure_regions
+            or generic.specialized_push_decrements_without_check
+        ):
+            raise ValueError("guarded getitem verification classification changed")
+        classification = '''
+  Theorem source_getitem_recursion_guard_closes_failure_region :
+    forall s,
+      Recursion.source_guard s &&
+      Nat.ltb 1
+        (Recursion.recursion_remaining s) = true ->
+      Recursion.contextual_refinement
+        (Recursion.specialized_guarded s)
+        (Recursion.generic_selected s).
+  Proof.
+    exact Recursion.guarded_entry_matches_generic.
+  Qed.
+'''
+        classification_print = '''
+Print Assumptions
+  SubscriptGetitemConstructionExtracted.source_getitem_recursion_guard_closes_failure_region.
+'''
+    else:
+        regions = report.verification_failure_regions
+        if (
+            result.status != "refuted"
+            or result.missing_source_guard != "_CHECK_RECURSION_REMAINING"
+            or len(regions) != 1
+            or regions[0].bug_classification
+            or not generic.specialized_push_decrements_without_check
+        ):
+            raise ValueError("getitem failure-region classification changed")
+        classification = '''
+  (** Source-linked verification failure.  The source extractor emits this
+      theorem only after binding the guard-reachable generic call chain to
+      [start_frame]/[_Py_EnterRecursivePy], binding the specialized action to
+      unchecked [_PUSH_FRAME], and confirming that its guard sequence omits
+      [_CHECK_RECURSION_REMAINING]. *)
+  Theorem source_getitem_refinement_failure_region :
+    Recursion.source_guard Recursion.recursion_counterexample = true /\\
+    ~ Recursion.contextual_refinement
+        (Recursion.specialized_unchecked Recursion.recursion_counterexample)
+        (Recursion.generic_selected Recursion.recursion_counterexample).
+  Proof.
+    exact Recursion.missing_recursion_guard_refutes_refinement.
+  Qed.
+'''
+        classification_print = '''
+Print Assumptions
+  SubscriptGetitemConstructionExtracted.source_getitem_refinement_failure_region.
+'''
     return f'''(** Generated from CPython's BINARY_OP_SUBSCR_GETITEM
     installation, per-type cache construction, execution, and invalidation
     sources.  {report.cpython_version} ({report.commit}).  Do not edit. *)
 From Stdlib Require Import List String Bool.
-From CRIS.cpython_subscr Require Import SubscriptGetitem.
+From CRIS.cpython_subscr Require Import
+  SubscriptGetitem SubscriptGetitemRecursion.
 
 Import ListNotations.
 Open Scope string_scope.
 
 Module SubscriptGetitemConstructionExtracted.
   Import CPythonSubscriptGetitem.
+  Module Recursion := CPythonSubscriptGetitemRecursion.
 
   Definition source_version : string := {_rocq_string(report.cpython_version)}.
   Definition source_commit : string := {_rocq_string(report.commit)}.
@@ -113,6 +175,33 @@ Module SubscriptGetitemConstructionExtracted.
     {_rocq_string(execution.trusted_contract)}.
   Definition execution_protocol : string :=
     {_rocq_string(execution.execution_protocol)}.
+  Definition execution_has_recursion_guard : bool :=
+    {str(execution.has_recursion_guard).lower()}.
+
+  Definition selected_generic_call_chain : list string :=
+    {_string_list(list(generic.selected_call_chain))}.
+  Definition selected_generic_source_files : list string :=
+    {_string_list([item.source_file for item in generic.selected_source_slices])}.
+  Definition selected_generic_source_start_lines : list nat :=
+    {_nat_list([item.start_line for item in generic.selected_source_slices])}.
+  Definition selected_generic_source_end_lines : list nat :=
+    {_nat_list([item.end_line for item in generic.selected_source_slices])}.
+  Definition selected_generic_source_sha256 : list string :=
+    {_string_list([item.content_sha256 for item in generic.selected_source_slices])}.
+  Definition selected_generic_semantic_facts : list string :=
+    {_string_list([item.semantic_fact for item in generic.selected_source_slices])}.
+  Definition generic_start_frame_line : nat :=
+    {generic.start_frame_line}.
+  Definition generic_enter_recursive_line : nat :=
+    {generic.enter_recursive_line}.
+  Definition generic_recursive_check_line : nat :=
+    {generic.recursive_check_line}.
+  Definition generic_recursion_error_line : nat :=
+    {generic.recursion_error_line}.
+  Definition generic_entry_checks_recursion : bool :=
+    {str(generic.generic_entry_checks_recursion).lower()}.
+  Definition specialized_push_decrements_without_check : bool :=
+    {str(generic.specialized_push_decrements_without_check).lower()}.
 
   Definition type_invalidation_source : string :=
     {_rocq_string(invalidation.type_source_file)}.
@@ -230,6 +319,8 @@ Module SubscriptGetitemConstructionExtracted.
     apply input_cache_sound.
   Qed.
 
+{classification}
+
   Definition remaining_trusted_contracts : list string :=
     {_string_list(list(report.remaining_trusted_contracts))}.
 End SubscriptGetitemConstructionExtracted.
@@ -238,4 +329,5 @@ Print Assumptions
   SubscriptGetitemConstructionExtracted.source_initial_cache_is_sound.
 Print Assumptions
   SubscriptGetitemConstructionExtracted.source_runtime_cache_sound.
+{classification_print}
 '''

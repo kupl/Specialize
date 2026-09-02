@@ -183,6 +183,13 @@ ordinary non-Python CALL fast action + guard-selected generic vectorcall
   -> compile optional-self shift + shared opaque core + result/error + periodic
   -> distinct Clight bodies related by the common constant-false-branch lemma
   -> one CompCert-derived contract; no fast-uop/helper/hybrid contract
+fixed-purpose builtin-class CALL + guard-selected generic type vectorcall
+  -> false Python-frame and instrumentation predicates; other routes excluded
+  -> direct helper and generic dispatch independently reach tp_vectorcall
+  -> bind PyType_Type.tp_vectorcall_offset as the selected layout witness
+  -> compile optional-self shift + opaque callback + result/error + periodic
+  -> one CompCert-derived transition; two explicit context frontiers retained
+  -> selected callback mutations fail; unselected frame body is independent
 exact-int TO_BOOL_INT action + guard-selected PyObject_IsTrue route
   -> installer exact-type branch + runtime exact-compact guard
   -> PyLong_Type.nb_bool/long_bool and fast uop reach opaque _PyLong_IsZero
@@ -345,8 +352,12 @@ with `--check`, which turns CPython source drift into a build failure.
 | `BINARY_OP_{ADD,MULTIPLY,SUBTRACT}_FLOAT` | CPython 3.16 direct actions compile with the guard-reachable generic methods to identical Clight actions; CPython 3.14 consuming actions compile the identical payloads and use an explicit value-or-`MemoryError` resource quotient. Neither mode consumes a handwritten float helper meaning | `FloatBinaryCRISProof.float_binary_ctx_refines` |
 | `BINARY_OP_ADD_UNICODE` | exact-string installer/selector/slot route and fast action are content-bound to the same opaque `PyUnicode_Concat` leaf; identical Clight wrappers plus the source-selected 3.14 consuming or 3.16 retained-input postlude close the proof with no handwritten string meaning | `BinaryOpAddUnicodeExtracted.extracted_conditional_contextual_refinement` |
 | `BINARY_OP_INPLACE_ADD_UNICODE` | `PyUnicode_Append` and the guard-selected `PyUnicode_Concat` route are independently source-lowered to a post-`STORE_FAST` quotient. Result/overflow, explicit copy layouts, configured conversion-lane/advance kernel, typed cells, one base-pointer-indexed widening iteration, object-level `PyUnicode_DATA`, the complete unrolled-loop/residual-tail execution, and the object-level same-kind external `memcpy` remain separate typed observations. A configured-host `Python.h` probe and a closed Clight composite-layout theorem jointly establish the retained ABI facts. CompCert/Rocq checks the observations against canonical forms while proving the fast-only append strategy invisible. Resource choice is existential per outcome and final Clight temporaries are erased. No handwritten Unicode helper, data-layout, loop, tail, or `memcpy` contract is selected | `BinaryOpInplaceAddUnicodeExtracted.extracted_conditional_contextual_refinement` |
-| `BINARY_OP_SUBSCR_{LIST_INT,TUPLE_INT,STR_INT,USTR_INT,LIST_SLICE}` | complete macro/guard/stack/action/exception schema plus `NB_SUBSCR` installation provenance; remaining direct helper outcomes are modeled | `SubscriptCRISProof.subscript_ctx_refines` |
+| `BINARY_OP_SUBSCR_STR_INT` | a compact-ASCII indexed-sequence profile binds exact-string/compact-int/nonnegative/bounds guards, `PyUnicode_IS_COMPACT_ASCII`, the fast `PyUnicode_1BYTE_DATA` read, and only the selected generic `unicode_getitem -> PyUnicode_READ -> get_latin1_char` route; both normalize to the same immortal ASCII singleton borrow and retained postlude, without a helper or whole-transition contract | `BinaryOpSubscrStrIntExtracted.extracted_conditional_contextual_refinement` |
 | `BINARY_OP_SUBSCR_DICT` | the runtime mapping-slot guard and installer select only `PyObject_GetItem`'s mapping branch; fast and generic wrappers call the same opaque `_PyDict_Subscript` leaf, and CompCert/Rocq composes their identical execution observation with the generated retained-input postlude. No dictionary helper meaning or outside-guard generic path is parsed | `BinaryOpSubscrDictExtracted.extracted_conditional_contextual_refinement` |
+| `BINARY_OP_SUBSCR_LIST_SLICE` | exact-list/exact-slice guards select `PyObject_GetItem -> PyList_Type.mp_subscript -> list_subscript`; source-bound slice/index predicates prove that branch and the fast `_PyList_SliceSubscript` wrapper reach the same opaque `list_slice_subscript` leaf, and the generated retained-input postlude closes the observable refinement without a helper or whole-transition contract | `BinaryOpSubscrListSliceExtracted.extracted_conditional_contextual_refinement` |
+| `BINARY_OP_SUBSCR_TUPLE_INT` | exact-tuple, exact-compact-int, nonnegative, and in-bounds guards select only the tuple branch; the distinct fast `PyTuple_GET_ITEM` and generic `tuple_item` bodies independently normalize to one indexed cell plus logical new-reference observation, then a source-bound success-only retained postlude closes the proof without a tuple helper or whole-transition contract | `BinaryOpSubscrTupleIntExtracted.extracted_conditional_contextual_refinement` |
+| `BINARY_OP_SUBSCR_LIST_INT` | a signed-index indexed-sequence source profile binds exact-list/compact-int guards, both negative-index length adjustments, the fast `PyList_GET_ITEM` cell read, and the configured sequential `list_get_item_ref` provider selected by the generic list route; both paths normalize to one indexed cell plus logical new reference and a success-only retained postlude, with no list helper or whole-transition contract | `BinaryOpSubscrListIntExtracted.extracted_conditional_contextual_refinement` |
+| `BINARY_OP_SUBSCR_USTR_INT` | exact-Unicode/exact-compact-int/nonnegative/bounds/ASCII-result guards select the Unicode index branch; source-bound fast and generic readers, one/two/four-byte layouts, Latin-1 selector, ASCII singleton array, and borrowed stack-reference construction normalize both routes to one immortal ASCII singleton borrow plus a success-only retained postlude, without a Unicode-index helper or whole-transition contract | `BinaryOpSubscrUstrIntExtracted.extracted_conditional_contextual_refinement` |
 | `BINARY_OP_SUBSCR_GETITEM` | exact Python-function/SIMPLE_FUNCTION/arity-two installation, per-type pointer/version writes and reads, type/MRO and function invalidation evidence, plus explicit cache-stability/frame-call contracts | `SubscriptCRISProof.subscript_ctx_refines` |
 | `CALL_{PY,BOUND_METHOD}_{EXACT_ARGS,GENERAL}` | direct-function/bound-method dispatcher, method expansion, default-vectorcall/arity selector, `_PyCallCache` version join, symbolic `oparg` stack offsets, all function invalidators, and outcome-bearing frame/vectorcall equivalence | `CallCRISProof.python_call_ctx_refines` |
 | `CALL_NON_PY_GENERAL` | all four installation fallbacks and both runtime exclusions select only ordinary CALL's non-Python route; after erasing the source-bound false instrumentation block, the two vectorcall helper cores normalize identically. CompCert checks optional-self argument shift, result/exception, shared periodic suffix, trace, temporaries, memory and outcome; the generated top theorem uses one derived contract and no helper/hybrid contract | `CallNonPyGeneralExtracted.extracted_conditional_contextual_refinement` |
@@ -354,21 +365,28 @@ with `--check`, which turns CPython source drift into a build failure.
 | `CALL_METHOD_DESCRIPTOR_{FAST,FAST_WITH_KEYWORDS,NOARGS,O}` | `specialize_method_descriptor` flag arms, exact descriptor and receiver-type guards, symbolic callable/self offsets, arity and optional recursion guards, direct-helper and periodic exception effects, plus explicit direct-call/vectorcall equivalence | `CallCRISProof.python_call_ctx_refines` |
 | `CALL_{TYPE,STR,TUPLE}_1` | `specialize_class_call` immutable-class and exact-one-argument paths joined to callable/null runtime guards; the indexed source certificate supplies the otherwise absent `oparg = 1` invariant | `CallCRISProof.python_call_ctx_refines` |
 | `CALL_KW_{PY,NON_PY}` | keyword-name-preserving call semantics joined to the extracted keyword-call guards; Python frame transfer includes the generic recursion check and non-Python calls retain the generic/direct-call contract | `CallKwCRISProof.call_kw_validated_ctx_refines` |
-| `CALL_BUILTIN_CLASS`, `CALL_ISINSTANCE`, `CALL_LIST_APPEND` | fixed-purpose installer provenance joined to generic instrumented vectorcall and specialized helpers; list heap mutation is observable, and the two macros without a final periodic check use the initial signal-quiescent profile | `CallPurposeCRISProof.call_purpose_ctx_refines` |
-| `JUMP_BACKWARD_{NO_JIT,JIT}`, `RESUME_CHECK{,_JIT}` | selector provenance, expanded macro order, periodic exception and RESUME deopt guards; tier-2 entry is isolated behind an explicit observational-equivalence contract | `ControlFlowCRISProof.control_flow_ctx_refines` |
-| `UNPACK_SEQUENCE_{TUPLE,LIST,TWO_TUPLE}` | direct tuple/list item contracts; source-derived exact-type and fixed-arity installation gates | `UnpackCRISProof.unpack_sequence_ctx_refines` |
-| `LOAD_ATTR_INSTANCE_VALUE` | direct uop plus cache-construction/type-version contract | `LoadAttrCRISProof.load_attr_ctx_refines` |
-| `LOAD_ATTR_SLOT` | extracted `OBJECT_SLOT`/`DUNDER_CLASS` cache write/read join plus descriptor/layout/version contract | `LoadAttrCRISProof.load_attr_ctx_refines` |
-| `LOAD_ATTR_WITH_HINT` | extracted materialized-dict cache join, runtime hint revalidation, and descriptor-routing contract | `LoadAttrCRISProof.load_attr_ctx_refines` |
-| `LOAD_ATTR_MODULE` | extracted module keys-version/index cache join plus name-to-index preservation contract | `LoadAttrCRISProof.load_attr_ctx_refines` |
-| `LOAD_ATTR_{METHOD,NONDESCRIPTOR}_{WITH_VALUES,NO_DICT}` and `LOAD_ATTR_METHOD_LAZY_DICT` | path-sensitive `_PyLoadMethodCache` union join plus descriptor-routing/lifetime contract | `LoadAttrCRISProof.load_attr_ctx_refines` |
-| `LOAD_ATTR_CLASS{,_WITH_METACLASS_CHECK}` | path-sensitive class/metaclass version writes joined to both runtime guards; metaclass descriptor/user-code effects modeled explicitly | `LoadAttrCRISProof.load_attr_ctx_refines` |
+| `CALL_BUILTIN_CLASS` | class/vectorcall guards select only generic `PyObject_Vectorcall`'s non-Python, non-instrumented route; the direct helper and selector chain independently reach the type object's `tp_vectorcall`, and CompCert checks the observable call/periodic transition. Callback result coherence and out-of-profile runtime details remain explicit frontiers | `CallBuiltinClassExtracted.extracted_conditional_contextual_refinement` |
+| `CALL_ISINSTANCE` | null-marker, cached-callable, exact-two-argument, non-Python-frame, and non-instrumented guards select only the C-function vectorcall route. The builtin wrapper and fast action independently reach the same opaque `PyObject_IsInstance` leaf and Boolean-singleton projection; CompCert checks result/error, trace, temporaries, memory, and outcome without a handwritten whole transition. C-stack success, periodic quiescence, and broader runtime details remain explicit frontiers | `CallIsInstanceExtracted.extracted_conditional_contextual_refinement` |
+| `CALL_LIST_APPEND` | cached-descriptor/non-null/exact-list/lock guards select only the generic method-descriptor-O route. The wrapper and fast action reach the same `_PyList_AppendTakeRef` leaf with the same list/argument; its size/item or resize mutation, error, and `None` projection are source-bound. CompCert proves equal projected list-heap/result/exception observations without a handwritten uop or heap-agreement contract; C-stack, periodic-quiescence, and broader runtime details remain explicit frontiers | `CallListAppendExtracted.extracted_conditional_contextual_refinement` |
+| `JUMP_BACKWARD_NO_JIT` | installer-selected tier-1 periodic-check/backward-target route; independent fast/generic Clight observations remove the whole-transition contract while retaining one verifier/decoder frontier | `JumpBackwardNoJitCompCertExtracted.extracted_conditional_contextual_refinement` |
+| `RESUME_CHECK` | untraced tier-1 installer route and all three runtime deopt guards select the zero-stack silent-continuation observation; CompCert removes the uop whole-transition contract while two raw-source adequacy facts remain context frontiers | `ResumeCheckCompCertExtracted.extracted_conditional_contextual_refinement` |
+| `JUMP_BACKWARD_JIT`, `RESUME_CHECK_JIT` | selector provenance and expanded macro order are retained behind explicit tier-2 whole-transition contracts; these shapes are rejected by the tier-1 source-shaped capability | `ControlFlowCRISProof.control_flow_ctx_refines` |
+| `UNPACK_SEQUENCE_{TUPLE,LIST,TWO_TUPLE}` | one source-shaped sequence-unpack capability binds the exact tuple/list guard, dynamic or fixed-two arity, direct-storage versus exact-iterator route, reverse output layout, logical new-reference ownership, input close, and generated tier-1 stack placement. Both selected paths lower to the same whole-loop C observation and CompCert/Rocq closes the refinement without a handwritten tuple/list item or whole-transition contract. Allocation failure and the free-threaded list atomic/retry route remain explicit profile exclusions | generated `UnpackSequence*CompCertExtracted.extracted_conditional_contextual_refinement` |
+| `LOAD_ATTR_INSTANCE_VALUE` | distinct fast and guard-selected generic selected-cell C slices compiled to Clight; result/new-reference/conditional-stack agreement is derived, while descriptor/version and inline-layout routing remain context frontiers | generated `LoadAttrRuleCRISProof__artifact_*.extracted_conditional_contextual_refinement` |
+| `LOAD_ATTR_SLOT` | the same common selected-cell capability with `OBJECT_SLOT`/`DUNDER_CLASS` construction evidence; raw slot layout and descriptor/version facts remain context frontiers | generated `LoadAttrRuleCRISProof__artifact_*.extracted_conditional_contextual_refinement` |
+| `LOAD_ATTR_WITH_HINT` | the same capability with materialized-dict construction and runtime hint revalidation; managed-dict routing and descriptor/version facts remain context frontiers | generated `LoadAttrRuleCRISProof__artifact_*.extracted_conditional_contextual_refinement` |
+| `LOAD_ATTR_MODULE` | the common source-shaped LOAD_ATTR capability follows only the guard-selected `_PyObject_GetAttrStackRef -> _Py_module_getattro_impl -> _PyObject_GenericGetAttrWithDict` route. CompCert derives selected `PyDict_GetItemRef` cell identity, logical new reference, owner cleanup, and the conditional-NULL macro suffix. The old whole-transition contract is gone; module-getattro/dictionary keys-version/index adequacy remains one explicit context frontier | `LoadAttrModuleExtracted.extracted_conditional_contextual_refinement` |
+| `LOAD_ATTR_{METHOD,NONDESCRIPTOR}_{WITH_VALUES,NO_DICT}` and `LOAD_ATTR_METHOD_LAZY_DICT` | one source-shaped capability follows only the selected method-descriptor or nondata-descriptor generic branch. CompCert derives descriptor identity, logical new-reference, retained-self versus consumed-owner stack routing, trace/memory/outcome, and the `1 -> 2` or `1 -> 1` macro shape; descriptor/version, borrowed lifetime, and optional dict-layout facts remain context frontiers | generated `LoadAttr*Extracted.extracted_conditional_contextual_refinement` |
+| `LOAD_ATTR_CLASS{,_WITH_METACLASS_CHECK}` | the common source-shaped LOAD_ATTR capability binds the direct or macro-contained `_LOAD_ATTR_CLASS` action and follows only `_LOAD_ATTR -> _PyObject_GetAttrStackRef -> _Py_type_getattro_stackref` under the guard. The class-dictionary lookup—not the earlier metaclass lookup—is source-bound. CompCert derives descriptor identity, logical new reference, owner close, and the conditional-NULL tail, removing both whole-transition contracts; descriptor classification/version invalidation and borrowed lifetime remain three frontiers per rule | generated `LoadAttrClass*Extracted.extracted_conditional_contextual_refinement` |
 | `LOAD_ATTR_{PROPERTY,GETATTRIBUTE_OVERRIDDEN}` | extracted cache writes/reads plus descriptor-analysis and version-invalidation contract | `LoadAttrCallableCRISProof.load_attr_callable_ctx_refines` |
 | `LOAD_SUPER_ATTR_{ATTR,METHOD}` | compiler `__class__` exclusion, global-super/arity and low-bit lowering, installer dataflow, generic vectorcall/getattr, direct super lookup/descriptor behavior, and exact runtime guards; METHOD is observed at the certified following `CALL/CALL_KW` boundary | `LoadSuperAttrCRISProof.load_super_attr_ctx_refines` |
-| `LOAD_GLOBAL_{MODULE,BUILTIN}` | path-sensitive globals/builtins selector, target-specific version/index cache writes joined to execution reads, ordered generic lookup, and explicit version/name-index provenance contract | `LoadGlobalCRISProof.load_global_ctx_refines` |
+| `LOAD_GLOBAL_{MODULE,BUILTIN}` | one source-shaped capability follows only the installed route through `_LOAD_GLOBAL -> _PyEval_LoadGlobalStackRef -> _PyDict_LoadGlobalStackRef`; the selected dictionary cell, logical new reference, success result, and conditional-NULL macro suffix are CompCert-derived while all other generic branches stay opaque. Whole-transition and generic-lookup contracts are removed; watched-version invalidation and cached name/index provenance remain two context frontiers per rule | generated `LoadGlobal*CompCertExtracted.extracted_conditional_contextual_refinement` |
 | `CONTAINS_OP_{DICT,SET}` | ordered exact-container installation paths joined to `PySequence_Contains`, native `sq_contains` slots, direct helpers, `ERROR_NO_POP`, and membership inversion | `ContainsOpCRISProof.contains_op_ctx_refines` |
-| `STORE_ATTR_{SLOT,INSTANCE_VALUE,WITH_HINT}` | extracted `OBJECT_SLOT` or `ABSENT` selector provenance, version/index cache joins, runtime lock/layout/name guards, inline insertion-order and dict-notification effects, and explicit descriptor-routing contracts | `StoreAttrCRISProof.store_attr_ctx_refines` |
-| `COMPARE_OP_{INT,FLOAT,STR}` | extracted exact-type guards and direct-uop contracts; a generated installation certificate derives the string `==`/`!=` invariant | `CompareOpCRISProof.compare_op_ctx_refines` |
+| `STORE_SUBSCR_DICT` | the mapping-slot guard selects only `PyObject_SetItem -> _PyDict_StoreSubscript -> PyDict_SetItem`'s non-deletion dictionary branch; both routes reach the same opaque `_PyDict_SetItem_Take2` leaf, while a generated-target receipt proves the common `3 -> 0` success/error suffix. The reviewed whole transition is removed; reference-count/finalizer and excluded-runtime-profile frontiers remain explicit | `STORE_SUBSCR_DICTCompCertExtracted.extracted_conditional_contextual_refinement` |
+| `STORE_SUBSCR_LIST_INT` | exact-list/compact-index guards select only `PyObject_SetItem -> list_ass_subscript -> list_ass_item_lock_held`; source evidence equates the signed/negative-adjusted index and `ob_item[index]` cell, proves all four fast deopts precede mutation, and binds the distinct fast success-only and generic success/error postludes. The same store-subscript capability removes both the reviewed whole transition and action-agreement frontier while retaining reference-count/finalizer and runtime-profile frontiers | `STORE_SUBSCR_LIST_INTCompCertExtracted.extracted_conditional_contextual_refinement` |
+| `STORE_ATTR_{SLOT,INSTANCE_VALUE}` | the installer/runtime guards select only the generic object-member or valid unmaterialized-inline route. Exact source statements through `PyObject_SetAttr` and the selected descriptor/inline leaf normalize both fast and generic paths to the same selected-cell write, the same profile-specific insertion-order event, and the same `2 -> 0` macro suffix. CompCert/Rocq removes the reviewed whole transition; descriptor/version routing, cache-to-cell layout/event adequacy, and refcount/free-threading effects remain three explicit frontiers | generated `StoreAttr*Extracted.extracted_conditional_contextual_refinement` |
+| `STORE_ATTR_WITH_HINT` | the source-selected CompCert capability deliberately rejects this route: the fast action emits the dictionary `MODIFIED` notification unconditionally, while generic `insertdict` emits it only when `old_value != value`. Because that event is observable in the current model, the existing proof retains one reviewed whole-transition meaning plus its three context frontiers rather than claiming false C equality | `StoreAttrCRISProof.store_attr_ctx_refines` |
+| `COMPARE_OP_{INT,FLOAT,STR}` | exact-type guards, installer branch facts, opcode-only installation, selector/mask encoding, each fast route, and only the exact type's reachable generic branch are content-bound. Integer and float routes normalize their six C comparisons; the string route proves both sides use the same source-bound `unicode_eq` leaf and projects installed `==`/`!=` to a negation bit. Each pair is checked through CompCert/Rocq with no helper or whole-uop contract. The generic `PyObject_RichCompare` C-stack check remains one explicit reviewed resource frontier per rule | generated `CompareOp*Extracted.extracted_conditional_contextual_refinement` |
 | `TO_BOOL_BOOL` | fast identity and the selected `Py_True`/`Py_False` generic cases lower to the shared exact-domain Boolean-projection term; the common guarded-unary CompCert builder closes the `1 -> 1` refinement with no helper contract | `ToBoolBoolExtracted.extracted_conditional_contextual_refinement` |
 | `TO_BOOL_INT` | exact-int installer and exact-compact runtime guard select the `PyLong_Type.nb_bool -> long_bool -> _PyLong_IsZero` route; the common guarded-unary builder compiles identical predicate observations without a handwritten integer-truth meaning | `ToBoolIntExtracted.extracted_conditional_contextual_refinement` |
 | `TO_BOOL_NONE` | singleton installer/runtime guards select only `PyObject_IsTrue`'s direct false branch; the common guarded-unary builder compiles the constant-false observation while unrelated generic truth branches remain opaque | `ToBoolNoneExtracted.extracted_conditional_contextual_refinement` |
@@ -735,21 +753,173 @@ Strict replays on CPython 3.14.6+ and current 3.16.0a0 each kernel-check the
 six binary and five exact-value truth rules with eleven derived contracts and
 zero reviewed action/helper contracts.
 
+The common opaque-binary capability also covers current and held-out CPython
+3.14 `CONTAINS_OP_DICT`/`CONTAINS_OP_SET`. Under the extracted exact-container
+guard, it follows only the selected `PySequence_Contains` slot route and at
+most one forwarding wrapper, joins that route to the fast path's common opaque
+leaf with identical operands, and composes the Clight call agreement with the
+source-selected postlude. Current source uses a retained action plus two pops;
+3.14 closes and removes both inputs inside the action before its error edge.
+`GeneratedTier1BinaryPostludeIR` normalizes both to the same Boolean/error and
+successful `2 -> 1` observation while retaining their different failure-time
+input consumption. It does not interpret the leaf body, iterator fallback, or
+generic behavior outside the guard.
+
+Current `BINARY_OP_SUBSCR_LIST_SLICE` uses the same capability's
+one-forwarding-wrapper profile. The extractor binds the exact-list and
+exact-slice guards, `PyList_Type` mapping slot, `list_subscript`,
+`PySlice_Check`, `_PyIndex_Check`, and the `PySlice_Type` layout to prove that
+only the slice branch is reachable. Both selected wrappers then call the
+opaque `list_slice_subscript` leaf with identical operands. Its body and all
+outside-guard generic branches remain unparsed.
+
+Current `BINARY_OP_SUBSCR_TUPLE_INT` deliberately uses a distinct-body
+indexed-sequence capability because its paths do not share a leaf call. The
+source receipt binds the exact tuple/compact-int/nonnegative/bounds guards,
+compact-long conversion, tuple layout and indexed cell, `Py_NewRef` and
+`PyStackRef_FromPyObjectNew`, plus the generated success-only retained-input
+postlude. Fast `PyTuple_GET_ITEM` and the selected generic
+`PyObject_GetItem -> tuple_subscript -> _PyNumber_Index ->
+PyNumber_AsSsize_t -> PyLong_AsSsize_t -> tuple_item -> Py_NewRef` route are
+independently normalized to the same observation. Branches unreachable under
+the guard stay opaque. This proves the source-bound quotient used by the
+specialization theorem; raw whole-interpreter heap adequacy remains a
+separate boundary.
+
+Current `BINARY_OP_SUBSCR_LIST_INT` selects the same capability from a
+signed-index profile. Source evidence binds `_PyLong_CompactValue` and the
+negative-index length adjustment in both the fast macro and the selected
+generic `list_subscript` route. The fast `PyList_GET_ITEM` cell read and the
+generic `list_item -> list_get_item_ref` route are normalized to the same
+indexed list cell plus logical new-reference observation. The CPython source
+is preprocessed with the active build configuration so the sequential
+`list_get_item_ref` provider is selected and content-bound; the free-threaded
+atomic/retry form is not silently assigned the sequential meaning. Outside-
+guard branches remain opaque, and the proof consumes neither a handwritten
+list-index helper nor a reviewed whole transition.
+
+Current `BINARY_OP_SUBSCR_USTR_INT` selects the same capability from an
+explicit ASCII-result profile. Its runtime guards prove an exact Unicode
+container, an exact compact nonnegative integer index, an in-bounds character,
+and `c < 128`. The source receipt follows only the selected generic
+`unicode_subscript -> unicode_getitem -> unicode_char -> get_latin1_char`
+branch and binds both Unicode readers, all three storage widths,
+`LATIN1 -> _Py_LATIN1_CHR`, the singleton root and 128-entry ASCII array, and
+the borrowed stack-reference implementation. Fast and generic routes are
+normalized to the same immortal ASCII singleton borrow plus the generated
+success-only retained-input postlude. Outside-guard branches stay opaque.
+
+Current `BINARY_OP_SUBSCR_STR_INT` selects a second Unicode reader dialect of
+the same capability. Its compact-ASCII guard is source-bound to
+`PyUnicode_IS_COMPACT_ASCII`; together with the compact nonnegative index and
+bounds checks it justifies the fast `PyUnicode_1BYTE_DATA(str)[index]` read and
+the resulting `c < 128` assertion. Only the exact-Unicode generic branch is
+followed through `unicode_getitem -> PyUnicode_READ -> unicode_char ->
+get_latin1_char`. The two distinct readers normalize to the same immortal
+ASCII singleton borrow and retained-input postlude. The capability consumes
+no helper or reviewed whole transition, keeps every outside-guard branch
+opaque, and rejects an offset-mutated read or a missing compact-ASCII binding.
+
+Current retained-input `COMPARE_OP_INT`, `COMPARE_OP_FLOAT`, and
+`COMPARE_OP_STR` use a third family-neutral binary capability. It content-binds
+each exact-type guard, opcode-only installation and preservation of `oparg`,
+the selector facts, each fast action, and only the exact type's branch that the
+guard can reach. The integer route follows compact `long_compare`; the float
+route follows only `float_richcompare`'s float/float arm and checks every
+selector's C operator. The string route binds `_PyUnicode_Equal`,
+`PyUnicode_RichCompare`, and the shared `unicode_eq` source leaf, then projects
+the installed `Py_EQ`/`Py_NE` invariant to a negation bit. It proves the
+relation without assigning a handwritten meaning to `memcmp`: both sides must
+call the same content-bound leaf with the same operands. Each selected pair is
+independently normalized to one canonical Boolean C observation and then
+composed with a generated mixed postlude (retained fast result, consuming
+generic result). The top theorem uses one CompCert-derived transition and no
+helper/whole-uop contract. The generic `PyObject_RichCompare` C-stack check
+remains a real resource precondition in generated `State`; it is not
+documentation-only metadata. CPython 3.14's consuming comparison shapes remain
+fail-closed pending separate source-bound normalizations.
+
+The three exact-sequence unpacking rules now use one family-neutral,
+source-shaped CompCert capability rather than direct tuple/list item meanings.
+For each rule, extraction follows the exact-container guard and the selected
+generic route through `_PyEval_UnpackIterableStackRef`, `PyObject_GetIter`, the
+configured iterator slots, and the concrete tuple/list storage reader. It also
+binds the complete fast macro and generated tier-1 target sufficiently to
+recover dynamic versus fixed-two arity, reverse output order, stack-pointer
+placement, logical new-reference ownership, and input close. The two paths are
+independently lowered to one canonical whole-loop C observation; the generated
+Rocq theorem uses the CompCert execution agreement only under the extracted
+guard and keeps the generic behavior outside that guard opaque. The capability
+fails closed if those source shapes drift. Allocation failure and the
+free-threaded list atomic/retry implementation are not silently erased: they
+remain explicit runtime-profile exclusions pending their own observation
+model.
+The same capability kernel-checks all three rules on held-out CPython 3.14
+with three derived and zero trusted requirements. Its two preprocessor
+implementations of `_PyStackRef_FromPyObjectSteal` are both checked for the
+same logical-steal shape and content-bound; the extractor does not select one
+by function name alone.
+
 The latest strict observable audit of current CPython 3.16 discovers 91 rules
-and creates 38 `compcert-evidence:*` providers; all 38 provider certificates
-kernel-check. Thirty rule plans use only source-derived requirements.
-Eight CompCert-backed plans retain explicit context frontiers: six
-iterator/truth plans plus `CALL_LEN` and `CALL_TYPE_1`. The complete TCB
-contains 252 selected requirements: 83 derived, 52 reviewed whole-transition
-meanings, and 117 reviewed state frontiers, with zero reviewed helper or
+and creates 75 `compcert-evidence:*` providers; all 75 provider certificates
+kernel-check, and all 110 registered evidence providers pass. Thirty-eight
+rule plans use only source-derived requirements. Thirty-seven CompCert-backed
+plans retain explicit context frontiers: six
+iterator/truth plans plus `CALL_LEN`, `CALL_TYPE_1`, `CALL_BUILTIN_CLASS`,
+`CALL_ISINSTANCE`, `CALL_LIST_APPEND`, `CALL_KW_NON_PY`,
+`CALL_EX_NON_PY_GENERAL`, `CONTAINS_OP_DICT`, and
+`CONTAINS_OP_SET`, both `STORE_SUBSCR_{DICT,LIST_INT}` rules, plus all three
+`COMPARE_OP_{INT,FLOAT,STR}` rules, plus `LOAD_ATTR_INSTANCE_VALUE`,
+`LOAD_ATTR_SLOT`, `LOAD_ATTR_WITH_HINT`, and the five method/nondescriptor
+cache profiles, `LOAD_ATTR_MODULE`, both `LOAD_ATTR_CLASS` variants, both
+`LOAD_GLOBAL_{MODULE,BUILTIN}` rules, `STORE_ATTR_SLOT`,
+`STORE_ATTR_INSTANCE_VALUE`, `JUMP_BACKWARD_NO_JIT`, and `RESUME_CHECK`.
+The complete TCB contains 246 selected requirements: 120 derived, 15 reviewed
+whole-transition meanings,
+and 111 reviewed state
+frontiers, with zero reviewed helper or
 miscellaneous requirements. Ninety rules select a unique schema and 89 final
 proofs close.
 `FOR_ITER_GEN` remains open and `SEND_GEN` remains unsupported because the
 audited source lacks the recursion guard before `_PUSH_FRAME`; this expected
 fail-closed result makes the strict command return nonzero. The bound inventory
 and run IDs are respectively
-`3c5a19d6e41df6eba03646743fa840310575989f5d54ae5e9d8cf48428d26fef`
-and `3b7c3b37dd9fe8ee870476ec8ce748b0aeb0dec07ce1e4ee6d749fb2f4ea5cd1`.
+`10bfc1b25d63716461c562cec058124fd4703f83ad956816396ceb4c42071402`
+and `2f145866ae5ed667dfcc02e53066b80f7ae21823c161188d861e6a1bb1d1bf1a`.
+
+The new provider is `JUMP_BACKWARD_NO_JIT`. Control-flow construction
+evidence selects the tier-1 periodic-check/backward-target source shape, and
+the generic slice follows only the installer-selected non-JIT redispatch
+route. Independent fast and generic C bodies expose the periodic exception or
+`current_offset - oparg` target; CompCert relates their full Clight
+trace/temporaries/memory/outcome observation. This removes
+`trusted:macro:JUMP_BACKWARD_NO_JIT` while retaining the verifier/decoder fact
+`oparg <= current instruction offset` as one reviewed context frontier. The
+capability rejects JIT-bearing shapes rather than assigning them the tier-1
+meaning.
+
+`RESUME_CHECK` is the second control-transfer provider. Its construction
+evidence binds the untraced tier-1 installer branch, the Emscripten clock,
+eval-breaker/version, and TLBC deopt guards, and only the reachable generic
+RESUME maintenance route. The independent fast and generic Clight functions
+both denote the zero-stack silent continuation, so the kernel-checked relation
+replaces `trusted:uop:_RESUME_CHECK`. Two context frontiers remain explicit:
+the matching generic maintenance checks must be observationally silent, and
+the free-threaded bytecode replacement/Emscripten mutation effects are
+represented only by their extracted guards. `RESUME_CHECK_JIT` fails the
+tier-1 profile rather than inheriting this proof.
+
+`LOAD_ATTR_CLASS` and `LOAD_ATTR_CLASS_WITH_METACLASS_CHECK` are the next two
+profiles promoted through the existing LOAD_ATTR capability. Their
+construction evidence selects immutable- or versioned-metaclass installation,
+while the generic extractor follows only the class-provider branch and binds
+the exact class-dictionary `_PyType_LookupStackRefAndVersion(type, ...)`
+statement. The fast action is `_LOAD_ATTR_CLASS` in both cases, directly or as
+a macro member. Independent fast/generic Clight observations remove the two
+whole-transition contracts. Three context frontiers remain per rule for
+metaclass descriptor classification/version invalidation, class descriptor
+classification/version invalidation, and borrowed descriptor lifetime under
+MRO invalidation.
 
 Independent full-inventory audits also exercise source drift across revisions.
 CPython 3.14 commit `8ece4da730f21e7fb1bf1f14fb0c66ba7f7cec9d`
@@ -1102,8 +1272,15 @@ shows why runtime guards alone cannot replace that hybrid boundary.
 For `LOAD_ATTR_WITH_HINT`, the extractor also recovers guards hidden behind
 enclosing C `if` blocks whose DSL macro argument is merely `true`; only the two
 GIL-disabled ownership/incref retry paths are excluded. `LOAD_ATTR_MODULE`
-extends the same schema to dictionary keys versions and proves the cached
-index read against generic module lookup. The method/nondescriptor extractor
+extends the same source-shaped capability to dictionary keys versions. Its
+generic extractor follows only the installer/runtime-guard-selected module
+route through `_PyObject_GetAttrStackRef`, `_Py_module_getattro_impl`, and
+`_PyObject_GenericGetAttrWithDict`; it does not interpret the other generic
+attribute branches. The selected `PyDict_GetItemRef` cell, new-reference
+event, owner cleanup, and conditional-NULL stack suffix are compiled into the
+same CompCert observation as the fast path. One reviewed frontier remains for
+module-getattro and cache-to-dictionary version/index adequacy. The
+method/nondescriptor extractor
 now follows all five paths through `specialize_attr_loadclassattr`, including
 negative `else if` edges, joins the `keys_version`/`dict_offset` union and
 borrowed `descr` pointer to execution reads, and generates one indexed Rocq
@@ -1262,7 +1439,7 @@ comments and strings before scanning and rejects local theorem shadowing.
 After the same isolated Rocq switch accepts the top theorem, the compiler
 writes `CompCertReceiptDependency.json` with the capability, root theorem,
 per-receipt declaration paths, source/kernel hashes, and a recomputable
-dependency digest. The current inventory covers all 38 CompCert providers;
+dependency digest. The current inventory covers all 75 CompCert providers;
 new capabilities have no fallback policy and therefore fail closed until
 their observable semantic terminals are defined.
 
@@ -1317,8 +1494,28 @@ recognized. The generic selection is produced by the common typed
 `GuardSelectedBranchQuery`; changing an unselected SEND or CALL fallback does
 not change the selected hashes, while deleting a selected exception/frame
 effect fails closed. Marker/type-slot invariants and runtime A/B patch
-validation remain explicit. Both `STORE_SUBSCR_*` rules are
-now end-to-end as well.
+validation remain explicit. Both `STORE_SUBSCR_*` rules now use the same
+source-shaped store capability with different selected-route profiles.
+Dictionary storage joins at the common opaque `_PyDict_SetItem_Take2` leaf.
+List storage independently normalizes the fast atomic cell replacement and
+the guard-selected sequential generic cell replacement to the same
+signed-indexed `ob_item` mutation. Each removes its reviewed whole-transition
+meaning while retaining the two explicit reference-count/finalizer and
+runtime-profile frontiers.
+
+`STORE_ATTR_SLOT` and `STORE_ATTR_INSTANCE_VALUE` now share a source-shaped
+selected-cell capability. It follows only the guard-reachable generic route
+through `PyObject_SetAttr`, generic attribute dispatch, and the selected
+member or inline-values leaf. The normalized Clight pair observes the same
+cell write, the inline profile's old-null insertion-order event, final memory,
+trace, return outcome, and the common `2 -> 0` macro suffix. This replaces two
+reviewed whole-transition meanings while retaining three explicit frontiers
+per rule for descriptor/version routing, cache-to-cell layout/event adequacy,
+and refcount/free-threading behavior. `STORE_ATTR_WITH_HINT` remains outside
+that capability: its fast path notifies dictionary watchers unconditionally,
+whereas generic `insertdict` notifies only when `old_value != value`. The
+current observation model therefore rejects a CompCert equality receipt for
+that route instead of erasing the event difference.
 
 The complete content-addressed repair proof is available as one command:
 
@@ -1358,13 +1555,19 @@ two-instruction `STORE_FAST` observation, and binds exact-string guards,
 numeric/sequence protocol dispatch, exception cleanup, helper behavior, and
 alias-visible local mutation. Guard, helper, error, store-alias, and
 observation-boundary mutations fail closed; opcode/uop alpha-renaming keeps
-the same proof route. Both
-`LOAD_GLOBAL_*` rules are also
-end-to-end: their construction certificate distinguishes the repeated cache
-writes by installation target, retains the negative module-miss edge for the
-builtin path, and joins every version/index word to its execution read. A
-Rocq counterexample records why equal numeric versions without name/index
-provenance are insufficient for refinement. `CALL_EX_NON_PY_GENERAL` is now
+the same proof route. Both `LOAD_GLOBAL_*` rules are also end-to-end. Their
+construction certificate distinguishes repeated cache writes by installation
+target, retains the negative module-miss edge for the builtin path, and joins
+every version/index word to its execution read. The observable action
+certificate then follows only the guard-reachable `_LOAD_GLOBAL ->
+_PyEval_LoadGlobalStackRef -> _PyDict_LoadGlobalStackRef` route and normalizes
+the selected dictionary cell, new reference, success result, and
+conditional-NULL suffix. The generic path outside that guard is opaque, and
+the generated generic transition does not call the fast transition. A Rocq
+counterexample records why equal numeric versions without name/index
+provenance are insufficient, so watched-version and name/index adequacy remain
+two explicit context frontiers rather than being hidden in a whole-transition
+contract. `CALL_EX_NON_PY_GENERAL` is now
 proved end-to-end. `CALL_EX_PY` has a source-linked, compiled
 verification-failure region at zero remaining recursion budget and a separate
 positive-budget safe-region theorem. `BINARY_OP_EXTEND` now uses the
@@ -1408,6 +1611,20 @@ recursion guard. A generated, compiled Rocq certificate records the resulting
 zero-budget counterexample as `refuted`; this is deliberately kept separate
 from CPython bug triage. The obligation, coverage, and pattern reports retain
 that status rather than hiding the rule among either proved or open cases.
+For `CALL_KW_NON_PY`, the source-derived provider uses the execution guards to
+residualize method expansion, Python-frame inline entry, and instrumentation
+to false. It binds only the selected generic keyword-vectorcall tail, the raw
+and instrumentation-aware vectorcall helpers, and the specialized periodic
+suffix. The proved-false instrumentation branch normalizes both paths to the
+same `_Py_VectorCall_StackRefSteal` call with the same argument shift and
+`kwnames`; the Clight theorem observes result, exception, trace, projected
+memory, temporaries, and statement outcome. Evidence
+`880708d9bfeb8dec816d6c5fdc5cd2338be24df519a61f752abb0bddd189c134`
+therefore removes the reviewed whole-call and instrumentation-agreement
+requirements. Exact verifier-supplied keyword metadata and the broader runtime
+profile remain two named frontiers. Mutation tests reject changes in the
+selected tail but accept changes confined to the unreachable Python-frame
+body.
 
 The fixed-purpose call cluster adds proved backends for `CALL_BUILTIN_CLASS`,
 `CALL_ISINSTANCE`, and `CALL_LIST_APPEND`. Its source certificate joins each
@@ -1418,15 +1635,45 @@ generic final periodic check; they are therefore proved under the project's
 initial signal-quiescent profile. A compiled Rocq counterexample shows that
 dropping this premise creates a verification-failure region. This records the
 boundary of the theorem and does not classify the CPython implementation as
-a bug. These three rules are selected by
+a bug. For `CALL_ISINSTANCE`, the provider now follows only the guard-selected
+C-function vectorcall route through the generated clinic wrapper, proves that
+the wrapper and fast action call the same opaque `PyObject_IsInstance` leaf
+with the same two arguments, and checks the common Boolean-singleton
+projection. Its old reviewed whole transition is replaced by CompCert evidence
+`f1e36d1e8dda9a8e7ca592f3983abb5d2ca0b340c3a8ba1a11619c85633c19f1`;
+generic C-stack success, periodic quiescence, and broader runtime behavior
+remain three named frontiers. These three rules are selected by
 `call.fixed-purpose-observable-completion.v1`; opcode/uop alpha-renaming keeps
 the same semantic variant and artifact route.
+For `CALL_LIST_APPEND`, the cached method descriptor, non-null receiver,
+exact-list, and successful-lock guards select only
+`PyObject_Vectorcall -> method_vectorcall_O -> list_append ->`
+`list_append_impl`. Source extraction binds both routes to the same
+`_PyList_AppendTakeRef` call, the inline size/item write or resize fallback,
+the error branch, and the `None` singleton projection. The generated quotient
+observes projected list-heap memory rather than refcount-only raw-memory
+differences. CompCert evidence
+`024eb83f720dace535e60368d129c1cbe53633d1f89bcdd8f4272a15be5a34fb`
+therefore removes the reviewed uop meaning and separate heap/exception
+agreement. C-stack success, periodic quiescence, and broader runtime behavior
+remain three named frontiers. Shared-leaf and heap-shape mutations fail closed;
+the guard-unreachable Python-frame body is deliberately not parsed.
 
 The `CALL_FUNCTION_EX` cluster joins `_Py_Specialize_CallFunctionEx`, the
 single-word cache, tuple conversion, both expanded specialized macros, generic
 inlined frame entry, `start_frame`, and `_Py_EnterRecursivePy`.
-`CALL_EX_NON_PY_GENERAL` is proved under explicit tuple-conversion and direct
-`PyObject_Call` contracts. For `CALL_EX_PY`, the extracted guard permits
+For `CALL_EX_NON_PY_GENERAL`, the non-Python guard residualizes the generic
+instrumentation and default-Python-function inline selectors to false. The
+source-derived provider binds shared tuple normalization, only the selected
+external `PyObject_Call` tail, common cleanup, and the shared periodic suffix.
+CompCert evidence
+`3e460376c447bea48a7ecaaaf81b575927232c412bff75bb09f0f09dfd3ca871`
+replaces the reviewed whole-macro, tuple-sequence, and generic-call agreement
+contracts. Only the verifier-supplied NULL reserved slot and NULL-or-exact-dict
+kwargs premise remains as a context frontier. A mutation of the selected
+second `PyObject_Call` fails closed, whereas mutations in the instrumentation
+or Python-frame bodies do not invalidate the receipt. For `CALL_EX_PY`, the
+extracted guard permits
 `py_recursion_remaining = 0`: generic entry observes `RecursionError`, while
 the specialized `_PUSH_FRAME` expansion decrements without a matching check.
 The report records this as `verification_failure_regions` with

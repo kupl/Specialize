@@ -1,0 +1,22 @@
+{
+  "capability": "guard-selected-sequence-unpack-observation",
+  "dependency_sha256": "a8158ff2cb3cd03dda2966910d6e1244ea0a439452b521f4cdff4009da5cbf20",
+  "generated_kernel_sha256": "3455ff1f6c223532041fca9a0c05540e081558992ee15464c286feb0984f8924",
+  "generated_source_sha256": "9a626e3569fac904f0d8b1f348e7072b8b541879aae279246e3cd75f3383fa3d",
+  "receipt_paths": [
+    [
+      "GuardSelectedSequenceUnpackClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "UNPACK_SEQUENCE_TWO_TUPLE",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

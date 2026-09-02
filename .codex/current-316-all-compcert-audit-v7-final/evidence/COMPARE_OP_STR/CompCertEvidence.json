@@ -1,0 +1,440 @@
+{
+  "canonical_postlude_profile": "cpython.guard-selected-normalized-binary.success-result+retained-action+two-pops.v1",
+  "clight_ast_sha256": "1a58f91831dca945adaa048309579bc20eeac9d1c5ee6421dc36bd71f89d2843",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "1729872ac2e660123eda78d87c3580f57e16ac0abcd6d241d82e1cfcb9ce71f0",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "17a40b7bd5c2eaecd41c705a3cbefa7623397c21bd6dbdd376c234966d78aa7b",
+  "fast_body_sha256": "6beb3fc030636aa68fc63826f061c3aaba0d8f8f1335749612b0f23fc232aa08",
+  "fast_entry_symbol": "_COMPARE_OP_STR",
+  "fast_macro_body_sha256": "6beb3fc030636aa68fc63826f061c3aaba0d8f8f1335749612b0f23fc232aa08",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 3308,
+  "fast_postlude_source_protocol": "unicode-equality+bool-singleton+retained-inputs+two-exact-string-pops",
+  "fast_region_source_sha256": "b15fd0526f0fd01fbf840c1b628bb4d73de415d0e8f9970743a27d1934b452a0",
+  "fast_source_end_line": 3324,
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 3308,
+  "generated_postlude_ir": {
+    "canonical_kind": "retained-fast-consuming-generic-binary-success-only",
+    "canonical_profile": "cpython.guard-selected-normalized-binary.success-result+retained-action+two-pops.v1",
+    "fast": {
+      "action_binding": {
+        "content_sha256": "31d95218476df90b15e5ac0180d6585e05b738c17ea4cd6ca605fc16db81589d",
+        "end_line": 5538,
+        "end_offset": 236730,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 5523,
+        "start_offset": 235926
+      },
+      "action_marker": "_COMPARE_OP_STR",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_CLOSE_SPECIALIZED",
+        "PyStackRef_CLOSE_SPECIALIZED"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP_UNICODE",
+        "_POP_TOP_UNICODE"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": null,
+      "error_label_binding": null,
+      "error_transfer": "no-action-error-transfer",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "92502d644d967dc79855c7e64a34be406de62ae1e4fbb29ed8488d8ba61d731c",
+      "source_witness_sha256": "6425c5650b62b51be002baa958fa9b42b0f9de1153f6d5ce3a57f4a208d1ee0b",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "COMPARE_OP_STR",
+      "target_binding": {
+        "content_sha256": "a9a735ef567b890581a5757e9104e1a6efbb6994879335d41fa20e0f097577f5",
+        "end_line": 5555,
+        "end_offset": 237388,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 5484,
+        "start_offset": 234408
+      }
+    },
+    "generic": {
+      "action_binding": {
+        "content_sha256": "94e389328f1a7eae341fed0eeab4324b0857256b03f1509510524373744589eb",
+        "end_line": 5335,
+        "end_offset": 228448,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 5290,
+        "start_offset": 226251
+      },
+      "action_marker": "_COMPARE_OP",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_CLOSE",
+        "PyStackRef_CLOSE"
+      ],
+      "cleanup_markers": [],
+      "cleanup_realization": "action-consumes-two",
+      "error_label": "error",
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_transfer": "action-pop-two-before-interpreter-error-unwind",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "24ff728c78fc244e1056d6ed601401f0526b1414cde916a3dd64ae0365524416",
+      "source_witness_sha256": "e012b2fb3b953fd00f0387be629c61698108285c2d04ac892a3a9d5e80a8112c",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "COMPARE_OP",
+      "target_binding": {
+        "content_sha256": "19cc3201631e7db2b58a983dd2454678e8e17c74fa613191ee1e03248272bd7d",
+        "end_line": 5340,
+        "end_offset": 228610,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 5257,
+        "start_offset": 224885
+      }
+    },
+    "schema_version": 10,
+    "semantic_sha256": "e07b784503c833f8e0e2eef4170e873d9a105034f28c1b9f4280dc4d07cb35d8",
+    "source_witness_sha256": "cc8078dcd4eae2b3f16405e6f4ca8050bb9121ae8cd1772de2aaa9e0fa8b1fc9"
+  },
+  "generic_dispatch_symbol": "_COMPARE_OP",
+  "generic_path_binding_sha256": "b1d6d2e37a380d18165f7f53ce2a846b6e393cf53c3296d898392548dc73d47c",
+  "generic_path_semantic_sha256": "e64847b0662c7c1df152649d49cc3db797bbc22a4c72ecdfcf8c18026d92900e",
+  "generic_postlude_source_protocol": "richcompare+bool-normalization+steal-result+generic-two-pops",
+  "helper": null,
+  "installation_semantic_sha256": "99fda8f56619763bf1451e506ab85d1300f80ea6680e11c0c69606f59890dafe",
+  "installation_source_facts": [
+    [
+      "PyUnicode_CheckExact ( lhs )",
+      true
+    ],
+    [
+      "cmp != Py_EQ && cmp != Py_NE",
+      false
+    ]
+  ],
+  "macro_effect_semantic_sha256": "b40840ea80cc158828f2891aad3bedfced914004c33dd388a958e59a3b963c98",
+  "macro_effect_source_witness_sha256": "c983348eb8a6bbbe342627a2d1e8c21544fed0b6595e1da508842c51dfbbbf5d",
+  "observation_model_id": "cpython-guard-selected-normalized-binary-result-stack.v1",
+  "operand_projection_kind": "exact-string-identity-plus-shared-unicode-equality-result",
+  "operation": "compare",
+  "resource_preconditions": [
+    "the PyObject_RichCompare C-stack recursion check succeeds on the guard-selected generic route"
+  ],
+  "result_observation_kind": "success-canonical-bool-tag-retained",
+  "result_projection_kind": "canonical-false-or-true-bool-tag",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedNormalizedBinaryClightCertificate",
+  "rocq_certificate_sha256": "97438db9f2b1320b32704c6cb47d3748fb54c700f6a75140939c09caa927ffe6",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_generic_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_TOS_UNICODE",
+      [
+        0
+      ],
+      "Python/bytecodes.c",
+      576,
+      "0c55332a15540669ce746677adbfa00cb12fd6b7797707f62b4cfd2ea5b7429a"
+    ],
+    [
+      "_GUARD_NOS_UNICODE",
+      [
+        1
+      ],
+      "Python/bytecodes.c",
+      571,
+      "7bc17bbec54ad653a33c9f6433c3925632751386f5bc02e4ebeeb9bc72c450b6"
+    ]
+  ],
+  "schema_version": 1,
+  "selector_cases": [
+    [
+      2,
+      8
+    ],
+    [
+      3,
+      7
+    ]
+  ],
+  "selector_projection_kind": "installer-eq-ne-selector-to-negate-bit",
+  "source_normalization_bindings": [
+    [
+      "fast-action-entry",
+      "_COMPARE_OP_STR",
+      "Python/bytecodes.c",
+      3308,
+      3324,
+      "b15fd0526f0fd01fbf840c1b628bb4d73de415d0e8f9970743a27d1934b452a0"
+    ],
+    [
+      "generic-dispatch-uop",
+      "_COMPARE_OP",
+      "Python/bytecodes.c",
+      3238,
+      3255,
+      "30c53ff9b9cf734ce217416ec2b0c5d3827ea4c357d2149a8a54af19f9a12791"
+    ],
+    [
+      "generic-richcompare-wrapper",
+      "PyObject_RichCompare",
+      "Objects/object.c",
+      1099,
+      1116,
+      "d8de32d94440b1d9f5ed811510ddc3cb48ad7a47aaa496d048b7f1b9f668510c"
+    ],
+    [
+      "generic-richcompare-dispatch",
+      "do_richcompare",
+      "Objects/object.c",
+      1048,
+      1093,
+      "329a2cb74e57f361794977c28789e557da7f7b7c0b5297cd1df7ffde4f038e43"
+    ],
+    [
+      "exact-string-type",
+      "PyUnicode_Type",
+      "Objects/unicodeobject.c",
+      14415,
+      14460,
+      "c81d8d26c01d2c59680d8f9199eff8cc67745ae8f4eb6e4bea4d0e207af020cf"
+    ],
+    [
+      "exact-string-richcompare",
+      "PyUnicode_RichCompare",
+      "Objects/unicodeobject.c",
+      11592,
+      11624,
+      "0b46ba97f43e96f336115dc01cc1728de6f8c93352429a1dd09cc91be3eee30c"
+    ],
+    [
+      "fast-string-equality-wrapper",
+      "_PyUnicode_Equal",
+      "Objects/unicodeobject.c",
+      11406,
+      11414,
+      "41d3d4f7c0ab5dd6c92a32c925af87b49ca32a452fd306e0ae132c9b358f33de"
+    ],
+    [
+      "shared-unicode-equality-leaf",
+      "unicode_eq",
+      "Objects/stringlib/eq.h",
+      6,
+      22,
+      "05628666e98f19370f3b5cc2c1cbfe7bef48e3f7f658d7fb432542d731217980"
+    ],
+    [
+      "generic-bool-normalization",
+      "PyObject_IsTrue",
+      "Objects/object.c",
+      2138,
+      2160,
+      "d738630e9c1a34193f825ef45f4d39d998708c8f9fd76ae2ca4af02974a622ea"
+    ],
+    [
+      "comparison-installation-route",
+      "_Py_Specialize_CompareOp",
+      "Python/specialize.c",
+      2511,
+      2557,
+      "6dcacda3fa7b63c10ec4ae7ef69b05ad980ea57ed6255fc4c7dd83b8bcf7bbf4"
+    ],
+    [
+      "specialization-opcode-install-wrapper",
+      "specialize",
+      "Python/specialize.c",
+      363,
+      374,
+      "359734c7cba532d2ed7e0862bf18bdacc44e488d91e8c824b301587308f3e95b"
+    ],
+    [
+      "specialization-opcode-only-write",
+      "set_opcode",
+      "Python/specialize.c",
+      326,
+      344,
+      "9fc7e975730ed88ab37c84b2c75e559b1a1a057fa899915ff19f42e029455a80"
+    ],
+    [
+      "compiler-selector-table",
+      "compare_masks",
+      "Python/codegen.c",
+      99,
+      106,
+      "d383ef1eaa514c07bfc5a1095d809a21eeced8d5cb17df58b425c43a0032a7c5"
+    ],
+    [
+      "compiler-oparg-encoder",
+      "COMPARE_OP-oparg",
+      "Python/codegen.c",
+      1955,
+      1955,
+      "476d8ceea469181dfbc4aa2683da0037686f39c3041141ab1ecc9255bd14f27c"
+    ],
+    [
+      "fast-comparison-bit-encoding",
+      "COMPARISON_BIT",
+      "Include/internal/pycore_code.h",
+      523,
+      523,
+      "1650a0617d0f30234ee001f7099f9fbd724f789a6dc8b458c872a62fcde4dfdc"
+    ],
+    [
+      "generic-richcompare-selector",
+      "Py_RETURN_RICHCOMPARE",
+      "Include/object.h",
+      673,
+      685,
+      "1eef777363f1b4c8b39ddc5102876c1360e715e7b88deafbbbb2bbfe7d8bff7e"
+    ],
+    [
+      "comparison-op-lt",
+      "Py_LT",
+      "Include/object.h",
+      652,
+      652,
+      "9f72d2215c09458e3979c30fb06cb5bf732f9f79d22f0974824ffb3bb2a00d54"
+    ],
+    [
+      "comparison-op-le",
+      "Py_LE",
+      "Include/object.h",
+      653,
+      653,
+      "c577c12711cd2c99e8e1bcc0dcd2a1516e6c66f9f92e8bd66b84e76d6974b467"
+    ],
+    [
+      "comparison-op-eq",
+      "Py_EQ",
+      "Include/object.h",
+      654,
+      654,
+      "883e3f4805accb88215a327503f00382e524964099d8008660426fa5dbf7ef21"
+    ],
+    [
+      "comparison-op-ne",
+      "Py_NE",
+      "Include/object.h",
+      655,
+      655,
+      "694909cbcee6b06d7f16be9e8bf0e06be00d64ea831cdf58f5f4c089ec26d797"
+    ],
+    [
+      "comparison-op-gt",
+      "Py_GT",
+      "Include/object.h",
+      656,
+      656,
+      "a2b8a525356bb4746c2acd65cc05b11754f9fb492c7aeeb507777ca883f322b0"
+    ],
+    [
+      "comparison-op-ge",
+      "Py_GE",
+      "Include/object.h",
+      657,
+      657,
+      "83704b5e3ee22c54bba7706ea782118ab1d9a392245ebd6b75fbc82e22fdf096"
+    ],
+    [
+      "comparison-mask-unordered",
+      "COMPARISON_UNORDERED",
+      "Include/internal/pycore_code.h",
+      532,
+      532,
+      "1af8897c418c37bd776ac868f79a2c861b539ad7b15a9f66bf42cc7cf8d30fb2"
+    ],
+    [
+      "comparison-mask-less_than",
+      "COMPARISON_LESS_THAN",
+      "Include/internal/pycore_code.h",
+      534,
+      534,
+      "b58b518f0cc5bb5e71ec03ea0600355e517379f786961761c6f4e33bdad8ed29"
+    ],
+    [
+      "comparison-mask-greater_than",
+      "COMPARISON_GREATER_THAN",
+      "Include/internal/pycore_code.h",
+      535,
+      535,
+      "b90364a0c95099be815000f2b1fad5c771a180d861acec6ac31cad789d91f5f3"
+    ],
+    [
+      "comparison-mask-equals",
+      "COMPARISON_EQUALS",
+      "Include/internal/pycore_code.h",
+      536,
+      536,
+      "53bb55f65e741a1fbe342f2b5af77d187f9daaa22e5decbb3a5901c159f63b14"
+    ],
+    [
+      "comparison-mask-not_equals",
+      "COMPARISON_NOT_EQUALS",
+      "Include/internal/pycore_code.h",
+      538,
+      538,
+      "8381cfe2bbb37bb21cee247cea1bb7a21b40ab92baed16c9a11a22bc8ee21f70"
+    ],
+    [
+      "generic-bool-true-return-1",
+      "Py_RETURN_TRUE",
+      "Include/boolobject.h",
+      41,
+      41,
+      "511cd22f38fbdc358b599646d5dd16bd87c1d8feaf4ac3a39d37f8ec6a30fb0d"
+    ],
+    [
+      "generic-bool-true-return-2",
+      "Py_RETURN_TRUE",
+      "Include/boolobject.h",
+      44,
+      44,
+      "583bd61ffee3746e33a1fc54d468099d25f3cedf8f8d04b33f52774d7eb48dfc"
+    ],
+    [
+      "generic-bool-false-return-1",
+      "Py_RETURN_FALSE",
+      "Include/boolobject.h",
+      42,
+      42,
+      "7d98c6054385163a3b74ae5554c74570136ee78b39e675c93b72a8146e4cf1c2"
+    ],
+    [
+      "generic-bool-false-return-2",
+      "Py_RETURN_FALSE",
+      "Include/boolobject.h",
+      45,
+      45,
+      "3f7e835c1429e73a18132ea6fe6ccff765ac2b7e4ada9ada52c75f77dadb27f0"
+    ]
+  ],
+  "source_normalization_profile": "cpython.compare.exact-string.guard-selected-eq-ne.shared-unicode-equality.canonical-bool.v1",
+  "source_variant": "exact-string-eq-ne-retained",
+  "status": "clight-guard-selected-normalized-binary-observation-kernel-checked",
+  "value_domain": "comparison-source-slice"
+}

@@ -254,6 +254,38 @@ Proof. exact extracted_conditional_contextual_refinement. Qed.
             project_root=self.project_root,
         )
 
+    def test_subscript_soundness_keeps_load_and_store_profiles_distinct(
+        self,
+    ) -> None:
+        entry = soundness_for("subscript.direct.v1")
+        profile_markers = {
+            marker
+            for variant in entry.theorem_variants
+            for marker in variant.generated_markers
+        }
+        self.assertIn("Definition selected_opaque_c_leaf", profile_markers)
+        self.assertIn("Definition selected_source_observation", profile_markers)
+
+        for profile_marker in (
+            "Definition selected_opaque_c_leaf",
+            "Definition selected_source_observation",
+        ):
+            variant = next(
+                item
+                for item in entry.theorem_variants
+                if profile_marker in item.generated_markers
+            )
+            with self.subTest(profile_marker=profile_marker):
+                source = "\n".join(
+                    entry.generated_markers + variant.generated_markers
+                )
+                self.assertIs(selected_theorem_variant(entry, source), variant)
+                validate_generated_template_instantiation(
+                    entry.template_id,
+                    source,
+                    project_root=self.project_root,
+                )
+
     def test_load_attr_soundness_selects_each_dependency_artifact(self) -> None:
         entry = soundness_for("load-attr.versioned-direct-cache.v1")
         expected = {

@@ -2830,6 +2830,8 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     truth_evidence=truth_evidence,
                     subscript_evidence=direct_subscript_evidence,
                     construction_evidence=construction_evidence,
+                    comparison_evidence=compare_evidence,
+                    unpack_evidence=unpack_evidence,
                 )
                 if (
                     args.require_compcert_for_helper_actions
@@ -2858,6 +2860,8 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                                 truth_evidence=truth_evidence,
                                 subscript_evidence=direct_subscript_evidence,
                                 construction_evidence=construction_evidence,
+                                comparison_evidence=compare_evidence,
+                                unpack_evidence=unpack_evidence,
                                 contains_op_report=contains_op_report,
                             )
                         )

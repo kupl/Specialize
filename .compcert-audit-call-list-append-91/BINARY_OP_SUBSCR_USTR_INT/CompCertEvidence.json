@@ -1,0 +1,562 @@
+{
+  "canonical_postlude_profile": "cpython.guard-selected-indexed-sequence.indexed-result+retained-action+two-pops.v2",
+  "cell_projection_kind": "exact-unicode-codepoint-at-selected-index",
+  "clight_ast_sha256": "9c2b4ee75a915cdb9922b41c1b5b3330531c178909631a95f46f78f152f0c3cc",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "c9a71bc3d458a73e3c85ee26376f9d21a9788a66d89d9d4ba4dd7d7f89c342b3",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "019eb22376ee0c6daf24cebcceb9a6a40eb8c6d9ec0a484ee59687a200f6b536",
+  "fast_body_sha256": "9a4a765fc1ef0f809d89b3a23bd355f1ffd01ed55b7239341672e3cbe6fbd299",
+  "fast_cell_reader": "PyUnicode_READ_CHAR",
+  "fast_entry_symbol": "_BINARY_OP_SUBSCR_USTR_INT",
+  "fast_macro_body_sha256": "9a4a765fc1ef0f809d89b3a23bd355f1ffd01ed55b7239341672e3cbe6fbd299",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 1212,
+  "fast_postlude_source_protocol": "nonnegative-index+unicode-read-char+ascii-singleton-borrow+retained-inputs+two-pops",
+  "fast_region_source_sha256": "9c292c58fcee8bbaad06d874143707252976d6ee9abaafdfce306e67563930b3",
+  "fast_source_end_line": 1230,
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 1212,
+  "generated_postlude_ir": {
+    "canonical_kind": "retained-binary-success-only",
+    "canonical_profile": "cpython.guard-selected-indexed-sequence.indexed-result+retained-action+two-pops.v2",
+    "fast": {
+      "action_binding": {
+        "content_sha256": "10a2b7c4a1858ec7cceacbce25c4bcac1eb9ad4b6cc183db2a649c7af1fab7bd",
+        "end_line": 1238,
+        "end_offset": 51017,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 1208,
+        "start_offset": 49507
+      },
+      "action_marker": "_BINARY_OP_SUBSCR_USTR_INT",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_CLOSE_SPECIALIZED",
+        "PyStackRef_CLOSE_SPECIALIZED"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP_INT",
+        "_POP_TOP_UNICODE"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": null,
+      "error_label_binding": null,
+      "error_transfer": "no-action-error-transfer",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "a6ec92a45eab7802590ef32d0298ca6b8ac4d0393eac6b4285b72df547d13e16",
+      "source_witness_sha256": "c12a249c13f3b3e37187369bc1e9c933a0df7baaca2a4087a86b6db76033ff38",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "BINARY_OP_SUBSCR_USTR_INT",
+      "target_binding": {
+        "content_sha256": "463d56fe4ccabdf98e0bb6f732c218f4181bbc8425d86286028f9b119ba8c185",
+        "end_line": 1255,
+        "end_offset": 51665,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 1169,
+        "start_offset": 47954
+      }
+    },
+    "generic": {
+      "action_binding": {
+        "content_sha256": "46a1c21449ed560721a005466f70968d1e54697d9a9b3a49008de466d3caad26",
+        "end_line": 75,
+        "end_offset": 2667,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 60,
+        "start_offset": 1974
+      },
+      "action_marker": "_BINARY_OP",
+      "cleanup_call_count": 2,
+      "cleanup_call_symbols": [
+        "PyStackRef_XCLOSE",
+        "PyStackRef_XCLOSE"
+      ],
+      "cleanup_markers": [
+        "_POP_TOP",
+        "_POP_TOP"
+      ],
+      "cleanup_realization": "post-action-consumes-two",
+      "error_label": "error",
+      "error_label_binding": {
+        "content_sha256": "469b05e9e7ea53005c616c9f3f82bb6d839f511b118881de9489a643ec4d9a99",
+        "end_line": 13770,
+        "end_offset": 582319,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 13731,
+        "start_offset": 580446
+      },
+      "error_transfer": "interpreter-error-unwind",
+      "result_store_expression": "res",
+      "result_store_offset": -2,
+      "semantic_sha256": "62ae7f90d39882b594b9af9759f316f1a71ad8cf561a67535247352a4557b321",
+      "source_witness_sha256": "12a02fad5ea025974d9977fc6371dd964fc01b6745f8aef6aa2224a888c6d52a",
+      "success_dispatch": "DISPATCH",
+      "success_stack_delta": -1,
+      "target": "BINARY_OP",
+      "target_binding": {
+        "content_sha256": "2ff460ac801236f817ae7384d577eadb7121e4f8a3fe66aabe9b951301e14e93",
+        "end_line": 97,
+        "end_offset": 3482,
+        "source_file": "Python/generated_cases.c.h",
+        "start_line": 21,
+        "start_offset": 397
+      }
+    },
+    "schema_version": 10,
+    "semantic_sha256": "3801f6f8e78252e45ab058e3dcf1ede0f2535ee8caa1a50f7ae979d79f6434b5",
+    "source_witness_sha256": "bb15fead03c0f9ba02807664aab246af8dba6878a1297d96c48c30922a25675a"
+  },
+  "generic_cell_reader": "unicode_getitem",
+  "generic_dispatch_symbol": "_PyEval_BinaryOps",
+  "generic_path_binding_sha256": "28a1df768f666f0971a9662b7d2a000b7458a23ed68bcb83fb07ccc47fff392f",
+  "generic_path_semantic_sha256": "fcc41d6eafaaf19276703f2886badf50f6f15022f44a4de65c42d7b8ac879c7d",
+  "generic_postlude_source_protocol": "selector+mapping-slot+exact-index-conversion+unicode-getitem+latin1-ascii-singleton+two-pops",
+  "helper": null,
+  "index_projection_kind": "nonnegative-compact-long-digit-equals-py-ssize-index",
+  "installation_semantic_sha256": "37ea2157d7b7c2815f27dfc646558cf47a328bb5810e0024ce65ca3e434fa7fb",
+  "installation_source_facts": [
+    [
+      "PyLong_CheckExact ( rhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+      true
+    ],
+    [
+      "PyUnicode_CheckExact ( lhs ) && _PyLong_IsNonNegativeCompact ( ( PyLongObject * ) rhs )",
+      true
+    ],
+    [
+      "PyUnicode_IS_COMPACT_ASCII ( lhs )",
+      false
+    ]
+  ],
+  "macro_effect_semantic_sha256": "b40840ea80cc158828f2891aad3bedfced914004c33dd388a958e59a3b963c98",
+  "macro_effect_source_witness_sha256": "1b7de579f04a1c09a92aa6a426df9d9a5da3e236bf90905a205d848a29d86df7",
+  "observation_model_id": "cpython-guard-selected-indexed-sequence-result-ownership-stack.v2",
+  "operation": "subscript",
+  "ownership_projection_kind": "immortal-ascii-singleton-borrow",
+  "result_observation_kind": "nonnull-pointer-retained",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedIndexedSequenceClightCertificate",
+  "rocq_certificate_sha256": "37cc359dfac55e668cb3f1db0676e2bac2582e205824741a5c0a25e776a2488b",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_generic_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_TOS_INT",
+      [
+        0
+      ],
+      "Python/bytecodes.c",
+      641,
+      "61ed81594fdc2c2f071a48de199e418f2f81ae12631730a8de99922b0dce3294"
+    ],
+    [
+      "_GUARD_NOS_UNICODE",
+      [
+        1
+      ],
+      "Python/bytecodes.c",
+      571,
+      "7bc17bbec54ad653a33c9f6433c3925632751386f5bc02e4ebeeb9bc72c450b6"
+    ],
+    [
+      "_BINARY_OP_SUBSCR_USTR_INT",
+      [
+        1,
+        0
+      ],
+      "Python/bytecodes.c",
+      1212,
+      "9a4a765fc1ef0f809d89b3a23bd355f1ffd01ed55b7239341672e3cbe6fbd299"
+    ],
+    [
+      "_BINARY_OP_SUBSCR_USTR_INT",
+      [
+        1,
+        0
+      ],
+      "Python/bytecodes.c",
+      1212,
+      "9a4a765fc1ef0f809d89b3a23bd355f1ffd01ed55b7239341672e3cbe6fbd299"
+    ],
+    [
+      "_BINARY_OP_SUBSCR_USTR_INT",
+      [
+        1,
+        0
+      ],
+      "Python/bytecodes.c",
+      1212,
+      "9a4a765fc1ef0f809d89b3a23bd355f1ffd01ed55b7239341672e3cbe6fbd299"
+    ]
+  ],
+  "schema_version": 2,
+  "source_normalization_bindings": [
+    [
+      "fast-action-entry",
+      "_BINARY_OP_SUBSCR_USTR_INT",
+      "Python/bytecodes.c",
+      1212,
+      1230,
+      "9c292c58fcee8bbaad06d874143707252976d6ee9abaafdfce306e67563930b3"
+    ],
+    [
+      "generic-selector-route",
+      "_PyEval_BinaryOps",
+      "Python/ceval.c",
+      317,
+      345,
+      "cec27b9a1d08fae0d3ecfa29d6f75fab14af31bac0ce31b289a505144e218a43"
+    ],
+    [
+      "generic-dispatch-uop",
+      "_BINARY_OP",
+      "Python/bytecodes.c",
+      5917,
+      5931,
+      "1a356ce6c506539429c264038f92b191cfc8b1a491f94e11235ab4bd1fe73662"
+    ],
+    [
+      "generic-mapping-dispatch",
+      "PyObject_GetItem",
+      "Objects/abstract.c",
+      155,
+      206,
+      "07f69b14a53cc6ba0a366341e0ef95b59fbcd41220ac04deb20c0af0081c7785"
+    ],
+    [
+      "exact-container-type",
+      "PyUnicode_Type",
+      "Objects/unicodeobject.c",
+      14415,
+      14460,
+      "c81d8d26c01d2c59680d8f9199eff8cc67745ae8f4eb6e4bea4d0e207af020cf"
+    ],
+    [
+      "container-mapping-table",
+      "unicode_as_mapping",
+      "Objects/unicodeobject.c",
+      14202,
+      14206,
+      "91a7d825965dbca8a9935f66b2004a47f3c1a6308f291770cbe2c7ab17f67a88"
+    ],
+    [
+      "generic-slot-provider",
+      "unicode_subscript",
+      "Objects/unicodeobject.c",
+      14133,
+      14200,
+      "805b71d612a1e5f9a9d19fea5f3fd855f76af82e28e706f814831b1d8b2a9415"
+    ],
+    [
+      "generic-cell-reader",
+      "unicode_getitem",
+      "Objects/unicodeobject.c",
+      12036,
+      12054,
+      "98be4377a3c6a5858d4a633833863d1b42f89d947ba0f652f1af8673e2688693"
+    ],
+    [
+      "exact-int-type",
+      "PyLong_Type",
+      "Objects/longobject.c",
+      6646,
+      6690,
+      "db13339828dabaafd9858112789f34a0829090d7f71e5cc11dff898e7a11db70"
+    ],
+    [
+      "int-number-table",
+      "long_as_number",
+      "Objects/longobject.c",
+      6609,
+      6644,
+      "792ad641a82a4d792ce8b4f2b0d71062a17c9bfe1aee2faa67adf34bc257c2ee"
+    ],
+    [
+      "index-predicate",
+      "_PyIndex_Check",
+      "Include/internal/pycore_abstract.h",
+      13,
+      17,
+      "2c6a8d061376c87ec3f7c2bff65fcc924af90651e360d81837a6412701a8b206"
+    ],
+    [
+      "number-index-exact-branch",
+      "_PyNumber_Index",
+      "Objects/abstract.c",
+      1410,
+      1449,
+      "8f6a1eca5fe8f61ae27517612e788cda99df3d5af844fb0fe4c37d4765584b8d"
+    ],
+    [
+      "number-as-ssize",
+      "PyNumber_AsSsize_t",
+      "Objects/abstract.c",
+      1468,
+      1515,
+      "adc3c9e06f628d22113cd1e34333d042a9e4e9db49ab526331cc9a55db6e0595"
+    ],
+    [
+      "long-as-ssize-compact",
+      "PyLong_AsSsize_t",
+      "Objects/longobject.c",
+      708,
+      751,
+      "f6314f7b27b1a5adb975409c28388eedaedd8a7c116e0ea1f6ba9db77086b43d"
+    ],
+    [
+      "compact-predicate",
+      "_PyLong_IsCompact",
+      "Include/cpython/longintrepr.h",
+      122,
+      125,
+      "8fc3b99cf5b60e7fa1af412251c565b556e7b9425150846fd6563e45a25f5db9"
+    ],
+    [
+      "compact-value",
+      "_PyLong_CompactValue",
+      "Include/cpython/longintrepr.h",
+      130,
+      142,
+      "b140655511b34d5adc9ad65a77a092834608fbf2926964d0e1f95fca94db9503"
+    ],
+    [
+      "nonnegative-compact-guard",
+      "_PyLong_IsNonNegativeCompact",
+      "Include/internal/pycore_long.h",
+      205,
+      208,
+      "7acdc768788ed2fc2122312fdd07a9b08aed86100b4c6ba643c938c061787553"
+    ],
+    [
+      "generic-new-reference",
+      "_Py_NewRef",
+      "Include/refcount.h",
+      534,
+      538,
+      "f28bc1107fe112326122bde6b39bdebc981bfde5f2fcf30d5d70b0210ebb4719"
+    ],
+    [
+      "fast-stackref-borrow-implementation-1",
+      "_PyStackRef_FromPyObjectBorrow",
+      "Include/internal/pycore_stackref.h",
+      209,
+      212,
+      "9f75a09015744fb6bc30836dce05355673fc3aae91699eb6836517a524451371"
+    ],
+    [
+      "fast-stackref-borrow-implementation-2",
+      "PyStackRef_FromPyObjectBorrow",
+      "Include/internal/pycore_stackref.h",
+      626,
+      630,
+      "245c0b34a8320b4022c0e0c866c17b1ae5bcbcb4722d5f23f74d47a07a30b2f2"
+    ],
+    [
+      "fast-unicode-reader-inline",
+      "PyUnicode_READ_CHAR",
+      "Include/cpython/unicodeobject.h",
+      362,
+      379,
+      "955dca0867673a079e8c859173feb5686ba85b614806a604e8d927ad555fdbb8"
+    ],
+    [
+      "generic-unicode-reader-inline",
+      "PyUnicode_READ",
+      "Include/cpython/unicodeobject.h",
+      340,
+      352,
+      "3ffc5c21e78c9dc011a1ffaca85d72ae4a64a3ca4e49ec15bea9185624f8bc31"
+    ],
+    [
+      "generic-unicode-char-provider",
+      "unicode_char",
+      "Objects/unicodeobject.c",
+      1821,
+      1844,
+      "a133bb465169a2db8674d1428c976a57cecfe63bbfd18447a2d74937719e17ee"
+    ],
+    [
+      "generic-latin1-wrapper",
+      "get_latin1_char",
+      "Objects/unicodeobject.c",
+      1814,
+      1818,
+      "d30a6c5368615ac7a1b94f7125671c76a5b8d952a67f9d9db5e0093281990d0f"
+    ],
+    [
+      "fast-cell-layout",
+      "PyUnicode_READ_CHAR",
+      "Include/cpython/unicodeobject.h",
+      380,
+      381,
+      "5bcb2eed1bbba7b1df2ede1630f79f95355e73f1f72ff46fe4feb88447ed46b0"
+    ],
+    [
+      "exact-int-predicate",
+      "PyLong_CheckExact",
+      "Include/longobject.h",
+      14,
+      14,
+      "91a1e351dae0a5a528c7b70a8260435459285699471fdeee3406847429125336"
+    ],
+    [
+      "exact-container-predicate",
+      "PyUnicode_CheckExact",
+      "Include/unicodeobject.h",
+      104,
+      104,
+      "37db0f66720cc9116c9ac2e562da1aa79479049799d482278ca50db3f8762d16"
+    ],
+    [
+      "generic-new-reference-macro-1",
+      "Py_NewRef",
+      "Include/refcount.h",
+      550,
+      550,
+      "4550a122411546dc536bb829a63b39a933f31836c4b6f8f039d70261f960432e"
+    ],
+    [
+      "generic-new-reference-macro-2",
+      "Py_NewRef",
+      "Include/refcount.h",
+      553,
+      553,
+      "4499ac6608a8b3cbc9401a19ea8d00bc24513c27a1d84d82a66b1d6369954417"
+    ],
+    [
+      "fast-stackref-borrow-macro",
+      "PyStackRef_FromPyObjectBorrow",
+      "Include/internal/pycore_stackref.h",
+      213,
+      213,
+      "1ce28554b12af0ccb6543c635f5bcbba829746d3d9698b5525462bca0a925bf0"
+    ],
+    [
+      "unicode-read-layout",
+      "PyUnicode_READ",
+      "Include/cpython/unicodeobject.h",
+      353,
+      356,
+      "3d596cec819ba542c2b506e8a47adeb578f93d3d9b84e4ebcd8f463f800f74d1"
+    ],
+    [
+      "unicode-kind-layout",
+      "PyUnicode_KIND",
+      "Include/cpython/unicodeobject.h",
+      258,
+      258,
+      "35b51e6c83cbb5868aa39a256921f89cf2f5e0891fec17fabb057fa58ae0828a"
+    ],
+    [
+      "unicode-data-layout",
+      "PyUnicode_DATA",
+      "Include/cpython/unicodeobject.h",
+      284,
+      284,
+      "b6323eab16e25fe1ca8f66783f4c88a08e1fe55406acc48cbd323bd22555ca18"
+    ],
+    [
+      "unicode-1byte-data-layout",
+      "PyUnicode_1BYTE_DATA",
+      "Include/cpython/unicodeobject.h",
+      291,
+      291,
+      "cc6a7ad82721f32667e62ef4384e9fc304936b8fab1476ec41b616e40fd10529"
+    ],
+    [
+      "unicode-2byte-data-layout",
+      "PyUnicode_2BYTE_DATA",
+      "Include/cpython/unicodeobject.h",
+      292,
+      292,
+      "83b186394c449f5169f4892a8267633b910eda99f117686fa67a6c36180b9da8"
+    ],
+    [
+      "unicode-4byte-data-layout",
+      "PyUnicode_4BYTE_DATA",
+      "Include/cpython/unicodeobject.h",
+      293,
+      293,
+      "59fd8a43b1909aa34d8012db22bac1b77fc616050ce0bf032c9f00cd38a379a4"
+    ],
+    [
+      "unicode-length-layout",
+      "PyUnicode_GET_LENGTH",
+      "Include/cpython/unicodeobject.h",
+      299,
+      299,
+      "c3f41d4cbce094ca25711416372abffaab685b23bea17103cc808da0438d29ce"
+    ],
+    [
+      "generic-latin1-alias",
+      "LATIN1",
+      "Objects/unicodeobject.c",
+      188,
+      188,
+      "81ab5e2b870e15e48d71108c877980e1cb454faa9dafab550783d51b03bbfa0e"
+    ],
+    [
+      "ascii-singleton-selector",
+      "_Py_LATIN1_CHR",
+      "Include/internal/pycore_global_strings.h",
+      924,
+      927,
+      "8e7ad5f0c1340526907fd54cd272e74a620fce2d1f1dcc845cbc3e33937525a8"
+    ],
+    [
+      "singleton-root",
+      "_Py_SINGLETON",
+      "Include/internal/pycore_global_objects.h",
+      17,
+      18,
+      "f1e7cbe96b365fb9c2a7279f619b2d27a0520c2ff004d9a4db1db9110ad97a6e"
+    ],
+    [
+      "ascii-array-length-1",
+      "Py_ARRAY_LENGTH",
+      "Include/pymacro.h",
+      190,
+      193,
+      "a09b7c22cab2b4dec422271211330edc3e8e8fa47e94c523e2ae94e117dadf90"
+    ],
+    [
+      "ascii-array-length-2",
+      "Py_ARRAY_LENGTH",
+      "Include/pymacro.h",
+      195,
+      196,
+      "0c43550c93eed81161cbe0a3d41764ab1347a63b64aa4ab7d482306d9911b1c3"
+    ],
+    [
+      "ascii-singleton-array-layout",
+      "ascii[128]",
+      "Include/internal/pycore_global_strings.h",
+      905,
+      908,
+      "788323be2b2d05a4f58e5e7d77ad6263141076684535ed2cf98592c14b5793b9"
+    ]
+  ],
+  "source_normalization_profile": "cpython.indexed-sequence.exact-unicode.compact-index.ascii-singleton-under-runtime-guard.v1",
+  "source_variant": "exact-unicode-nonnegative-compact-ascii-character",
+  "status": "clight-guard-selected-indexed-sequence-observation-kernel-checked",
+  "value_domain": "subscript-source-slice"
+}

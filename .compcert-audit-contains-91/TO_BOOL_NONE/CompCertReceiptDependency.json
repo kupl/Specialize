@@ -1,7 +1,7 @@
 {
   "capability": "guarded-unary-observation",
   "dependency_sha256": "d708c65dcd3cd3c4d03d73e846032940352bea8dd49df32dfab4a77510374ddd",
-  "generated_kernel_sha256": "94f65c4ecd36785c4de9a053b6790be67246a53d1628ddfccb0905f818ffd1be",
+  "generated_kernel_sha256": "53660f839542c4925ec0b54b0656efaeeb86957914b92979e82dd36218f521e0",
   "generated_source_sha256": "63107065046f1792cb5071c3ff96e4bd26fcc708fdf01632d28e5fdf32b13234",
   "receipt_paths": [
     [

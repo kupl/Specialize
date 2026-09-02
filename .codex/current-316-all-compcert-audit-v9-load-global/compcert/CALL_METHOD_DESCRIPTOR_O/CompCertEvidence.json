@@ -1,0 +1,287 @@
+{
+  "branch_residualization_kind": "selected-true-exact-method-descriptor-call",
+  "clight_ast_sha256": "1862287eaa8823ba2a2b1edcb029663b6d5dcf65030ef7bf202c2b96608afd7f",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "bc8b0e9ededd9d06e3fd3a1c60346e35327107f0381048b9e4f7ae8d45ec6457",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "discharged_frontier_contract": "periodic-check-preserves-method-descriptor-call-outcome",
+  "evidence_id": "d2feb013b29fad96c8eb3cec6f5dc0a55979202ee91c364d648da9aebca86a2e",
+  "fast_action_body_sha256": "694b5f3deed6f64f96edcfa6e13c8161c67beb1bbcb8c1428cec60331c928c47",
+  "fast_macro_end_line": 5154,
+  "fast_macro_sha256": "ccbcbe5a1334e84de4b2a8a1863cb13a8e234e8efbf77dd648641912e737b5c8",
+  "fast_macro_start_line": 5143,
+  "frontier_contracts": [
+    "generic-method-descriptor-validation-observation",
+    "generic-recursion-entry-and-restore-observation",
+    "generic-function-result-validation-observation"
+  ],
+  "generic_macro_end_line": 4449,
+  "generic_macro_sha256": "99db4f50c4d0d18bd14ca0d25ad81419d175d0636591275bf18d93152f161bec",
+  "generic_macro_start_line": 4448,
+  "generic_path_binding_sha256": "4ad1de17abe06c40fbb91bcf2be76ff52efe4c6ff3d0b8ef3e854305c28a41ab",
+  "generic_path_semantic_sha256": "af637c7deace751377985fea0d0a2e497c427f943a305aee9cf06ab00c772047",
+  "helper": null,
+  "macro_effect_semantic_sha256": "7beda75681d710d9033016e9371e85bb354292d6553903fc12cda5dfe6ac31ee",
+  "macro_effect_source_witness_sha256": "4e692fd39da77e750a04db14d2c48d48f7a972f771a74dce8a4fdab1bd879f52",
+  "native_payload_clight_ast_sha256": "281596113c95c656c55f015b6ffa5c855bb409a6969787b9f171bdd933f57e1b",
+  "native_payload_combined_slice_sha256": "e1e290052d50ca62b87aca0fd59180b2f141e4cbb9f0d4056f6c2d1b3c137b34",
+  "native_payload_conditionally_discharged_obligations": [
+    "generic-method-descriptor-validation-observation",
+    "generic-recursion-entry-and-restore-observation",
+    "generic-function-result-validation-observation"
+  ],
+  "native_payload_discharged_obligation": "same-native-method-descriptor-call-payload",
+  "native_payload_evidence_id": "26a5b87b3bc4bb2c08e62b1ee29999a101bbbe5b343dc7a799bf60ad6ad1d6a3",
+  "native_payload_fast_guard_effect_protocol": "guard-evaluation-prefix-before-native-action",
+  "native_payload_fast_guard_layout_kind": "separate-prefix-members",
+  "native_payload_fast_guard_source_bindings": [
+    [
+      "fast-guard-0",
+      "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O",
+      "Python/bytecodes.c",
+      5081,
+      5094,
+      "b8bf0035c82907dfacab0a79a62c4b6dd6074045591b0f08e16436919dcd3bb0",
+      "eeeae01c4a722c42c7e36539c872864987f8c9f32e15ded6721a5d4ec2850c77"
+    ],
+    [
+      "fast-guard-1",
+      "_CHECK_RECURSION_LIMIT",
+      "Python/bytecodes.c",
+      5121,
+      5123,
+      "02528f88a33143c01eeba3af3c087d17120dd2c3249af6e101fcbba749397c1c",
+      "ebfc7e01be0cfe0ff160453e7fd73aef45f65c674997bd6dcd471ac4664d0700"
+    ]
+  ],
+  "native_payload_observable_ir_binding_sha256": "ee9bb69b6440854bb3fd4792b455af15481f12aed6883a19cf5a4046b9d6e4e6",
+  "native_payload_observable_ir_grammar_id": "cpython.call.exact-method-descriptor.guard-selected-native-payload.v1",
+  "native_payload_observable_ir_schema_version": 1,
+  "native_payload_observable_ir_semantic_sha256": "89e899fd19a7e837ca249f0fd8d0d7f29b9539fd0226a0dac154d5e9fa809733",
+  "native_payload_observable_preconditions": [
+    [
+      "method-descriptor-validation-success",
+      "exact-receiver+guarded-arity+null-keywords-imply-method-validation-success",
+      "! Py_IS_TYPE ( method , & PyMethodDescr_Type ) && method -> d_method -> ml_flags != METH_O && total_args != 2 && ! Py_IS_TYPE ( self , method -> d_common . d_type ) && _Py_ReachedRecursionLimit ( tstate ) && nargs < 1 && funcstr != NULL && descr_check ( ( PyDescrObject * ) func , self ) < 0 && kwnames && PyTuple_GET_SIZE ( kwnames ) && funcstr != NULL && ! PyObject_TypeCheck ( obj , descr -> d_type )",
+      [
+        "fast-provider",
+        "generic-call-shift",
+        "selected-vectorcall",
+        "method-validation",
+        "receiver-validation"
+      ],
+      "fcf18403c455bf548398b19af874cbc2b015205d4fe3ad505271f5e66e355048",
+      "ff1f101a6ebafa175e4f72aa802be8d94c09ed1cc18362eaa6e96f33e37e599c"
+    ],
+    [
+      "recursion-entry-success",
+      "recursion-entry-expression-evaluates-zero-and-restore-has-no-observable-effect",
+      "( _Py_ReachedRecursionLimit ( tstate ) && _Py_CheckRecursiveCall ( tstate , where ) )",
+      [
+        "native-entry-projection",
+        "recursion-entry",
+        "recursion-restore"
+      ],
+      "2957ccc2523b79f22a7cf2112008e56199c170fb53687f923aa3a1bc1ff4fc32",
+      "fac06191c6c44e696df2e6b88b6f5caabe1595d8f0a987ea1340cfd0c57fa620"
+    ],
+    [
+      "native-result-error-coherence",
+      "result-nonnull-xor-error-set",
+      "( res_o != NULL ) ^ ( _PyErr_Occurred ( tstate ) != NULL )",
+      [
+        "fast-native-provider",
+        "vectorcall-tstate",
+        "result-validation"
+      ],
+      "a39a0c40b5b8f04b6667f2e7ce49f7f98bea6c2cdca4fe1a367ebe6857839592",
+      "47acc148277872ee59fe750835c7f626a5799a9c61bfd03be8b08a6b82f2643b"
+    ]
+  ],
+  "native_payload_residual_obligations": [
+    "generic-method-descriptor-validation-observation",
+    "generic-recursion-entry-and-restore-observation",
+    "generic-function-result-validation-observation"
+  ],
+  "native_payload_rocq_certificate_module": "GuardSelectedCallPayloadClightCertificate",
+  "native_payload_rocq_certificate_sha256": "f4f42db1cce2c8afd93fce3afff562a36af5d860b309938da1d058fc5d83445b",
+  "native_payload_rocq_identity_theorem": "extracted_native_payload_clight_identity",
+  "native_payload_rocq_relational_theorem": "extracted_native_payload_execution_agreement",
+  "native_payload_rocq_residual_identity_theorem": "extracted_admissible_residual_clight_identity",
+  "native_payload_rocq_residual_relational_theorem": "extracted_admissible_residual_execution_agreement",
+  "native_payload_rocq_route_theorem": "extracted_guard_selected_call_route_proved",
+  "native_payload_source_bindings": [
+    [
+      "fast-provider",
+      "_CALL_METHOD_DESCRIPTOR_O",
+      "Python/bytecodes.c",
+      5096,
+      5119,
+      "45326cd4f5a294bdc4966f0877109aa9a5ff49e04ae88cc72bc68c723c8de80e",
+      "4b90fae71ab1312ff5d8b3c0590bcb48decac17fd442962516211e9b36b5c64a"
+    ],
+    [
+      "fast-native-provider",
+      "_CALL_METHOD_DESCRIPTOR_O",
+      "Python/bytecodes.c",
+      5096,
+      5119,
+      "45326cd4f5a294bdc4966f0877109aa9a5ff49e04ae88cc72bc68c723c8de80e",
+      "4b90fae71ab1312ff5d8b3c0590bcb48decac17fd442962516211e9b36b5c64a"
+    ],
+    [
+      "generic-call-shift",
+      "_DO_CALL",
+      "Python/bytecodes.c",
+      4378,
+      4426,
+      "77318a08ff06ebf5431c49a373f74122b793a1f12a56a5a81caa914980d37896",
+      "acd172f8cb3e21ae4c05d54afcf402a3420697d67708ae3926de3c6b634b6960"
+    ],
+    [
+      "generic-entry",
+      "_Py_VectorCallInstrumentation_StackRefSteal",
+      "Python/ceval.c",
+      746,
+      802,
+      "1801b3a28db61f4d40c4552ac3e7a11a50eac75a034eba8ddd036d94f6cca227",
+      "9181570591218634c8e39a0995b7cee2286dc7a5e580ff8503ee4016bf9c8366"
+    ],
+    [
+      "vectorcall-provider",
+      "PyObject_Vectorcall",
+      "Objects/call.c",
+      323,
+      329,
+      "2e0ba658e6f3836c762df0198fd64f4b72d246c7cbebc3203339c2edefb1ac63",
+      "cc5d1ec026dfae2cebcde392e02fa0de75662a85161017411108b6e424195fb5"
+    ],
+    [
+      "vectorcall-tstate",
+      "_PyObject_VectorcallTstate",
+      "Include/internal/pycore_call.h",
+      129,
+      146,
+      "36a5c4102885b91596ab0c95725843cd3758d8397a390c7cb879fac8d61d6ff3",
+      "8c397c722bee795c531315c43ede622717102a15e971c32df787b63bf88036c8"
+    ],
+    [
+      "vectorcall-selector",
+      "_PyVectorcall_FunctionInline",
+      "Include/internal/pycore_call.h",
+      91,
+      107,
+      "fd227c7cf4692f4eb7d9d2abc2d4104adaffcc33ebff3e8e0baed4aed2966d78",
+      "0594459df4b9a5a891b0460bb8075ead6b01515c179af9f4aa8d21e7afdf8af3"
+    ],
+    [
+      "vectorcall-constructor",
+      "PyDescr_NewMethod",
+      "Objects/descrobject.c",
+      935,
+      978,
+      "ec78b5785ae9800a040d8642a604efd5bf11abe02c1c7240e29286478e0c5065",
+      "2217450d1977c26405a7725d8dbfd5ea5d055be0ec06feefce8e707ad9d3c833"
+    ],
+    [
+      "selected-vectorcall",
+      "method_vectorcall_O",
+      "Objects/descrobject.c",
+      454,
+      479,
+      "a25ff87d718c05f55963ecfffdc953eecaa461ce8bf6dc85d6ba0c94477c9f8f",
+      "cce5f2f346b812803a0490961837d751f8727ddb01fb700fd68441e0efd8b968"
+    ],
+    [
+      "method-validation",
+      "method_check_args",
+      "Objects/descrobject.c",
+      267,
+      293,
+      "b36c664ea349cd742a51d6c30ca6072d6042b2e3512de83113987744cffe0836",
+      "1e1573d30276c69e7d0b2620b2221d41fdf00f222adb6c98b7eb53a13f112aac"
+    ],
+    [
+      "receiver-validation",
+      "descr_check",
+      "Objects/descrobject.c",
+      80,
+      92,
+      "05335d960a9ce60433a0dff1d04a8395b50f989c15a3629cb3b5d1180f94dea1",
+      "870c6872311e386a771fb9bf3a76b5f1544745f1c756c3f8927f643909fd96cf"
+    ],
+    [
+      "native-entry-projection",
+      "method_enter_call",
+      "Objects/descrobject.c",
+      298,
+      304,
+      "0a2fb074b68b5ae547f248779c0017d2940bf73b41260f571d9170a9f33508c3",
+      "b4fe6f1c84e83bf3d4abd86bf95f01bb7e1740535f7d26f32d3f3130c86decff"
+    ],
+    [
+      "recursion-entry",
+      "_Py_EnterRecursiveCallTstate",
+      "Include/internal/pycore_ceval.h",
+      233,
+      236,
+      "1d351bf8bd4b952df01e953898a7b8e9eb655ed6e2bc3a8748acf468b096c313",
+      "360521adcd71749a13e58df5aa51ea72036170443416f3fbd9c977317676d23c"
+    ],
+    [
+      "recursion-restore",
+      "_Py_LeaveRecursiveCallTstate",
+      "Include/internal/pycore_ceval.h",
+      243,
+      245,
+      "9dcfe89cecbf64382f443ceb2902b01673a515aeeaf774aa6a10a3a298966f77",
+      "0b590e4a3334a122942e1e734b4cc896f6a352e3b23796433dc78940fea182b9"
+    ],
+    [
+      "result-validation",
+      "_Py_CheckFunctionResult",
+      "Objects/call.c",
+      25,
+      71,
+      "687a7c96de80ee6bf01e68ce4aea6e58fe2eac9e750e244fa62767720692f125",
+      "42a0bb4388362cf6e1c054f0e0f358a42f76d44e58f71724e3fbd8cfb416b4c2"
+    ]
+  ],
+  "observation_model_id": "cpython.call.guard-selected-native-payload+periodic-observation.v4",
+  "operation": "exact-method-descriptor-direct-call-with-periodic-effects",
+  "periodic_body_sha256": "a690bcba2b940874545842cd1d26fd300d530964dc43803884617bba1b9bfa4e",
+  "periodic_end_line": 166,
+  "periodic_prelude_atoms": [],
+  "periodic_provider": "check_periodics_at_end",
+  "periodic_shape": "direct-provider-error-check",
+  "periodic_start_line": 162,
+  "periodic_uop": "_CHECK_PERIODIC_AT_END",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedCallPeriodicClightCertificate",
+  "rocq_certificate_sha256": "e82e7bcddb07b6959c3388f114eec019f8594c70935e761e06f9b999eed1396c",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "schema_version": 6,
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.call.same-periodic-uop+pre-effects+predicate+return-code+guard-prefix+guard-selected-native-payload+explicit-generic-residuals.v4",
+  "source_projection_kind": "guard-prefix+same-native-payload+guard-selected-route+direct-provider-error-check+same-opaque-periodic-atoms+return+trace+memory+temporary-environment+statement-outcome",
+  "status": "guard-selected-call-observable-clight-kernel-checked",
+  "value_domain": "exact-method-descriptor-direct-call",
+  "variant_id": "descriptor-one-arg"
+}

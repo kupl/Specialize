@@ -1,0 +1,257 @@
+{
+  "arity_mode": "fixed",
+  "clight_ast_sha256": "a26068fba71e1d02d7fd7dc513fb8c488cd1bc8d90970f8dacaf4c2978f91570",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "48338216cd039a831093dd5c6c25f469e7205f5347a925acce573477d265c3cb",
+  "compcert_version": "3.17",
+  "container_kind": "exact-tuple",
+  "contract_derivation_ready": true,
+  "evidence_id": "a0120242f33fe603ba00cc30d8f9b5dd1da97480b642bc86f76fc53e10838c8c",
+  "fast_body_sha256": "6dc9fa818ddefee75780e1fe382626f7c30845ed48bff50658d52e0941985fde",
+  "fast_entry_symbol": "_UNPACK_SEQUENCE_TWO_TUPLE",
+  "fast_macro_body_sha256": "6dc9fa818ddefee75780e1fe382626f7c30845ed48bff50658d52e0941985fde",
+  "fast_macro_source_file": "Python/bytecodes.c",
+  "fast_macro_source_line": 2042,
+  "fast_region_source_sha256": "497dc99e0a0b54b23e36b5a21d126e823d238a76fd68b1f86925048c1d565e7b",
+  "fast_source_end_line": 2051,
+  "fast_source_file": "Python/bytecodes.c",
+  "fast_source_line": 2042,
+  "fast_storage_reader": "PyTuple_GET_ITEM",
+  "fixed_arity": 2,
+  "generic_dispatch_symbol": "_UNPACK_SEQUENCE",
+  "generic_path_binding_sha256": "0970d23f6d7355d7a982dfc61f1ba9b2cd110bc739b916c6f8f025a6a20d1664",
+  "generic_path_semantic_sha256": "933350060a5974b5e89a2a99df2713aadc05fb60f19864b3eaad891d5c9362b4",
+  "generic_storage_reader": "PyTuple_GET_ITEM",
+  "helper": null,
+  "input_cleanup_projection_kind": "one-logical-close-of-consumed-input",
+  "installation_provenance": [
+    "Python/specialize.c:2588:_Py_Specialize_UnpackSequence",
+    "Python/specialize.c:2582:arity-gate"
+  ],
+  "installation_semantic_sha256": "2b5d9efd515d6f9d6689db74d759993bc20caca23599b071a984434571dafd57",
+  "iterator_next_symbol": "tupleiter_next",
+  "iterator_producer_symbol": "tuple_iter",
+  "iterator_type_symbol": "PyTupleIter_Type",
+  "macro_effect_semantic_sha256": "fe98889200e1bdd4127615fc194f9e3f9b6cfc74883ecba91da0e0a79273bbec",
+  "macro_effect_source_witness_sha256": "b09b127fc9a3be786066d0ac1a901aa180fef34604910be319c0d396d19c6eac",
+  "macro_input_extent": [
+    1,
+    0,
+    0
+  ],
+  "macro_output_extent": [
+    2,
+    0,
+    0
+  ],
+  "macro_realization_kind": "consuming-action",
+  "observation_model_id": "cpython-guard-selected-exact-sequence-unpack-ordered-stack+ownership+input-close.v1",
+  "operation": "unpack",
+  "output_order_projection_kind": "ascending-iteration-to-descending-stack-addresses",
+  "ownership_projection_kind": "one-logical-new-reference-per-output",
+  "resource_exclusions": [
+    "reference-counting",
+    "allocation-failure",
+    "free-threaded-mode"
+  ],
+  "result_observation_kind": "ordered-stack-writes+logical-new-references+input-close+success",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedSequenceUnpackClightCertificate",
+  "rocq_certificate_sha256": "4fb4c844f85a0540c2e9051ab0d1b0825f91308cb8dff8cb1d339e10b02b5a25",
+  "rocq_checked_pair": "extracted_checked_identical_action_pair",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_generic_identity_theorem": "extracted_fast_generic_clight_identity",
+  "rocq_fast_globalenv_theorem": "extracted_fast_globalenv_binding",
+  "rocq_generic_globalenv_theorem": "extracted_generic_globalenv_binding",
+  "rocq_globalenv": "extracted_action_globalenv",
+  "rocq_relational_theorem": "extracted_action_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_TOS_TUPLE",
+      [
+        0
+      ],
+      "Python/bytecodes.c",
+      1237,
+      "4b23d691a3acf09e67f1e17c346861babf6ad90e49b32465c4bf19ed2d05c257"
+    ],
+    [
+      "_UNPACK_SEQUENCE_TWO_TUPLE",
+      [
+        0
+      ],
+      "Python/bytecodes.c",
+      2042,
+      "6dc9fa818ddefee75780e1fe382626f7c30845ed48bff50658d52e0941985fde"
+    ]
+  ],
+  "schema_version": 1,
+  "source_normalization_bindings": [
+    [
+      "fast-action-entry",
+      "_UNPACK_SEQUENCE_TWO_TUPLE",
+      "Python/bytecodes.c",
+      2042,
+      2051,
+      "497dc99e0a0b54b23e36b5a21d126e823d238a76fd68b1f86925048c1d565e7b"
+    ],
+    [
+      "generic-dispatch-uop",
+      "_UNPACK_SEQUENCE",
+      "Python/bytecodes.c",
+      2030,
+      2035,
+      "11192d5d775200ccf5a2b84a1f9f588d3f85439c2e962eb3978764faba340d49"
+    ],
+    [
+      "generic-unpack-helper",
+      "_PyEval_UnpackIterableStackRef",
+      "Python/ceval.c",
+      2348,
+      2449,
+      "fcf6b834e5f10e8be552077e08b9eb3fa4521f1e456d9cd5a3cf1269866be142"
+    ],
+    [
+      "generic-get-iter",
+      "PyObject_GetIter",
+      "Objects/abstract.c",
+      2813,
+      2834,
+      "bba0a84596a6c7bf21dc79554276cf45566613a02a81793acf8f3d7355739205"
+    ],
+    [
+      "generic-pyiter-next",
+      "PyIter_Next",
+      "Objects/abstract.c",
+      2923,
+      2928,
+      "69570bff32e633dc2af86d4485be0df19476deb269b14cca59953c53c2e074e5"
+    ],
+    [
+      "generic-iternext-dispatch",
+      "iternext",
+      "Objects/abstract.c",
+      2873,
+      2893,
+      "de06496a8ecdf6fa54a147aee93c074ff1c199391ec0b7380a1a3b40bdd8e94c"
+    ],
+    [
+      "exact-container-type",
+      "PyTuple_Type",
+      "Objects/tupleobject.c",
+      981,
+      1026,
+      "ce8c627280166eef8128f8208dd61d5e74d1027bda319455c884fbfe45144dfa"
+    ],
+    [
+      "container-iter-provider",
+      "tuple_iter",
+      "Objects/tupleobject.c",
+      1254,
+      1270,
+      "2ca62dbafa15f8bfc74f5c24284fffe2533db4ef0ec1a59201d0434a35591464"
+    ],
+    [
+      "iterator-type",
+      "PyTupleIter_Type",
+      "Objects/tupleobject.c",
+      1220,
+      1251,
+      "1878e8ea84ef4f745bf57e0ad9d3d5389fad9f33e77e7ae9db4f5251b6bcfd4d"
+    ],
+    [
+      "iterator-next-provider",
+      "tupleiter_next",
+      "Objects/tupleobject.c",
+      1125,
+      1151,
+      "21a902f5a9f4c5c1cb2e21ba3fd01bf2a3837417ca54e34a59b400b6d338192c"
+    ],
+    [
+      "new-reference-provider",
+      "_Py_NewRef",
+      "Include/refcount.h",
+      534,
+      538,
+      "f28bc1107fe112326122bde6b39bdebc981bfde5f2fcf30d5d70b0210ebb4719"
+    ],
+    [
+      "stackref-steal-provider",
+      "_PyStackRef_FromPyObjectSteal",
+      "Include/internal/pycore_stackref.h",
+      197,
+      205,
+      "cd3a8c56a75ff36f4dba6f54e733dcce8fee2646a5bfcab47492933b2cdd0112"
+    ],
+    [
+      "stackref-close-provider",
+      "PyStackRef_CLOSE",
+      "Include/internal/pycore_stackref.h",
+      699,
+      705,
+      "0185ceafbda5c0813c1284411000f79d25d18a62be2b4ea46fdaeaf49eedca92"
+    ],
+    [
+      "stackref-new-provider-1",
+      "_PyStackRef_FromPyObjectNew",
+      "Include/internal/pycore_stackref.h",
+      183,
+      193,
+      "b5758c31da38bfadef6360cd307324f5790b2ad368717297d1e5ec2b66c60a7a"
+    ],
+    [
+      "stackref-new-provider-2",
+      "_PyStackRef_FromPyObjectNew",
+      "Include/internal/pycore_stackref.h",
+      594,
+      610,
+      "5c28ab72f4cd0888627d336aba03ec8bfd12c1b56d361ea9cbddac1d19c50619"
+    ],
+    [
+      "exact-container-predicate",
+      "PyTuple_CheckExact",
+      "Include/tupleobject.h",
+      28,
+      28,
+      "8442b5bea02cb68d4ffd85a2c139f728893173afd93b915955fa33cacb2d0515"
+    ],
+    [
+      "fast-storage-layout",
+      "PyTuple_GET_ITEM",
+      "Include/cpython/tupleobject.h",
+      29,
+      29,
+      "a973ea5407e4f0a28b63935f1d33ad070c181e849354b91a3902cc92e230273f"
+    ],
+    [
+      "fast-generated-stack-layout",
+      "UNPACK_SEQUENCE_TWO_TUPLE",
+      "Python/generated_cases.c.h",
+      13527,
+      13577,
+      "3878833e76bd53e7b6f98616f201f517e7c1a43b1a73b72e2f7aa84eec50f09e"
+    ],
+    [
+      "generic-generated-stack-layout",
+      "UNPACK_SEQUENCE",
+      "Python/generated_cases.c.h",
+      13360,
+      13414,
+      "126a7061dc05c3c6303332451f7298c4755e190bf1ab4c687622425d75a5efd1"
+    ]
+  ],
+  "source_normalization_profile": "cpython.exact-tuple.unpack.fixed-two-vs-iterator.ordered-stack+ownership+close.v1",
+  "source_variant": "exact-tuple-fixed-two-direct-items",
+  "status": "clight-guard-selected-sequence-unpack-observation-kernel-checked",
+  "value_domain": "unpack-source-slice"
+}

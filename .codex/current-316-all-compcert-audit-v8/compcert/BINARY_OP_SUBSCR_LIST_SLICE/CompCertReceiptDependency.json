@@ -1,0 +1,22 @@
+{
+  "capability": "guard-selected-opaque-binary-call-observation",
+  "dependency_sha256": "a59ab2fffcc9c2a83e6f6b026e54c7c669f25cb44fd7a5167f1b21ec100c53c7",
+  "generated_kernel_sha256": "2e56ff471c78b4f8e289045b9bb6c3092cb6abdb32fbe7c34833600fd9aceaa4",
+  "generated_source_sha256": "8e8d865640bfd05268aefcf9d849f75cd99458e7411dd28f23206c6925f6f2fc",
+  "receipt_paths": [
+    [
+      "GuardSelectedOpaqueBinaryCallClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "BINARY_OP_SUBSCR_LIST_SLICE",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

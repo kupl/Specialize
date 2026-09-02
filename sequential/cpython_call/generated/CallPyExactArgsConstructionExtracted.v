@@ -39,8 +39,8 @@ Module CallPyExactArgsConstructionExtracted.
     CallMethodDescriptorConstructionExtracted.MethodDescriptorInstalledInput.
   Definition installed_method_descriptor_state :=
     CallMethodDescriptorConstructionExtracted.installed_method_descriptor_state.
-  Definition source_method_descriptor_runtime_sound :=
-    CallMethodDescriptorConstructionExtracted.source_method_descriptor_runtime_sound.
+  Definition source_method_descriptor_observable_boundary :=
+    CallMethodDescriptorConstructionExtracted.source_method_descriptor_observable_boundary.
 
   Definition OneArgInstalledInput :=
     CallOneArgBuiltinClassConstructionExtracted.OneArgInstalledInput.
@@ -61,4 +61,12 @@ Module CallPyExactArgsConstructionExtracted.
     CallFixedPurposeOneArgConstructionExtracted.source_fixed_precondition_sound.
   Definition source_fixed_runtime_sound :=
     CallFixedPurposeOneArgConstructionExtracted.source_fixed_runtime_sound.
+  Definition FixedPurposeLenInstalledInput :=
+    CallFixedPurposeOneArgConstructionExtracted.FixedPurposeLenInstalledInput.
+  Definition installed_len_state :=
+    CallFixedPurposeOneArgConstructionExtracted.installed_len_state.
+  Definition source_fixed_len_precondition_sound :=
+    CallFixedPurposeOneArgConstructionExtracted.source_fixed_len_precondition_sound.
+  Definition source_fixed_len_observable_boundary_sound :=
+    CallFixedPurposeOneArgConstructionExtracted.source_fixed_len_observable_boundary_sound.
 End CallPyExactArgsConstructionExtracted.

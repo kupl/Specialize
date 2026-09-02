@@ -17,6 +17,14 @@ from ..compcert_bridge import (
     GuardSelectedIteratorClightEvidence,
     GuardSelectedFrameTransferClightEvidence,
     GuardSelectedCallVersionCacheClightEvidence,
+    GuardSelectedIndexedSequenceClightEvidence,
+    GuardSelectedLoadGlobalClightEvidence,
+    GuardSelectedLoadAttrClightEvidence,
+    GuardSelectedControlTransferClightEvidence,
+    GuardSelectedStoreAttrClightEvidence,
+    GuardSelectedStoreSubscrClightEvidence,
+    GuardSelectedSequenceUnpackClightEvidence,
+    GuardSelectedNormalizedBinaryClightEvidence,
     GuardSelectedOpaqueBinaryCallClightEvidence,
     GuardedUnaryClightEvidence,
     IntTruthClightEvidence,
@@ -39,8 +47,11 @@ from ..generic_path_ir import (
     extract_truthiness_guard_directed_generic_path,
     extract_unpack_guard_directed_generic_path,
     extract_subscript_guard_directed_generic_path,
+    extract_store_subscr_guard_directed_generic_path,
     extract_hybrid_getitem_guard_directed_generic_path,
+    extract_load_global_guard_directed_generic_path,
     extract_load_attr_guard_directed_generic_path,
+    extract_store_attr_guard_directed_generic_path,
     supports_guard_directed_generic_path,
 )
 from ..ir import SpecializationRule
@@ -207,6 +218,10 @@ def build_proof_plan(
                     rule,
                     source_root,
                     unpack_evidence,
+                    defer_action_agreement_to_c=isinstance(
+                        compcert_evidence,
+                        GuardSelectedSequenceUnpackClightEvidence,
+                    ),
                 )
             elif comparison_evidence is not None:
                 generic_path_ir = (
@@ -214,6 +229,10 @@ def build_proof_plan(
                         rule,
                         source_root,
                         comparison_evidence,
+                        defer_action_agreement_to_c=isinstance(
+                            compcert_evidence,
+                            GuardSelectedNormalizedBinaryClightEvidence,
+                        ),
                     )
                 )
             elif subscript_evidence is not None:
@@ -223,7 +242,10 @@ def build_proof_plan(
                     subscript_evidence,
                     defer_action_agreement_to_c=isinstance(
                         compcert_evidence,
-                        GuardSelectedOpaqueBinaryCallClightEvidence,
+                        (
+                            GuardSelectedOpaqueBinaryCallClightEvidence,
+                            GuardSelectedIndexedSequenceClightEvidence,
+                        ),
                     ),
                 )
             elif (
@@ -233,6 +255,22 @@ def build_proof_plan(
             ):
                 generic_path_ir = (
                     extract_always_true_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        construction_evidence,
+                    )
+                )
+            elif (
+                construction_evidence is not None
+                and construction_evidence.evidence_kind
+                == "cache-version-ordered-lookup"
+                and isinstance(
+                    compcert_evidence,
+                    GuardSelectedLoadGlobalClightEvidence,
+                )
+            ):
+                generic_path_ir = (
+                    extract_load_global_guard_directed_generic_path(
                         rule,
                         source_root,
                         construction_evidence,
@@ -263,6 +301,42 @@ def build_proof_plan(
                         compcert_evidence,
                         GuardSelectedOpaqueBinaryCallClightEvidence,
                     ),
+                )
+            elif (
+                construction_evidence is not None
+                and construction_evidence.evidence_kind
+                == "store-subscr-construction"
+                and construction_evidence.variant_id in {
+                    "native-dict-store-slot-mutation",
+                    "exact-list-compact-index-mutation",
+                }
+            ):
+                generic_path_ir = (
+                    extract_store_subscr_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        construction_evidence,
+                        defer_action_agreement_to_c=isinstance(
+                            compcert_evidence,
+                            GuardSelectedStoreSubscrClightEvidence,
+                        ),
+                    )
+                )
+            elif (
+                construction_evidence is not None
+                and construction_evidence.evidence_kind
+                == "cache-version-store-mutation-routing"
+                and isinstance(
+                    compcert_evidence,
+                    GuardSelectedStoreAttrClightEvidence,
+                )
+            ):
+                generic_path_ir = (
+                    extract_store_attr_guard_directed_generic_path(
+                        rule,
+                        source_root,
+                        construction_evidence,
+                    )
                 )
             elif (
                 construction_evidence is not None
@@ -422,6 +496,14 @@ def build_proof_plan(
                 GuardSelectedIteratorClightEvidence,
                 GuardSelectedFrameTransferClightEvidence,
                 GuardSelectedCallVersionCacheClightEvidence,
+                GuardSelectedIndexedSequenceClightEvidence,
+                GuardSelectedLoadGlobalClightEvidence,
+                GuardSelectedLoadAttrClightEvidence,
+                GuardSelectedControlTransferClightEvidence,
+                GuardSelectedStoreAttrClightEvidence,
+                GuardSelectedStoreSubscrClightEvidence,
+                GuardSelectedSequenceUnpackClightEvidence,
+                GuardSelectedNormalizedBinaryClightEvidence,
                 GuardSelectedOpaqueBinaryCallClightEvidence,
                 BinaryExtendRelationalClightEvidence,
             ),

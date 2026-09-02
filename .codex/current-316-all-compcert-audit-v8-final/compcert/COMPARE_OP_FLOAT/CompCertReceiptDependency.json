@@ -1,0 +1,22 @@
+{
+  "capability": "guard-selected-normalized-binary-observation",
+  "dependency_sha256": "e0a5fc38b418321e0228009ce04cd7c323ef7ee2350720c73d2a12b61abc4a7e",
+  "generated_kernel_sha256": "42e255d68ff5214749bc536e83e18008aa3f4f7be49e6a76a026d4d73fb40d1d",
+  "generated_source_sha256": "60df814dbcc601a7b27af161efe48c82a18f951359ffe48d3b22e5edb9f28964",
+  "receipt_paths": [
+    [
+      "GuardSelectedNormalizedBinaryClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "COMPARE_OP_FLOAT",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

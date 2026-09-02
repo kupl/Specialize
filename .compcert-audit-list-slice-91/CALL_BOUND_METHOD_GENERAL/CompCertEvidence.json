@@ -1,0 +1,517 @@
+{
+  "branch_residualization_kind": "selected-true-python-frame-call",
+  "clight_ast_sha256": "a083e56f0263cb743ffe43b46e272189b4a45ec429ed6b48e63a05f6e72925f1",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "3f0892f0c6106b8ed33e911e017543a905b7afb63295a2011b26eef470240c46",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "8c6a8252e56800fd76b69d324694625ad52327bb5e17d2a63a42c54cb33b5efa",
+  "exact_frame_ir": null,
+  "exact_frame_ir_binding_sha256": null,
+  "exact_frame_ir_grammar_id": null,
+  "exact_frame_ir_schema_version": null,
+  "exact_frame_ir_semantic_sha256": null,
+  "frame_clight_ast_sha256": "54035ee6ddff56c8835764f4266440fc56c256d0b6b4f3f7fe57a259eae6988d",
+  "frame_combined_slice_sha256": "8d571534c69462622d3b3cb584550531446aa61e583d4c451fedee2eb407d995",
+  "frame_observation_model_id": "cpython.call.general-frame-shared-provider-full-clight-observation.v1",
+  "frame_rocq_certificate_module": "GuardSelectedCallGeneralFrameClightCertificate",
+  "frame_rocq_certificate_sha256": "466a0bfe530a1a2024c05ae1e96b46bbacb627c627cbab61f210239a09ce7b92",
+  "frame_rocq_fast_function": "extracted_fast_call_general_frame_function",
+  "frame_rocq_fast_generic_bodies_distinct_theorem": "extracted_call_general_frame_bodies_distinct",
+  "frame_rocq_fast_globalenv_theorem": "extracted_fast_call_general_frame_globalenv_binding",
+  "frame_rocq_generic_function": "extracted_generic_call_general_frame_function",
+  "frame_rocq_generic_globalenv_theorem": "extracted_generic_call_general_frame_globalenv_binding",
+  "frame_rocq_globalenv": "extracted_guard_selected_call_general_frame_globalenv",
+  "frame_rocq_projection_theorem": "extracted_call_general_frame_projection",
+  "frame_rocq_recursion_normalization_theorem": "extracted_call_general_frame_recursion_normalization",
+  "frame_rocq_relational_theorem": "extracted_guard_selected_call_general_frame_execution_agreement",
+  "frame_source_normalization_profile": "cpython.call.general-args+shared-provider-congruence+success-error-frame-transfer+recursion-normalization.v1",
+  "frontier_contracts": [],
+  "general_frame_ir": {
+    "action_binding_semantic_sha256": "1c4404ef336bb1508e70d13911ed7f555dd62de5854faf6de9060f16256cc291",
+    "argument_projection": "optional-self-prefix+ordered-positional-arguments",
+    "binding_sha256": "6add91117faa769baf33afbab4cce741275073b84cbf333384a74dbb37e410b1",
+    "bound_method_normalization": "specialized-and-generic-expansion-agree",
+    "callable_projection": "exact-bound-method.im_func",
+    "caller_stack_projection": "inputs-dead+sync-sp-on-provider-return",
+    "context_binding_semantic_sha256": "fc188345851c09d7c47618e87424e8c43a039de389d9bf624d86caa618f91e5f",
+    "continuation_projection": "same-opaque-continuation-after-shared-provider",
+    "failure_projection": "same-provider-null+python-exception+error-no-pop",
+    "fast_frame_entry_arguments": [
+      "tstate",
+      "callable",
+      "locals",
+      "args",
+      "total_args",
+      "NULL",
+      "frame"
+    ],
+    "generic_binding_semantic_sha256": "7ad69b8481ee4df7feadb0c96f2007a8d3297071279d4019aaee40f1448e7955",
+    "generic_frame_entry_arguments": [
+      "tstate",
+      "callable",
+      "locals",
+      "arguments",
+      "total_args",
+      "NULL",
+      "frame"
+    ],
+    "generic_selected_branch_condition": "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+    "grammar_id": "cpython.call.general-frame.shared-provider-observation.v1",
+    "macro_stack_boundary": "explicit-action-inputs",
+    "observable_fields": [
+      "callable",
+      "self-or-null",
+      "ordered-positional-arguments",
+      "total-argument-count",
+      "provider-trace",
+      "provider-temporaries",
+      "provider-final-memory",
+      "provider-returned-frame",
+      "python-exception-state",
+      "caller-stack-slots-after-provider",
+      "return-offset-on-success",
+      "recursion-after-success",
+      "current-frame-on-success",
+      "continuation-outcome"
+    ],
+    "opcode": "CALL_BOUND_METHOD_GENERAL",
+    "provider_argument_alignment": [
+      [
+        "tstate",
+        "tstate"
+      ],
+      [
+        "callable",
+        "callable"
+      ],
+      [
+        "locals",
+        "locals"
+      ],
+      [
+        "args",
+        "arguments"
+      ],
+      [
+        "total_args",
+        "total_args"
+      ],
+      [
+        "NULL",
+        "NULL"
+      ],
+      [
+        "frame",
+        "frame"
+      ]
+    ],
+    "provider_observation_projection": "same-provider-full-clight-execution-set",
+    "recursion_projection": "direct-decrement=checked-entry-under-remaining>1",
+    "runtime_guard_profile": [
+      "exact-bound-method",
+      "null-self-sentinel",
+      "exact-python-function",
+      "default-vectorcall-version-stable",
+      "general-positional-arity",
+      "recursion-remaining>1",
+      "pep523-disabled"
+    ],
+    "schema_version": 1,
+    "self_projection": "exact-bound-method.im_self",
+    "semantic_kind": "bound-general-frame",
+    "semantic_sha256": "d37df4d5cc92573570510b4b2d1acd9aa6adb9c03a789f521d812502b61d764c",
+    "shared_provider_symbol": "_PyEvalFramePushAndInit",
+    "source_atoms": [
+      {
+        "content_sha256": "5fea9a20b987639cec2f0a603f2983541f1ba0dda0c53e714e26db8b72408fb3",
+        "end_line": 1483,
+        "region_semantic_sha256": "c2d4ef1b2740ed3d62dd9543df528500d296e054679ad8240fd0bcbebd0ef3e4",
+        "role": "installer-parameter-classifier",
+        "source_file": "Python/specialize.c",
+        "start_line": 1474,
+        "symbol": "function_kind"
+      },
+      {
+        "content_sha256": "71274fcc578e74f9449e42ab43888929f1eb0d6c8f7f850cde796f55c651501e",
+        "end_line": 1795,
+        "region_semantic_sha256": "0398c6c0faa8df3e4b74a0293f83e6c35b5bb323a2caa2d950cd2c0c28d51ae9",
+        "role": "installer-general-route",
+        "source_file": "Python/specialize.c",
+        "start_line": 1756,
+        "symbol": "specialize_py_call"
+      },
+      {
+        "content_sha256": "93c89581d8122ba3eebd1b65539256328c88bde18ee6590c3c54a59f9517d252",
+        "end_line": 4531,
+        "region_semantic_sha256": "c634fcc61f57fb782628b25f74bbe28a8c4aae654b33939cf8fe29056eed6cc9",
+        "role": "fast-general-frame-action",
+        "source_file": "Python/bytecodes.c",
+        "start_line": 4521,
+        "symbol": "CALL_BOUND_METHOD_GENERAL"
+      },
+      {
+        "content_sha256": "ac624bc9d2b9a0fbeff20d12b415b931b8d861b8051a37d54ac9bd5ad3c3f868",
+        "end_line": 4519,
+        "region_semantic_sha256": "0b0a371c3b87c59a0b19c0da120fd0a4d25334ac8601701a9cd01609bceedc89",
+        "role": "fast-bound-method-expansion",
+        "source_file": "Python/bytecodes.c",
+        "start_line": 4510,
+        "symbol": "_EXPAND_METHOD"
+      },
+      {
+        "content_sha256": "355352520abff8fd276478b1dc787bf03f6a17651822392ddf9e71d1823b0bf3",
+        "end_line": 4375,
+        "region_semantic_sha256": "a21ec8bc4216ebbc80b89df28c3ef0d4a82d7618cbe77e8a2cc7c4c2df962bc6",
+        "role": "generic-bound-method-expansion",
+        "source_file": "Python/bytecodes.c",
+        "start_line": 4365,
+        "symbol": "_MAYBE_EXPAND_METHOD"
+      },
+      {
+        "content_sha256": "ffca5c78032720dc9b3ba637defc3588bd543045a790e24aa86ec360c61b03bc",
+        "end_line": 4410,
+        "region_semantic_sha256": "7ad69b8481ee4df7feadb0c96f2007a8d3297071279d4019aaee40f1448e7955",
+        "role": "generic-selected-frame-branch",
+        "source_file": "Python/bytecodes.c",
+        "start_line": 4379,
+        "symbol": "_DO_CALL"
+      },
+      {
+        "content_sha256": "fca4ef327a51ed5e53bb62c8c0f7b8d04823cf978e005e59a6d7f8901a9a9e3a",
+        "end_line": 2058,
+        "region_semantic_sha256": "a4d365518e416d21983d9a7fea97a03b2a122c6224a91fc7a8d690f4696d1ce4",
+        "role": "shared-checked-frame-provider",
+        "source_file": "Python/ceval.c",
+        "start_line": 2024,
+        "symbol": "_PyEvalFramePushAndInit"
+      },
+      {
+        "content_sha256": "63dc59c55d986cd155366dc511bbd484b2bc48ae3719ee1c951242db1553e570",
+        "end_line": 231,
+        "region_semantic_sha256": null,
+        "role": "generic-inline-dispatch",
+        "source_file": "Python/ceval_macros.h",
+        "start_line": 222,
+        "symbol": "DISPATCH_INLINED"
+      },
+      {
+        "content_sha256": "602b8977fb967fe42b03587239f7afa6ea88cabcf9941fa54b0b39034f9f4bca",
+        "end_line": 410,
+        "region_semantic_sha256": null,
+        "role": "generic-recursion-entry",
+        "source_file": "Python/ceval_macros.h",
+        "start_line": 407,
+        "symbol": "_Py_EnterRecursivePy"
+      }
+    ],
+    "success_projection": "same-frame+return-offset+recursion-entry+continuation",
+    "variant_id": "bound-general"
+  },
+  "general_frame_ir_binding_sha256": "6add91117faa769baf33afbab4cce741275073b84cbf333384a74dbb37e410b1",
+  "general_frame_ir_grammar_id": "cpython.call.general-frame.shared-provider-observation.v1",
+  "general_frame_ir_schema_version": 1,
+  "general_frame_ir_semantic_sha256": "d37df4d5cc92573570510b4b2d1acd9aa6adb9c03a789f521d812502b61d764c",
+  "generic_path_binding_sha256": "f988cb9db3f52ad58f2e2554e30ca5a667708dc411ed36b4249e1c7285c46c21",
+  "generic_path_semantic_sha256": "c33e286251087e48454f98a0bdd639d2031d0ba52bcf39c449b159004fe60111",
+  "helper": null,
+  "observation_model_id": "cpython.call.guard-selected-version-cache-lifecycle-observation.v3",
+  "operation": "python-call-with-frame-and-exception-effects",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedCallVersionCacheClightCertificate",
+  "rocq_certificate_sha256": "232a180ebf33ce82677767d7677c6835dbc3ef6d7efac1c43d68dca585f1f655",
+  "rocq_clear_body_binding_theorem": "extracted_call_version_cache_clear_body_binding",
+  "rocq_clear_function": "extracted_call_version_cache_clear_function",
+  "rocq_clear_globalenv_theorem": "extracted_call_version_cache_clear_globalenv_binding",
+  "rocq_clear_heap_execution_theorem": "extracted_call_version_cache_clear_heap_execution",
+  "rocq_clear_reachable_constructor_theorem": "extracted_call_version_cache_clear_constructs_reachable_state",
+  "rocq_clight_descriptor": "extracted_call_version_cache_clight_descriptor",
+  "rocq_clight_layout": "extracted_call_version_cache_clight_layout",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "a55520367aa501b8e08e6bb1511ccaed1d43bf5e2d27f74621cf1097b0395737",
+  "rocq_fast_function": "extracted_fast_call_version_guard_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_call_version_guard_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_call_version_guard_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_call_version_guard_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_call_version_guard_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_call_version_cache_globalenv",
+  "rocq_install_body_binding_theorem": "extracted_call_version_cache_install_body_binding",
+  "rocq_install_function": "extracted_call_version_cache_install_function",
+  "rocq_install_globalenv_theorem": "extracted_call_version_cache_install_globalenv_binding",
+  "rocq_install_heap_execution_theorem": "extracted_call_version_cache_install_heap_execution",
+  "rocq_install_reachable_constructor_theorem": "extracted_call_version_cache_install_constructs_reachable_state",
+  "rocq_lifecycle_proof_module": "CompCertVersionedCacheObservation",
+  "rocq_lifecycle_proof_sha256": "11c2d1efb246abffe803bb3d3fcaf1264cda5742cfe81b10d9b373a98720dd2f",
+  "rocq_lifecycle_theorem": "extracted_call_version_cache_lifecycle",
+  "rocq_projection_theorem": "extracted_call_version_guard_projection",
+  "rocq_reachable_cached_projection": "extracted_call_version_cache_cached",
+  "rocq_reachable_cached_valid_theorem": "extracted_call_version_cache_reachable_cached_valid",
+  "rocq_reachable_current_fields_projection": "extracted_call_version_cache_current_fields",
+  "rocq_reachable_guard_heap_theorem": "extracted_call_version_cache_guard_heap_equivalence",
+  "rocq_reachable_lifecycle_theorem": "extracted_call_version_cache_reachable_lifecycle",
+  "rocq_reachable_live_projection": "extracted_call_version_cache_live",
+  "rocq_reachable_memory_projection": "extracted_call_version_cache_memory",
+  "rocq_reachable_state": "extracted_call_version_cache_reachable_state",
+  "rocq_relational_theorem": "extracted_guard_selected_call_version_cache_execution_agreement",
+  "schema_version": 6,
+  "source_normalization_profile": "cpython.call.installer-store+live-version-guard+clear-dominated-selected-field-mutation+concrete-clight-heap.v3",
+  "source_projection_kind": "valid-version-store+live-version-equality-guard+clear-dominated-installer-field-mutations+typed-reachable-cache-state+concrete-install-clear-exec-stmt-load-store+execution-constructed-reachable-state+heap-guard-equivalence+general-args-shared-provider-full-clight-observation+bound-method-expansion-normalization",
+  "status": "guard-selected-call-general-frame-clight-kernel-checked",
+  "value_domain": "python-function-version-frame-entry",
+  "variant_id": "bound-general",
+  "version_cache_ir": {
+    "binding_sha256": "de02ffe997bddc1d95fe4a46cb2733f82c49e09c2c615647461811cce0643bd2",
+    "cache_binding_capability": "call-frame-cache-agreement:bound-general-frame",
+    "cache_binding_semantic_sha256": "7a298036caa4b32651411ce82aae5c6931e0716c6ece413d36dcd1a9b9a008b4",
+    "cache_field_role": "func_version",
+    "cache_offset": 1,
+    "cache_size": 2,
+    "cache_total_size": 3,
+    "cached_value_role": "version",
+    "constructor_initializations": [
+      {
+        "branch_conditions": [
+          "PyDict_GetItemRef ( constr -> fc_globals , & _Py_ID ( __name__ ) , & module ) < 0",
+          "op == NULL"
+        ],
+        "branch_directions": [
+          "false",
+          "false"
+        ],
+        "field_role": "func_code",
+        "invalidation_line": null,
+        "region_semantic_sha256": "326d07dd3437be27618c67cea2da83180faca7a005a9ba657fce8d5534f4aeb2",
+        "source_file": "Objects/funcobject.c",
+        "source_line": 135,
+        "source_order": 123,
+        "source_region": "_PyFunction_FromConstructor",
+        "source_sha256": "ad4fc7488cf44d1369611903f0424106ce5eb31534236e403b4e9245c78346ce",
+        "transition_kind": "constructor-before-version-unset"
+      },
+      {
+        "branch_conditions": [
+          "PyDict_GetItemRef ( globals , & _Py_ID ( __name__ ) , & module ) < 0",
+          "builtins == NULL",
+          "op == NULL"
+        ],
+        "branch_directions": [
+          "false",
+          "false",
+          "false"
+        ],
+        "field_role": "func_code",
+        "invalidation_line": null,
+        "region_semantic_sha256": "472a2b2cbd778691881184ef2c896c3d4193c579da9408028e82e9fcbf6b00b6",
+        "source_file": "Objects/funcobject.c",
+        "source_line": 213,
+        "source_order": 256,
+        "source_region": "PyFunction_NewWithQualName",
+        "source_sha256": "cea0ebf6aea8c9594e381eabfad0129b29afe646ad78b197c3ee6dea654ade57",
+        "transition_kind": "constructor-before-version-unset"
+      },
+      {
+        "branch_conditions": [
+          "PyDict_GetItemRef ( constr -> fc_globals , & _Py_ID ( __name__ ) , & module ) < 0",
+          "op == NULL"
+        ],
+        "branch_directions": [
+          "false",
+          "false"
+        ],
+        "field_role": "vectorcall",
+        "invalidation_line": null,
+        "region_semantic_sha256": "326d07dd3437be27618c67cea2da83180faca7a005a9ba657fce8d5534f4aeb2",
+        "source_file": "Objects/funcobject.c",
+        "source_line": 146,
+        "source_order": 209,
+        "source_region": "_PyFunction_FromConstructor",
+        "source_sha256": "974faab52d49befecb987c7323e39a653b7bcc926fe8c1d071c2d9df62ba17d2",
+        "transition_kind": "constructor-before-version-unset"
+      },
+      {
+        "branch_conditions": [
+          "PyDict_GetItemRef ( globals , & _Py_ID ( __name__ ) , & module ) < 0",
+          "builtins == NULL",
+          "op == NULL"
+        ],
+        "branch_directions": [
+          "false",
+          "false",
+          "false"
+        ],
+        "field_role": "vectorcall",
+        "invalidation_line": null,
+        "region_semantic_sha256": "472a2b2cbd778691881184ef2c896c3d4193c579da9408028e82e9fcbf6b00b6",
+        "source_file": "Objects/funcobject.c",
+        "source_line": 224,
+        "source_order": 326,
+        "source_region": "PyFunction_NewWithQualName",
+        "source_sha256": "974faab52d49befecb987c7323e39a653b7bcc926fe8c1d071c2d9df62ba17d2",
+        "transition_kind": "constructor-before-version-unset"
+      }
+    ],
+    "grammar_id": "cpython.call.version-cache.source-transition.v1",
+    "installer_observed_field_roles": [
+      "func_code",
+      "vectorcall"
+    ],
+    "invalidating_mutations": [
+      {
+        "branch_conditions": [
+          "value == NULL || ! PyCode_Check ( value )",
+          "PySys_Audit ( , , op , , value ) < 0",
+          "nclosure != nfree"
+        ],
+        "branch_directions": [
+          "false",
+          "false",
+          "false"
+        ],
+        "field_role": "func_code",
+        "invalidation_line": 700,
+        "region_semantic_sha256": "5b56e0ce7d7783df7ecfce718fe9608b308ac080c7f9f97e3fe09cffd060b881",
+        "source_file": "Objects/funcobject.c",
+        "source_line": 702,
+        "source_order": 228,
+        "source_region": "func_set_code",
+        "source_sha256": "608c1386dc6c79eb2dd07d6610d1786c49d3270deef1b99fa9fa86a3ff61b93f",
+        "transition_kind": "clear-dominated-field-mutation"
+      },
+      {
+        "branch_conditions": [],
+        "branch_directions": [],
+        "field_role": "vectorcall",
+        "invalidation_line": 455,
+        "region_semantic_sha256": "eceacdc26ed4d9dbc8c6c6fef5f99af3bdb5e9616399c2af9a05aaffd075fc86",
+        "source_file": "Objects/funcobject.c",
+        "source_line": 456,
+        "source_order": 30,
+        "source_region": "PyFunction_SetVectorcall",
+        "source_sha256": "a24ba345718a804b979496ba0240b09f535830abe6df6cda986d701c3ff2b783",
+        "transition_kind": "clear-dominated-field-mutation"
+      }
+    ],
+    "invalidation_binding_capability": "call-frame-version-invalidation",
+    "invalidation_binding_semantic_sha256": "37969ee73c350daa0aeadfa3c4b3ba970d60f4c3982065d073b5c923ab60694e",
+    "live_version_field_role": "func_version",
+    "mutation_scope_kind": "function-runtime-owning-translation-unit",
+    "opcode": "CALL_BOUND_METHOD_GENERAL",
+    "schema_version": 1,
+    "semantic_sha256": "1773fec2700a4ea378c6a4db3aff1a18e5c32b527896b4261be5bae88b831b0a",
+    "source_spans": [
+      {
+        "content_sha256": "75bff5eeeea8a9aeeea22a94008547d1dd15bda05697a9061f80677032c6ec94",
+        "end_line": 4500,
+        "source_file": "Python/bytecodes.c",
+        "start_line": 4500
+      },
+      {
+        "content_sha256": "d572a284f8c17cf5d36ada4164bafd6e7296ce2c8c91cb4f57e327063470be56",
+        "end_line": 1761,
+        "source_file": "Python/specialize.c",
+        "start_line": 1759
+      },
+      {
+        "content_sha256": "c6060b497a0dd0226678c0beacb2dd3b84d3a2d18fdab055fd4f522bcc0ee4a5",
+        "end_line": 1777,
+        "source_file": "Python/specialize.c",
+        "start_line": 1777
+      },
+      {
+        "content_sha256": "46b664589cbf880590e5c04ecb17ec047d704c47f1c0273a69a41e061de2f76c",
+        "end_line": 1779,
+        "source_file": "Python/specialize.c",
+        "start_line": 1779
+      },
+      {
+        "content_sha256": "dc52aa4dd1369f84d00dac8eba39d7196576cdb801494e8806de3e466591a624",
+        "end_line": 1784,
+        "source_file": "Python/specialize.c",
+        "start_line": 1784
+      },
+      {
+        "content_sha256": "f031a8e4604190f1fc5a9a05ce23bf638ab7bae457316b43d674f2f76f58de4f",
+        "end_line": 1793,
+        "source_file": "Python/specialize.c",
+        "start_line": 1793
+      },
+      {
+        "content_sha256": "9b4b72484cf8f979f3e0c47685af5c7405384e55e241e4a2b8c4405453886e60",
+        "end_line": 349,
+        "source_file": "Objects/funcobject.c",
+        "start_line": 349
+      },
+      {
+        "content_sha256": "cad29da7333d1b7c8f7c254de2931517e67d1e2f03bd12fef26ad82472e89096",
+        "end_line": 18,
+        "source_file": "Include/internal/pycore_function.h",
+        "start_line": 18
+      },
+      {
+        "content_sha256": "6668976bedddd5df92514cf93bb8f7b9b62ed8ffd6e0e26cfff1c5d172f5a0e9",
+        "end_line": 19,
+        "source_file": "Include/internal/pycore_function.h",
+        "start_line": 19
+      },
+      {
+        "content_sha256": "0d7a4e938b590c4d63009d3c60eebcac111f2d992e683b501162174a6a3eb037",
+        "end_line": 20,
+        "source_file": "Include/internal/pycore_function.h",
+        "start_line": 20
+      },
+      {
+        "content_sha256": "ad4fc7488cf44d1369611903f0424106ce5eb31534236e403b4e9245c78346ce",
+        "end_line": 135,
+        "source_file": "Objects/funcobject.c",
+        "start_line": 135
+      },
+      {
+        "content_sha256": "974faab52d49befecb987c7323e39a653b7bcc926fe8c1d071c2d9df62ba17d2",
+        "end_line": 146,
+        "source_file": "Objects/funcobject.c",
+        "start_line": 146
+      },
+      {
+        "content_sha256": "cea0ebf6aea8c9594e381eabfad0129b29afe646ad78b197c3ee6dea654ade57",
+        "end_line": 213,
+        "source_file": "Objects/funcobject.c",
+        "start_line": 213
+      },
+      {
+        "content_sha256": "974faab52d49befecb987c7323e39a653b7bcc926fe8c1d071c2d9df62ba17d2",
+        "end_line": 224,
+        "source_file": "Objects/funcobject.c",
+        "start_line": 224
+      },
+      {
+        "content_sha256": "a24ba345718a804b979496ba0240b09f535830abe6df6cda986d701c3ff2b783",
+        "end_line": 456,
+        "source_file": "Objects/funcobject.c",
+        "start_line": 456
+      },
+      {
+        "content_sha256": "608c1386dc6c79eb2dd07d6610d1786c49d3270deef1b99fa9fa86a3ff61b93f",
+        "end_line": 702,
+        "source_file": "Objects/funcobject.c",
+        "start_line": 702
+      }
+    ],
+    "variant_id": "bound-general",
+    "version_cleared": 1,
+    "version_first_valid": 2,
+    "version_unset": 0
+  },
+  "version_cache_ir_binding_sha256": "de02ffe997bddc1d95fe4a46cb2733f82c49e09c2c615647461811cce0643bd2",
+  "version_cache_ir_grammar_id": "cpython.call.version-cache.source-transition.v1",
+  "version_cache_ir_schema_version": 1,
+  "version_cache_ir_semantic_sha256": "1773fec2700a4ea378c6a4db3aff1a18e5c32b527896b4261be5bae88b831b0a"
+}

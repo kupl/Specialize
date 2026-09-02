@@ -1,0 +1,641 @@
+{
+  "branch_residualization_kind": "python-inline-false+instrumentation-false+selected-vectorcall",
+  "ceval_source_file": "Python/ceval.c",
+  "clight_ast_sha256": "b2967d8ed03e0289fb687c1973bb0d234d276a2e5f29f8b83806a5c18b970605",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "27f3acdba9bfd196ba28b98e407ea096d976dc64d3c63583d383a7565722bb38",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "direct_helper_body_sha256": "5b0085fa583ff028acdfc0a9de8b24645c4d2646758542242c91feca9da1a6c5",
+  "direct_helper_end_line": 743,
+  "direct_helper_source_file": "Python/ceval.c",
+  "direct_helper_start_line": 713,
+  "discharged_frontier_contracts": [
+    "generic-vectorcall-steal-agrees-with-generic-call",
+    "periodic-at-end-preserves-call-outcome"
+  ],
+  "evidence_id": "73676e2f2f2b6f45af12b7adba43c7c527e20aa3e672d884cbe204b27e5a5780",
+  "fast_action_body_sha256": "c856882c3fa4b74f5526ff6ff755ecd6576ac2e4bfac269f827ba56b3bf3af46",
+  "fast_action_end_line": 4559,
+  "fast_action_start_line": 4538,
+  "fast_macro_end_line": 4567,
+  "fast_macro_sha256": "3724587695ccafc129167894ec90407dcd8b6840268a21971758d8b89fe7ac19",
+  "fast_macro_start_line": 4560,
+  "frontier_contracts": [],
+  "generic_action_body_sha256": "b0da8a420f18250da49a40e8c450caf9283626e5fd2f96dbe7e6c1b9d941fd22",
+  "generic_action_end_line": 4426,
+  "generic_action_start_line": 4378,
+  "generic_macro_end_line": 4449,
+  "generic_macro_sha256": "99db4f50c4d0d18bd14ca0d25ad81419d175d0636591275bf18d93152f161bec",
+  "generic_macro_start_line": 4448,
+  "generic_path_binding_sha256": "5f8a42d257ad05551f1543cabd1c65c57ce22f57fd4a1ca56c85aa16e5d3d026",
+  "generic_path_predicates": [
+    [
+      "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+      "false"
+    ],
+    [
+      "opcode == INSTRUMENTED_CALL",
+      "false"
+    ]
+  ],
+  "generic_path_semantic_sha256": "a41d5bd716b20e9dd8379a6e6e14ef83a645f80d93b7a4306379f96083dd34c7",
+  "generic_route_source_bindings": [
+    [
+      "generic-transition",
+      "call-generic-selected-non-python",
+      "Python/bytecodes.c",
+      4379,
+      4379,
+      "ec3cfc1b0d2db55711b2d94ab0c652682ba3c94e3126fbd963dabbffbbc5a59c"
+    ],
+    [
+      "generic-transition",
+      "call-generic-selected-non-python",
+      "Python/bytecodes.c",
+      4382,
+      4386,
+      "acc61155b183abf8b40d7fae4f26411f057eb04ec7527ab2831780931e7923f5"
+    ],
+    [
+      "generic-transition",
+      "call-generic-selected-non-python",
+      "Python/bytecodes.c",
+      4389,
+      4391,
+      "dc79c4954666d817242d6a50d320aa97b9156226759d226d1c626f622d60f9e1"
+    ],
+    [
+      "generic-transition",
+      "call-generic-selected-non-python",
+      "Python/bytecodes.c",
+      4412,
+      4412,
+      "56a591b5b0dc32fbbf74a7fdefadd8610ac5274893d542c381cdb00bb52980e7"
+    ],
+    [
+      "generic-transition",
+      "call-generic-selected-non-python",
+      "Python/bytecodes.c",
+      4421,
+      4425,
+      "cfcf9d44607ed38d2a8abac58c82373e3ccfe2b27d13f30729e49629f3d5478c"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-action",
+      "Python/bytecodes.c",
+      163,
+      166,
+      "2119462b8dce97455d5f57a7c73e6ea97b1667c03690a457dbf79bc9481b93e2"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-action",
+      "Python/bytecodes.c",
+      4533,
+      4537,
+      "c5d413f5f4dbdff860a87c3e55e28cd900005d619aaa1c2cf20aa6d60b81d52a"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-action",
+      "Python/bytecodes.c",
+      4539,
+      4559,
+      "b56946ba40f850bea630bc731d11dee348eeb151c0a7dfdd18ae3ff8c1f42472"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-action",
+      "Python/bytecodes.c",
+      4561,
+      4567,
+      "d92d19a17960d2b5917ccf8514894df46b1dfbd8eea84c7d1208ef4f805d3a57"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-action",
+      "Python/bytecodes.c",
+      6417,
+      6419,
+      "8284b01c9e4016da944ba0cf181386e070325b796a0c96181aef2618bcbc5883"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-install-route:0",
+      "Python/specialize.c",
+      1657,
+      1707,
+      "ee26e79786d14cc331f348867f13aef782d9f851b0173f49b96bfaf67e54541c"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-install-route:1",
+      "Python/specialize.c",
+      1710,
+      1753,
+      "717b4a69a99723f06f40e90a69bfcf57a1e3ee831bf0810cdae6cc7773a1fdd3"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-install-route:2",
+      "Python/specialize.c",
+      1829,
+      1872,
+      "b947f46dd05f3ec354fd25f051f6bdc2e70a9c2efe8c967c1d5c8ec1ea4a0467"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-install-route:3",
+      "Python/specialize.c",
+      1875,
+      1914,
+      "28f35898f45cd50dc5b99fe1dc6ca89622ec044d4cc97dfef3aebc21d44db6ad"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      164,
+      165,
+      "80c12701387e1763990c9d30953c25c2bb5616a5f5146bb39c3bdc1bab91266f"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4379,
+      4379,
+      "ec3cfc1b0d2db55711b2d94ab0c652682ba3c94e3126fbd963dabbffbbc5a59c"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4382,
+      4386,
+      "acc61155b183abf8b40d7fae4f26411f057eb04ec7527ab2831780931e7923f5"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4389,
+      4391,
+      "dc79c4954666d817242d6a50d320aa97b9156226759d226d1c626f622d60f9e1"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4412,
+      4412,
+      "56a591b5b0dc32fbbf74a7fdefadd8610ac5274893d542c381cdb00bb52980e7"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4421,
+      4425,
+      "cfcf9d44607ed38d2a8abac58c82373e3ccfe2b27d13f30729e49629f3d5478c"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4534,
+      4536,
+      "24ffa4bd01b2be85bca1a1967226956841e344b91f99867f9a08695e711feda0"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4541,
+      4541,
+      "1f2f2dda4851c97988d2e0859a9cea27beae2f88a17b1aca4223a5bf8be20fd8"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4543,
+      4547,
+      "acc61155b183abf8b40d7fae4f26411f057eb04ec7527ab2831780931e7923f5"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4549,
+      4549,
+      "da1aaf7e0a0384c4caa0748bf9cf743179c94bdc1ea41f11da38137ee5912562"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4554,
+      4558,
+      "cfcf9d44607ed38d2a8abac58c82373e3ccfe2b27d13f30729e49629f3d5478c"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      4562,
+      4567,
+      "825e11cf681c222a0d42b9ffca91b740550ec90909a14915311e6cbedc38998b"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/bytecodes.c",
+      6418,
+      6418,
+      "9f52c30a457acc050a34036343054b24bb1a5c29cc99987bb237c652428f27ac"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1659,
+      1666,
+      "5d3d04f4f27100ebee0ace227849cd2dcfdd76065db38cc8fab0069df5aa4a3b"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1668,
+      1670,
+      "d4d2b0dc363984f25889dc17757677f57032acca569a7e865b6e137244b9acb9"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1672,
+      1674,
+      "dc2b94d9324f2e4e969c334251f030d2758fc915b1fc85b9db517ecfc94b9f3c"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1677,
+      1679,
+      "775e2c95462c17c0514b7891f28b5413f03801482ba461af5ac5b3b73ef6ab0a"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1683,
+      1683,
+      "a9c4155ff28da0529830763a430d6cdc61613a7b230263469876d325194156ed"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1686,
+      1692,
+      "3f5584882e0c67666325163dd491d0f77ed1fb7b92b0d245b1bef37db181c97e"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1694,
+      1694,
+      "ff4f7c084717456122730ef1bd55a5d3841ead6e7485660b076f598124fd17ac"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1696,
+      1700,
+      "31fcce5411d05348735cfac5e88a62fe577924edd34a2a149cea0bcacf856ac7"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1702,
+      1702,
+      "6c97fed61c632e676223fd491adc3c7882ded7e733f6295702d838b460c88e60"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1705,
+      1706,
+      "ae1f79d18ba36134db8f6b1d51df980bde406a81367dcdac581aa166e1c5a5e4"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1713,
+      1713,
+      "7fb7dfcc627fc0c84bd3d12685b5a8c21cce095d47a20ed5278fc4971d434eea"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1716,
+      1719,
+      "e76e876bbc203573958ae3bd3e4343b21e0e79fb8bc9ee78cd9ae9f8756f7084"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1721,
+      1722,
+      "e8c32c31af4efdbb56b21477b2cb02b676a82cd6d688132130d943aae1039613"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1724,
+      1727,
+      "677cd0715549ea2b2bfbad57ca0f8750056ea38bdeb8a5753279a68d356d0a76"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1729,
+      1736,
+      "fda443746e7a1fe822136ad6c0736dd4a6eb0f431caf8cd08eccde2b2469b55e"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1739,
+      1740,
+      "a4254eafb95c257a4ab8bb757d6825637bbc164fd2348632b1a16c5cd3513828"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1742,
+      1744,
+      "f48573ebcc7f3e131e3b9f12a38be83b2fafd68fb9729468d38ca1b6748ce515"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1746,
+      1748,
+      "aeed107c812bd363c37e97855ef44e87f033cb15f2b35ea3556a55ede758b220"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1751,
+      1752,
+      "ae1f79d18ba36134db8f6b1d51df980bde406a81367dcdac581aa166e1c5a5e4"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1831,
+      1833,
+      "4e7f522fb685d93da86a9f63e1e13d1e6f0b751e2085484afb0317f803396b5d"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1835,
+      1835,
+      "a15836f7b3a7154b8e6ccc404faddab9b96851420eec26d5455715fc903c4f10"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1838,
+      1841,
+      "e608e9954f656473f158ab2dcbcdfde9033e1b3cc454e84de1567448ca751055"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1844,
+      1847,
+      "0b29e9ce48deae99ac4f849ca195c6d654557cc0d7344f06eb7d36fe5fb20068"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1849,
+      1850,
+      "a8f73dc9bee1fe5acc312728b2d38b4af1b4b89aa3d830bdddb32edfcf8079ab"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1852,
+      1853,
+      "0256616270a93b365b0fc2b6abea61da05904affca995a609a3711556c48cb95"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1855,
+      1858,
+      "e18b53246650dbea4b64c76f56b3ee5c3fa4246ae90005ddc1013a8be33d4ed0"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1861,
+      1862,
+      "72285e039e534b8e84f99fe158684516b1c36403db4c26c8fd839d1b660c0dac"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1864,
+      1866,
+      "c61b4ffba3a908d37ec546d09fc402ea3d02675048d2d2fc223ec60c787f4d4a"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1869,
+      1870,
+      "a839587721846cac2b3e3f8e3ebf0550a515e36fe267fe095a221902a3696e20"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1877,
+      1877,
+      "fa6d1c4739976ee8bafd41048fec7c6717d534584378c7822d9202106354bf28"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1879,
+      1881,
+      "e61862e25762cd8e09f0d1d1b99a469bba901869792a015c8abea3036e4843a8"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1883,
+      1884,
+      "1cfb312b3f5f601029a5dc8d721f29185141a76a6c13655005c62d9755f69a1c"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1886,
+      1887,
+      "f06149bbafa5f9770f82dadeb452820725373071afb1b2bf3ad9bc27659b9262"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1889,
+      1890,
+      "8ddd85f5d5242d71b068fd5f985ddbc2e332afca9a6c87ca1366401983b47e2a"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1892,
+      1894,
+      "4ac9ea580c3a937916e2a4c60a65fec972b4c7a1f0fede0a7919fab8ce46f79b"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1897,
+      1900,
+      "a5d960581e85b6053ae0b781075028d870765cd338841e424ea6e530e484f78c"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1903,
+      1904,
+      "29db75cf133b8b01d98b62ea8283b3c8bb1046a84398f860e5b6a2947fde3734"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1908,
+      1909,
+      "19e9cc44a85b02b1efddd36be7ce63ec6f7478bc2a22f15d6caa51536378b624"
+    ],
+    [
+      "specialization-context",
+      "call-non-python-context",
+      "Python/specialize.c",
+      1911,
+      1912,
+      "216f5a708f87b6e54de9a8bcb9c41c00c90f975e2e5d18ae12a80b1c778eef83"
+    ]
+  ],
+  "helper": null,
+  "instrumentation_false_branch_sha256": "649943c53a15563dc4e5e991fa12a46eb01569b98fc7f6e89cfb59d4cf4c145f",
+  "instrumentation_helper_body_sha256": "ac89703140ed163197faa96cbecc141c334dd8b1be955962baddead4b083a064",
+  "instrumentation_helper_end_line": 802,
+  "instrumentation_helper_start_line": 755,
+  "macro_effect_semantic_sha256": "7beda75681d710d9033016e9371e85bb354292d6553903fc12cda5dfe6ac31ee",
+  "macro_effect_source_witness_sha256": "475fa7af2148dc77e099ff6393abc65c9d3a6c959f2fadbf69df8cfa301dd7fe",
+  "observation_model_id": "cpython.call.guard-selected-non-python-vectorcall-observation.v1",
+  "operation": "non-python-call-with-vectorcall-and-periodic-effects",
+  "periodic_body_sha256": "a690bcba2b940874545842cd1d26fd300d530964dc43803884617bba1b9bfa4e",
+  "periodic_end_line": 166,
+  "periodic_prelude_atoms": [],
+  "periodic_provider": "check_periodics_at_end",
+  "periodic_shape": "direct-provider-error-check",
+  "periodic_start_line": 162,
+  "periodic_uop": "_CHECK_PERIODIC_AT_END",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedNonPythonCallClightCertificate",
+  "rocq_certificate_sha256": "9380cb60c70117ecee99732099c3306f126cb66f89ae48f21e05af3f77bcbea6",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_function": "extracted_fast_guard_selected_non_python_call_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_non_python_call_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_non_python_call_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_non_python_call_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_non_python_call_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_non_python_call_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_non_python_call_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_non_python_call_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_CHECK_IS_NOT_PY_CALLABLE",
+      [
+        2
+      ],
+      "Python/bytecodes.c",
+      4533,
+      "710d6751541341e3b8e82a311e5ddcbf8b8f9545330a427405f19e6781b886c7",
+      "PyFunction_Check ( callable_o )"
+    ],
+    [
+      "_CHECK_IS_NOT_PY_CALLABLE",
+      [
+        2
+      ],
+      "Python/bytecodes.c",
+      4533,
+      "710d6751541341e3b8e82a311e5ddcbf8b8f9545330a427405f19e6781b886c7",
+      "Py_TYPE ( callable_o ) == & PyMethod_Type"
+    ]
+  ],
+  "schema_version": 2,
+  "selected_helper_core_sha256": "241f1e8c506d64d57bfba65619f24ba83c570f2051a74d06a95423a46efc0580",
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.call.non-python-selected-vectorcall-core+argument-shift+common-periodic-suffix.v1",
+  "source_projection_kind": "source-normalized-identical+same-argument-shift+direct-provider-error-check+result+exception+trace+memory+temporary-environment+statement-outcome",
+  "status": "guard-selected-non-python-call-clight-kernel-checked",
+  "value_domain": "non-python-general-vectorcall",
+  "variant_id": "general-vectorcall"
+}

@@ -35,6 +35,7 @@ from .generic_path_ir import GenericPathIR
 from .ir import SpecializationRule
 from .opaque_binary_call_compcert import (
     GuardSelectedOpaqueBinaryCallRoute,
+    OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION,
     OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION,
     OPAQUE_BINARY_PYOBJECT_PAIR_ABI,
     OPAQUE_BINARY_PYSETOBJECT_FIRST_ABI,
@@ -62,30 +63,21 @@ OPAQUE_MEMBERSHIP_GENERIC_POSTLUDE_SOURCE_PROTOCOL = (
     "selected-sq-contains+zero-or-one-wrapper-leaf+negative-error-no-pop+"
     "xor-oparg-boolean+retained-inputs+two-pops"
 )
+OPAQUE_MEMBERSHIP_CONSUMING_FAST_POSTLUDE_SOURCE_PROTOCOL = (
+    "direct-or-one-wrapper-leaf+decref-inputs+negative-error+"
+    "xor-oparg-boolean+action-consumes-two"
+)
+OPAQUE_MEMBERSHIP_CONSUMING_GENERIC_POSTLUDE_SOURCE_PROTOCOL = (
+    "selected-sq-contains+zero-or-one-wrapper-leaf+decref-inputs+"
+    "negative-error+xor-oparg-boolean+action-consumes-two"
+)
 
 
-def supports_guard_selected_opaque_membership_call(
+def _membership_result_observation_kind(
     rule: SpecializationRule,
-    evidence: ConstructionEvidence | None,
-) -> bool:
-    """Recognize membership by source/effect shape, not opcode spelling."""
+) -> str | None:
+    """Classify retained versus consuming membership from RuleIR shape."""
 
-    if (
-        evidence is None
-        or evidence.evidence_kind != "contains-op-construction"
-        or not construction_evidence_is_coherent(evidence, rule)
-        or rule.family != "CONTAINS_OP"
-        or rule.deopt.target != "CONTAINS_OP"
-        or rule.fast_action.kind != "uop"
-        or rule.fast_action.helper is not None
-        or rule.fast_action.semantic_operation is not None
-        or len(rule.fast_action.inputs) != 2
-        or len(rule.fast_action.outputs) != 3
-        or len(rule.guards) != 1
-        or rule.guards[0].stack_offsets != (0,)
-        or rule.guards[0].exit_kind not in {"EXIT_IF", "DEOPT_IF"}
-    ):
-        return False
     body = rule.fast_action.body
     direct_results = tuple(re.finditer(
         r"\bint\s+res\s*=\s*"
@@ -104,18 +96,60 @@ def supports_guard_selected_opaque_membership_call(
         and getattr(getattr(part, "stack", None), "inputs", ())
         and not getattr(getattr(part, "stack", None), "outputs", ())
     )
-    return bool(
+    common = bool(
         len(direct_results) == 1
         and "res < 0" in body
-        and "ERROR_NO_POP" in body
         and "res ^ oparg" in body
         and "PyStackRef_True" in body
         and "PyStackRef_False" in body
-        and "INPUTS_DEAD" in body
-        and action_effects == (("ERROR_NO_POP", "python_exception"),)
         and len(rule.runtime_effects) == 1
-        and len(cleanup) == 2
     )
+    if not common:
+        return None
+    if (
+        len(rule.fast_action.outputs) == 3
+        and "ERROR_NO_POP" in body
+        and "INPUTS_DEAD" in body
+        and "DECREF_INPUTS" not in body
+        and action_effects == (("ERROR_NO_POP", "python_exception"),)
+        and len(cleanup) == 2
+    ):
+        return OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION
+    if (
+        len(rule.fast_action.outputs) == 1
+        and "DECREF_INPUTS" in body
+        and "ERROR_IF" in body
+        and "ERROR_NO_POP" not in body
+        and "INPUTS_DEAD" not in body
+        and action_effects == (("ERROR_IF", "python_exception"),)
+        and not cleanup
+    ):
+        return OPAQUE_BINARY_CONSUMING_MEMBERSHIP_INT_OBSERVATION
+    return None
+
+
+def supports_guard_selected_opaque_membership_call(
+    rule: SpecializationRule,
+    evidence: ConstructionEvidence | None,
+) -> bool:
+    """Recognize membership by source/effect shape, not opcode spelling."""
+
+    if (
+        evidence is None
+        or evidence.evidence_kind != "contains-op-construction"
+        or not construction_evidence_is_coherent(evidence, rule)
+        or rule.family != "CONTAINS_OP"
+        or rule.deopt.target != "CONTAINS_OP"
+        or rule.fast_action.kind != "uop"
+        or rule.fast_action.helper is not None
+        or rule.fast_action.semantic_operation is not None
+        or len(rule.fast_action.inputs) != 2
+        or len(rule.guards) != 1
+        or rule.guards[0].stack_offsets != (0,)
+        or rule.guards[0].exit_kind not in {"EXIT_IF", "DEOPT_IF"}
+    ):
+        return False
+    return _membership_result_observation_kind(rule) is not None
 
 
 def _source_fragment(
@@ -210,8 +244,10 @@ def _extract_route(
 ) -> GuardSelectedOpaqueBinaryCallRoute:
     if not supports_guard_selected_opaque_membership_call(rule, evidence):
         raise CompCertBridgeError(
-            "rule lacks a retained opaque membership call shape"
+            "rule lacks a supported opaque membership call shape"
         )
+    observation_kind = _membership_result_observation_kind(rule)
+    assert observation_kind is not None
     rebuilt = contains_op_construction_evidence(rule, report)
     if rebuilt != evidence:
         raise CompCertBridgeError(
@@ -224,7 +260,7 @@ def _extract_route(
         != "membership-with-protocol-effects"
         or generic_path.value_domain != "contains-op-construction"
         or generic_path.input_arity != 2
-        or generic_path.output_arity != 3
+        or generic_path.output_arity != len(rule.fast_action.outputs)
         or generic_path.diagnostics != ("relational-c-evidence-required",)
     ):
         raise CompCertBridgeError(
@@ -252,18 +288,41 @@ def _extract_route(
     )
     fast_normalized = _normalized_c_fragment(fast_fragment)
     generic_normalized = _normalized_c_fragment(generic_fragment)
-    if not (
+    common_normalization = bool(
         f"intres={fast_entry}(" in fast_normalized
-        and "if(res<0){ERROR_NO_POP();}" in fast_normalized
         and "b=(res^oparg)?PyStackRef_True:PyStackRef_False;"
         in fast_normalized
         and f"intres={report.generic_step.helper_call}("
         in generic_normalized
-        and "if(res<0){ERROR_NO_POP();}" in generic_normalized
         and "b=(res^oparg)?PyStackRef_True:PyStackRef_False;"
         in generic_normalized
         and rule.fast_action.source_line in {fast_start, fast_start + 1}
-    ):
+    )
+    if observation_kind == OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION:
+        postlude_normalization = bool(
+            "if(res<0){ERROR_NO_POP();}" in fast_normalized
+            and "if(res<0){ERROR_NO_POP();}" in generic_normalized
+            and "INPUTS_DEAD();" in fast_normalized
+            and "INPUTS_DEAD();" in generic_normalized
+        )
+        fast_postlude_protocol = (
+            OPAQUE_MEMBERSHIP_FAST_POSTLUDE_SOURCE_PROTOCOL
+        )
+        generic_postlude_protocol = (
+            OPAQUE_MEMBERSHIP_GENERIC_POSTLUDE_SOURCE_PROTOCOL
+        )
+    else:
+        postlude_normalization = bool(
+            "DECREF_INPUTS();ERROR_IF(res<0);" in fast_normalized
+            and "DECREF_INPUTS();ERROR_IF(res<0);" in generic_normalized
+        )
+        fast_postlude_protocol = (
+            OPAQUE_MEMBERSHIP_CONSUMING_FAST_POSTLUDE_SOURCE_PROTOCOL
+        )
+        generic_postlude_protocol = (
+            OPAQUE_MEMBERSHIP_CONSUMING_GENERIC_POSTLUDE_SOURCE_PROTOCOL
+        )
+    if not common_normalization or not postlude_normalization:
         raise CompCertBridgeError(
             "membership fast/generic result normalization changed"
         )
@@ -458,9 +517,7 @@ def _extract_route(
         source_variant=OPAQUE_MEMBERSHIP_SOURCE_VARIANT,
         selected_leaf=selected_leaf,
         fast_entry_symbol=fast_entry,
-        result_observation_kind=(
-            OPAQUE_BINARY_MEMBERSHIP_INT_OBSERVATION
-        ),
+        result_observation_kind=observation_kind,
         call_abi_profile=call_abi,
         fast_source_file=rule.source.file,
         fast_source_line=rule.fast_action.source_line,
@@ -483,12 +540,8 @@ def _extract_route(
             "branch-path": path.branch_path_hash,
             "source-rule": evidence.source_rule_binding_sha256,
         }),
-        fast_postlude_source_protocol=(
-            OPAQUE_MEMBERSHIP_FAST_POSTLUDE_SOURCE_PROTOCOL
-        ),
-        generic_postlude_source_protocol=(
-            OPAQUE_MEMBERSHIP_GENERIC_POSTLUDE_SOURCE_PROTOCOL
-        ),
+        fast_postlude_source_protocol=fast_postlude_protocol,
+        generic_postlude_source_protocol=generic_postlude_protocol,
     )
 
 

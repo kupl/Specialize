@@ -464,7 +464,6 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             theorem_name=_GENERIC_THEOREM,
             certificate_kind="ProofObligations+GenericPathIR",
             generated_markers=(
-                "Definition extracted_kind : compare_kind",
                 "Definition extracted_semantics : CPythonSpecialization.Semantics",
                 "Theorem extracted_guard_sufficient",
             ),
@@ -484,6 +483,22 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     generated_markers=(
                         "Definition generic_path_binding_sha256",
                         "unfold contextual_refinement, extracted_generic",
+                    ),
+                    dependency_kernel_artifact=_GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    theorem_source=_GENERIC_SOURCE,
+                    theorem_name=_GENERIC_THEOREM,
+                    generated_markers=(
+                        "Definition extracted_checked_clight_pair",
+                        "Definition operand_projection_kind",
+                        "Definition selector_projection_kind",
+                        "Definition resource_preconditions : list string",
+                        "selected_generic_resource_precondition_holds",
+                        "generated_success_only_mixed_binary_postlude_valid",
+                        "generated_success_only_mixed_binary_postlude",
+                        "extracted_action_execution_agreement",
+                        "Theorem extracted_conditional_contextual_refinement",
                     ),
                     dependency_kernel_artifact=_GENERIC_KERNEL,
                 ),
@@ -875,6 +890,51 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     ),
                     dependency_kernel_artifact=_GENERIC_KERNEL,
                 ),
+                TheoremVariant(
+                    theorem_source=_GENERIC_SOURCE,
+                    theorem_name=_GENERIC_THEOREM,
+                    generated_markers=(
+                        "Definition selected_source_observation",
+                        "Definition source_normalization_profile",
+                        "Definition canonical_postlude_profile",
+                        "Definition extracted_checked_clight_pair",
+                        "Definition extracted_clight_relational_witness",
+                        "Definition extracted_generated_postlude_receipt",
+                        "generated_store_subscr_postlude_valid",
+                        "Theorem extracted_generated_postlude_valid_checked",
+                        "Definition extracted_observable_postlude",
+                        "opaque_generic_outside_guard : Outcome",
+                        "Definition selected_macro",
+                        "extracted_action_execution_agreement",
+                        "Theorem extracted_guarded_refinement",
+                    ),
+                    dependency_kernel_artifact=_GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    theorem_source=_GENERIC_SOURCE,
+                    theorem_name=_GENERIC_THEOREM,
+                    generated_markers=(
+                        "Definition fast_cell_reader",
+                        "Definition generic_cell_reader",
+                        "Definition index_projection_kind",
+                        "Definition cell_projection_kind",
+                        "Definition ownership_projection_kind",
+                        "Definition source_normalization_profile",
+                        "Definition canonical_postlude_profile",
+                        "Definition extracted_checked_clight_pair",
+                        "Definition extracted_clight_relational_witness",
+                        "Definition extracted_generated_postlude_receipt",
+                        "generated_success_only_retained_binary_postlude_valid",
+                        "generated_success_only_retained_binary_postlude",
+                        "Theorem extracted_generated_postlude_valid_checked",
+                        "Theorem extracted_observable_postlude_stack_shape",
+                        "opaque_generic_outside_guard : Outcome",
+                        "Definition selected_macro",
+                        "extracted_action_execution_agreement",
+                        "Theorem extracted_guarded_refinement",
+                    ),
+                    dependency_kernel_artifact=_GENERIC_KERNEL,
+                ),
             ),
         )
     if template_id == "subscript.python-getitem-frame.v1":
@@ -1038,7 +1098,7 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             certificate_kind="ProofObligations+GenericPathIR",
             generated_markers=(
                 "Definition extracted_dispatch",
-                "dispatch_load_global extracted_kind",
+                "Theorem extracted_conditional_contextual_refinement",
             ),
             dependency_kernel_artifact=_GENERIC_KERNEL,
             theorem_variants=(
@@ -1065,6 +1125,27 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     ),
                     dependency_kernel_artifact=_GENERIC_KERNEL,
                 ),
+                TheoremVariant(
+                    theorem_source=_GENERIC_SOURCE,
+                    theorem_name=_GENERIC_THEOREM,
+                    generated_markers=(
+                        "Definition selected_source_profile",
+                        "Definition selected_namespace",
+                        "Definition source_normalization_profile",
+                        "Definition extracted_checked_clight_pair",
+                        "Definition extracted_clight_relational_witness",
+                        "Definition extracted_observable_postlude",
+                        "Definition retained_context_frontiers",
+                        "opaque_generic_outside_guard : Outcome",
+                        "Definition selected_macro",
+                        "Theorem "
+                        "extracted_selected_action_execution_agreement",
+                        "Theorem extracted_guarded_refinement",
+                        "Theorem "
+                        "extracted_conditional_contextual_refinement",
+                    ),
+                    dependency_kernel_artifact=_GENERIC_KERNEL,
+                ),
             ),
         )
     if template_id == "mutation.store-subscr-direct.v1":
@@ -1077,8 +1158,8 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             theorem_name=_GENERIC_THEOREM,
             certificate_kind="ProofObligations+GenericPathIR",
             generated_markers=(
-                "Definition extracted_dispatch",
-                "dispatch_store_subscr extracted_kind",
+                "Definition extracted_proof_obligations",
+                "extracted_conditional_contextual_refinement",
             ),
             dependency_kernel_artifact=_GENERIC_KERNEL,
             theorem_variants=(
@@ -1104,6 +1185,17 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                         "Definition generic_path_binding_sha256",
                         "unfold extracted_dispatch, dispatch_store_subscr, "
                         "extracted_generic",
+                    ),
+                    dependency_kernel_artifact=_GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    theorem_source=_GENERIC_SOURCE,
+                    theorem_name=_GENERIC_THEOREM,
+                    generated_markers=(
+                        "Definition extracted_checked_clight_pair",
+                        "GeneratedStoreSubscrPostludeReceipt",
+                        "CPythonSpecialization."
+                        "conditional_contextual_refinement",
                     ),
                     dependency_kernel_artifact=_GENERIC_KERNEL,
                 ),
@@ -1152,6 +1244,17 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     generated_markers=(
                         "Definition extracted_checked_clight_pair",
                         "generated_retained_membership_postlude",
+                        "CPythonSpecialization."
+                        "conditional_contextual_refinement",
+                    ),
+                    dependency_kernel_artifact=_GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    theorem_source=_GENERIC_SOURCE,
+                    theorem_name=_GENERIC_THEOREM,
+                    generated_markers=(
+                        "Definition extracted_checked_clight_pair",
+                        "generated_consuming_membership_postlude",
                         "CPythonSpecialization."
                         "conditional_contextual_refinement",
                     ),
@@ -1528,8 +1631,7 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             theorem_name=_GENERIC_THEOREM,
             certificate_kind="ProofObligations+GenericPathIR",
             generated_markers=(
-                "dispatch_control ",
-                "(extracted_jit input) (extracted_state input)",
+                "CPythonSpecialization.ProofObligations",
             ),
             dependency_kernel_artifact=_GENERIC_KERNEL,
             theorem_variants=(
@@ -1541,6 +1643,8 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                         "CPythonControlFlow.dispatch_control_matches_generic"
                     ),
                     generated_markers=(
+                        "dispatch_control ",
+                        "(extracted_jit input) (extracted_state input)",
                         "apply dispatch_control_matches_generic",
                         "apply source_installation_sound",
                     ),
@@ -1552,11 +1656,39 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     theorem_source=_GENERIC_SOURCE,
                     theorem_name=_GENERIC_THEOREM,
                     generated_markers=(
+                        "dispatch_control ",
+                        "(extracted_jit input) (extracted_state input)",
                         "Definition generic_path_binding_sha256",
                         "unfold extracted_dispatch, dispatch_control, "
                         "extracted_generic",
                     ),
                     dependency_kernel_artifact=_GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    theorem_source=(
+                        "tools/cpython_specialize/compcert/"
+                        "CompCertIdenticalActionObservation.v"
+                    ),
+                    theorem_name=(
+                        "checked_identical_action_pair_observation_agreement"
+                    ),
+                    generated_markers=(
+                        "Definition generic_path_binding_sha256",
+                        "Definition extracted_checked_clight_pair",
+                        "Definition extracted_clight_relational_witness :=",
+                        "Definition extracted_action_globalenv",
+                        "fn_body (ciap_fast_function",
+                        "fn_body (ciap_generic_function",
+                        "observed_trace : Events.trace",
+                        "observed_memory : Memory.Mem.mem",
+                        "opaque_generic_outside_guard : Outcome",
+                        "exact (extracted_clight_relational_witness",
+                        "CPythonSpecialization.conditional_contextual_refinement",
+                    ),
+                    dependency_kernel_artifact=(
+                        "tools/cpython_specialize/compcert/"
+                        "CompCertIdenticalActionObservation.vo"
+                    ),
                 ),
             ),
         )
@@ -1684,7 +1816,7 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             theorem_source=_GENERIC_SOURCE,
             theorem_name=_GENERIC_THEOREM,
             certificate_kind="ProofObligations+GenericPathIR",
-            generated_markers=("Definition extracted_dispatch",),
+            generated_markers=("Definition extracted_semantics",),
             dependency_kernel_artifact=_GENERIC_KERNEL,
             theorem_variants=(
                 TheoremVariant(
@@ -1775,7 +1907,7 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             theorem_source=_GENERIC_SOURCE,
             theorem_name=_GENERIC_THEOREM,
             certificate_kind="ProofObligations+GenericPathIR",
-            generated_markers=("dispatch_purpose ",),
+            generated_markers=("Definition extracted_semantics",),
             dependency_kernel_artifact=_GENERIC_KERNEL,
             theorem_variants=(
                 TheoremVariant(
@@ -1792,6 +1924,28 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                      "unfold extracted_dispatch, dispatch_purpose, "
                      "extracted_generic"),
                     _GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    (
+                        "tools/cpython_specialize/compcert/"
+                        "CompCertIdenticalActionObservation.v"
+                    ),
+                    "constant_false_branch_execution_agreement",
+                    (
+                        "ClightBigstep.exec_stmt",
+                        (
+                            "extracted_guard_selected_non_python_call_"
+                            "projection"
+                        ),
+                        (
+                            "CPythonSpecialization."
+                            "conditional_contextual_refinement"
+                        ),
+                    ),
+                    (
+                        "tools/cpython_specialize/compcert/"
+                        "CompCertIdenticalActionObservation.vo"
+                    ),
                 ),
             ),
         )
@@ -1865,6 +2019,34 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     "sequential/cpython_call/CallKw.vo",
                 ),
             )
+        compcert_variants = (
+            ()
+            if python_path
+            else (
+                TheoremVariant(
+                    (
+                        "tools/cpython_specialize/compcert/"
+                        "CompCertIdenticalActionObservation.v"
+                    ),
+                    "constant_false_branch_execution_agreement",
+                    (
+                        "ClightBigstep.exec_stmt",
+                        (
+                            "extracted_guard_selected_non_python_call_"
+                            "projection"
+                        ),
+                        (
+                            "CPythonSpecialization."
+                            "conditional_contextual_refinement"
+                        ),
+                    ),
+                    (
+                        "tools/cpython_specialize/compcert/"
+                        "CompCertIdenticalActionObservation.vo"
+                    ),
+                ),
+            )
+        )
         return TemplateSoundness(
             schema_version=TEMPLATE_SOUNDNESS_SCHEMA_VERSION,
             template_id=template_id,
@@ -1873,9 +2055,9 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             theorem_source=_GENERIC_SOURCE,
             theorem_name=_GENERIC_THEOREM,
             certificate_kind="ProofObligations+GenericPathIR",
-            generated_markers=("Definition extracted_dispatch",),
+            generated_markers=("Definition extracted_semantics",),
             dependency_kernel_artifact=_GENERIC_KERNEL,
-            theorem_variants=legacy_variants + (
+            theorem_variants=legacy_variants + compcert_variants + (
                 TheoremVariant(
                     _GENERIC_SOURCE,
                     _GENERIC_THEOREM,
@@ -1895,7 +2077,7 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
             theorem_source=_GENERIC_SOURCE,
             theorem_name=_GENERIC_THEOREM,
             certificate_kind="ProofObligations+GenericPathIR",
-            generated_markers=("dispatch_call_ex_non_py",),
+            generated_markers=("Definition extracted_semantics",),
             dependency_kernel_artifact=_GENERIC_KERNEL,
             theorem_variants=(
                 TheoremVariant(
@@ -1912,6 +2094,28 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                      "unfold extracted_dispatch, dispatch_call_ex_non_py, "
                      "extracted_generic"),
                     _GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    (
+                        "tools/cpython_specialize/compcert/"
+                        "CompCertIdenticalActionObservation.v"
+                    ),
+                    "constant_false_branch_execution_agreement",
+                    (
+                        "ClightBigstep.exec_stmt",
+                        (
+                            "extracted_guard_selected_non_python_call_"
+                            "projection"
+                        ),
+                        (
+                            "CPythonSpecialization."
+                            "conditional_contextual_refinement"
+                        ),
+                    ),
+                    (
+                        "tools/cpython_specialize/compcert/"
+                        "CompCertIdenticalActionObservation.vo"
+                    ),
                 ),
             ),
         )
@@ -2009,6 +2213,18 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     generated_markers=(
                         "Definition generic_path_binding_sha256",
                         "unfold contextual_refinement, extracted_generic",
+                    ),
+                    dependency_kernel_artifact=_GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    theorem_source=_GENERIC_SOURCE,
+                    theorem_name=_GENERIC_THEOREM,
+                    generated_markers=(
+                        "Definition compcert_evidence_id",
+                        "Definition output_order_projection_kind",
+                        "selected_sequence_runtime_profile_holds",
+                        "extracted_action_execution_agreement",
+                        "Theorem extracted_conditional_contextual_refinement",
                     ),
                     dependency_kernel_artifact=_GENERIC_KERNEL,
                 ),
@@ -2192,6 +2408,31 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     "exact extracted_conditional_contextual_refinement",
                 )
             )
+            compcert_variants = (
+                (
+                    TheoremVariant(
+                        theorem_source=_GENERIC_SOURCE,
+                        theorem_name=_GENERIC_THEOREM,
+                        generated_markers=(
+                            "Definition selected_source_profile",
+                            "Definition retained_context_frontiers",
+                            "Definition owner_transition",
+                            "Definition extracted_checked_clight_pair",
+                            "Definition extracted_clight_relational_witness",
+                            "Definition extracted_observable_postlude",
+                            "opaque_generic_outside_guard : Outcome",
+                            "extracted_action_execution_agreement",
+                            "Theorem extracted_guarded_refinement",
+                        ),
+                        dependency_kernel_artifact=_GENERIC_KERNEL,
+                    ),
+                )
+                if template_id in {
+                    "load-attr.method-descriptor-cache.v1",
+                    "load-attr.class-descriptor-cache.v1",
+                }
+                else ()
+            )
             theorem_variants = (
                 TheoremVariant(
                     theorem_source=source,
@@ -2205,6 +2446,7 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     generated_markers=source_markers,
                     dependency_kernel_artifact=_GENERIC_KERNEL,
                 ),
+                *compcert_variants,
             )
         base_markers = (
             ("Definition extracted_semantics",)
@@ -2408,6 +2650,24 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     ),
                     _GENERIC_KERNEL,
                 ),
+                TheoremVariant(
+                    _GENERIC_SOURCE,
+                    _GENERIC_THEOREM,
+                    (
+                        "Definition selected_source_profile",
+                        "Definition source_normalization_profile",
+                        "Definition extracted_checked_clight_pair",
+                        "Definition extracted_clight_relational_witness",
+                        "Definition extracted_observable_postlude",
+                        "Definition retained_context_frontiers",
+                        "Definition owner_transition",
+                        "opaque_generic_outside_guard : Outcome",
+                        "Definition selected_macro",
+                        "extracted_action_execution_agreement",
+                        "Theorem extracted_guarded_refinement",
+                    ),
+                    _GENERIC_KERNEL,
+                ),
             ),
         ),
         "store-attr.versioned-mutation.v1": (
@@ -2461,6 +2721,24 @@ def _entry_for(template_id: str, claim_kind: ProofClaimKind) -> TemplateSoundnes
                     ("Definition generic_path_binding_sha256",
                      "unfold extracted_dispatch, dispatch_with_hint, "
                      "extracted_generic"),
+                    _GENERIC_KERNEL,
+                ),
+                TheoremVariant(
+                    _GENERIC_SOURCE,
+                    _GENERIC_THEOREM,
+                    (
+                        "Definition selected_source_profile",
+                        "Definition source_normalization_profile",
+                        "Definition extracted_checked_clight_pair",
+                        "Definition extracted_clight_relational_witness",
+                        "Definition extracted_observable_postlude",
+                        "Definition retained_context_frontiers",
+                        "Definition mutation_normalization",
+                        "Definition event_observation",
+                        "opaque_generic_outside_guard : Outcome",
+                        "Theorem extracted_selected_action_execution_agreement",
+                        "Theorem extracted_guarded_refinement",
+                    ),
                     _GENERIC_KERNEL,
                 ),
             ),

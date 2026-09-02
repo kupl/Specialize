@@ -1,0 +1,124 @@
+{
+  "branch_residualization_kind": "virtual-false-then-self-true",
+  "clight_ast_sha256": "d486ef9a9b22968f99b527dd1b90b7df8ed618c562ea89234b20c2de41a44544",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "8878b177a10b88930cb515c82099212e94f72e839c5915aafe38b239b8d75ae3",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "evidence_id": "4bc73c26f78d760923780a7a4b0f4a1535bdfed43267e52c032d725bbe274497",
+  "fast_body_sha256": "1d7bdb136684cac18fd281b1a2328854c8f2cd53098d84996dbdcef35efbfc0f",
+  "fast_source_line": 3760,
+  "frontier_contracts": [
+    "the runtime object's current type slots correspond to the type whose source installation path selected the opcode"
+  ],
+  "generic_path_binding_sha256": "887d908ac8e12c0a57220b23de10ffd4d3cbd7783f7d476c33d39e4b5980f5e0",
+  "generic_path_semantic_sha256": "1b4ebb16bb4951182acf28ae17ad05f6e1865ab76225727b4874ab70f7ce644a",
+  "generic_route_source_bindings": [
+    [
+      "generic-transition",
+      "get-iter-generic:self-after-virtual",
+      "Python/ceval.c",
+      1117,
+      1149,
+      "6d05a474f048918a9293e31e43fb32a8e861fd391d25416fa45f9ca4c3764c95"
+    ],
+    [
+      "specialization-context",
+      "get-iter-action:self-marker",
+      "Python/bytecodes.c",
+      3754,
+      3758,
+      "de447037fd4b638e96a921fbafabdc5793c1a1ad282094497c95f4765e9dcd7a"
+    ],
+    [
+      "specialization-context",
+      "get-iter-action:self-marker",
+      "Python/bytecodes.c",
+      6379,
+      6381,
+      "786cab15c6fdf4f92cf186e2d33ad2cfc6ce04207c4228c4ca07bef9ac8ef8fc"
+    ],
+    [
+      "specialization-context",
+      "get-iter-action:self-marker",
+      "Python/bytecodes.c",
+      390,
+      392,
+      "3a3801146b767332d795fd8a9fb734b8b0e2d7bcb471d9096a73966d265f0112"
+    ],
+    [
+      "specialization-context",
+      "get-iter-action:self-marker",
+      "Python/bytecodes.c",
+      3760,
+      3764,
+      "88d391a590364da01044562b9b605f6e84a5becb8343ba17da5df87b69a03844"
+    ],
+    [
+      "specialization-context",
+      "get-iter-install-route:self",
+      "Python/specialize.c",
+      2937,
+      2952,
+      "0788d77370ec1895328ca6253c76b668bc7f7621c12ffe1d24a94c768d82c48e"
+    ]
+  ],
+  "helper": null,
+  "macro_effect_semantic_sha256": "fe98889200e1bdd4127615fc194f9e3f9b6cfc74883ecba91da0e0a79273bbec",
+  "macro_effect_source_witness_sha256": "04e352f6bad09093d0b7da1b2e10b0f41cae88196879671e339fd28a4cb4c3da",
+  "observation_model_id": "cpython.get-iter.selected-iterable-marker-kind-error.v2",
+  "operation": "ordered-get-iter-dispatch",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedIteratorClightCertificate",
+  "rocq_certificate_sha256": "b63979d7c478f9a3f3ce4464eaf443ee6a74878e808b300ec53f7c3a4bb4137d",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "a55520367aa501b8e08e6bb1511ccaed1d43bf5e2d27f74621cf1097b0395737",
+  "rocq_fast_function": "extracted_fast_guard_selected_iterator_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_iterator_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_iterator_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_iterator_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_iterator_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_iterator_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_iterator_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_iterator_execution_agreement",
+  "runtime_guard_conditions": [
+    "tp -> tp_iter != PyObject_SelfIter"
+  ],
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_ITERATOR",
+      0,
+      "Python/bytecodes.c",
+      3754,
+      "74b5155b0ed3b8acaae164267bd6af01fcb02f78a26d46bba927691047285a94"
+    ]
+  ],
+  "schema_version": 6,
+  "selected_marker_kind": "null-marker",
+  "semantic_atoms": [
+    "exact-type-projection",
+    "guard-control-exit",
+    "inline-cache-layout",
+    "iterator-producer",
+    "monitoring-boundary",
+    "null-marker-write",
+    "specialization-statistic",
+    "stackref-borrow-projection",
+    "stackref-type-projection"
+  ],
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.get-iter.ordered-selected-route+marker-kind.v2",
+  "source_projection_kind": "installer-virtual-false+runtime-self-true+unchanged-iterable+null-marker+no-error",
+  "status": "guard-selected-iterator-distinct-clight-kernel-checked",
+  "value_domain": "ordered-get-iter-construction",
+  "variant_id": "self-iterator-null-marker"
+}

@@ -1,0 +1,22 @@
+{
+  "capability": "guard-selected-non-python-call-observation",
+  "dependency_sha256": "9ad1ae09c641688ae56f51ca57456ea833ef512375f070a9b7f3d2533de9d1e2",
+  "generated_kernel_sha256": "23410314a851ad69a7303f0ae0b9887c6117d8458f053c9c7fdb3558fd28cd24",
+  "generated_source_sha256": "845b85c5b0431de7447f25791b28773234a23677458866b172401661c0e550d2",
+  "receipt_paths": [
+    [
+      "GuardSelectedNonPythonCallClightCertificate",
+      "extracted_guard_selected_non_python_call_projection",
+      [
+        "extracted_dispatch_matches_generic",
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_refinement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_dispatch_matches_generic",
+  "rule": "CALL_KW_NON_PY",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

@@ -1,0 +1,540 @@
+{
+  "branch_residualization_kind": "null-marker+cached-isinstance+python-inline-false+instrumentation-false+fastcall-two-args+c-stack-success+periodic-quiescence",
+  "ceval_source_file": "Python/ceval.c",
+  "clight_ast_sha256": "487ff18719f3888fb8e3ea1869aa4bc47eafc317ddfebc030164b0d35b46e3c6",
+  "clightgen_executable_sha256": "ebe9d7c82e5fec73d1732d4b676a5b6b198d8cad5cb2c244a20c76fc33b4bb16",
+  "combined_slice_sha256": "4f24346de241fb324f0775c6a591fa488daba4a51c166a0f8ce2caee63c6e69d",
+  "compcert_version": "3.17",
+  "contract_derivation_ready": true,
+  "direct_helper_body_sha256": "415b1bd4920ba38683cd6bfd804173fa5e6937a6ae392da5a373aea084cddfa5",
+  "direct_helper_end_line": 5038,
+  "direct_helper_source_file": "Python/bytecodes.c",
+  "direct_helper_start_line": 5021,
+  "discharged_frontier_contracts": [
+    "direct helper completion equals generic instrumentation-aware vectorcall completion"
+  ],
+  "evidence_id": "f1e36d1e8dda9a8e7ca592f3983abb5d2ca0b340c3a8ba1a11619c85633c19f1",
+  "fast_action_body_sha256": "e47c54199d8068e3f93fe6674b2b0b5e41be3bc50cece277a463450fb639c22f",
+  "fast_action_end_line": 5038,
+  "fast_action_start_line": 5021,
+  "fast_macro_end_line": 5045,
+  "fast_macro_sha256": "b9f40f4560fd1f97a41125685fb714be1d6075378d242542ad0eb56f511cd077",
+  "fast_macro_start_line": 5039,
+  "frontier_contracts": [
+    "the guard-selected cached C-call route enters below the C-stack recursion limit",
+    "CALL_ISINSTANCE and CALL_LIST_APPEND execute with no pending periodic exception",
+    "reference counting, allocation failure details, free-threaded contention, tracing, and signals outside the quiescent profile"
+  ],
+  "generic_action_body_sha256": "b0da8a420f18250da49a40e8c450caf9283626e5fd2f96dbe7e6c1b9d941fd22",
+  "generic_action_end_line": 4426,
+  "generic_action_start_line": 4378,
+  "generic_macro_end_line": 4449,
+  "generic_macro_sha256": "99db4f50c4d0d18bd14ca0d25ad81419d175d0636591275bf18d93152f161bec",
+  "generic_macro_start_line": 4448,
+  "generic_path_binding_sha256": "89342f8fd334dba9e5e80f5cf985c48201beb6e6509c61bed52467a59dddb3b3",
+  "generic_path_predicates": [
+    [
+      "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+      "false"
+    ],
+    [
+      "opcode == INSTRUMENTED_CALL",
+      "false"
+    ]
+  ],
+  "generic_path_semantic_sha256": "87410018cf37fb1478a76323daead5e7d1f0c24042d92d83e45b8b1025f3e730",
+  "generic_route_source_bindings": [
+    [
+      "generic-transition",
+      "call-purpose-generic-observation",
+      "Python/bytecodes.c",
+      164,
+      165,
+      "80c12701387e1763990c9d30953c25c2bb5616a5f5146bb39c3bdc1bab91266f"
+    ],
+    [
+      "generic-transition",
+      "call-purpose-generic-observation",
+      "Python/bytecodes.c",
+      4379,
+      4379,
+      "ec3cfc1b0d2db55711b2d94ab0c652682ba3c94e3126fbd963dabbffbbc5a59c"
+    ],
+    [
+      "generic-transition",
+      "call-purpose-generic-observation",
+      "Python/bytecodes.c",
+      4382,
+      4386,
+      "acc61155b183abf8b40d7fae4f26411f057eb04ec7527ab2831780931e7923f5"
+    ],
+    [
+      "generic-transition",
+      "call-purpose-generic-observation",
+      "Python/bytecodes.c",
+      4389,
+      4391,
+      "dc79c4954666d817242d6a50d320aa97b9156226759d226d1c626f622d60f9e1"
+    ],
+    [
+      "generic-transition",
+      "call-purpose-generic-observation",
+      "Python/bytecodes.c",
+      4412,
+      4412,
+      "56a591b5b0dc32fbbf74a7fdefadd8610ac5274893d542c381cdb00bb52980e7"
+    ],
+    [
+      "generic-transition",
+      "call-purpose-generic-observation",
+      "Python/bytecodes.c",
+      4421,
+      4425,
+      "cfcf9d44607ed38d2a8abac58c82373e3ccfe2b27d13f30729e49629f3d5478c"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-action:isinstance",
+      "Python/bytecodes.c",
+      4669,
+      4671,
+      "0c55e079956636eb884dd37974ac3c9f5b9924bec55643ca8613de2c327c5ac5"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-action:isinstance",
+      "Python/bytecodes.c",
+      5016,
+      5020,
+      "f9623b6ad276d4f0c9f3caadf955ad8c92486f1b17161ed72e23e4b23680fdb1"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-action:isinstance",
+      "Python/bytecodes.c",
+      5022,
+      5038,
+      "89295124f615032fa2f5652d2f6b5bdf40a01ca04d8aa27e726ecdfe3b4f9f86"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-action:isinstance",
+      "Python/bytecodes.c",
+      5040,
+      5045,
+      "dc1c98d3734985b90770a6bdc8dfe67ec2495189f6d50133c755a32a06319bf1"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-install-route:isinstance",
+      "Python/specialize.c",
+      1829,
+      1872,
+      "b947f46dd05f3ec354fd25f051f6bdc2e70a9c2efe8c967c1d5c8ec1ea4a0467"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      164,
+      165,
+      "80c12701387e1763990c9d30953c25c2bb5616a5f5146bb39c3bdc1bab91266f"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      4379,
+      4379,
+      "ec3cfc1b0d2db55711b2d94ab0c652682ba3c94e3126fbd963dabbffbbc5a59c"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      4382,
+      4386,
+      "acc61155b183abf8b40d7fae4f26411f057eb04ec7527ab2831780931e7923f5"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      4389,
+      4391,
+      "dc79c4954666d817242d6a50d320aa97b9156226759d226d1c626f622d60f9e1"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      4412,
+      4412,
+      "56a591b5b0dc32fbbf74a7fdefadd8610ac5274893d542c381cdb00bb52980e7"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      4421,
+      4425,
+      "cfcf9d44607ed38d2a8abac58c82373e3ccfe2b27d13f30729e49629f3d5478c"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      4670,
+      4670,
+      "be3875cdc09db03142a8f1f4bb8cfb722d0a4f083f3fa890e050ee282c565bcf"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      5017,
+      5019,
+      "cda1921b26ab4294d497b9846d2ee93cbd699f1aca9bb8583dbc05d8de79a718"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      5024,
+      5029,
+      "c3e8a572f0f3c117c63b1b33063d3767ef34204c44b4417c13af11ab46882124"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      5032,
+      5037,
+      "3a0260df083c3160d82bc24eea8cdf37b25b878ceca5e0b01e4bdf25148180d9"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/bytecodes.c",
+      5041,
+      5045,
+      "8a5c65a6d2bd2226f815bffbf3609a1406c02215211a41d52defe4d19ce2c0bd"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1831,
+      1833,
+      "4e7f522fb685d93da86a9f63e1e13d1e6f0b751e2085484afb0317f803396b5d"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1835,
+      1835,
+      "a15836f7b3a7154b8e6ccc404faddab9b96851420eec26d5455715fc903c4f10"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1838,
+      1841,
+      "e608e9954f656473f158ab2dcbcdfde9033e1b3cc454e84de1567448ca751055"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1844,
+      1847,
+      "0b29e9ce48deae99ac4f849ca195c6d654557cc0d7344f06eb7d36fe5fb20068"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1849,
+      1850,
+      "a8f73dc9bee1fe5acc312728b2d38b4af1b4b89aa3d830bdddb32edfcf8079ab"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1852,
+      1853,
+      "0256616270a93b365b0fc2b6abea61da05904affca995a609a3711556c48cb95"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1855,
+      1858,
+      "e18b53246650dbea4b64c76f56b3ee5c3fa4246ae90005ddc1013a8be33d4ed0"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1861,
+      1862,
+      "72285e039e534b8e84f99fe158684516b1c36403db4c26c8fd839d1b660c0dac"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1864,
+      1866,
+      "c61b4ffba3a908d37ec546d09fc402ea3d02675048d2d2fc223ec60c787f4d4a"
+    ],
+    [
+      "specialization-context",
+      "call-purpose-context:isinstance",
+      "Python/specialize.c",
+      1869,
+      1870,
+      "a839587721846cac2b3e3f8e3ebf0550a515e36fe267fe095a221902a3696e20"
+    ],
+    [
+      "generic-dispatch",
+      "PyObject_Vectorcall",
+      "Objects/call.c",
+      325,
+      329,
+      "3d7051f6f75604e4b1662c94ea79d9e1d98d0cfb79445cd9ba948b3b599de5f2"
+    ],
+    [
+      "generic-dispatch",
+      "_PyObject_VectorcallTstate",
+      "Include/internal/pycore_call.h",
+      132,
+      146,
+      "8bfbf6608defd883fa62e990a9e3d79e1d213cdb205e0f21c02814c1dbc1ca95"
+    ],
+    [
+      "generic-selector",
+      "_PyVectorcall_FunctionInline",
+      "Include/internal/pycore_call.h",
+      92,
+      107,
+      "2f777f6ff088b7af252c72f8fef64169a01f8a810f378f657373309d3c95a09b"
+    ],
+    [
+      "callable-construction",
+      "PyCMethod_New",
+      "Objects/methodobject.c",
+      48,
+      122,
+      "683c7778aa10af1054374cf9c6a8ab1e55c5ee7658892ef3e1a7be45bf289f9d"
+    ],
+    [
+      "generic-selector",
+      "cfunction_check_kwargs",
+      "Objects/methodobject.c",
+      408,
+      421,
+      "ad8d205b067af7a9a7b009bcb30cac6488c642752d1af141c36970bb51958ba7"
+    ],
+    [
+      "generic-context",
+      "cfunction_enter_call",
+      "Objects/methodobject.c",
+      427,
+      432,
+      "fe4ffbf1029484535fc16b0081ca7958acc4cedc613cdc2ae34f070d1188df54"
+    ],
+    [
+      "generic-dispatch",
+      "cfunction_vectorcall_FASTCALL",
+      "Objects/methodobject.c",
+      438,
+      452,
+      "8b9fe199a22c86e898fe765aa50ebc9ba7805e03987ff9540adb2c92ac2e8efa"
+    ],
+    [
+      "callable-layout",
+      "PyCFunction_GET_FUNCTION",
+      "Include/cpython/methodobject.h",
+      40,
+      42,
+      "c4fc785e19ab043e1b3600232844078122ae34b1c332ae0320e9757b6370bfe0"
+    ],
+    [
+      "callable-layout",
+      "PyCFunction_GET_SELF",
+      "Include/cpython/methodobject.h",
+      45,
+      51,
+      "ae4c57eff748f5f700b9a96b30ffa59a3eed4f22f30826d6a38430a298da4b0c"
+    ],
+    [
+      "argument-projection",
+      "_PyVectorcall_NARGS",
+      "Include/cpython/abstract.h",
+      34,
+      36,
+      "eb317840490da8cd9b933beb836fd73de6ea862ad115fdeed422ef54cbe39e9b"
+    ],
+    [
+      "generic-context",
+      "_Py_EnterRecursiveCallTstate",
+      "Include/internal/pycore_ceval.h",
+      234,
+      236,
+      "eb621433b1a2b6124af03aa8805337a5f554562fdbd005cfbcfebdeaffe73dc3"
+    ],
+    [
+      "generic-context",
+      "_Py_LeaveRecursiveCallTstate",
+      "Include/internal/pycore_ceval.h",
+      243,
+      245,
+      "8683606668fd61be5830349f4ce984608c154458157ab65107b94c9a982245b2"
+    ],
+    [
+      "callable-definition",
+      "BUILTIN_ISINSTANCE_METHODDEF",
+      "Python/clinic/bltinmodule.c.h",
+      1331,
+      1332,
+      "05e4a840178a7a0b3e60da7c340ee78e3c1d61a558b308b5c0d44c84f0a83aed"
+    ],
+    [
+      "generic-dispatch",
+      "builtin_isinstance",
+      "Python/clinic/bltinmodule.c.h",
+      1340,
+      1354,
+      "ef8056c91e6559090b9015b4f49b1a8c8851f45ea2a7afe12795bf8fa0a8890d"
+    ],
+    [
+      "argument-guard",
+      "_PyArg_CheckPositional",
+      "Include/internal/pycore_modsupport.h",
+      30,
+      32,
+      "540a01d2aaadadc7233fc5e378b4822a38be7de9c0066d53f26cc8453a5f51fd"
+    ],
+    [
+      "callable-definition",
+      "builtin_methods",
+      "Python/bltinmodule.c",
+      3444,
+      3494,
+      "a231cd3bb500001818503a3f29b0f607965f1e4f7059c149c17abfca0be05889"
+    ],
+    [
+      "callable-definition",
+      "builtinsmodule",
+      "Python/bltinmodule.c",
+      3507,
+      3518,
+      "08288e524a7fe099d556fed2b763e6bb1c9bfdb5fc761306508dc668515d9c51"
+    ],
+    [
+      "callable-construction",
+      "_PyBuiltin_Init",
+      "Python/bltinmodule.c",
+      3523,
+      3596,
+      "d57bca9b547c9de14c9cb3fea2002be7131b439636516c834af3c6ef643a8e62"
+    ],
+    [
+      "shared-leaf-wrapper",
+      "builtin_isinstance_impl",
+      "Python/bltinmodule.c",
+      3133,
+      3140,
+      "eddc64ff1506f89d97011fcd96ec9d67d226cdbec5f5286b2e8ee758f8af101c"
+    ],
+    [
+      "result-projection",
+      "PyBool_FromLong",
+      "Objects/boolobject.c",
+      22,
+      24,
+      "0b56957cdc4f9219a3efa3eff1e4b5a5324a7a5585bb9d8293e71e371fa5b61f"
+    ],
+    [
+      "cache-installation",
+      "pycore_init_builtins",
+      "Python/pylifecycle.c",
+      842,
+      943,
+      "b02f3074b283b86e9a6a48a677d52ba169c1d1c0d7149f12a5a0da79fd6073f8"
+    ]
+  ],
+  "helper": null,
+  "instrumentation_false_branch_sha256": "649943c53a15563dc4e5e991fa12a46eb01569b98fc7f6e89cfb59d4cf4c145f",
+  "instrumentation_helper_body_sha256": "ac89703140ed163197faa96cbecc141c334dd8b1be955962baddead4b083a064",
+  "instrumentation_helper_end_line": 802,
+  "instrumentation_helper_start_line": 755,
+  "macro_effect_semantic_sha256": "f0085f8e95abb3bebd56cae3b017640e601f75e8617497d5ee27ea190c941cfc",
+  "macro_effect_source_witness_sha256": "715aa86fbd6bf5a9f5e0cc6b03eb69f79e131fab48f3065af9c9c725f57a565c",
+  "observation_model_id": "cpython.call.guard-selected-isinstance-shared-leaf-observation.v1",
+  "operation": "fixed-purpose-call-with-heap-and-periodic-effects",
+  "periodic_body_sha256": "a690bcba2b940874545842cd1d26fd300d530964dc43803884617bba1b9bfa4e",
+  "periodic_end_line": 166,
+  "periodic_prelude_atoms": [],
+  "periodic_provider": "check_periodics_at_end",
+  "periodic_shape": "generic-only-quiescent-profile",
+  "periodic_start_line": 162,
+  "periodic_uop": "_CHECK_PERIODIC_AT_END",
+  "rocq_axioms": [
+    "ClassicalDedekindReals.sig_forall_dec",
+    "ClassicalDedekindReals.sig_not_dec",
+    "Classical_Prop.classic",
+    "Events.external_functions_sem",
+    "Events.inline_assembly_sem",
+    "FunctionalExtensionality.functional_extensionality_dep",
+    "external_functions_sem",
+    "inline_assembly_sem"
+  ],
+  "rocq_certificate_module": "GuardSelectedNonPythonCallClightCertificate",
+  "rocq_certificate_sha256": "9380cb60c70117ecee99732099c3306f126cb66f89ae48f21e05af3f77bcbea6",
+  "rocq_common_proof_module": "CompCertIdenticalActionObservation",
+  "rocq_common_proof_sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d",
+  "rocq_fast_function": "extracted_fast_guard_selected_non_python_call_function",
+  "rocq_fast_generic_bodies_distinct_theorem": "extracted_guard_selected_non_python_call_bodies_distinct",
+  "rocq_fast_globalenv_theorem": "extracted_fast_guard_selected_non_python_call_globalenv_binding",
+  "rocq_generic_function": "extracted_generic_guard_selected_non_python_call_function",
+  "rocq_generic_globalenv_theorem": "extracted_generic_guard_selected_non_python_call_globalenv_binding",
+  "rocq_globalenv": "extracted_guard_selected_non_python_call_globalenv",
+  "rocq_projection_theorem": "extracted_guard_selected_non_python_call_projection",
+  "rocq_relational_theorem": "extracted_guard_selected_non_python_call_execution_agreement",
+  "runtime_guard_source_bindings": [
+    [
+      "_GUARD_THIRD_NULL",
+      [
+        2
+      ],
+      "Python/bytecodes.c",
+      4669,
+      "4da3166132c3ba48e0169d19e9dc16665278e4b347316d4e47c347f2b848d362",
+      "! PyStackRef_IsNull ( null )"
+    ],
+    [
+      "_GUARD_CALLABLE_ISINSTANCE",
+      [
+        3
+      ],
+      "Python/bytecodes.c",
+      5016,
+      "f655213744ebd400115d34d7565ce2f9701a59cdcdba79360bfac91483e446e1",
+      "callable_o != interp -> callable_cache . isinstance"
+    ]
+  ],
+  "schema_version": 2,
+  "selected_helper_core_sha256": "9530330f2cb8f6aa2b2adb75108f6db3d15f6478dc0bb7ccf0ca7dc18578bb50",
+  "source_file": "Python/bytecodes.c",
+  "source_normalization_profile": "cpython.call.isinstance-cache+fastcall+clinic-two-args+shared-PyObject_IsInstance+bool-singleton-projection+guard-selected-generic.v1",
+  "source_projection_kind": "source-derived-shared-PyObject_IsInstance+bool-singleton-projection+fixed-two-argument-projection+generic-only-quiescent-profile+result+exception+trace+memory+temporary-environment+statement-outcome",
+  "status": "guard-selected-non-python-call-clight-kernel-checked",
+  "value_domain": "fixed-purpose-observable-call",
+  "variant_id": "observable-isinstance"
+}

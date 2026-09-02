@@ -183,6 +183,7 @@ class ComparisonEvidence:
     selector_invariant: str
     installation_locations: tuple[str, ...]
     provenance: tuple[str, ...]
+    source_branch_facts: tuple[tuple[str, bool], ...] = ()
     generic_operation: str = "compare"
 
 
@@ -2808,6 +2809,10 @@ def comparison_evidence(
             f"{site.source_file}:{site.source_line}:{site.function}",
             f"{site.source_file}:{target.origin_line}:selector:{invariant}",
         ),
+        source_branch_facts=tuple(
+            (fact.condition, fact.branch_taken)
+            for fact in target.branch_facts
+        ),
     )
 
 
@@ -2952,25 +2957,83 @@ def getitem_construction_evidence(
         raise ValueError("getitem cache producer/consumer layout mismatch")
     if len(invalidation.type_sites) != 2 or not invalidation.function_mutators:
         raise ValueError("getitem invalidation certificate is incomplete")
-    if len(report.remaining_trusted_contracts) != 3:
-        raise ValueError("getitem hybrid contract boundary changed")
-    execution_variants = {
-        "python-frame-entry-two-positional": "python-getitem-frame",
-        "python-frame-entry-two-positional-all-deopt": (
-            "python-getitem-frame-all-deopt"
-        ),
-    }
-    try:
-        variant_id = execution_variants[execution.execution_protocol]
-    except KeyError as error:
-        raise ValueError("unknown getitem execution protocol") from error
+    generic = report.generic_execution
+    if (
+        not generic.generic_entry_checks_recursion
+        or len(generic.selected_source_slices) != 11
+        or len(generic.selected_call_chain) != 11
+        or any(not item.content_sha256 for item in generic.selected_source_slices)
+    ):
+        raise ValueError("getitem selected generic recursion evidence changed")
+    result = report.verification_result
+    regions = report.verification_failure_regions
+    if execution.has_recursion_guard:
+        if (
+            result.status != "proved"
+            or result.missing_source_guard is not None
+            or result.counterexample_theorem is not None
+            or regions
+            or generic.specialized_push_decrements_without_check
+            or len(report.remaining_trusted_contracts) != 3
+        ):
+            raise ValueError("guarded getitem verification evidence changed")
+        execution_variants = {
+            "python-frame-entry-two-positional-guarded": (
+                "python-getitem-frame-guarded"
+            ),
+            "python-frame-entry-two-positional-guarded-all-deopt": (
+                "python-getitem-frame-guarded-all-deopt"
+            ),
+        }
+        try:
+            variant_id = execution_variants[execution.execution_protocol]
+        except KeyError as error:
+            raise ValueError("unknown guarded getitem execution protocol") from error
+        evidence_kind = "cache-version-frame-entry"
+        generic_operation = "subscript"
+        execution_protocol = execution.execution_protocol
+        failure = None
+    else:
+        if (
+            result.status != "refuted"
+            or result.missing_source_guard != "_CHECK_RECURSION_REMAINING"
+            or not result.counterexample_theorem
+            or len(regions) != 1
+            or regions[0].target != rule.name
+            or regions[0].bug_classification
+            or not generic.specialized_push_decrements_without_check
+            or len(report.remaining_trusted_contracts) != 2
+            or execution.execution_protocol
+            not in {
+                "python-frame-entry-two-positional",
+                "python-frame-entry-two-positional-all-deopt",
+            }
+        ):
+            raise ValueError("getitem missing-recursion evidence changed")
+        region = regions[0]
+        variant_id = (
+            "python-getitem-missing-recursion-all-deopt"
+            if execution.execution_protocol.endswith("-all-deopt")
+            else "python-getitem-missing-recursion"
+        )
+        evidence_kind = "python-frame-entry-missing-recursion-guard"
+        generic_operation = "python-frame-entry-recursion-observation"
+        execution_protocol = (
+            "cached-getitem-two-positional+unchecked-recursion-frame-transfer"
+        )
+        failure = (
+            region.witness_theorem,
+            region.state_predicate,
+            region.generic_observation,
+            region.specialized_observation,
+        )
     return ConstructionEvidence(
-        evidence_kind="cache-version-frame-entry",
+        evidence_kind=evidence_kind,
         variant_id=variant_id,
         installation_invariant="exact-python-function+simple+arity-two",
         producer_consumer_protocol="heap-type-getitem-pointer+function-version",
         stability_protocol="type-and-function-version-invalidation",
-        execution_protocol=execution.execution_protocol,
+        execution_protocol=execution_protocol,
         installation_locations=(
             f"{installation.source_file}:{installation.install_source_line} "
             f"({installation.function})",
@@ -2988,9 +3051,22 @@ def getitem_construction_evidence(
             ),
             f"{invalidation.function_source_file}:"
             f"{invalidation.function_clear_line}:function-invalidation",
+            *(
+                f"{item.source_file}:{item.start_line}-{item.end_line}:"
+                f"{item.role}:{item.content_sha256}"
+                for item in generic.selected_source_slices
+            ),
         ),
         remaining_contracts=report.remaining_trusted_contracts,
-        generic_operation="subscript",
+        generic_operation=generic_operation,
+        failure_witness_theorem=None if failure is None else failure[0],
+        failure_state_predicate=None if failure is None else failure[1],
+        failure_generic_observation=None if failure is None else failure[2],
+        failure_specialized_observation=None if failure is None else failure[3],
+        bug_classification=None if failure is None else False,
+        source_content_hashes=tuple(
+            item.content_sha256 for item in generic.selected_source_slices
+        ),
     )
 
 

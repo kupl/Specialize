@@ -1,0 +1,23 @@
+{
+  "capability": "guard-selected-store-attr-observation",
+  "dependency_sha256": "54b1593c969912a9025d923e72e393112e08d05035432d27fddb9291be90524a",
+  "generated_kernel_sha256": "6724342a520f872abdc1c6151e5eface691fb8f9c831da734ffc3ab90c0b630b",
+  "generated_source_sha256": "431dc470b093e20938f99d1d62d8a57787ae1663263538afeecdcd4590ace4b4",
+  "receipt_paths": [
+    [
+      "GuardSelectedStoreAttrClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement",
+        "extracted_selected_action_execution_agreement"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "STORE_ATTR_INSTANCE_VALUE",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

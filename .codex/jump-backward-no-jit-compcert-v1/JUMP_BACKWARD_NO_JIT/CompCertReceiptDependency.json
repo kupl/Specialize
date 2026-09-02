@@ -1,0 +1,23 @@
+{
+  "capability": "guard-selected-control-transfer-observation",
+  "dependency_sha256": "1932a3c7b5a13db9172f7effc9a81d33591eeb8ea62fe47856fa6dd332e30f87",
+  "generated_kernel_sha256": "dcdd248533fff51324887a8adf8fe2d52d14c3a57ee7c0556d5d685be4712178",
+  "generated_source_sha256": "0854e47629ed61465ae6b66374d80626a07d3990c671b38310c72490e604cf8a",
+  "receipt_paths": [
+    [
+      "GuardSelectedControlTransferClightCertificate",
+      "extracted_action_execution_agreement",
+      [
+        "extracted_conditional_contextual_refinement",
+        "extracted_proof_obligations",
+        "extracted_base_proof_obligations",
+        "extracted_guarded_refinement",
+        "extracted_clight_relational_witness"
+      ]
+    ]
+  ],
+  "root_theorem": "extracted_conditional_contextual_refinement",
+  "rule": "JUMP_BACKWARD_NO_JIT",
+  "schema_version": 1,
+  "status": "source-dependency-validated-and-top-kernel-checked"
+}

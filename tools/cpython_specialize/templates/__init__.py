@@ -115,6 +115,7 @@ from ..generic_path_ir import (
     SpecializationContext,
     extract_construction_guard_directed_generic_path,
     extract_guard_directed_generic_path,
+    extract_load_global_guard_directed_generic_path,
 )
 
 __all__ = [
@@ -175,6 +176,7 @@ __all__ = [
     "generic_operation_evidence",
     "extract_guard_directed_generic_path",
     "extract_construction_guard_directed_generic_path",
+    "extract_load_global_guard_directed_generic_path",
     "getitem_construction_evidence",
     "load_attr_construction_evidence",
     "load_attr_callable_construction_evidence",

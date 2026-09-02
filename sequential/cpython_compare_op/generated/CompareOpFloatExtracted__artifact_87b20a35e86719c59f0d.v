@@ -56,7 +56,7 @@ Module CompareOpFloatExtracted__artifact_87b20a35e86719c59f0d.
   Definition proof_binding_predicate_semantics_sha256 : string :=
     "5e059d22f2449c595566ec9e9d5218e223f60226aa1fa087ca3bfa66bfd56ccd".
   Definition proof_binding_fact_provenance_sha256 : string :=
-    "05396acaf5ef85c7119bf833662a81dab5bd8c2021a9727f8d402d4125ca12d2".
+    "83bcaa6b140d969ab1155dda695e6b94848284231057bdda6e9c1ea83179dfe5".
 
   Definition source_version : string := "3.16.0a0".
   Definition source_commit : string := "87b120fdb58afd8f7cb79daa87122334e295b70c".
@@ -85,9 +85,9 @@ Module CompareOpFloatExtracted__artifact_87b20a35e86719c59f0d.
   (** The exact-type [tp_richcompare] leaf,
       same-type generic dispatch, and installed action are SourceEffect-bound. *)
   Definition generic_path_semantic_sha256 : string :=
-    "46728e7fd8d9431ca348f6ade8c26ebdc6cc39da6a6cb4a1a0213978f8d9e38b".
+    "9e8a70eea8b7c255d7e3154b1b2e35fd46b7397d137491256b1bd13261d1eed0".
   Definition generic_path_binding_sha256 : string :=
-    "663db0f4873f295ccb30347523d6d6829ce119d9a8b20caba85640c1957bab11".
+    "4f60e172a984ed0ff1a56deae7c5689c01a5fff91cd7b6b513ac74775871f438".
   Definition generic_path_source_content_sha256 : string :=
     "c1ae3eb906759b47e85276de9a7a534565d4590a1409bf869c434b87b955826e".
 
@@ -214,9 +214,9 @@ Definition extracted_capability_bridge_composition :=
 (** Goal-directed proof binding.  The hash is computed after erasing opcode, family, uop, helper, and provenance names. *)
 (** Automatically synthesized atomic extraction adapter. *)
 (** automatic-adapter-schema: effect-ir.semantic-atoms.v1 *)
-(** automatic-adapter-sha256: 174aa7821d5b8654c50438cbdc665f08ef1a5bef29c8af1485e8fe98803efa38 *)
-(** adapter-effect-ir-sha256: 507ab7d65a0b8d9809387062995b4304a16bdef9d14eb563514d710680ef5807 *)
-(** semantic-binding-ir-sha256: 9ffedde2f1820fe7dd8f79bd476d46acf5eda0edb7a3d000923bd9a001d4ecd4 *)
+(** automatic-adapter-sha256: 5116676ca820caf8d92caf009b5a40f4a2e06973ebebd4140b6fa62f8dd92974 *)
+(** adapter-effect-ir-sha256: 40a539b941895d5f10b897f3163ace3f6d4272816f9f3aefc86d8f58ab8851c1 *)
+(** semantic-binding-ir-sha256: 4d8f41c3c31980f5d0e7398543bec682a222167ebf465bfb8d15a58597cc45d7 *)
 (** semantic-contract-id: direct.atomic.3b4da0fe9f1bd6132227.v1 *)
 (** semantic-contract-sha256: 3b4da0fe9f1bd61322277b211e81ee4058370dbfe276566db7d86da36eb9711a *)
 (** proof-schema: proof-schema.conditional-dispatch.v1 *)

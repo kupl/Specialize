@@ -92,6 +92,7 @@ from .generated_tier1_ir import (
     GeneratedTier1BinaryPostludeIR,
     GeneratedTier1IRError,
     GeneratedSourceBinding,
+    GeneratedTier1StoreSubscrPostludeIR,
     GeneratedTier1UnaryPostludeIR,
     extract_generated_tier1_binary_postlude,
     extract_generated_tier1_unary_postlude,
@@ -162,12 +163,68 @@ GUARD_SELECTED_OPAQUE_MEMBERSHIP_CALL_OBSERVATION_MODEL_ID = (
     "cpython-guard-selected-opaque-binary-call-"
     "membership-result-error-stack.v1"
 )
+GUARD_SELECTED_OPAQUE_CONSUMING_MEMBERSHIP_CALL_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-opaque-binary-call-"
+    "consuming-membership-result-error-stack.v1"
+)
 GUARD_SELECTED_OPAQUE_BINARY_CALL_POSTLUDE_PROFILE = (
     "cpython.guard-selected-opaque-binary-call.retained-action+two-pops.v1"
 )
 GUARD_SELECTED_OPAQUE_MEMBERSHIP_CALL_POSTLUDE_PROFILE = (
     "cpython.guard-selected-opaque-binary-call."
     "membership-int+retained-action+two-pops.v1"
+)
+GUARD_SELECTED_OPAQUE_CONSUMING_MEMBERSHIP_CALL_POSTLUDE_PROFILE = (
+    "cpython.guard-selected-opaque-binary-call."
+    "membership-int+consuming-action.v1"
+)
+GUARD_SELECTED_INDEXED_SEQUENCE_CLIGHT_EVIDENCE_SCHEMA_VERSION = 2
+GUARD_SELECTED_INDEXED_SEQUENCE_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-indexed-sequence-result-ownership-stack.v2"
+)
+GUARD_SELECTED_INDEXED_SEQUENCE_POSTLUDE_PROFILE = (
+    "cpython.guard-selected-indexed-sequence."
+    "indexed-result+retained-action+two-pops.v2"
+)
+GUARD_SELECTED_STORE_SUBSCR_CLIGHT_EVIDENCE_SCHEMA_VERSION = 2
+GUARD_SELECTED_STORE_SUBSCR_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-store-subscr-trace-memory-error-stack.v2"
+)
+GUARD_SELECTED_STORE_SUBSCR_POSTLUDE_PROFILE = (
+    "cpython.guard-selected-store-subscr.consume3-output0-"
+    "selected-success-plus-available-error.v2"
+)
+GUARD_SELECTED_LOAD_ATTR_CLIGHT_EVIDENCE_SCHEMA_VERSION = 2
+GUARD_SELECTED_LOAD_ATTR_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-load-attr-result-ownership-stack.v2"
+)
+GUARD_SELECTED_STORE_ATTR_CLIGHT_EVIDENCE_SCHEMA_VERSION = 1
+GUARD_SELECTED_STORE_ATTR_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-store-attr-cell-event-stack.v1"
+)
+GUARD_SELECTED_LOAD_GLOBAL_CLIGHT_EVIDENCE_SCHEMA_VERSION = 1
+GUARD_SELECTED_LOAD_GLOBAL_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-load-global-cell-newref-null-stack.v1"
+)
+GUARD_SELECTED_CONTROL_TRANSFER_CLIGHT_EVIDENCE_SCHEMA_VERSION = 1
+GUARD_SELECTED_CONTROL_TRANSFER_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-periodic-backward-target-exception.v1"
+)
+GUARD_SELECTED_RESUME_MAINTENANCE_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-resume-maintenance-silent-continuation.v1"
+)
+GUARD_SELECTED_SEQUENCE_UNPACK_CLIGHT_EVIDENCE_SCHEMA_VERSION = 1
+GUARD_SELECTED_SEQUENCE_UNPACK_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-exact-sequence-unpack-"
+    "ordered-stack+ownership+input-close.v1"
+)
+GUARD_SELECTED_NORMALIZED_BINARY_CLIGHT_EVIDENCE_SCHEMA_VERSION = 1
+GUARD_SELECTED_NORMALIZED_BINARY_OBSERVATION_MODEL_ID = (
+    "cpython-guard-selected-normalized-binary-result-stack.v1"
+)
+GUARD_SELECTED_NORMALIZED_BINARY_POSTLUDE_PROFILE = (
+    "cpython.guard-selected-normalized-binary."
+    "success-result+retained-action+two-pops.v1"
 )
 FLOAT_BINARY_CLIGHT_EVIDENCE_SCHEMA_VERSION = 2
 FLOAT_BINARY_OBSERVATION_MODEL_ID = (
@@ -382,13 +439,52 @@ GUARD_SELECTED_CALL_PERIODIC_SOURCE_NORMALIZATION_PROFILE = (
     "guard-prefix+guard-selected-native-payload+"
     "explicit-generic-residuals.v4"
 )
-GUARD_SELECTED_NON_PYTHON_CALL_CLIGHT_EVIDENCE_SCHEMA_VERSION = 1
+GUARD_SELECTED_NON_PYTHON_CALL_CLIGHT_EVIDENCE_SCHEMA_VERSION = 2
 GUARD_SELECTED_NON_PYTHON_CALL_OBSERVATION_MODEL_ID = (
     "cpython.call.guard-selected-non-python-vectorcall-observation.v1"
 )
 GUARD_SELECTED_NON_PYTHON_CALL_SOURCE_NORMALIZATION_PROFILE = (
     "cpython.call.non-python-selected-vectorcall-core+argument-shift+"
     "common-periodic-suffix.v1"
+)
+GUARD_SELECTED_NON_PYTHON_KEYWORD_CALL_OBSERVATION_MODEL_ID = (
+    "cpython.call-kw.guard-selected-non-python-vectorcall-observation.v1"
+)
+GUARD_SELECTED_NON_PYTHON_KEYWORD_CALL_SOURCE_NORMALIZATION_PROFILE = (
+    "cpython.call-kw.method-expansion-false+python-inline-false+"
+    "instrumentation-false+selected-keyword-vectorcall-core+argument-shift+"
+    "specialized-periodic-quiescence.v1"
+)
+GUARD_SELECTED_NON_PYTHON_CALL_EX_OBSERVATION_MODEL_ID = (
+    "cpython.call-function-ex.guard-selected-non-python-object-call-"
+    "observation.v1"
+)
+GUARD_SELECTED_NON_PYTHON_CALL_EX_SOURCE_NORMALIZATION_PROFILE = (
+    "cpython.call-function-ex.instrumentation-false+python-inline-false+"
+    "shared-tuple-normalization+selected-PyObject_Call+shared-cleanup+"
+    "common-periodic-suffix.v1"
+)
+GUARD_SELECTED_BUILTIN_CLASS_CALL_OBSERVATION_MODEL_ID = (
+    "cpython.call.guard-selected-builtin-class-vectorcall-observation.v1"
+)
+GUARD_SELECTED_BUILTIN_CLASS_CALL_SOURCE_NORMALIZATION_PROFILE = (
+    "cpython.call.builtin-class-selected-tp-vectorcall+generic-vectorcall-"
+    "dispatch+argument-shift+common-periodic-suffix.v1"
+)
+GUARD_SELECTED_ISINSTANCE_CALL_OBSERVATION_MODEL_ID = (
+    "cpython.call.guard-selected-isinstance-shared-leaf-observation.v1"
+)
+GUARD_SELECTED_ISINSTANCE_CALL_SOURCE_NORMALIZATION_PROFILE = (
+    "cpython.call.isinstance-cache+fastcall+clinic-two-args+shared-"
+    "PyObject_IsInstance+bool-singleton-projection+guard-selected-generic.v1"
+)
+GUARD_SELECTED_LIST_APPEND_CALL_OBSERVATION_MODEL_ID = (
+    "cpython.call.guard-selected-list-append-heap-observation.v1"
+)
+GUARD_SELECTED_LIST_APPEND_CALL_SOURCE_NORMALIZATION_PROFILE = (
+    "cpython.call.list-append-cache+method-descriptor-o+clinic-wrapper+"
+    "shared-_PyList_AppendTakeRef+none-or-exception-projection+"
+    "guard-selected-generic.v1"
 )
 GUARD_SELECTED_CALL_EXACT_FRAME_OBSERVATION_MODEL_ID = (
     "cpython.call.exact-frame-selected-observable-transition.v1"
@@ -1093,6 +1189,809 @@ class GuardSelectedOpaqueBinaryCallClightEvidence:
             f"compcert-opaque-binary-guard:{uop}:stack={stack_offset}:"
             f"{content_sha256}:evidence={self.evidence_id}"
             for uop, stack_offset, source_file, source_line, content_sha256
+            in self.runtime_guard_source_bindings
+        ) + _generated_postlude_source_provenance(
+            self.generated_postlude_ir, self.evidence_id
+        )
+
+
+@dataclass(frozen=True)
+class GuardSelectedIndexedSequenceClightEvidence:
+    """Checked equality of two source-derived indexed-result projections.
+
+    The specialized and generic C bodies need not share a leaf.  A family
+    frontend follows only the generic branches reachable under the extracted
+    guard and independently lowers both routes to the same logical indexed
+    result plus its source-selected ownership observation.  This includes an
+    indexed object cell with a logical new reference, or an indexed code point
+    projected to an immortal ASCII singleton.  CompCert checks the two
+    normalized Clight statements; a generated Tier-1 receipt then adds the
+    retained binary stack postlude.
+
+    This is intentionally narrower than a denotation of ``PyObject_GetItem``:
+    generic slice, subtype, overflow, and unreachable error branches stay
+    outside the guard-selected quotient.  A profile may instead retain and
+    source-normalize a reachable negative-index adjustment on both routes.
+    """
+
+    schema_version: int
+    evidence_id: str
+    status: str
+    helper: None
+    operation: str
+    value_domain: str
+    source_variant: str
+    fast_entry_symbol: str
+    generic_dispatch_symbol: str
+    fast_cell_reader: str
+    generic_cell_reader: str
+    index_projection_kind: str
+    cell_projection_kind: str
+    ownership_projection_kind: str
+    result_observation_kind: str
+    fast_source_file: str
+    fast_source_line: int
+    fast_source_end_line: int
+    fast_body_sha256: str
+    fast_region_source_sha256: str
+    source_normalization_profile: str
+    source_normalization_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ]
+    runtime_guard_source_bindings: tuple[
+        tuple[str, tuple[int, ...], str, int, str], ...
+    ]
+    installation_source_facts: tuple[tuple[str, bool], ...]
+    installation_semantic_sha256: str
+    fast_macro_source_file: str
+    fast_macro_source_line: int
+    fast_macro_body_sha256: str
+    macro_effect_semantic_sha256: str
+    macro_effect_source_witness_sha256: str
+    fast_postlude_source_protocol: str
+    generic_postlude_source_protocol: str
+    canonical_postlude_profile: str
+    generated_postlude_ir: GeneratedTier1BinaryPostludeIR
+    generic_path_semantic_sha256: str
+    generic_path_binding_sha256: str
+    observation_model_id: str
+    compcert_version: str
+    clightgen_executable_sha256: str
+    combined_slice_sha256: str
+    clight_ast_sha256: str
+    rocq_common_proof_sha256: str
+    rocq_common_proof_module: str
+    rocq_certificate_sha256: str
+    rocq_certificate_module: str
+    rocq_fast_generic_identity_theorem: str
+    rocq_checked_pair: str
+    rocq_globalenv: str
+    rocq_fast_globalenv_theorem: str
+    rocq_generic_globalenv_theorem: str
+    rocq_relational_theorem: str
+    rocq_axioms: tuple[str, ...]
+    contract_derivation_ready: bool
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["evidence_id"]
+        return payload
+
+    def expected_evidence_id(self) -> str:
+        return _digest(self.identity_payload())
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @property
+    def source_provenance(self) -> tuple[str, ...]:
+        return tuple(
+            f"{source_file}:{start}-{end}:"
+            f"compcert-indexed-sequence-route:{role}:{symbol}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, symbol, source_file, start, end, content_sha256
+            in self.source_normalization_bindings
+        ) + tuple(
+            f"{source_file}:{source_line}:"
+            f"compcert-indexed-sequence-guard:{uop}:stack={stack_offsets}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for uop, stack_offsets, source_file, source_line, content_sha256
+            in self.runtime_guard_source_bindings
+        ) + _generated_postlude_source_provenance(
+            self.generated_postlude_ir, self.evidence_id
+        )
+
+
+@dataclass(frozen=True)
+class GuardSelectedStoreSubscrClightEvidence:
+    """Checked observable equality for a guard-selected item mutation.
+
+    A profile may route both sides to one opaque leaf (dictionary assignment)
+    or source-normalize distinct fast/generic bodies to the same indexed-cell
+    store (exact-list assignment).  Generic extraction follows only branches
+    implied by the runtime guard.  CompCert observes the normalized Clight
+    trace, temporaries, final memory, and outcome; a generated Tier-1 receipt
+    adds the common three-input/no-output stack suffix and binds every fast
+    deopt before the observable mutation.
+    """
+
+    schema_version: int
+    evidence_id: str
+    status: str
+    helper: None
+    operation: str
+    value_domain: str
+    source_variant: str
+    source_observation_kind: str
+    selected_leaf: str | None
+    rocq_module_name: str
+    fast_entry_symbol: str
+    generic_dispatch_symbol: str
+    generic_wrapper_symbol: str
+    source_normalization_profile: str
+    source_normalization_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ]
+    runtime_guard_source_bindings: tuple[
+        tuple[str, tuple[int, ...], str, int, str], ...
+    ]
+    installation_source_facts: tuple[tuple[str, bool], ...]
+    installation_semantic_sha256: str
+    fast_source_file: str
+    fast_source_line: int
+    fast_source_end_line: int
+    fast_body_sha256: str
+    fast_region_source_sha256: str
+    fast_macro_source_file: str
+    fast_macro_source_line: int
+    fast_macro_body_sha256: str
+    macro_effect_semantic_sha256: str
+    macro_effect_source_witness_sha256: str
+    fast_postlude_source_protocol: str
+    generic_postlude_source_protocol: str
+    canonical_postlude_profile: str
+    generated_postlude_ir: GeneratedTier1StoreSubscrPostludeIR
+    generic_path_semantic_sha256: str
+    generic_path_binding_sha256: str
+    observation_model_id: str
+    compcert_version: str
+    clightgen_executable_sha256: str
+    combined_slice_sha256: str
+    clight_ast_sha256: str
+    rocq_common_proof_sha256: str
+    rocq_common_proof_module: str
+    rocq_certificate_sha256: str
+    rocq_certificate_module: str
+    rocq_fast_generic_identity_theorem: str
+    rocq_checked_pair: str
+    rocq_globalenv: str
+    rocq_fast_globalenv_theorem: str
+    rocq_generic_globalenv_theorem: str
+    rocq_relational_theorem: str
+    rocq_axioms: tuple[str, ...]
+    contract_derivation_ready: bool
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["evidence_id"]
+        return payload
+
+    def expected_evidence_id(self) -> str:
+        return _digest(self.identity_payload())
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @property
+    def source_provenance(self) -> tuple[str, ...]:
+        return tuple(
+            f"{source_file}:{start}-{end}:"
+            f"compcert-store-subscr-route:{role}:{symbol}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, symbol, source_file, start, end, content_sha256
+            in self.source_normalization_bindings
+        ) + tuple(
+            f"{source_file}:{source_line}:"
+            f"compcert-store-subscr-guard:{uop}:stack={stack_offsets}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for uop, stack_offsets, source_file, source_line, content_sha256
+            in self.runtime_guard_source_bindings
+        ) + _generated_postlude_source_provenance(
+            self.generated_postlude_ir, self.evidence_id
+        )
+
+
+@dataclass(frozen=True)
+class GuardSelectedLoadAttrClightEvidence:
+    """Checked observable equality for one guard-selected attribute load.
+
+    The receipt binds the selected generic branch, the installed fast action,
+    and its macro-level result/ownership/stack observation.  Direct-cell,
+    method-descriptor, and nondescriptor routes use the same evidence grammar;
+    their source-shaped profiles determine whether the owner is closed,
+    retained as ``self``, or followed by a conditional null marker.
+    Descriptor classification and cache/layout adequacy remain explicit
+    reviewed context frontiers; this object replaces only the former
+    handwritten whole-transition contract.
+    """
+
+    schema_version: int
+    evidence_id: str
+    status: str
+    helper: None
+    operation: str
+    value_domain: str
+    construction_kind: str
+    variant_id: str
+    source_profile: str
+    owner_transition: str
+    guard_scope: str
+    result_normalization: str
+    stack_observation: str
+    rocq_module_name: str
+    fast_entry_symbol: str
+    generic_dispatch_symbol: str
+    source_normalization_profile: str
+    source_normalization_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ]
+    runtime_guard_source_bindings: tuple[
+        tuple[str, tuple[int, ...], str, int, str], ...
+    ]
+    installation_provenance: tuple[str, ...]
+    installation_semantic_sha256: str
+    fast_source_file: str
+    fast_source_line: int
+    fast_source_end_line: int
+    fast_body_sha256: str
+    fast_macro_source_file: str
+    fast_macro_source_line: int
+    fast_macro_body_sha256: str
+    macro_effect_semantic_sha256: str
+    macro_effect_source_witness_sha256: str
+    macro_input_extent: tuple[int, int, int]
+    macro_output_extent: tuple[int, int, int]
+    retained_frontier_contracts: tuple[str, ...]
+    generic_path_semantic_sha256: str
+    generic_path_binding_sha256: str
+    observation_model_id: str
+    compcert_version: str
+    clightgen_executable_sha256: str
+    combined_slice_sha256: str
+    clight_ast_sha256: str
+    rocq_common_proof_sha256: str
+    rocq_common_proof_module: str
+    rocq_certificate_sha256: str
+    rocq_certificate_module: str
+    rocq_fast_generic_identity_theorem: str
+    rocq_checked_pair: str
+    rocq_globalenv: str
+    rocq_fast_globalenv_theorem: str
+    rocq_generic_globalenv_theorem: str
+    rocq_relational_theorem: str
+    rocq_axioms: tuple[str, ...]
+    contract_derivation_ready: bool
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["evidence_id"]
+        return payload
+
+    def expected_evidence_id(self) -> str:
+        return _digest(self.identity_payload())
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @property
+    def source_provenance(self) -> tuple[str, ...]:
+        return tuple(
+            f"{source_file}:{start}-{end}:"
+            f"compcert-load-attr-route:{role}:{symbol}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, symbol, source_file, start, end, content_sha256
+            in self.source_normalization_bindings
+        ) + tuple(
+            f"{source_file}:{source_line}:"
+            f"compcert-load-attr-guard:{uop}:stack={stack_offsets}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for uop, stack_offsets, source_file, source_line, content_sha256
+            in self.runtime_guard_source_bindings
+        )
+
+
+@dataclass(frozen=True)
+class GuardSelectedControlTransferClightEvidence:
+    """Checked observable equality for one selected control-flow route.
+
+    The receipt covers a tier-1 route selected by the installer and runtime
+    guards: either periodic-call/backward-target behavior or the silent
+    continuation quotient of RESUME maintenance.  Offset validity and runtime
+    adequacy remain explicit profile-specific frontiers.  Tier-2 entry is a
+    distinct capability because it has additional observable boundaries.
+    """
+
+    schema_version: int
+    evidence_id: str
+    status: str
+    helper: None
+    operation: str
+    value_domain: str
+    construction_kind: str
+    variant_id: str
+    source_profile: str
+    guard_scope: str
+    control_normalization: str
+    stack_observation: str
+    rocq_module_name: str
+    fast_entry_symbol: str
+    generic_dispatch_symbol: str
+    source_normalization_profile: str
+    source_normalization_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ]
+    action_member_source_bindings: tuple[
+        tuple[str, str, str, int, str], ...
+    ]
+    installation_provenance: tuple[str, ...]
+    installation_semantic_sha256: str
+    fast_source_file: str
+    fast_source_line: int
+    fast_body_sha256: str
+    macro_effect_semantic_sha256: str
+    macro_effect_source_witness_sha256: str
+    macro_input_extent: tuple[int, int, int]
+    macro_output_extent: tuple[int, int, int]
+    retained_frontier_contracts: tuple[str, ...]
+    generic_path_semantic_sha256: str
+    generic_path_binding_sha256: str
+    observation_model_id: str
+    compcert_version: str
+    clightgen_executable_sha256: str
+    combined_slice_sha256: str
+    clight_ast_sha256: str
+    rocq_common_proof_sha256: str
+    rocq_common_proof_module: str
+    rocq_certificate_sha256: str
+    rocq_certificate_module: str
+    rocq_fast_generic_identity_theorem: str
+    rocq_checked_pair: str
+    rocq_globalenv: str
+    rocq_fast_globalenv_theorem: str
+    rocq_generic_globalenv_theorem: str
+    rocq_relational_theorem: str
+    rocq_axioms: tuple[str, ...]
+    contract_derivation_ready: bool
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["evidence_id"]
+        return payload
+
+    def expected_evidence_id(self) -> str:
+        return _digest(self.identity_payload())
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @property
+    def source_provenance(self) -> tuple[str, ...]:
+        return tuple(
+            f"{source_file}:{start}-{end}:"
+            f"compcert-control-route:{role}:{symbol}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, symbol, source_file, start, end, content_sha256
+            in self.source_normalization_bindings
+        ) + tuple(
+            f"{source_file}:{source_line}:"
+            f"compcert-control-member:{role}:{uop}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, uop, source_file, source_line, content_sha256
+            in self.action_member_source_bindings
+        )
+
+
+@dataclass(frozen=True)
+class GuardSelectedStoreAttrClightEvidence:
+    """Checked equality for one guard-selected attribute mutation.
+
+    The selected fast and generic C routes are normalized only to the
+    alias-visible selected-cell write, profile-specific insertion-order
+    event, return outcome, and the macro's two-input/no-output stack suffix.
+    Descriptor routing, cache-to-cell layout adequacy, reference counting,
+    and free-threaded locking remain explicit reviewed frontiers.
+
+    Materialized-dictionary hint stores are intentionally not represented by
+    this receipt: their fast and generic dictionary-notification conditions
+    differ under the current observable-event model.
+    """
+
+    schema_version: int
+    evidence_id: str
+    status: str
+    helper: None
+    operation: str
+    value_domain: str
+    construction_kind: str
+    variant_id: str
+    source_profile: str
+    guard_scope: str
+    mutation_normalization: str
+    event_observation: str
+    stack_observation: str
+    rocq_module_name: str
+    fast_entry_symbol: str
+    generic_dispatch_symbol: str
+    source_normalization_profile: str
+    source_normalization_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ]
+    runtime_guard_source_bindings: tuple[
+        tuple[str, tuple[int, ...], str, int, str], ...
+    ]
+    installation_provenance: tuple[str, ...]
+    installation_semantic_sha256: str
+    fast_source_file: str
+    fast_source_line: int
+    fast_source_end_line: int
+    fast_body_sha256: str
+    fast_macro_source_file: str
+    fast_macro_source_line: int
+    fast_macro_body_sha256: str
+    macro_effect_semantic_sha256: str
+    macro_effect_source_witness_sha256: str
+    macro_input_extent: tuple[int, int, int]
+    macro_output_extent: tuple[int, int, int]
+    retained_frontier_contracts: tuple[str, ...]
+    generic_path_semantic_sha256: str
+    generic_path_binding_sha256: str
+    observation_model_id: str
+    compcert_version: str
+    clightgen_executable_sha256: str
+    combined_slice_sha256: str
+    clight_ast_sha256: str
+    rocq_common_proof_sha256: str
+    rocq_common_proof_module: str
+    rocq_certificate_sha256: str
+    rocq_certificate_module: str
+    rocq_fast_generic_identity_theorem: str
+    rocq_checked_pair: str
+    rocq_globalenv: str
+    rocq_fast_globalenv_theorem: str
+    rocq_generic_globalenv_theorem: str
+    rocq_relational_theorem: str
+    rocq_axioms: tuple[str, ...]
+    contract_derivation_ready: bool
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["evidence_id"]
+        return payload
+
+    def expected_evidence_id(self) -> str:
+        return _digest(self.identity_payload())
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @property
+    def source_provenance(self) -> tuple[str, ...]:
+        return tuple(
+            f"{source_file}:{start}-{end}:"
+            f"compcert-store-attr-route:{role}:{symbol}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, symbol, source_file, start, end, content_sha256
+            in self.source_normalization_bindings
+        ) + tuple(
+            f"{source_file}:{source_line}:"
+            f"compcert-store-attr-guard:{uop}:stack={stack_offsets}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for uop, stack_offsets, source_file, source_line, content_sha256
+            in self.runtime_guard_source_bindings
+        )
+
+
+@dataclass(frozen=True)
+class GuardSelectedLoadGlobalClightEvidence:
+    """Checked equality for one guard-selected global-name lookup.
+
+    The generic source receipt follows only the exact-dictionary route and
+    then either the globals-hit or globals-miss/builtins-hit branch selected
+    at installation.  Fast and generic are normalized to the same selected
+    dictionary cell, logical new-reference result, successful outcome, and
+    conditional-null stack suffix.  Watched-version stability and the
+    cached-name/index relation remain explicit context frontiers.
+    """
+
+    schema_version: int
+    evidence_id: str
+    status: str
+    helper: None
+    operation: str
+    value_domain: str
+    variant_id: str
+    source_profile: str
+    selected_namespace: str
+    guard_scope: str
+    lookup_normalization: str
+    result_observation: str
+    stack_observation: str
+    rocq_module_name: str
+    fast_entry_symbol: str
+    generic_dispatch_symbol: str
+    source_normalization_profile: str
+    source_normalization_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ]
+    runtime_guard_source_bindings: tuple[
+        tuple[str, tuple[int, ...], str, int, str], ...
+    ]
+    installation_provenance: tuple[str, ...]
+    installation_semantic_sha256: str
+    fast_source_file: str
+    fast_source_line: int
+    fast_source_end_line: int
+    fast_body_sha256: str
+    fast_macro_source_file: str
+    fast_macro_source_line: int
+    fast_macro_body_sha256: str
+    macro_effect_semantic_sha256: str
+    macro_effect_source_witness_sha256: str
+    macro_input_extent: tuple[int, int, int]
+    macro_output_extent: tuple[int, int, int]
+    retained_frontier_contracts: tuple[str, ...]
+    generic_path_semantic_sha256: str
+    generic_path_binding_sha256: str
+    observation_model_id: str
+    compcert_version: str
+    clightgen_executable_sha256: str
+    combined_slice_sha256: str
+    clight_ast_sha256: str
+    rocq_common_proof_sha256: str
+    rocq_common_proof_module: str
+    rocq_certificate_sha256: str
+    rocq_certificate_module: str
+    rocq_fast_generic_identity_theorem: str
+    rocq_checked_pair: str
+    rocq_globalenv: str
+    rocq_fast_globalenv_theorem: str
+    rocq_generic_globalenv_theorem: str
+    rocq_relational_theorem: str
+    rocq_axioms: tuple[str, ...]
+    contract_derivation_ready: bool
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["evidence_id"]
+        return payload
+
+    def expected_evidence_id(self) -> str:
+        return _digest(self.identity_payload())
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @property
+    def source_provenance(self) -> tuple[str, ...]:
+        return tuple(
+            f"{source_file}:{start}-{end}:"
+            f"compcert-load-global-route:{role}:{symbol}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, symbol, source_file, start, end, content_sha256
+            in self.source_normalization_bindings
+        ) + tuple(
+            f"{source_file}:{source_line}:"
+            f"compcert-load-global-guard:{uop}:stack={stack_offsets}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for uop, stack_offsets, source_file, source_line, content_sha256
+            in self.runtime_guard_source_bindings
+        )
+
+
+@dataclass(frozen=True)
+class GuardSelectedSequenceUnpackClightEvidence:
+    """Checked equality of guard-selected exact-sequence unpacking.
+
+    The frontend follows only the exact tuple/list and certified-arity route.
+    It normalizes the specialized direct storage walk and the generic
+    iterator walk to a complete observable transition: ordered stack writes,
+    one logical new reference per output, one logical close of the input, and
+    successful control return.  Iterator allocation failure and other global
+    runtime modes remain explicit profile exclusions rather than handwritten
+    helper semantics.
+    """
+
+    schema_version: int
+    evidence_id: str
+    status: str
+    helper: None
+    operation: str
+    value_domain: str
+    source_variant: str
+    container_kind: str
+    arity_mode: str
+    fixed_arity: int | None
+    fast_entry_symbol: str
+    generic_dispatch_symbol: str
+    iterator_producer_symbol: str
+    iterator_type_symbol: str
+    iterator_next_symbol: str
+    fast_storage_reader: str
+    generic_storage_reader: str
+    output_order_projection_kind: str
+    ownership_projection_kind: str
+    input_cleanup_projection_kind: str
+    result_observation_kind: str
+    resource_exclusions: tuple[str, ...]
+    fast_source_file: str
+    fast_source_line: int
+    fast_source_end_line: int
+    fast_body_sha256: str
+    fast_region_source_sha256: str
+    source_normalization_profile: str
+    source_normalization_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ]
+    runtime_guard_source_bindings: tuple[
+        tuple[str, tuple[int, ...], str, int, str], ...
+    ]
+    installation_provenance: tuple[str, ...]
+    installation_semantic_sha256: str
+    fast_macro_source_file: str
+    fast_macro_source_line: int
+    fast_macro_body_sha256: str
+    macro_effect_semantic_sha256: str
+    macro_effect_source_witness_sha256: str
+    macro_input_extent: tuple[int, int, int]
+    macro_output_extent: tuple[int, int, int]
+    macro_realization_kind: str
+    generic_path_semantic_sha256: str
+    generic_path_binding_sha256: str
+    observation_model_id: str
+    compcert_version: str
+    clightgen_executable_sha256: str
+    combined_slice_sha256: str
+    clight_ast_sha256: str
+    rocq_common_proof_sha256: str
+    rocq_common_proof_module: str
+    rocq_certificate_sha256: str
+    rocq_certificate_module: str
+    rocq_fast_generic_identity_theorem: str
+    rocq_checked_pair: str
+    rocq_globalenv: str
+    rocq_fast_globalenv_theorem: str
+    rocq_generic_globalenv_theorem: str
+    rocq_relational_theorem: str
+    rocq_axioms: tuple[str, ...]
+    contract_derivation_ready: bool
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["evidence_id"]
+        return payload
+
+    def expected_evidence_id(self) -> str:
+        return _digest(self.identity_payload())
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @property
+    def source_provenance(self) -> tuple[str, ...]:
+        return tuple(
+            f"{source_file}:{start}-{end}:"
+            f"compcert-sequence-unpack-route:{role}:{symbol}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, symbol, source_file, start, end, content_sha256
+            in self.source_normalization_bindings
+        ) + tuple(
+            f"{source_file}:{source_line}:"
+            f"compcert-sequence-unpack-guard:{uop}:stack={stack_offsets}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for uop, stack_offsets, source_file, source_line, content_sha256
+            in self.runtime_guard_source_bindings
+        )
+
+
+@dataclass(frozen=True)
+class GuardSelectedNormalizedBinaryClightEvidence:
+    """Checked equality of two guard-selected normalized C observations.
+
+    This capability is intentionally phrased in terms of a typed source
+    normalization rather than an opcode name.  A frontend must bind every
+    source region and selector table used to lower the fast action and the
+    reachable generic route to one small C observation.  CompCert then checks
+    the two normalized Clight functions and Rocq composes their common
+    generated two-input/one-output postlude.
+
+    ``resource_preconditions`` are explicit assumptions of the quotient, not
+    silently discarded generic effects.  For retained exact comparisons the
+    current items record the C-stack recursion check surrounding
+    ``do_richcompare``.
+    """
+
+    schema_version: int
+    evidence_id: str
+    status: str
+    helper: None
+    operation: str
+    value_domain: str
+    source_variant: str
+    fast_entry_symbol: str
+    generic_dispatch_symbol: str
+    operand_projection_kind: str
+    selector_projection_kind: str
+    result_projection_kind: str
+    result_observation_kind: str
+    selector_cases: tuple[tuple[int, int], ...]
+    resource_preconditions: tuple[str, ...]
+    fast_source_file: str
+    fast_source_line: int
+    fast_source_end_line: int
+    fast_body_sha256: str
+    fast_region_source_sha256: str
+    source_normalization_profile: str
+    source_normalization_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ]
+    runtime_guard_source_bindings: tuple[
+        tuple[str, tuple[int, ...], str, int, str], ...
+    ]
+    installation_source_facts: tuple[tuple[str, bool], ...]
+    installation_semantic_sha256: str
+    fast_macro_source_file: str
+    fast_macro_source_line: int
+    fast_macro_body_sha256: str
+    macro_effect_semantic_sha256: str
+    macro_effect_source_witness_sha256: str
+    fast_postlude_source_protocol: str
+    generic_postlude_source_protocol: str
+    canonical_postlude_profile: str
+    generated_postlude_ir: GeneratedTier1BinaryPostludeIR
+    generic_path_semantic_sha256: str
+    generic_path_binding_sha256: str
+    observation_model_id: str
+    compcert_version: str
+    clightgen_executable_sha256: str
+    combined_slice_sha256: str
+    clight_ast_sha256: str
+    rocq_common_proof_sha256: str
+    rocq_common_proof_module: str
+    rocq_certificate_sha256: str
+    rocq_certificate_module: str
+    rocq_fast_generic_identity_theorem: str
+    rocq_checked_pair: str
+    rocq_globalenv: str
+    rocq_fast_globalenv_theorem: str
+    rocq_generic_globalenv_theorem: str
+    rocq_relational_theorem: str
+    rocq_axioms: tuple[str, ...]
+    contract_derivation_ready: bool
+
+    def identity_payload(self) -> dict[str, object]:
+        payload = asdict(self)
+        del payload["evidence_id"]
+        return payload
+
+    def expected_evidence_id(self) -> str:
+        return _digest(self.identity_payload())
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+    @property
+    def source_provenance(self) -> tuple[str, ...]:
+        return tuple(
+            f"{source_file}:{start}-{end}:"
+            f"compcert-normalized-binary-route:{role}:{symbol}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for role, symbol, source_file, start, end, content_sha256
+            in self.source_normalization_bindings
+        ) + tuple(
+            f"{source_file}:{source_line}:"
+            f"compcert-normalized-binary-guard:{uop}:stack={stack_offsets}:"
+            f"{content_sha256}:evidence={self.evidence_id}"
+            for uop, stack_offsets, source_file, source_line, content_sha256
             in self.runtime_guard_source_bindings
         ) + _generated_postlude_source_provenance(
             self.generated_postlude_ir, self.evidence_id
@@ -5213,7 +6112,7 @@ class GuardSelectedCallPeriodicClightEvidence:
 
 @dataclass(frozen=True)
 class GuardSelectedNonPythonCallClightEvidence:
-    """Clight receipt for the ordinary non-Python CALL selected by guards.
+    """Clight receipt for a non-Python CALL route selected by guards.
 
     CPython's specialized action calls ``_Py_VectorCall_StackRefSteal`` while
     generic ``CALL`` calls its instrumentation-capable sibling.  For ordinary
@@ -5221,8 +6120,10 @@ class GuardSelectedNonPythonCallClightEvidence:
     that source-bound false branch, requires the two remaining helper bodies
     to normalize identically, and then compiles the complete observable call
     wrapper (argument shift, opaque selected helper, result/error and shared
-    periodic suffix).  Unselected Python, bound-method and instrumented routes
-    stay behind an explicit false Clight branch.
+    periodic suffix).  A fixed-purpose profile may instead normalize distinct
+    fast/generic call chains to one shared opaque leaf plus an observable
+    result projection.  Unselected Python, bound-method and instrumented
+    routes stay behind an explicit false Clight branch.
     """
 
     schema_version: int
@@ -5247,6 +6148,7 @@ class GuardSelectedNonPythonCallClightEvidence:
     generic_macro_start_line: int
     generic_macro_end_line: int
     generic_macro_sha256: str
+    direct_helper_source_file: str
     direct_helper_start_line: int
     direct_helper_end_line: int
     direct_helper_body_sha256: str
@@ -5317,7 +6219,8 @@ class GuardSelectedNonPythonCallClightEvidence:
             f"{self.source_file}:{self.generic_action_start_line}-"
             f"{self.generic_action_end_line}:non-python-call-generic-action:"
             f"{self.generic_action_body_sha256}:evidence={self.evidence_id}",
-            f"{self.ceval_source_file}:{self.direct_helper_start_line}-"
+            f"{self.direct_helper_source_file}:"
+            f"{self.direct_helper_start_line}-"
             f"{self.direct_helper_end_line}:non-python-call-direct-helper:"
             f"{self.direct_helper_body_sha256}:evidence={self.evidence_id}",
             f"{self.ceval_source_file}:"
@@ -5590,6 +6493,14 @@ CompCertClightEvidence = (
     CompactBinaryClightEvidence
     | SharedLeafClightEvidence
     | GuardSelectedOpaqueBinaryCallClightEvidence
+    | GuardSelectedIndexedSequenceClightEvidence
+    | GuardSelectedStoreSubscrClightEvidence
+    | GuardSelectedLoadAttrClightEvidence
+    | GuardSelectedControlTransferClightEvidence
+    | GuardSelectedStoreAttrClightEvidence
+    | GuardSelectedLoadGlobalClightEvidence
+    | GuardSelectedSequenceUnpackClightEvidence
+    | GuardSelectedNormalizedBinaryClightEvidence
     | FloatBinaryClightEvidence
     | ConsumingFloatBinaryClightEvidence
     | UnicodeAddClightEvidence
@@ -5652,16 +6563,17 @@ def _digest(value: object) -> str:
 
 
 def _generated_postlude_source_provenance(
-    ir: GeneratedTier1BinaryPostludeIR, evidence_id: str
+    ir: GeneratedTier1BinaryPostludeIR | GeneratedTier1StoreSubscrPostludeIR,
+    evidence_id: str,
 ) -> tuple[str, ...]:
-    bindings = (
+    bindings = tuple(binding for binding in (
         ir.fast.target_binding,
         ir.fast.action_binding,
         ir.fast.error_label_binding,
         ir.generic.target_binding,
         ir.generic.action_binding,
         ir.generic.error_label_binding,
-    )
+    ) if binding is not None)
     return tuple(
         f"{binding.source_file}:{binding.start_line}-{binding.end_line}:"
         f"bytes={binding.start_offset}-{binding.end_offset}:"
@@ -27098,6 +28010,121 @@ def _erase_instrumentation_false_branch(
     return body[: match.start()] + body[closing + 1 :], branch
 
 
+def guard_selected_non_python_call_profile(
+    rule: SpecializationRule,
+    construction_evidence: object,
+) -> str | None:
+    """Return the unique source-shaped non-Python CALL profile, if any.
+
+    The discriminator consumes construction evidence and action shape rather
+    than an opcode-name table.  The keyword profile is selected from the
+    extracted keyword-vectorcall capability and the kwnames-consuming action
+    shape, not from ``CALL_KW_NON_PY``.  In particular, the fixed-purpose
+    ``isinstance`` profile is selected only when the extracted action exposes
+    the shared ``PyObject_IsInstance`` leaf and Boolean-singleton projection;
+    the list-append profile similarly requires the owned-reference append leaf
+    and the exact-list/lock guards that make the method-descriptor route
+    unique.
+    """
+
+    evidence_kind = getattr(construction_evidence, "evidence_kind", None)
+    variant_id = getattr(construction_evidence, "variant_id", None)
+    generic_operation = getattr(
+        construction_evidence, "generic_operation", None
+    )
+    profiles = tuple(filter(None, (
+        "general-vectorcall"
+        if (
+            evidence_kind == "non-python-general-vectorcall"
+            and variant_id == "general-vectorcall"
+            and generic_operation
+            == "non-python-call-with-vectorcall-and-periodic-effects"
+        )
+        else None,
+        "keyword-vectorcall"
+        if (
+            evidence_kind == "non-python-keyword-vectorcall"
+            and variant_id == "keyword-non-python-vectorcall"
+            and generic_operation
+            == "non-python-keyword-call-with-vectorcall-and-periodic-effects"
+            and "_Py_VectorCall_StackRefSteal" in rule.fast_action.body
+            and "kwnames" in rule.fast_action.body
+            and any(
+                "PyFunction_Check" in guard.condition
+                for guard in rule.guards
+            )
+            and any(
+                "PyMethod_Type" in guard.condition
+                for guard in rule.guards
+            )
+        )
+        else None,
+        "extended-object-call"
+        if (
+            evidence_kind == "non-python-extended-direct-call"
+            and variant_id == "extended-non-python-direct"
+            and generic_operation
+            == "non-python-extended-call-with-tuple-and-periodic-effects"
+            and rule.fast_action.kind == "macro"
+            and tuple(
+                part.name
+                for part in rule.parts
+                if isinstance(part, UopPart)
+            )[-4:] == (
+                "_CHECK_IS_NOT_PY_CALLABLE_EX",
+                "_MAKE_CALLARGS_A_TUPLE",
+                "_CALL_FUNCTION_EX_NON_PY_GENERAL",
+                "_CHECK_PERIODIC_AT_END",
+            )
+            and any(
+                "PyFunction_Type" in guard.condition
+                and "_PyFunction_Vectorcall" in guard.condition
+                for guard in rule.guards
+            )
+        )
+        else None,
+        "observable-builtin-class"
+        if (
+            evidence_kind == "fixed-purpose-observable-call"
+            and variant_id == "observable-builtin-class"
+            and generic_operation
+            == "fixed-purpose-call-with-heap-and-periodic-effects"
+            and "_Py_CallBuiltinClass_StackRef" in rule.fast_action.body
+        )
+        else None,
+        "observable-isinstance"
+        if (
+            evidence_kind == "fixed-purpose-observable-call"
+            and variant_id == "observable-isinstance"
+            and generic_operation
+            == "fixed-purpose-call-with-heap-and-periodic-effects"
+            and "PyObject_IsInstance" in rule.fast_action.body
+            and "PyStackRef_True" in rule.fast_action.body
+            and "PyStackRef_False" in rule.fast_action.body
+        )
+        else None,
+        "observable-list-append"
+        if (
+            evidence_kind == "fixed-purpose-observable-call"
+            and variant_id == "observable-list-append"
+            and generic_operation
+            == "fixed-purpose-call-with-heap-and-periodic-effects"
+            and "_PyList_AppendTakeRef" in rule.fast_action.body
+            and "PyStackRef_None" in rule.fast_action.body
+            and any(
+                guard.condition == "! PyList_CheckExact ( o )"
+                for guard in rule.guards
+            )
+            and any(
+                guard.condition == "! LOCK_OBJECT ( self_o )"
+                for guard in rule.guards
+            )
+        )
+        else None,
+    )))
+    return profiles[0] if len(profiles) == 1 else None
+
+
 def build_guard_selected_non_python_call_clight_evidence(
     *,
     cpython_root: Path,
@@ -27108,29 +28135,286 @@ def build_guard_selected_non_python_call_clight_evidence(
     output_dir: Path,
     toolchain: CompCertToolchain,
 ) -> GuardSelectedNonPythonCallClightEvidence:
-    """Compile only ordinary CALL's guard-selected non-Python route."""
+    """Compile one guard-selected non-Python vectorcall route.
+
+    The capability has two source profiles.  The ordinary profile proves that
+    ``_CALL_NON_PY_GENERAL`` and generic ``CALL`` reduce to the same helper
+    body.  The builtin-class profile follows the distinct direct helper and
+    generic ``PyObject_Vectorcall`` chain only far enough to establish the
+    same selected ``tp_vectorcall`` payload.  The callback itself remains
+    opaque in both profiles.
+    """
 
     from .templates.evidence import ConstructionEvidence
     from .templates.macro_effect_ir import compose_macro_effect
     from .templates.normalize import normalize_rule
 
-    if (
-        not isinstance(construction_evidence, ConstructionEvidence)
-        or construction_evidence.evidence_kind
-        != "non-python-general-vectorcall"
-        or construction_evidence.variant_id != "general-vectorcall"
-        or construction_evidence.generic_operation
-        != "non-python-call-with-vectorcall-and-periodic-effects"
-    ):
+    if not isinstance(construction_evidence, ConstructionEvidence):
         raise CompCertBridgeError(
-            "non-Python CALL Clight evidence requires the retained-stackref "
-            "general-vectorcall construction"
+            "non-Python CALL Clight evidence requires construction evidence"
         )
-    frontier = tuple(construction_evidence.remaining_contracts)
-    expected_frontier = (
-        "generic-vectorcall-steal-agrees-with-generic-call",
-        "periodic-at-end-preserves-call-outcome",
+    profile = guard_selected_non_python_call_profile(
+        rule, construction_evidence
     )
+    if profile is None:
+        raise CompCertBridgeError(
+            "non-Python vectorcall evidence has no unique source profile"
+        )
+    ordinary_profile = profile == "general-vectorcall"
+    keyword_profile = profile == "keyword-vectorcall"
+    extended_profile = profile == "extended-object-call"
+    builtin_class_profile = profile == "observable-builtin-class"
+    isinstance_profile = profile == "observable-isinstance"
+    list_append_profile = profile == "observable-list-append"
+    fixed_generic_only_profile = isinstance_profile or list_append_profile
+    frontier = tuple(construction_evidence.remaining_contracts)
+    if ordinary_profile:
+        expected_frontier = (
+            "generic-vectorcall-steal-agrees-with-generic-call",
+            "periodic-at-end-preserves-call-outcome",
+        )
+        operation = "non-python-call-with-vectorcall-and-periodic-effects"
+        value_domain = "non-python-general-vectorcall"
+        generic_source_symbol = "call-generic-selected-non-python"
+        generic_binding_capability = "call-generic-selected-non-python"
+        action_uop = "_CALL_NON_PY_GENERAL"
+        expected_inputs = ("callable", "self_or_null", "args")
+        expected_outputs = ("res",)
+        expected_guards = (
+            "PyFunction_Check ( callable_o )",
+            "Py_TYPE ( callable_o ) == & PyMethod_Type",
+        )
+        discharged_frontier = expected_frontier
+        retained_frontier: tuple[str, ...] = ()
+        source_normalization_profile = (
+            GUARD_SELECTED_NON_PYTHON_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        observation_model_id = (
+            GUARD_SELECTED_NON_PYTHON_CALL_OBSERVATION_MODEL_ID
+        )
+        branch_residualization_kind = (
+            "python-inline-false+instrumentation-false+selected-vectorcall"
+        )
+        selected_core_relation = "source-normalized-identical"
+        projection_structure = "same-argument-shift"
+    elif keyword_profile:
+        expected_frontier = (
+            "with monitoring inactive, raw keyword vectorcall and the "
+            "generic instrumentation-aware keyword vectorcall have the "
+            "same result or Python exception",
+            "the bytecode verifier supplies an exact tuple kwnames operand "
+            "whose size does not exceed the supplied argument count",
+            "reference ownership, allocation failure, free-threaded mode, "
+            "tracing/profiling, Tier 2/JIT, signals, and C stack exhaustion "
+            "remain outside the current profile",
+        )
+        operation = (
+            "non-python-keyword-call-with-vectorcall-and-periodic-effects"
+        )
+        value_domain = "non-python-keyword-vectorcall"
+        generic_source_symbol = "call-kw-action:keyword-non-python"
+        generic_binding_capability = None
+        action_uop = "_CALL_KW_NON_PY"
+        expected_inputs = ("callable", "self_or_null", "args", "kwnames")
+        expected_outputs = ("res",)
+        expected_guards = (
+            "PyFunction_Check ( callable_o )",
+            "Py_TYPE ( callable_o ) == & PyMethod_Type",
+        )
+        discharged_frontier = (expected_frontier[0],)
+        retained_frontier = expected_frontier[1:]
+        source_normalization_profile = (
+            GUARD_SELECTED_NON_PYTHON_KEYWORD_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        observation_model_id = (
+            GUARD_SELECTED_NON_PYTHON_KEYWORD_CALL_OBSERVATION_MODEL_ID
+        )
+        branch_residualization_kind = (
+            "method-expansion-false+python-inline-false+"
+            "instrumentation-false+selected-keyword-vectorcall+"
+            "specialized-periodic-quiescence"
+        )
+        selected_core_relation = (
+            "source-normalized-identical-keyword-vectorcall"
+        )
+        projection_structure = "same-argument-shift+kwnames"
+    elif extended_profile:
+        expected_frontier = (
+            "successful tuple conversion preserves the logical positional "
+            "argument sequence; allocation behavior is excluded",
+            "the bytecode verifier supplies NULL in the reserved slot and "
+            "NULL or an exact dict for kwargs",
+            "generic object call agrees with the generic non-instrumented "
+            "external-call branch",
+        )
+        operation = (
+            "non-python-extended-call-with-tuple-and-periodic-effects"
+        )
+        value_domain = "non-python-extended-direct-call"
+        generic_source_symbol = "call-ex-generic-dispatch"
+        generic_binding_capability = "call-ex-generic-dispatch"
+        action_uop = "_CALL_FUNCTION_EX_NON_PY_GENERAL"
+        # A macro FastAction exposes the physical boundary of its first uop,
+        # not the local names introduced by the selected call uop below.
+        expected_inputs = ("func_st", "unused", "unused", "unused")
+        expected_outputs: tuple[str, ...] = ()
+        expected_guards = (
+            "Py_TYPE ( func ) == & PyFunction_Type && ( ( "
+            "PyFunctionObject * ) func ) -> vectorcall == "
+            "_PyFunction_Vectorcall",
+        )
+        discharged_frontier = (
+            expected_frontier[0],
+            expected_frontier[2],
+        )
+        retained_frontier = (expected_frontier[1],)
+        source_normalization_profile = (
+            GUARD_SELECTED_NON_PYTHON_CALL_EX_SOURCE_NORMALIZATION_PROFILE
+        )
+        observation_model_id = (
+            GUARD_SELECTED_NON_PYTHON_CALL_EX_OBSERVATION_MODEL_ID
+        )
+        branch_residualization_kind = (
+            "instrumentation-false+python-inline-false+"
+            "shared-tuple-normalization+selected-PyObject_Call+"
+            "shared-cleanup+shared-periodic"
+        )
+        selected_core_relation = (
+            "source-normalized-identical-call-ex-object-call"
+        )
+        projection_structure = "same-callargs+kwargs+cleanup"
+    elif builtin_class_profile:
+        expected_frontier = (
+            "direct helper completion equals generic instrumentation-aware "
+            "vectorcall completion",
+            "reference counting, allocation failure details, free-threaded "
+            "contention, tracing, and signals outside the quiescent profile",
+        )
+        operation = "fixed-purpose-call-with-heap-and-periodic-effects"
+        value_domain = "fixed-purpose-observable-call"
+        generic_source_symbol = "call-purpose-generic-observation"
+        generic_binding_capability = "call-purpose-generic-observation"
+        action_uop = "_CALL_BUILTIN_CLASS"
+        expected_inputs = ("callable", "self_or_null", "args")
+        expected_outputs = ("callable", "self_or_null", "args")
+        expected_guards = (
+            "! PyType_Check ( callable_o )",
+            "tp -> tp_vectorcall == NULL",
+        )
+        discharged_frontier = (expected_frontier[0],)
+        retained_frontier = (
+            "the selected type object's metatype vectorcall offset denotes "
+            "its tp_vectorcall field and the callback obeys CPython's "
+            "result/error coherence rule",
+            expected_frontier[1],
+        )
+        source_normalization_profile = (
+            GUARD_SELECTED_BUILTIN_CLASS_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        observation_model_id = (
+            GUARD_SELECTED_BUILTIN_CLASS_CALL_OBSERVATION_MODEL_ID
+        )
+        branch_residualization_kind = (
+            "class-guard+python-inline-false+instrumentation-false+"
+            "selected-type-vectorcall"
+        )
+        selected_core_relation = (
+            "source-derived-tp-vectorcall-to-generic-vectorcall-chain"
+        )
+        projection_structure = "same-argument-shift"
+    elif isinstance_profile:
+        expected_frontier = (
+            "direct helper completion equals generic instrumentation-aware "
+            "vectorcall completion",
+            "CALL_ISINSTANCE and CALL_LIST_APPEND execute with no pending "
+            "periodic exception",
+            "reference counting, allocation failure details, free-threaded "
+            "contention, tracing, and signals outside the quiescent profile",
+        )
+        operation = "fixed-purpose-call-with-heap-and-periodic-effects"
+        value_domain = "fixed-purpose-observable-call"
+        generic_source_symbol = "call-purpose-generic-observation"
+        generic_binding_capability = "call-purpose-generic-observation"
+        action_uop = rule.fast_action.uop
+        expected_inputs = ("callable", "null", "instance", "cls")
+        expected_outputs = ("res",)
+        expected_guards = (
+            "! PyStackRef_IsNull ( null )",
+            "callable_o != interp -> callable_cache . isinstance",
+        )
+        discharged_frontier = (expected_frontier[0],)
+        retained_frontier = (
+            "the guard-selected cached C-call route enters below the C-stack "
+            "recursion limit",
+            expected_frontier[1],
+            expected_frontier[2],
+        )
+        source_normalization_profile = (
+            GUARD_SELECTED_ISINSTANCE_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        observation_model_id = (
+            GUARD_SELECTED_ISINSTANCE_CALL_OBSERVATION_MODEL_ID
+        )
+        branch_residualization_kind = (
+            "null-marker+cached-isinstance+python-inline-false+"
+            "instrumentation-false+fastcall-two-args+"
+            "c-stack-success+periodic-quiescence"
+        )
+        selected_core_relation = (
+            "source-derived-shared-PyObject_IsInstance+"
+            "bool-singleton-projection"
+        )
+        projection_structure = "fixed-two-argument-projection"
+    else:
+        expected_frontier = (
+            "direct helper completion equals generic instrumentation-aware "
+            "vectorcall completion",
+            "CALL_ISINSTANCE and CALL_LIST_APPEND execute with no pending "
+            "periodic exception",
+            "CALL_LIST_APPEND completion preserves the same observable heap "
+            "mutation and exception",
+            "reference counting, allocation failure details, free-threaded "
+            "contention, tracing, and signals outside the quiescent profile",
+        )
+        operation = "fixed-purpose-call-with-heap-and-periodic-effects"
+        value_domain = "fixed-purpose-observable-call"
+        generic_source_symbol = "call-purpose-generic-observation"
+        generic_binding_capability = "call-purpose-generic-observation"
+        action_uop = "_CALL_LIST_APPEND"
+        expected_inputs = ("callable", "self", "arg")
+        expected_outputs = ("none", "c", "s")
+        expected_guards = (
+            "callable_o != interp -> callable_cache . list_append",
+            "PyStackRef_IsNull ( nos )",
+            "! PyList_CheckExact ( o )",
+            "! LOCK_OBJECT ( self_o )",
+        )
+        discharged_frontier = (
+            expected_frontier[0],
+            expected_frontier[2],
+        )
+        retained_frontier = (
+            "the guard-selected method-descriptor C-call route enters below "
+            "the C-stack recursion limit",
+            expected_frontier[1],
+            expected_frontier[3],
+        )
+        source_normalization_profile = (
+            GUARD_SELECTED_LIST_APPEND_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        observation_model_id = (
+            GUARD_SELECTED_LIST_APPEND_CALL_OBSERVATION_MODEL_ID
+        )
+        branch_residualization_kind = (
+            "cached-list-append+nonnull-exact-list+lock-success+"
+            "python-inline-false+instrumentation-false+method-descriptor-o+"
+            "c-stack-success+periodic-quiescence"
+        )
+        selected_core_relation = (
+            "source-derived-shared-_PyList_AppendTakeRef+"
+            "none-or-exception+list-heap-projection"
+        )
+        projection_structure = "fixed-self-and-one-argument-projection"
     if (
         frontier != expected_frontier
         or tuple(
@@ -27139,39 +28423,112 @@ def build_guard_selected_non_python_call_clight_evidence(
         or not generic_path.resolved
         or generic_path.extraction_kind
         != "guard-directed-source-effect-slice"
-        or generic_path.semantic_operation
-        != "non-python-call-with-vectorcall-and-periodic-effects"
-        or generic_path.value_domain != "non-python-general-vectorcall"
+        or generic_path.semantic_operation != operation
+        or generic_path.value_domain != value_domain
         or generic_path.input_arity != len(rule.fast_action.inputs)
         or generic_path.output_arity != len(rule.fast_action.outputs)
     ):
         raise CompCertBridgeError(
-            "non-Python CALL generic path is not the guard-selected branch"
+            "non-Python vectorcall path is not the guard-selected branch"
         )
     generic_steps = tuple(
         step for step in generic_path.steps
-        if step.kind == "generic-transition"
+        if step.kind == (
+            "generic-specialized-relation"
+            if keyword_profile else "generic-transition"
+        )
     )
-    if (
-        not generic_steps
-        or any(
-            step.source_symbol != "call-generic-selected-non-python"
+    if not generic_steps or (
+        any(
+            step.source_symbol != generic_source_symbol
+            for step in generic_steps
+        )
+        if not keyword_profile
+        else not any(
+            step.source_symbol == generic_source_symbol
             for step in generic_steps
         )
     ):
         raise CompCertBridgeError(
-            "non-Python CALL evidence includes an unselected generic route"
+            "non-Python vectorcall evidence includes an unselected route"
         )
     source_evidence = construction_evidence.guard_directed_source
-    if source_evidence is None or len(source_evidence.generic_bindings) != 1:
+    if source_evidence is None or (
+        len(source_evidence.relational_bindings) != 3
+        if keyword_profile
+        else len(source_evidence.generic_bindings) != 1
+    ):
         raise CompCertBridgeError(
             "non-Python CALL construction lost its selected generic binding"
         )
-    generic_binding = source_evidence.generic_bindings[0]
-    path_predicates = tuple(generic_binding.path_predicates)
+    if keyword_profile:
+        capabilities = {
+            binding.capability
+            for binding in source_evidence.relational_bindings
+        }
+        if capabilities != {
+            "call-kw-action:keyword-non-python",
+            "call-kw-install-route:keyword-non-python",
+            "call-kw-context:keyword-non-python",
+        }:
+            raise CompCertBridgeError(
+                "keyword CALL source relation is incomplete or ambiguous"
+            )
+        path_predicates = (
+            (
+                "PyStackRef_TYPE(callable) == &PyMethod_Type && "
+                "PyStackRef_IsNull(self_or_null)",
+                "false",
+            ),
+            (
+                "Py_TYPE(callable_o) == &PyFunction_Type && "
+                "!IS_PEP523_HOOKED(tstate) && "
+                "((PyFunctionObject *)callable_o)->vectorcall == "
+                "_PyFunction_Vectorcall",
+                "false",
+            ),
+            ("opcode == INSTRUMENTED_CALL_KW", "false"),
+        )
+    elif extended_profile:
+        generic_binding = source_evidence.generic_bindings[0]
+        if (
+            generic_binding.capability != generic_binding_capability
+            or generic_binding.path_predicates
+        ):
+            raise CompCertBridgeError(
+                "CALL_FUNCTION_EX generic source binding changed"
+            )
+        context_capabilities = {
+            binding.capability
+            for binding in source_evidence.context_bindings
+        }
+        if context_capabilities != {
+            "call-ex-action:extended-non-python",
+            "call-ex-install-route:extended-non-python",
+            "call-ex-context:extended-non-python",
+        }:
+            raise CompCertBridgeError(
+                "CALL_FUNCTION_EX selected source context is incomplete"
+            )
+        path_predicates = (
+            ("opcode == INSTRUMENTED_CALL_FUNCTION_EX", "false"),
+            (
+                "Py_TYPE(func) == &PyFunction_Type && "
+                "!IS_PEP523_HOOKED(tstate) && "
+                "((PyFunctionObject *)func)->vectorcall == "
+                "_PyFunction_Vectorcall",
+                "false",
+            ),
+        )
+    else:
+        generic_binding = source_evidence.generic_bindings[0]
+        path_predicates = tuple(generic_binding.path_predicates)
+        if generic_binding.capability != generic_binding_capability:
+            raise CompCertBridgeError(
+                "non-Python vectorcall generic capability changed"
+            )
     if (
-        generic_binding.capability != "call-generic-selected-non-python"
-        or len(path_predicates) != 2
+        len(path_predicates) != (3 if keyword_profile else 2)
         or any(direction != "false" for _condition, direction in path_predicates)
         or not any(
             "INSTRUMENTED_CALL" in condition
@@ -27181,29 +28538,44 @@ def build_guard_selected_non_python_call_clight_evidence(
             "PyFunction" in condition and "vectorcall" in condition
             for condition, _direction in path_predicates
         )
+        or (
+            keyword_profile
+            and not any(
+                "PyMethod_Type" in condition
+                for condition, _direction in path_predicates
+            )
+        )
     ):
         raise CompCertBridgeError(
-            "non-Python CALL source predicates do not exclude Python and "
+            "non-Python vectorcall predicates do not exclude Python and "
             "instrumented routes"
         )
+    expected_family = (
+        "CALL_FUNCTION_EX"
+        if extended_profile
+        else "CALL_KW"
+        if keyword_profile
+        else "CALL"
+    )
+    expected_action_contract = (
+        f"trusted:macro:{rule.name}"
+        if extended_profile
+        else f"trusted:uop:{rule.fast_action.uop}"
+    )
     if (
-        rule.family != "CALL"
-        or rule.deopt.target != "CALL"
-        or rule.fast_action.kind != "uop"
-        or rule.fast_action.uop != "_CALL_NON_PY_GENERAL"
+        rule.family != expected_family
+        or rule.deopt.target != expected_family
+        or rule.fast_action.kind != ("macro" if extended_profile else "uop")
+        or rule.fast_action.uop
+        != (f"macro:{rule.name}" if extended_profile else action_uop)
         or rule.fast_action.helper is not None
-        or rule.fast_action.inputs != ("callable", "self_or_null", "args")
-        or rule.fast_action.outputs != ("res",)
-        or rule.fast_action.trusted_contract
-        != f"trusted:uop:{rule.fast_action.uop}"
+        or rule.fast_action.inputs != expected_inputs
+        or rule.fast_action.outputs != expected_outputs
+        or rule.fast_action.trusted_contract != expected_action_contract
     ):
         raise CompCertBridgeError(
-            "non-Python CALL evidence does not bind the direct action"
+            "non-Python vectorcall evidence does not bind the direct action"
         )
-    expected_guards = (
-        "PyFunction_Check ( callable_o )",
-        "Py_TYPE ( callable_o ) == & PyMethod_Type",
-    )
     if tuple(guard.condition for guard in rule.guards) != expected_guards:
         raise CompCertBridgeError(
             "non-Python CALL runtime selector guards changed"
@@ -27215,10 +28587,20 @@ def build_guard_selected_non_python_call_clight_evidence(
     source_path = cpython_root / rule.source.file
     source = source_path.read_text()
     fast_action_fragment, fast_action_start, fast_action_end = (
-        _dsl_definition_fragment(source, rule.fast_action.uop)
+        _dsl_definition_fragment(
+            source,
+            action_uop if extended_profile else rule.fast_action.uop,
+        )
+    )
+    generic_action_uop = (
+        "_DO_CALL_FUNCTION_EX"
+        if extended_profile
+        else "_DO_CALL_KW"
+        if keyword_profile
+        else "_DO_CALL"
     )
     generic_action_fragment, generic_action_start, generic_action_end = (
-        _dsl_definition_fragment(source, "_DO_CALL")
+        _dsl_definition_fragment(source, generic_action_uop)
     )
     fast_macro, fast_macro_start, fast_macro_end = _macro_definition_fragment(
         source, rule.name
@@ -27228,64 +28610,1304 @@ def build_guard_selected_non_python_call_clight_evidence(
     )
     fast_compact = _normalized_c_fragment(fast_action_fragment)
     generic_compact = _normalized_c_fragment(generic_action_fragment)
-    if not all(fragment in fast_compact for fragment in (
-        "if(!PyStackRef_IsNull(self_or_null)){arguments--;total_args++;}",
-        "_Py_VectorCall_StackRefSteal(callable,arguments,total_args,"
-        "PyStackRef_NULL)",
-        "ERROR_IF(res_o==NULL);",
-    )):
-        raise CompCertBridgeError(
-            "non-Python CALL fast vectorcall/argument-shift source changed"
+    if extended_profile:
+        if not all(fragment in fast_compact for fragment in (
+            "PyObject*func=PyStackRef_AsPyObjectBorrow(func_st);",
+            "PyObject*callargs=PyStackRef_AsPyObjectBorrow(callargs_st);",
+            "assert(PyTuple_CheckExact(callargs));",
+            "PyObject*kwargs=PyStackRef_AsPyObjectBorrow(kwargs_st);",
+            "assert(kwargs==NULL||PyDict_CheckExact(kwargs));",
+            "PyObject*result_o=PyObject_Call(func,callargs,kwargs);",
+            "PyStackRef_XCLOSE(kwargs_st);",
+            "PyStackRef_CLOSE(callargs_st);",
+            "PyStackRef_CLOSE(func_st);",
+            "ERROR_IF(result_o==NULL);",
+            "result=PyStackRef_FromPyObjectSteal(result_o);",
+        )):
+            raise CompCertBridgeError(
+                "CALL_FUNCTION_EX selected fast object-call source changed"
+            )
+    elif isinstance_profile:
+        if not all(fragment in fast_compact for fragment in (
+            "PyObject*inst_o=PyStackRef_AsPyObjectBorrow(instance);",
+            "PyObject*cls_o=PyStackRef_AsPyObjectBorrow(cls);",
+            "intretval=PyObject_IsInstance(inst_o,cls_o);",
+            "if(retval<0){ERROR_NO_POP();}",
+            "res=retval?PyStackRef_True:PyStackRef_False;",
+        )):
+            raise CompCertBridgeError(
+                "fixed-purpose CALL shared-leaf fast source changed"
+            )
+    elif list_append_profile:
+        if not all(fragment in fast_compact for fragment in (
+            "assert(oparg==1);",
+            "PyObject*self_o=PyStackRef_AsPyObjectBorrow(self);",
+            "DEOPT_IF(!LOCK_OBJECT(self_o));",
+            "interr=_PyList_AppendTakeRef((PyListObject*)self_o,"
+            "PyStackRef_AsPyObjectSteal(arg));",
+            "UNLOCK_OBJECT(self_o);",
+            "if(err){ERROR_NO_POP();}",
+            "c=callable;",
+            "s=self;",
+            "none=PyStackRef_None;",
+        )):
+            raise CompCertBridgeError(
+                "fixed-purpose list-append fast source changed"
+            )
+    else:
+        common_fast_fragments = (
+            "if(!PyStackRef_IsNull(self_or_null)){arguments--;total_args++;}",
+            (
+                "ERROR_IF(res_o==NULL);"
+                if ordinary_profile or keyword_profile
+                else "if(res_o==NULL){ERROR_NO_POP();}"
+            ),
         )
-    if not all(fragment in generic_compact for fragment in (
-        "if(!PyStackRef_IsNull(self_or_null)){arguments--;total_args++;}",
-        "_Py_VectorCallInstrumentation_StackRefSteal(",
-        "opcode==INSTRUMENTED_CALL",
-        "ERROR_IF(res_o==NULL);",
-    )):
+        profile_fast_fragments = (
+            (
+                "_Py_VectorCall_StackRefSteal(callable,arguments,total_args,"
+                "kwnames)",
+                "DEAD(kwnames);",
+            )
+            if keyword_profile
+            else (
+                "_Py_VectorCall_StackRefSteal(callable,arguments,total_args,"
+                "PyStackRef_NULL)",
+            )
+            if ordinary_profile
+            else (
+                "_Py_CallBuiltinClass_StackRef(callable,arguments,total_args)",
+                "callable=PyStackRef_FromPyObjectSteal(res_o);",
+                "PyStackRef_CLOSE(temp);",
+            )
+        )
+        if not all(
+            fragment in fast_compact
+            for fragment in (*common_fast_fragments, *profile_fast_fragments)
+        ):
+            raise CompCertBridgeError(
+                "non-Python CALL fast vectorcall/argument-shift source changed"
+            )
+    expected_generic_fragments = (
+        (
+            "opcode==INSTRUMENTED_CALL_FUNCTION_EX",
+            "if(Py_TYPE(func)==&PyFunction_Type&&",
+            "((PyFunctionObject*)func)->vectorcall"
+            "==_PyFunction_Vectorcall)",
+            "result_o=PyObject_Call(func,callargs,kwargs);",
+            "PyStackRef_XCLOSE(kwargs_st);",
+            "PyStackRef_CLOSE(callargs_st);",
+            "PyStackRef_CLOSE(func_st);",
+            "ERROR_IF(result_o==NULL);",
+            "result=PyStackRef_FromPyObjectSteal(result_o);",
+        )
+        if extended_profile
+        else (
+            "if(!PyStackRef_IsNull(self_or_null)){arguments--;total_args++;}",
+            "_Py_VectorCallInstrumentation_StackRefSteal(",
+            (
+                "opcode==INSTRUMENTED_CALL_KW"
+                if keyword_profile else "opcode==INSTRUMENTED_CALL"
+            ),
+            "ERROR_IF(res_o==NULL);",
+        )
+    )
+    if not all(
+        fragment in generic_compact
+        for fragment in expected_generic_fragments
+    ):
         raise CompCertBridgeError(
             "generic CALL selected vectorcall source changed"
         )
     fast_macro_compact = _normalized_c_fragment(fast_macro)
     generic_macro_compact = _normalized_c_fragment(generic_macro)
-    if (
-        "_CHECK_IS_NOT_PY_CALLABLE+_CALL_NON_PY_GENERAL" not in fast_macro_compact
-        or "_MAYBE_EXPAND_METHOD+_DO_CALL" not in generic_macro_compact
+    fast_route = (
+        "_CHECK_IS_NOT_PY_CALLABLE_EX+_MAKE_CALLARGS_A_TUPLE+"
+        "_CALL_FUNCTION_EX_NON_PY_GENERAL+_CHECK_PERIODIC_AT_END"
+        if extended_profile
+        else
+        "_CHECK_IS_NOT_PY_CALLABLE_KW+_CALL_KW_NON_PY+"
+        "_CHECK_PERIODIC_AT_END"
+        if keyword_profile
+        else
+        "_CHECK_IS_NOT_PY_CALLABLE+_CALL_NON_PY_GENERAL"
+        if ordinary_profile
+        else "_GUARD_CALLABLE_BUILTIN_CLASS+_CALL_BUILTIN_CLASS+"
+             "_POP_TOP_OPARG+POP_TOP"
+        if builtin_class_profile
+        else "_GUARD_CALLABLE_LIST_APPEND+_GUARD_NOS_NOT_NULL+"
+             "_GUARD_NOS_LIST+_CALL_LIST_APPEND+POP_TOP+POP_TOP"
+        if list_append_profile
+        else "+".join(
+            part.name for part in rule.parts if isinstance(part, UopPart)
+        )
+    )
+    generic_route = (
+        "_SPECIALIZE_CALL_FUNCTION_EX+_MAKE_CALLARGS_A_TUPLE+"
+        "_DO_CALL_FUNCTION_EX+_CHECK_PERIODIC_AT_END"
+        if extended_profile
+        else "_MAYBE_EXPAND_METHOD_KW+_DO_CALL_KW"
+        if keyword_profile else "_MAYBE_EXPAND_METHOD+_DO_CALL"
+    )
+    if fast_route not in fast_macro_compact or generic_route not in (
+        generic_macro_compact
     ):
         raise CompCertBridgeError(
             "non-Python specialized/generic CALL macro route changed"
         )
 
-    ceval_source_file = "Python/ceval.c"
-    ceval_source = (cpython_root / ceval_source_file).read_text()
-    direct_helper, direct_start, direct_end = _function_fragment(
-        ceval_source, "_Py_VectorCall_StackRefSteal"
+    ceval_source_file = (
+        rule.source.file if extended_profile else "Python/ceval.c"
     )
-    instrumentation_helper, instrumentation_start, instrumentation_end = (
-        _function_fragment(
-            ceval_source, "_Py_VectorCallInstrumentation_StackRefSteal"
+    ceval_source = (
+        source
+        if extended_profile
+        else (cpython_root / ceval_source_file).read_text()
+    )
+    if fixed_generic_only_profile or extended_profile:
+        direct_helper_source_file = rule.source.file
+        direct_helper = fast_action_fragment
+        direct_start = fast_action_start
+        direct_end = fast_action_end
+    else:
+        direct_helper_source_file = ceval_source_file
+        direct_helper_name = (
+            "_Py_VectorCall_StackRefSteal"
+            if ordinary_profile or keyword_profile
+            else "_Py_CallBuiltinClass_StackRef"
         )
-    )
-    selected_instrumentation_core, instrumentation_branch = (
-        _erase_instrumentation_false_branch(instrumentation_helper)
-    )
+        direct_helper, direct_start, direct_end = _function_fragment(
+            ceval_source, direct_helper_name
+        )
+    if extended_profile:
+        instrumentation_helper = generic_action_fragment
+        instrumentation_start = generic_action_start
+        instrumentation_end = generic_action_end
+        selected_instrumentation_core = generic_action_fragment
+        instrumentation_branch = generic_action_fragment
+    else:
+        instrumentation_helper, instrumentation_start, instrumentation_end = (
+            _function_fragment(
+                ceval_source, "_Py_VectorCallInstrumentation_StackRefSteal"
+            )
+        )
+        selected_instrumentation_core, instrumentation_branch = (
+            _erase_instrumentation_false_branch(instrumentation_helper)
+        )
     selected_helper_core = _normalized_c_fragment(direct_helper)
-    if (
-        selected_helper_core
-        != _normalized_c_fragment(selected_instrumentation_core)
-        or not all(fragment in selected_helper_core for fragment in (
-            "STACKREFS_TO_PYOBJECTS(arguments,total_args,args_o);",
-            "res=PyObject_Vectorcall(",
-            "STACKREFS_TO_PYOBJECTS_CLEANUP(args_o);",
-            "PyStackRef_XCLOSE(kwnames);",
-            "arguments[i]=PyStackRef_NULL;",
-            "PyStackRef_CLOSE(callable);",
-            "returnres;",
-        ))
-    ):
-        raise CompCertBridgeError(
-            "direct and false-instrumentation vectorcall helper cores differ"
+    extra_route_bindings: tuple[
+        tuple[str, str, str, int, int, str], ...
+    ] = ()
+
+    def route_binding(
+        role: str,
+        symbol: str,
+        source_file: str,
+        start: int,
+        end: int,
+        fragment: str,
+    ) -> tuple[str, str, str, int, int, str]:
+        return (
+            role, symbol, source_file, start, end,
+            sha256(fragment.encode()).hexdigest(),
         )
+
+    if extended_profile:
+        def selected_line_slice(
+            fragment: str,
+            fragment_start_line: int,
+            start_offset: int,
+            end_offset: int,
+        ) -> tuple[str, int, int]:
+            start_line = fragment_start_line + fragment.count(
+                "\n", 0, start_offset
+            )
+            end_line = fragment_start_line + fragment.count(
+                "\n", 0, max(start_offset, end_offset - 1)
+            )
+            return (
+                _source_span_text(
+                    cpython_root, rule.source.file, start_line, end_line
+                ),
+                start_line,
+                end_line,
+            )
+
+        outer_if = generic_action_fragment.find(
+            "if (opcode == INSTRUMENTED_CALL_FUNCTION_EX)"
+        )
+        outer_open = generic_action_fragment.find("{", outer_if)
+        outer_true_close = (
+            _matching_brace(generic_action_fragment, outer_open)
+            if outer_open >= 0
+            else -1
+        )
+        else_match = re.search(
+            r"\belse\s*\{", generic_action_fragment[outer_true_close + 1 :]
+        )
+        else_open = (
+            generic_action_fragment.find(
+                "{", outer_true_close + 1 + else_match.start()
+            )
+            if else_match is not None and outer_true_close >= 0
+            else -1
+        )
+        else_close = (
+            _matching_brace(generic_action_fragment, else_open)
+            if else_open >= 0
+            else -1
+        )
+        inner_if = generic_action_fragment.find(
+            "if (Py_TYPE(func) == &PyFunction_Type", else_open, else_close
+        )
+        inner_open = generic_action_fragment.find("{", inner_if, else_close)
+        inner_close = (
+            _matching_brace(generic_action_fragment, inner_open)
+            if inner_open >= 0
+            else -1
+        )
+        action_open = generic_action_fragment.find("{")
+        action_close = generic_action_fragment.rfind("}")
+        if not (
+            0 <= action_open < outer_if < outer_open < outer_true_close
+            < else_open < inner_if < inner_open < inner_close < else_close
+            < action_close
+        ):
+            raise CompCertBridgeError(
+                "CALL_FUNCTION_EX selected branch structure changed"
+            )
+        generic_prelude, prelude_start, prelude_end = selected_line_slice(
+            generic_action_fragment,
+            generic_action_start,
+            action_open + 1,
+            outer_if,
+        )
+        (
+            instrumentation_selector,
+            instrumentation_selector_start,
+            instrumentation_selector_end,
+        ) = selected_line_slice(
+            generic_action_fragment,
+            generic_action_start,
+            outer_if,
+            outer_open + 1,
+        )
+        inline_selector, inline_selector_start, inline_selector_end = (
+            selected_line_slice(
+                generic_action_fragment,
+                generic_action_start,
+                inner_if,
+                inner_open + 1,
+            )
+        )
+        selected_tail, selected_tail_start, selected_tail_end = (
+            selected_line_slice(
+                generic_action_fragment,
+                generic_action_start,
+                inner_close + 1,
+                else_close,
+            )
+        )
+        generic_cleanup, cleanup_start, cleanup_end = selected_line_slice(
+            generic_action_fragment,
+            generic_action_start,
+            else_close + 1,
+            action_close,
+        )
+        # Source receipts deliberately bind complete source lines.  Semantic
+        # comparison must instead use the exact guard-residualized character
+        # slices; otherwise the surrounding selector braces become part of
+        # the purported action merely because they share a boundary line.
+        generic_prelude_core = generic_action_fragment[
+            action_open + 1 : outer_if
+        ]
+        selected_tail_core = generic_action_fragment[
+            inner_close + 1 : else_close
+        ]
+        generic_cleanup_core = generic_action_fragment[
+            else_close + 1 : action_close
+        ]
+        tuple_fragment, tuple_start, tuple_end = _dsl_definition_fragment(
+            source, "_MAKE_CALLARGS_A_TUPLE"
+        )
+        tuple_compact = _normalized_c_fragment(tuple_fragment)
+        if not all(fragment in tuple_compact for fragment in (
+            "if(!PyTuple_CheckExact(callargs_o))",
+            "_Py_Check_ArgsIterable(tstate,",
+            "PySequence_Tuple(callargs_o);",
+            "callargs=PyStackRef_FromPyObjectSteal(tuple_o);",
+            "PyStackRef_CLOSE(temp);",
+        )):
+            raise CompCertBridgeError(
+                "CALL_FUNCTION_EX tuple normalization source changed"
+            )
+
+        def selected_call_ex_core(fragment: str) -> str:
+            compact = _normalized_c_fragment(fragment)
+            for removal in (
+                "(void)null;",
+                "EVAL_CALL_STAT_INC_IF_FUNCTION(EVAL_CALL_FUNCTION_EX,func);",
+                "assert(!_PyErr_Occurred(tstate));",
+                "PyObject*result_o;",
+            ):
+                if removal in compact:
+                    compact = compact.replace(removal, "", 1)
+            assignment = "result_o=PyObject_Call(func,callargs,kwargs);"
+            declaration = f"PyObject*{assignment}"
+            if declaration not in compact:
+                compact = compact.replace(assignment, declaration, 1)
+            return compact
+
+        fast_body_open = fast_action_fragment.find("{")
+        fast_body_close = fast_action_fragment.rfind("}")
+        fast_selected_core = selected_call_ex_core(
+            fast_action_fragment[fast_body_open + 1 : fast_body_close]
+        )
+        generic_selected_source = (
+            generic_prelude_core
+            + selected_tail_core
+            + generic_cleanup_core
+        )
+        generic_selected_core = selected_call_ex_core(
+            generic_selected_source
+        )
+        if fast_selected_core != generic_selected_core:
+            raise CompCertBridgeError(
+                "fast and guard-selected generic CALL_FUNCTION_EX cores "
+                "differ"
+            )
+        extra_route_bindings = (
+            route_binding(
+                "generic-transition", generic_source_symbol,
+                rule.source.file, selected_tail_start, selected_tail_end,
+                selected_tail,
+            ),
+            route_binding(
+                "shared-normalization", "_MAKE_CALLARGS_A_TUPLE",
+                rule.source.file, tuple_start, tuple_end, tuple_fragment,
+            ),
+            route_binding(
+                "fast-dispatch", action_uop,
+                rule.source.file, fast_action_start, fast_action_end,
+                fast_action_fragment,
+            ),
+            route_binding(
+                "generic-prelude", "_DO_CALL_FUNCTION_EX.prelude",
+                rule.source.file, prelude_start, prelude_end,
+                generic_prelude,
+            ),
+            route_binding(
+                "generic-selector",
+                "_DO_CALL_FUNCTION_EX.instrumentation-selector",
+                rule.source.file, instrumentation_selector_start,
+                instrumentation_selector_end, instrumentation_selector,
+            ),
+            route_binding(
+                "generic-selector",
+                "_DO_CALL_FUNCTION_EX.python-inline-selector",
+                rule.source.file, inline_selector_start,
+                inline_selector_end, inline_selector,
+            ),
+            route_binding(
+                "generic-cleanup", "_DO_CALL_FUNCTION_EX.common-cleanup",
+                rule.source.file, cleanup_start, cleanup_end,
+                generic_cleanup,
+            ),
+        )
+        selected_helper_core = _digest({
+            "fast": fast_selected_core,
+            "generic": generic_selected_core,
+            "tuple": tuple_compact,
+            "route": extra_route_bindings,
+            "relation": selected_core_relation,
+        })
+        instrumentation_branch = instrumentation_selector
+        instrumentation_helper = _digest({
+            "prelude": generic_prelude,
+            "instrumentation-selector": instrumentation_selector,
+            "python-inline-selector": inline_selector,
+            "selected-tail": selected_tail,
+            "cleanup": generic_cleanup,
+        })
+        generic_action_start = min(
+            prelude_start,
+            instrumentation_selector_start,
+            inline_selector_start,
+            selected_tail_start,
+            cleanup_start,
+        )
+        generic_action_end = max(
+            prelude_end,
+            instrumentation_selector_end,
+            inline_selector_end,
+            selected_tail_end,
+            cleanup_end,
+        )
+        generic_action_fragment = instrumentation_helper
+    elif ordinary_profile:
+        if (
+            selected_helper_core
+            != _normalized_c_fragment(selected_instrumentation_core)
+            or not all(fragment in selected_helper_core for fragment in (
+                "STACKREFS_TO_PYOBJECTS(arguments,total_args,args_o);",
+                "res=PyObject_Vectorcall(",
+                "STACKREFS_TO_PYOBJECTS_CLEANUP(args_o);",
+                "PyStackRef_XCLOSE(kwnames);",
+                "arguments[i]=PyStackRef_NULL;",
+                "PyStackRef_CLOSE(callable);",
+                "returnres;",
+            ))
+        ):
+            raise CompCertBridgeError(
+                "direct and false-instrumentation helper cores differ"
+            )
+    elif keyword_profile:
+        instrumentation_core = _normalized_c_fragment(
+            selected_instrumentation_core
+        )
+        if (
+            selected_helper_core != instrumentation_core
+            or not all(fragment in selected_helper_core for fragment in (
+                "STACKREFS_TO_PYOBJECTS(arguments,total_args,args_o);",
+                "PyObject*kwnames_o=PyStackRef_AsPyObjectBorrow(kwnames);",
+                "intpositional_args=total_args;",
+                "positional_args-=(int)PyTuple_GET_SIZE(kwnames_o);",
+                "res=PyObject_Vectorcall(",
+                "positional_args|PY_VECTORCALL_ARGUMENTS_OFFSET",
+                "STACKREFS_TO_PYOBJECTS_CLEANUP(args_o);",
+                "PyStackRef_XCLOSE(kwnames);",
+                "arguments[i]=PyStackRef_NULL;",
+                "PyStackRef_CLOSE(callable);",
+                "returnres;",
+            ))
+        ):
+            raise CompCertBridgeError(
+                "keyword direct and false-instrumentation helper cores differ"
+            )
+        expand_method, expand_start, _expand_end = _dsl_definition_fragment(
+            source, "_MAYBE_EXPAND_METHOD_KW"
+        )
+        expand_compact = _normalized_c_fragment(expand_method)
+        if not all(fragment in expand_compact for fragment in (
+            "PyStackRef_TYPE(callable)==&PyMethod_Type",
+            "PyStackRef_IsNull(self_or_null)",
+        )) or not all(fragment in generic_compact for fragment in (
+            "if(Py_TYPE(callable_o)==&PyFunction_Type&&",
+            "((PyFunctionObject*)callable_o)->vectorcall"
+            "==_PyFunction_Vectorcall)",
+            "_Py_VectorCallInstrumentation_StackRefSteal(",
+            "opcode==INSTRUMENTED_CALL_KW",
+        )):
+            raise CompCertBridgeError(
+                "keyword CALL guard-selected generic branches changed"
+            )
+
+        def selected_line_slice(
+            fragment: str,
+            fragment_start_line: int,
+            start_offset: int,
+            end_offset: int,
+        ) -> tuple[str, int, int]:
+            start_line = fragment_start_line + fragment.count(
+                "\n", 0, start_offset
+            )
+            end_line = fragment_start_line + fragment.count(
+                "\n", 0, max(start_offset, end_offset - 1)
+            )
+            return (
+                _source_span_text(
+                    cpython_root, rule.source.file, start_line, end_line
+                ),
+                start_line,
+                end_line,
+            )
+
+        expand_if = expand_method.find("if (")
+        expand_open = expand_method.find("{", expand_if)
+        inline_if = generic_action_fragment.find("if (Py_TYPE(callable_o)")
+        inline_open = generic_action_fragment.find("{", inline_if)
+        if min(expand_if, expand_open, inline_if, inline_open) < 0:
+            raise CompCertBridgeError(
+                "keyword CALL selector source is missing"
+            )
+        inline_close = _matching_brace(generic_action_fragment, inline_open)
+        generic_outer_close = generic_action_fragment.rfind("}")
+        if inline_close >= generic_outer_close:
+            raise CompCertBridgeError(
+                "keyword CALL selected generic tail is missing"
+            )
+        expand_selector, expand_selector_start, expand_selector_end = (
+            selected_line_slice(
+                expand_method, expand_start, expand_if, expand_open + 1
+            )
+        )
+        inline_selector, inline_selector_start, inline_selector_end = (
+            selected_line_slice(
+                generic_action_fragment,
+                generic_action_start,
+                inline_if,
+                inline_open + 1,
+            )
+        )
+        selected_tail, selected_tail_start, selected_tail_end = (
+            selected_line_slice(
+                generic_action_fragment,
+                generic_action_start,
+                inline_close + 1,
+                generic_outer_close,
+            )
+        )
+        if not all(fragment in _normalized_c_fragment(selected_tail)
+                   for fragment in (
+                       "_Py_VectorCallInstrumentation_StackRefSteal(",
+                       "opcode==INSTRUMENTED_CALL_KW",
+                       "ERROR_IF(res_o==NULL);",
+                       "res=PyStackRef_FromPyObjectSteal(res_o);",
+                   )):
+            raise CompCertBridgeError(
+                "keyword CALL selected generic tail changed"
+            )
+        extra_route_bindings = (
+            route_binding(
+                "generic-prefix-selector", "_MAYBE_EXPAND_METHOD_KW",
+                rule.source.file, expand_selector_start,
+                expand_selector_end, expand_selector,
+            ),
+            route_binding(
+                "generic-inline-selector", "_DO_CALL_KW.python-inline",
+                rule.source.file, inline_selector_start,
+                inline_selector_end, inline_selector,
+            ),
+            route_binding(
+                "generic-dispatch", "_DO_CALL_KW.selected-tail",
+                rule.source.file, selected_tail_start, selected_tail_end,
+                selected_tail,
+            ),
+            route_binding(
+                "selected-helper", "_Py_VectorCall_StackRefSteal",
+                ceval_source_file, direct_start, direct_end, direct_helper,
+            ),
+            route_binding(
+                "generic-helper",
+                "_Py_VectorCallInstrumentation_StackRefSteal",
+                ceval_source_file, instrumentation_start,
+                instrumentation_end, instrumentation_helper,
+            ),
+        )
+        selected_helper_core = _digest({
+            "direct": selected_helper_core,
+            "generic-false-instrumentation": instrumentation_core,
+            "guard-selected-prefix": _normalized_c_fragment(
+                expand_selector
+            ),
+            "generic-inline-selector": _normalized_c_fragment(
+                inline_selector
+            ),
+            "generic-selected-tail": _normalized_c_fragment(selected_tail),
+            "route": extra_route_bindings,
+            "relation": selected_core_relation,
+        })
+        generic_action_start = min(
+            inline_selector_start, selected_tail_start
+        )
+        generic_action_end = max(inline_selector_end, selected_tail_end)
+        generic_action_fragment = _digest({
+            "inline-selector": inline_selector,
+            "selected-tail": selected_tail,
+        })
+    elif builtin_class_profile:
+        instrumentation_core = _normalized_c_fragment(
+            selected_instrumentation_core
+        )
+        if not all(fragment in selected_helper_core for fragment in (
+            "STACKREFS_TO_PYOBJECTS(arguments,total_args,args_o);",
+            "PyTypeObject*tp=(PyTypeObject*)"
+            "PyStackRef_AsPyObjectBorrow(callable);",
+            "res=tp->tp_vectorcall((PyObject*)tp,args_o,"
+            "total_args|PY_VECTORCALL_ARGUMENTS_OFFSET,NULL);",
+            "STACKREFS_TO_PYOBJECTS_CLEANUP(args_o);",
+            "returnres;",
+        )) or not all(fragment in instrumentation_core for fragment in (
+            "PyObject*kwnames_o=PyStackRef_AsPyObjectBorrow(kwnames);",
+            "intpositional_args=total_args;",
+            "res=PyObject_Vectorcall(",
+            "positional_args|PY_VECTORCALL_ARGUMENTS_OFFSET",
+            "STACKREFS_TO_PYOBJECTS_CLEANUP(args_o);",
+        )):
+            raise CompCertBridgeError(
+                "builtin-class direct/generic vectorcall payload changed"
+            )
+
+        call_source_file = "Objects/call.c"
+        call_source = (cpython_root / call_source_file).read_text()
+        public_vectorcall, public_start, public_end = _function_fragment(
+            call_source, "PyObject_Vectorcall"
+        )
+        call_header_file = "Include/internal/pycore_call.h"
+        call_header = (cpython_root / call_header_file).read_text()
+        vectorcall_tstate, tstate_start, tstate_end = _function_fragment(
+            call_header, "_PyObject_VectorcallTstate"
+        )
+        vectorcall_selector, selector_start, selector_end = _function_fragment(
+            call_header, "_PyVectorcall_FunctionInline"
+        )
+        type_source_file = "Objects/typeobject.c"
+        type_source = (cpython_root / type_source_file).read_text()
+        type_initializer, type_start, type_end = _initializer_fragment(
+            type_source, "PyType_Type"
+        )
+        public_compact = _normalized_c_fragment(public_vectorcall)
+        tstate_compact = _normalized_c_fragment(vectorcall_tstate)
+        selector_compact = _normalized_c_fragment(vectorcall_selector)
+        initializer_compact = _normalized_c_fragment(type_initializer)
+        if (
+            "return_PyObject_VectorcallTstate(tstate,callable,args,nargsf,"
+            "kwnames);" not in public_compact
+            or not all(fragment in tstate_compact for fragment in (
+                "func=_PyVectorcall_FunctionInline(callable);",
+                "if(func==NULL)",
+                "res=func(callable,args,nargsf,kwnames);",
+                "return_Py_CheckFunctionResult(tstate,callable,res,NULL);",
+            ))
+            or not all(fragment in selector_compact for fragment in (
+                "PyTypeObject*tp=Py_TYPE(callable);",
+                "Py_ssize_toffset=tp->tp_vectorcall_offset;",
+                "memcpy(&ptr,(char*)callable+offset,sizeof(ptr));",
+                "returnptr;",
+            ))
+            or "offsetof(PyTypeObject,tp_vectorcall)" not in initializer_compact
+        ):
+            raise CompCertBridgeError(
+                "builtin-class generic vectorcall selector chain changed"
+            )
+
+        extra_route_bindings = (
+            route_binding(
+                "generic-dispatch", "PyObject_Vectorcall", call_source_file,
+                public_start, public_end, public_vectorcall,
+            ),
+            route_binding(
+                "generic-dispatch", "_PyObject_VectorcallTstate",
+                call_header_file, tstate_start, tstate_end, vectorcall_tstate,
+            ),
+            route_binding(
+                "generic-selector", "_PyVectorcall_FunctionInline",
+                call_header_file, selector_start, selector_end,
+                vectorcall_selector,
+            ),
+            route_binding(
+                "layout-witness", "PyType_Type.tp_vectorcall_offset",
+                type_source_file, type_start, type_end, type_initializer,
+            ),
+        )
+        selected_helper_core = _digest({
+            "direct": selected_helper_core,
+            "generic": instrumentation_core,
+            "route": extra_route_bindings,
+            "relation": selected_core_relation,
+        })
+    elif isinstance_profile:
+        instrumentation_core = _normalized_c_fragment(
+            selected_instrumentation_core
+        )
+        if not all(fragment in instrumentation_core for fragment in (
+            "PyObject*kwnames_o=PyStackRef_AsPyObjectBorrow(kwnames);",
+            "intpositional_args=total_args;",
+            "res=PyObject_Vectorcall(",
+            "positional_args|PY_VECTORCALL_ARGUMENTS_OFFSET",
+            "STACKREFS_TO_PYOBJECTS_CLEANUP(args_o);",
+        )):
+            raise CompCertBridgeError(
+                "fixed-purpose CALL generic vectorcall payload changed"
+            )
+
+        def function_fragment(
+            source_file: str,
+            symbol: str,
+        ) -> tuple[str, int, int, str]:
+            source_text = (cpython_root / source_file).read_text()
+            fragment, start, end = _function_fragment(source_text, symbol)
+            return fragment, start, end, _normalized_c_fragment(fragment)
+
+        call_source_file = "Objects/call.c"
+        public_vectorcall, public_start, public_end, public_compact = (
+            function_fragment(call_source_file, "PyObject_Vectorcall")
+        )
+        call_header_file = "Include/internal/pycore_call.h"
+        vectorcall_tstate, tstate_start, tstate_end, tstate_compact = (
+            function_fragment(call_header_file, "_PyObject_VectorcallTstate")
+        )
+        vectorcall_selector, selector_start, selector_end, selector_compact = (
+            function_fragment(call_header_file, "_PyVectorcall_FunctionInline")
+        )
+        method_source_file = "Objects/methodobject.c"
+        method_new, method_new_start, method_new_end, method_new_compact = (
+            function_fragment(method_source_file, "PyCMethod_New")
+        )
+        kwargs_check, kwargs_start, kwargs_end, kwargs_compact = (
+            function_fragment(method_source_file, "cfunction_check_kwargs")
+        )
+        enter_call, enter_start, enter_end, enter_compact = (
+            function_fragment(method_source_file, "cfunction_enter_call")
+        )
+        fastcall, fastcall_start, fastcall_end, fastcall_compact = (
+            function_fragment(method_source_file, "cfunction_vectorcall_FASTCALL")
+        )
+        method_header_file = "Include/cpython/methodobject.h"
+        get_function, get_function_start, get_function_end, get_function_compact = (
+            function_fragment(method_header_file, "PyCFunction_GET_FUNCTION")
+        )
+        get_self, get_self_start, get_self_end, get_self_compact = (
+            function_fragment(method_header_file, "PyCFunction_GET_SELF")
+        )
+        abstract_header_file = "Include/cpython/abstract.h"
+        vectorcall_nargs, nargs_start, nargs_end, nargs_compact = (
+            function_fragment(abstract_header_file, "_PyVectorcall_NARGS")
+        )
+        recursion_header_file = "Include/internal/pycore_ceval.h"
+        enter_recursive, recursive_start, recursive_end, recursive_compact = (
+            function_fragment(
+                recursion_header_file, "_Py_EnterRecursiveCallTstate"
+            )
+        )
+        leave_recursive, leave_start, leave_end, leave_compact = (
+            function_fragment(
+                recursion_header_file, "_Py_LeaveRecursiveCallTstate"
+            )
+        )
+
+        clinic_file = "Python/clinic/bltinmodule.c.h"
+        clinic_source = (cpython_root / clinic_file).read_text()
+        method_define, method_define_start, method_define_end = (
+            _define_fragment(clinic_source, "BUILTIN_ISINSTANCE_METHODDEF")
+        )
+        clinic_wrapper, clinic_start, clinic_end = _function_fragment(
+            clinic_source, "builtin_isinstance"
+        )
+        positional_define_file = "Include/internal/pycore_modsupport.h"
+        positional_source = (cpython_root / positional_define_file).read_text()
+        positional_define, positional_start, positional_end = _define_fragment(
+            positional_source, "_PyArg_CheckPositional"
+        )
+
+        builtin_file = "Python/bltinmodule.c"
+        builtin_source = (cpython_root / builtin_file).read_text()
+        builtin_methods, methods_start, methods_end = _initializer_fragment(
+            builtin_source, "builtin_methods"
+        )
+        builtins_module, module_start, module_end = _initializer_fragment(
+            builtin_source, "builtinsmodule"
+        )
+        builtin_init, builtin_init_start, builtin_init_end = _function_fragment(
+            builtin_source, "_PyBuiltin_Init"
+        )
+        impl_matches = tuple(re.finditer(
+            r"\bbuiltin_isinstance_impl\s*\([^;{]*\)\s*"
+            r"/\*.*?\*/\s*\{",
+            builtin_source,
+            re.DOTALL,
+        ))
+        if len(impl_matches) != 1:
+            raise CompCertBridgeError(
+                "builtin_isinstance_impl source is missing or ambiguous"
+            )
+        impl_open = builtin_source.rfind(
+            "{", impl_matches[0].start(), impl_matches[0].end()
+        )
+        impl_close = _matching_brace(builtin_source, impl_open)
+        builtin_impl = builtin_source[impl_open : impl_close + 1]
+        impl_start = builtin_source.count("\n", 0, impl_open) + 1
+        impl_end = builtin_source.count("\n", 0, impl_close) + 1
+
+        bool_file = "Objects/boolobject.c"
+        bool_from_long, bool_start, bool_end, bool_compact = (
+            function_fragment(bool_file, "PyBool_FromLong")
+        )
+        lifecycle_file = "Python/pylifecycle.c"
+        cache_init, cache_start, cache_end, cache_compact = (
+            function_fragment(lifecycle_file, "pycore_init_builtins")
+        )
+
+        if (
+            "return_PyObject_VectorcallTstate(tstate,callable,args,nargsf,"
+            "kwnames);" not in public_compact
+            or not all(fragment in tstate_compact for fragment in (
+                "func=_PyVectorcall_FunctionInline(callable);",
+                "if(func==NULL)",
+                "res=func(callable,args,nargsf,kwnames);",
+                "return_Py_CheckFunctionResult(tstate,callable,res,NULL);",
+            ))
+            or not all(fragment in selector_compact for fragment in (
+                "PyTypeObject*tp=Py_TYPE(callable);",
+                "Py_ssize_toffset=tp->tp_vectorcall_offset;",
+                "memcpy(&ptr,(char*)callable+offset,sizeof(ptr));",
+                "returnptr;",
+            ))
+            or not all(fragment in method_new_compact for fragment in (
+                "caseMETH_FASTCALL:vectorcall=cfunction_vectorcall_FASTCALL;",
+                "op->m_ml=ml;",
+                "op->vectorcall=vectorcall;",
+            ))
+            or not all(fragment in kwargs_compact for fragment in (
+                "if(kwnames&&PyTuple_GET_SIZE(kwnames))",
+                "return-1;",
+                "return0;",
+            ))
+            or not all(fragment in enter_compact for fragment in (
+                "if(_Py_EnterRecursiveCallTstate(tstate,"
+                "\"whilecallingaPythonobject\")){returnNULL;}",
+                "return(funcptr)PyCFunction_GET_FUNCTION(func);",
+            ))
+            or not all(fragment in fastcall_compact for fragment in (
+                "if(cfunction_check_kwargs(tstate,func,kwnames))"
+                "{returnNULL;}",
+                "Py_ssize_tnargs=PyVectorcall_NARGS(nargsf);",
+                "cfunction_enter_call(tstate,func);",
+                "result=meth(PyCFunction_GET_SELF(func),args,nargs);",
+                "_Py_LeaveRecursiveCallTstate(tstate);",
+            ))
+            or "return_PyCFunctionObject_CAST(func)->m_ml->ml_meth;"
+            not in get_function_compact
+            or "returnfunc->m_self;" not in get_self_compact
+            or "returnn&~PY_VECTORCALL_ARGUMENTS_OFFSET;" not in nargs_compact
+            or not all(fragment in recursive_compact for fragment in (
+                "_Py_ReachedRecursionLimit(tstate)",
+                "_Py_CheckRecursiveCall(tstate,where)",
+            ))
+            or leave_compact != "{(void)tstate;}"
+            or not all(fragment in _normalized_c_fragment(method_define)
+                       for fragment in (
+                           "_PyCFunction_CAST(builtin_isinstance)",
+                           "METH_FASTCALL",
+                       ))
+            or "BUILTIN_ISINSTANCE_METHODDEF"
+            not in _normalized_c_fragment(builtin_methods)
+            or "builtin_methods" not in _normalized_c_fragment(builtins_module)
+            or "_PyModule_CreateInitialized(&builtinsmodule,"
+            "PYTHON_API_VERSION)" not in _normalized_c_fragment(builtin_init)
+            or not all(fragment in cache_compact for fragment in (
+                "PyDict_GetItemWithError(builtins_dict,&_Py_ID(isinstance));",
+                "interp->callable_cache.isinstance=isinstance;",
+            ))
+            or not all(fragment in _normalized_c_fragment(clinic_wrapper)
+                       for fragment in (
+                           "_PyArg_CheckPositional(\"isinstance\",nargs,2,2)",
+                           "obj=args[0];",
+                           "class_or_tuple=args[1];",
+                           "builtin_isinstance_impl(module,obj,class_or_tuple);",
+                       ))
+            or not all(fragment in _normalized_c_fragment(positional_define)
+                       for fragment in (
+                           "(min)<=(nargs)",
+                           "(nargs)<=(max)",
+                       ))
+            or not all(fragment in _normalized_c_fragment(builtin_impl)
+                       for fragment in (
+                           "retval=PyObject_IsInstance(obj,class_or_tuple);",
+                           "if(retval<0)returnNULL;",
+                           "returnPyBool_FromLong(retval);",
+                       ))
+            or bool_compact != "{returnok?Py_True:Py_False;}"
+        ):
+            raise CompCertBridgeError(
+                "guard-selected isinstance shared-leaf C route changed"
+            )
+
+        extra_route_bindings = (
+            route_binding("generic-dispatch", "PyObject_Vectorcall",
+                          call_source_file, public_start, public_end,
+                          public_vectorcall),
+            route_binding("generic-dispatch", "_PyObject_VectorcallTstate",
+                          call_header_file, tstate_start, tstate_end,
+                          vectorcall_tstate),
+            route_binding("generic-selector", "_PyVectorcall_FunctionInline",
+                          call_header_file, selector_start, selector_end,
+                          vectorcall_selector),
+            route_binding("callable-construction", "PyCMethod_New",
+                          method_source_file, method_new_start, method_new_end,
+                          method_new),
+            route_binding("generic-selector", "cfunction_check_kwargs",
+                          method_source_file, kwargs_start, kwargs_end,
+                          kwargs_check),
+            route_binding("generic-context", "cfunction_enter_call",
+                          method_source_file, enter_start, enter_end,
+                          enter_call),
+            route_binding("generic-dispatch", "cfunction_vectorcall_FASTCALL",
+                          method_source_file, fastcall_start, fastcall_end,
+                          fastcall),
+            route_binding("callable-layout", "PyCFunction_GET_FUNCTION",
+                          method_header_file, get_function_start,
+                          get_function_end, get_function),
+            route_binding("callable-layout", "PyCFunction_GET_SELF",
+                          method_header_file, get_self_start, get_self_end,
+                          get_self),
+            route_binding("argument-projection", "_PyVectorcall_NARGS",
+                          abstract_header_file, nargs_start, nargs_end,
+                          vectorcall_nargs),
+            route_binding("generic-context", "_Py_EnterRecursiveCallTstate",
+                          recursion_header_file, recursive_start, recursive_end,
+                          enter_recursive),
+            route_binding("generic-context", "_Py_LeaveRecursiveCallTstate",
+                          recursion_header_file, leave_start, leave_end,
+                          leave_recursive),
+            route_binding("callable-definition", "BUILTIN_ISINSTANCE_METHODDEF",
+                          clinic_file, method_define_start, method_define_end,
+                          method_define),
+            route_binding("generic-dispatch", "builtin_isinstance",
+                          clinic_file, clinic_start, clinic_end,
+                          clinic_wrapper),
+            route_binding("argument-guard", "_PyArg_CheckPositional",
+                          positional_define_file, positional_start,
+                          positional_end, positional_define),
+            route_binding("callable-definition", "builtin_methods",
+                          builtin_file, methods_start, methods_end,
+                          builtin_methods),
+            route_binding("callable-definition", "builtinsmodule",
+                          builtin_file, module_start, module_end,
+                          builtins_module),
+            route_binding("callable-construction", "_PyBuiltin_Init",
+                          builtin_file, builtin_init_start, builtin_init_end,
+                          builtin_init),
+            route_binding("shared-leaf-wrapper", "builtin_isinstance_impl",
+                          builtin_file, impl_start, impl_end, builtin_impl),
+            route_binding("result-projection", "PyBool_FromLong",
+                          bool_file, bool_start, bool_end, bool_from_long),
+            route_binding("cache-installation", "pycore_init_builtins",
+                          lifecycle_file, cache_start, cache_end, cache_init),
+        )
+        selected_helper_core = _digest({
+            "fast": selected_helper_core,
+            "generic-vectorcall": instrumentation_core,
+            "route": extra_route_bindings,
+            "shared-leaf": "PyObject_IsInstance",
+            "relation": selected_core_relation,
+        })
+
+    else:
+        instrumentation_core = _normalized_c_fragment(
+            selected_instrumentation_core
+        )
+        if not all(fragment in instrumentation_core for fragment in (
+            "PyObject*kwnames_o=PyStackRef_AsPyObjectBorrow(kwnames);",
+            "intpositional_args=total_args;",
+            "res=PyObject_Vectorcall(",
+            "positional_args|PY_VECTORCALL_ARGUMENTS_OFFSET",
+            "STACKREFS_TO_PYOBJECTS_CLEANUP(args_o);",
+        )):
+            raise CompCertBridgeError(
+                "list-append generic vectorcall payload changed"
+            )
+
+        def list_function_fragment(
+            source_file: str,
+            symbol: str,
+        ) -> tuple[str, int, int, str]:
+            source_text = (cpython_root / source_file).read_text()
+            fragment, start, end = _function_fragment(source_text, symbol)
+            return fragment, start, end, _normalized_c_fragment(fragment)
+
+        call_source_file = "Objects/call.c"
+        public_vectorcall, public_start, public_end, public_compact = (
+            list_function_fragment(call_source_file, "PyObject_Vectorcall")
+        )
+        call_header_file = "Include/internal/pycore_call.h"
+        vectorcall_tstate, tstate_start, tstate_end, tstate_compact = (
+            list_function_fragment(call_header_file, "_PyObject_VectorcallTstate")
+        )
+        vectorcall_selector, selector_start, selector_end, selector_compact = (
+            list_function_fragment(call_header_file, "_PyVectorcall_FunctionInline")
+        )
+        descriptor_file = "Objects/descrobject.c"
+        method_check, check_start, check_end, check_compact = (
+            list_function_fragment(descriptor_file, "method_check_args")
+        )
+        method_enter, enter_start, enter_end, enter_compact = (
+            list_function_fragment(descriptor_file, "method_enter_call")
+        )
+        method_vectorcall, method_start, method_end, method_compact = (
+            list_function_fragment(descriptor_file, "method_vectorcall_O")
+        )
+        descriptor_new, new_start, new_end, new_compact = (
+            list_function_fragment(descriptor_file, "PyDescr_NewMethod")
+        )
+        descriptor_type, type_start, type_end = _initializer_fragment(
+            (cpython_root / descriptor_file).read_text(),
+            "PyMethodDescr_Type",
+        )
+        descriptor_type_compact = _normalized_c_fragment(descriptor_type)
+
+        abstract_header_file = "Include/cpython/abstract.h"
+        vectorcall_nargs, nargs_start, nargs_end, nargs_compact = (
+            list_function_fragment(abstract_header_file, "_PyVectorcall_NARGS")
+        )
+        recursion_header_file = "Include/internal/pycore_ceval.h"
+        enter_recursive, recursive_start, recursive_end, recursive_compact = (
+            list_function_fragment(
+                recursion_header_file, "_Py_EnterRecursiveCallTstate"
+            )
+        )
+        leave_recursive, leave_start, leave_end, leave_compact = (
+            list_function_fragment(
+                recursion_header_file, "_Py_LeaveRecursiveCallTstate"
+            )
+        )
+
+        clinic_file = "Objects/clinic/listobject.c.h"
+        clinic_source = (cpython_root / clinic_file).read_text()
+        method_define, define_start, define_end = _define_fragment(
+            clinic_source, "LIST_APPEND_METHODDEF"
+        )
+        clinic_wrapper, clinic_start, clinic_end = _function_fragment(
+            clinic_source, "list_append"
+        )
+
+        list_file = "Objects/listobject.c"
+        list_source = (cpython_root / list_file).read_text()
+        impl_matches = tuple(re.finditer(
+            r"\blist_append_impl\s*\([^;{]*\)\s*"
+            r"/\*.*?\*/\s*\{",
+            list_source,
+            re.DOTALL,
+        ))
+        if len(impl_matches) != 1:
+            raise CompCertBridgeError(
+                "list_append_impl source is missing or ambiguous"
+            )
+        impl_open = list_source.rfind(
+            "{", impl_matches[0].start(), impl_matches[0].end()
+        )
+        impl_close = _matching_brace(list_source, impl_open)
+        list_impl = list_source[impl_open : impl_close + 1]
+        impl_start = list_source.count("\n", 0, impl_open) + 1
+        impl_end = list_source.count("\n", 0, impl_close) + 1
+        list_methods, methods_start, methods_end = _initializer_fragment(
+            list_source, "list_methods"
+        )
+        list_type, list_type_start, list_type_end = _initializer_fragment(
+            list_source, "PyList_Type"
+        )
+        resize_helper, resize_start, resize_end = _function_fragment(
+            list_source, "_PyList_AppendTakeRefListResize"
+        )
+
+        list_header_file = "Include/internal/pycore_list.h"
+        append_leaf, leaf_start, leaf_end, leaf_compact = (
+            list_function_fragment(list_header_file, "_PyList_AppendTakeRef")
+        )
+
+        def configured_define_fragment(
+            source_text: str,
+            name: str,
+            required_fragment: str,
+        ) -> tuple[str, int, int]:
+            lines = source_text.splitlines()
+            candidates: list[tuple[str, int, int]] = []
+            for index, line in enumerate(lines):
+                if not re.match(
+                    rf"\s*#\s*define\s+{re.escape(name)}(?:\s|\()",
+                    line,
+                ):
+                    continue
+                end = index
+                while lines[end].rstrip().endswith("\\"):
+                    end += 1
+                    if end >= len(lines):
+                        raise CompCertBridgeError(
+                            f"unterminated configured definition: {name}"
+                        )
+                fragment = "\n".join(lines[index : end + 1])
+                if required_fragment in _normalized_c_fragment(fragment):
+                    candidates.append((fragment, index + 1, end + 1))
+            if len(candidates) != 1:
+                raise CompCertBridgeError(
+                    f"configured C definition is missing or ambiguous: {name}"
+                )
+            return candidates[0]
+
+        object_header_file = "Include/object.h"
+        object_header = (cpython_root / object_header_file).read_text()
+        return_none, return_none_start, return_none_end = (
+            configured_define_fragment(
+                object_header, "Py_RETURN_NONE", "returnPy_None"
+            )
+        )
+        stackref_header_file = "Include/internal/pycore_stackref.h"
+        stackref_header = (cpython_root / stackref_header_file).read_text()
+        stackref_none, stackref_start, stackref_end = (
+            configured_define_fragment(
+                stackref_header, "PyStackRef_None", "&_Py_NoneStruct"
+            )
+        )
+        lifecycle_file = "Python/pylifecycle.c"
+        cache_init, cache_start, cache_end, cache_compact = (
+            list_function_fragment(lifecycle_file, "pycore_init_builtins")
+        )
+
+        list_impl_compact = _normalized_c_fragment(list_impl)
+        clinic_compact = _normalized_c_fragment(clinic_wrapper)
+        method_define_compact = _normalized_c_fragment(method_define)
+        list_methods_compact = _normalized_c_fragment(list_methods)
+        list_type_compact = _normalized_c_fragment(list_type)
+        return_none_compact = _normalized_c_fragment(return_none)
+        stackref_none_compact = _normalized_c_fragment(stackref_none)
+        resize_compact = _normalized_c_fragment(resize_helper)
+        if (
+            "return_PyObject_VectorcallTstate(tstate,callable,args,nargsf,"
+            "kwnames);" not in public_compact
+            or not all(fragment in tstate_compact for fragment in (
+                "func=_PyVectorcall_FunctionInline(callable);",
+                "if(func==NULL)",
+                "res=func(callable,args,nargsf,kwnames);",
+                "return_Py_CheckFunctionResult(tstate,callable,res,NULL);",
+            ))
+            or not all(fragment in selector_compact for fragment in (
+                "PyTypeObject*tp=Py_TYPE(callable);",
+                "Py_ssize_toffset=tp->tp_vectorcall_offset;",
+                "memcpy(&ptr,(char*)callable+offset,sizeof(ptr));",
+                "returnptr;",
+            ))
+            or not all(fragment in check_compact for fragment in (
+                "if(nargs<1)",
+                "PyObject*self=args[0];",
+                "if(descr_check((PyDescrObject*)func,self)<0)",
+                "if(kwnames&&PyTuple_GET_SIZE(kwnames))",
+                "return0;",
+            ))
+            or not all(fragment in enter_compact for fragment in (
+                "if(_Py_EnterRecursiveCallTstate(tstate,"
+                "\"whilecallingaPythonobject\")){returnNULL;}",
+                "return(funcptr)((PyMethodDescrObject*)func)->d_method->ml_meth;",
+            ))
+            or not all(fragment in method_compact for fragment in (
+                "Py_ssize_tnargs=PyVectorcall_NARGS(nargsf);",
+                "if(method_check_args(func,args,nargs,kwnames)){returnNULL;}",
+                "if(nargs!=2)",
+                "method_enter_call(tstate,func);",
+                "_PyCFunction_TrampolineCall(meth,args[0],args[1]);",
+                "_Py_LeaveRecursiveCallTstate(tstate);",
+                "returnresult;",
+            ))
+            or not all(fragment in new_compact for fragment in (
+                "caseMETH_O:vectorcall=method_vectorcall_O;",
+                "descr_new(&PyMethodDescr_Type,type,method->ml_name);",
+                "descr->d_method=method;",
+                "descr->vectorcall=vectorcall;",
+            ))
+            or "offsetof(PyMethodDescrObject,vectorcall)"
+            not in descriptor_type_compact
+            or "returnn&~PY_VECTORCALL_ARGUMENTS_OFFSET;"
+            not in nargs_compact
+            or not all(fragment in recursive_compact for fragment in (
+                "_Py_ReachedRecursionLimit(tstate)",
+                "_Py_CheckRecursiveCall(tstate,where)",
+            ))
+            or leave_compact != "{(void)tstate;}"
+            or not all(fragment in method_define_compact for fragment in (
+                "\"append\"",
+                "(PyCFunction)list_append",
+                "METH_O",
+            ))
+            or not all(fragment in clinic_compact for fragment in (
+                "Py_BEGIN_CRITICAL_SECTION(self);",
+                "list_append_impl((PyListObject*)self,object);",
+                "Py_END_CRITICAL_SECTION();",
+                "returnreturn_value;",
+            ))
+            or not all(fragment in list_impl_compact for fragment in (
+                "_PyList_AppendTakeRef(self,Py_NewRef(object))<0",
+                "returnNULL;",
+                "Py_RETURN_NONE;",
+            ))
+            or "LIST_APPEND_METHODDEF" not in list_methods_compact
+            or "list_methods" not in list_type_compact
+            or not all(fragment in leaf_compact for fragment in (
+                "if(allocated>len)",
+                "Py_SET_SIZE(self,len+1);",
+                "return0;",
+                "return_PyList_AppendTakeRefListResize(self,newitem);",
+            ))
+            or not all(fragment in resize_compact for fragment in (
+                "if(list_resize(self,len+1)<0)",
+                "return-1;",
+                "self->ob_item[len]",
+                "return0;",
+            ))
+            or "returnPy_None" not in return_none_compact
+            or "&_Py_NoneStruct" not in stackref_none_compact
+            or not all(fragment in cache_compact for fragment in (
+                "_PyType_Lookup(&PyList_Type,&_Py_ID(append));",
+                "interp->callable_cache.list_append=list_append;",
+            ))
+        ):
+            raise CompCertBridgeError(
+                "guard-selected list-append shared-leaf C route changed"
+            )
+
+        extra_route_bindings = (
+            route_binding("generic-dispatch", "PyObject_Vectorcall",
+                          call_source_file, public_start, public_end,
+                          public_vectorcall),
+            route_binding("generic-dispatch", "_PyObject_VectorcallTstate",
+                          call_header_file, tstate_start, tstate_end,
+                          vectorcall_tstate),
+            route_binding("generic-selector", "_PyVectorcall_FunctionInline",
+                          call_header_file, selector_start, selector_end,
+                          vectorcall_selector),
+            route_binding("argument-guard", "method_check_args",
+                          descriptor_file, check_start, check_end,
+                          method_check),
+            route_binding("generic-context", "method_enter_call",
+                          descriptor_file, enter_start, enter_end,
+                          method_enter),
+            route_binding("generic-dispatch", "method_vectorcall_O",
+                          descriptor_file, method_start, method_end,
+                          method_vectorcall),
+            route_binding("callable-construction", "PyDescr_NewMethod",
+                          descriptor_file, new_start, new_end,
+                          descriptor_new),
+            route_binding("callable-layout", "PyMethodDescr_Type",
+                          descriptor_file, type_start, type_end,
+                          descriptor_type),
+            route_binding("argument-projection", "_PyVectorcall_NARGS",
+                          abstract_header_file, nargs_start, nargs_end,
+                          vectorcall_nargs),
+            route_binding("generic-context", "_Py_EnterRecursiveCallTstate",
+                          recursion_header_file, recursive_start, recursive_end,
+                          enter_recursive),
+            route_binding("generic-context", "_Py_LeaveRecursiveCallTstate",
+                          recursion_header_file, leave_start, leave_end,
+                          leave_recursive),
+            route_binding("callable-definition", "LIST_APPEND_METHODDEF",
+                          clinic_file, define_start, define_end, method_define),
+            route_binding("generic-dispatch", "list_append",
+                          clinic_file, clinic_start, clinic_end, clinic_wrapper),
+            route_binding("shared-leaf-wrapper", "list_append_impl",
+                          list_file, impl_start, impl_end, list_impl),
+            route_binding("callable-definition", "list_methods",
+                          list_file, methods_start, methods_end, list_methods),
+            route_binding("callable-definition", "PyList_Type",
+                          list_file, list_type_start, list_type_end, list_type),
+            route_binding("shared-leaf", "_PyList_AppendTakeRef",
+                          list_header_file, leaf_start, leaf_end, append_leaf),
+            route_binding("heap-mutation", "_PyList_AppendTakeRefListResize",
+                          list_file, resize_start, resize_end, resize_helper),
+            route_binding("result-projection", "Py_RETURN_NONE",
+                          object_header_file, return_none_start,
+                          return_none_end, return_none),
+            route_binding("result-projection", "PyStackRef_None",
+                          stackref_header_file, stackref_start, stackref_end,
+                          stackref_none),
+            route_binding("cache-installation", "pycore_init_builtins",
+                          lifecycle_file, cache_start, cache_end, cache_init),
+        )
+        selected_helper_core = _digest({
+            "fast": selected_helper_core,
+            "generic-vectorcall": instrumentation_core,
+            "route": extra_route_bindings,
+            "shared-leaf": "_PyList_AppendTakeRef",
+            "projected-memory": "exact-list-size+items+exception",
+            "relation": selected_core_relation,
+        })
 
     def final_macro_uop(fragment: str) -> str:
         match = re.search(
@@ -27296,11 +29918,32 @@ def build_guard_selected_non_python_call_clight_evidence(
             raise CompCertBridgeError("CALL macro has no final periodic uop")
         return match.group(1)
 
-    periodic_uop = final_macro_uop(fast_macro)
-    if final_macro_uop(generic_macro) != periodic_uop:
-        raise CompCertBridgeError(
-            "specialized and generic non-Python CALL lack a shared suffix"
+    fast_final_uop = final_macro_uop(fast_macro)
+    generic_final_uop = final_macro_uop(generic_macro)
+    if keyword_profile:
+        if (
+            fast_final_uop != "_CHECK_PERIODIC_AT_END"
+            or generic_final_uop != "_DO_CALL_KW"
+        ):
+            raise CompCertBridgeError(
+                "keyword CALL specialized/generic periodic relation changed"
+            )
+        periodic_uop = fast_final_uop
+    elif fixed_generic_only_profile:
+        expected_fast_final = (
+            action_uop if isinstance_profile else "POP_TOP"
         )
+        if fast_final_uop != expected_fast_final:
+            raise CompCertBridgeError(
+                "fixed-purpose fast CALL has an unexpected trailing effect"
+            )
+        periodic_uop = generic_final_uop
+    else:
+        periodic_uop = fast_final_uop
+        if generic_final_uop != periodic_uop:
+            raise CompCertBridgeError(
+                "specialized and generic non-Python CALL lack a shared suffix"
+            )
     periodic_fragment, periodic_start, periodic_end = _dsl_definition_fragment(
         source, periodic_uop
     )
@@ -27346,21 +29989,55 @@ def build_guard_selected_non_python_call_clight_evidence(
     else:
         periodic_shape = "direct-provider-error-check"
         periodic_prelude_atoms = ()
+    if keyword_profile:
+        periodic_shape = "specialized-only-quiescent-profile"
+    elif fixed_generic_only_profile:
+        periodic_shape = "generic-only-quiescent-profile"
     uop_parts = tuple(part for part in rule.parts if isinstance(part, UopPart))
+    selected_action_parts = tuple(
+        part for part in uop_parts if part.name == action_uop
+    )
+    if extended_profile and len(selected_action_parts) != 1:
+        raise CompCertBridgeError(
+            "CALL_FUNCTION_EX selected action source binding is ambiguous"
+        )
     periodic_effects = tuple(
         effect for effect in rule.runtime_effects
         if effect.uop == periodic_uop
     )
-    if (
-        not uop_parts
-        or uop_parts[-1].name != periodic_uop
-        or len(periodic_effects) != 1
-        or periodic_effects[0].primitive != "ERROR_IF"
-        or periodic_effects[0].condition != "err != 0"
-        or periodic_effects[0].classification != "python_exception"
-    ):
+    shared_periodic_binding = (
+        not fixed_generic_only_profile
+        and not keyword_profile
+        and bool(uop_parts)
+        and uop_parts[-1].name == periodic_uop
+        and len(periodic_effects) == 1
+        and periodic_effects[0].primitive == "ERROR_IF"
+        and periodic_effects[0].condition == "err != 0"
+        and periodic_effects[0].classification == "python_exception"
+    )
+    generic_only_periodic_binding = (
+        fixed_generic_only_profile
+        and bool(uop_parts)
+        and uop_parts[-1].name
+        == (action_uop if isinstance_profile else "_POP_TOP")
+        and not periodic_effects
+    )
+    specialized_only_periodic_binding = (
+        keyword_profile
+        and bool(uop_parts)
+        and uop_parts[-1].name == periodic_uop
+        and len(periodic_effects) == 1
+        and periodic_effects[0].primitive == "ERROR_IF"
+        and periodic_effects[0].condition == "err != 0"
+        and periodic_effects[0].classification == "python_exception"
+    )
+    if sum((
+        shared_periodic_binding,
+        generic_only_periodic_binding,
+        specialized_only_periodic_binding,
+    )) != 1:
         raise CompCertBridgeError(
-            "RuleIR lost the shared non-Python CALL periodic suffix"
+            "RuleIR/generic CALL periodic relation is ambiguous"
         )
     guard_parts: dict[str, UopPart] = {}
     for guard in rule.guards:
@@ -27390,19 +30067,54 @@ def build_guard_selected_non_python_call_clight_evidence(
             "non-Python CALL requires a normalized macro effect"
         )
     macro_effect = macro_result.effect
-    route_bindings = tuple(
-        (
-            step.kind,
-            step.source_symbol,
-            step.source_span.source_file,
-            step.source_span.start_line,
-            step.source_span.end_line,
-            step.source_span.content_sha256,
+    for step in generic_path.steps:
+        if keyword_profile or extended_profile:
+            # The CALL_KW construction relation covers both arms of
+            # _DO_CALL_KW.  This receipt instead binds the selector lines and
+            # false-arm tail extracted above, so the unreachable frame body
+            # is deliberately absent from the proof dependency.
+            continue
+        span = step.source_span
+        current_span = _source_span_text(
+            cpython_root,
+            span.source_file,
+            span.start_line,
+            span.end_line,
         )
-        for step in generic_path.steps
-    )
+        if sha256(current_span.encode()).hexdigest() != span.content_sha256:
+            raise CompCertBridgeError(
+                "guard-selected vectorcall source span changed: "
+                f"{span.source_file}:{span.start_line}-{span.end_line}"
+            )
+    route_bindings = (
+        (
+            (
+                "generic-specialized-relation",
+                generic_source_symbol,
+                rule.source.file,
+                selected_tail_start,
+                selected_tail_end,
+                sha256(selected_tail.encode()).hexdigest(),
+            ),
+        )
+        if keyword_profile
+        else ()
+        if extended_profile
+        else tuple(
+            (
+                step.kind,
+                step.source_symbol,
+                step.source_span.source_file,
+                step.source_span.start_line,
+                step.source_span.end_line,
+                step.source_span.content_sha256,
+            )
+            for step in generic_path.steps
+        )
+    ) + extra_route_bindings
 
     slice_text = render_guard_selected_non_python_call_slice(
+        variant_id=profile,
         periodic_provider=periodic_provider,
         provider_arity=provider_arity,
         periodic_shape=periodic_shape,
@@ -27469,19 +30181,19 @@ def build_guard_selected_non_python_call_clight_evidence(
         evidence_id="",
         status="guard-selected-non-python-call-clight-kernel-checked",
         helper=None,
-        operation="non-python-call-with-vectorcall-and-periodic-effects",
-        value_domain="non-python-general-vectorcall",
+        operation=operation,
+        value_domain=value_domain,
         variant_id=construction_evidence.variant_id,
-        branch_residualization_kind=(
-            "python-inline-false+instrumentation-false+selected-vectorcall"
-        ),
+        branch_residualization_kind=branch_residualization_kind,
         source_file=rule.source.file,
         ceval_source_file=ceval_source_file,
         fast_action_start_line=fast_action_start,
         fast_action_end_line=fast_action_end,
-        fast_action_body_sha256=sha256(
-            rule.fast_action.body.encode()
-        ).hexdigest(),
+        fast_action_body_sha256=(
+            selected_action_parts[0].body_sha256
+            if extended_profile
+            else sha256(rule.fast_action.body.encode()).hexdigest()
+        ),
         generic_action_start_line=generic_action_start,
         generic_action_end_line=generic_action_end,
         generic_action_body_sha256=sha256(
@@ -27493,6 +30205,7 @@ def build_guard_selected_non_python_call_clight_evidence(
         generic_macro_start_line=generic_macro_start,
         generic_macro_end_line=generic_macro_end,
         generic_macro_sha256=sha256(generic_macro.encode()).hexdigest(),
+        direct_helper_source_file=direct_helper_source_file,
         direct_helper_start_line=direct_start,
         direct_helper_end_line=direct_end,
         direct_helper_body_sha256=sha256(direct_helper.encode()).hexdigest(),
@@ -27523,22 +30236,23 @@ def build_guard_selected_non_python_call_clight_evidence(
         macro_effect_source_witness_sha256=(
             macro_effect.source_witness_sha256
         ),
-        discharged_frontier_contracts=frontier,
-        frontier_contracts=(),
+        discharged_frontier_contracts=discharged_frontier,
+        frontier_contracts=retained_frontier,
         generic_path_semantic_sha256=generic_path.semantic_sha256,
         generic_path_binding_sha256=generic_path.binding_sha256,
-        source_normalization_profile=(
-            GUARD_SELECTED_NON_PYTHON_CALL_SOURCE_NORMALIZATION_PROFILE
-        ),
+        source_normalization_profile=source_normalization_profile,
         source_projection_kind=(
-            "same-selected-vectorcall-core+same-argument-shift+"
+            selected_core_relation + "+" + projection_structure + "+"
             + periodic_shape
-            + "+result+exception+trace+memory+temporary-environment+"
-            "statement-outcome"
+            + (
+                "+result+exception+trace+list-heap-projected-memory+"
+                "temporary-environment+statement-outcome"
+                if list_append_profile
+                else "+result+exception+trace+memory+temporary-environment+"
+                "statement-outcome"
+            )
         ),
-        observation_model_id=(
-            GUARD_SELECTED_NON_PYTHON_CALL_OBSERVATION_MODEL_ID
-        ),
+        observation_model_id=observation_model_id,
         compcert_version=toolchain.version,
         clightgen_executable_sha256=_sha256_file(toolchain.clightgen),
         combined_slice_sha256=sha256(slice_text.encode()).hexdigest(),
@@ -27589,6 +30303,286 @@ def validate_guard_selected_non_python_call_clight_evidence(
     evidence: GuardSelectedNonPythonCallClightEvidence,
 ) -> None:
     sha256_pattern = re.compile(r"[0-9a-f]{64}")
+    if evidence.variant_id == "general-vectorcall":
+        expected_operation = (
+            "non-python-call-with-vectorcall-and-periodic-effects"
+        )
+        expected_value_domain = "non-python-general-vectorcall"
+        expected_guards = (
+            "PyFunction_Check ( callable_o )",
+            "Py_TYPE ( callable_o ) == & PyMethod_Type",
+        )
+        expected_source_symbol = "call-generic-selected-non-python"
+        expected_discharged = (
+            "generic-vectorcall-steal-agrees-with-generic-call",
+            "periodic-at-end-preserves-call-outcome",
+        )
+        expected_frontier: tuple[str, ...] = ()
+        expected_normalization = (
+            GUARD_SELECTED_NON_PYTHON_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        expected_observation = (
+            GUARD_SELECTED_NON_PYTHON_CALL_OBSERVATION_MODEL_ID
+        )
+        expected_residualization = (
+            "python-inline-false+instrumentation-false+selected-vectorcall"
+        )
+        expected_core_relation = "source-normalized-identical"
+        expected_projection_structure = "same-argument-shift"
+        expected_direct_helper_source = "Python/ceval.c"
+        required_route_symbols: tuple[str, ...] = ()
+    elif evidence.variant_id == "keyword-non-python-vectorcall":
+        expected_operation = (
+            "non-python-keyword-call-with-vectorcall-and-periodic-effects"
+        )
+        expected_value_domain = "non-python-keyword-vectorcall"
+        expected_guards = (
+            "PyFunction_Check ( callable_o )",
+            "Py_TYPE ( callable_o ) == & PyMethod_Type",
+        )
+        expected_source_symbol = "call-kw-action:keyword-non-python"
+        expected_discharged = (
+            "with monitoring inactive, raw keyword vectorcall and the "
+            "generic instrumentation-aware keyword vectorcall have the "
+            "same result or Python exception",
+        )
+        expected_frontier = (
+            "the bytecode verifier supplies an exact tuple kwnames operand "
+            "whose size does not exceed the supplied argument count",
+            "reference ownership, allocation failure, free-threaded mode, "
+            "tracing/profiling, Tier 2/JIT, signals, and C stack exhaustion "
+            "remain outside the current profile",
+        )
+        expected_normalization = (
+            GUARD_SELECTED_NON_PYTHON_KEYWORD_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        expected_observation = (
+            GUARD_SELECTED_NON_PYTHON_KEYWORD_CALL_OBSERVATION_MODEL_ID
+        )
+        expected_residualization = (
+            "method-expansion-false+python-inline-false+"
+            "instrumentation-false+selected-keyword-vectorcall+"
+            "specialized-periodic-quiescence"
+        )
+        expected_core_relation = (
+            "source-normalized-identical-keyword-vectorcall"
+        )
+        expected_projection_structure = "same-argument-shift+kwnames"
+        expected_direct_helper_source = "Python/ceval.c"
+        required_route_symbols = (
+            "call-kw-action:keyword-non-python",
+            "_MAYBE_EXPAND_METHOD_KW",
+            "_DO_CALL_KW.python-inline",
+            "_DO_CALL_KW.selected-tail",
+            "_Py_VectorCall_StackRefSteal",
+            "_Py_VectorCallInstrumentation_StackRefSteal",
+        )
+    elif evidence.variant_id == "extended-non-python-direct":
+        expected_operation = (
+            "non-python-extended-call-with-tuple-and-periodic-effects"
+        )
+        expected_value_domain = "non-python-extended-direct-call"
+        expected_guards = (
+            "Py_TYPE ( func ) == & PyFunction_Type && ( ( "
+            "PyFunctionObject * ) func ) -> vectorcall == "
+            "_PyFunction_Vectorcall",
+        )
+        expected_source_symbol = "call-ex-generic-dispatch"
+        expected_discharged = (
+            "successful tuple conversion preserves the logical positional "
+            "argument sequence; allocation behavior is excluded",
+            "generic object call agrees with the generic non-instrumented "
+            "external-call branch",
+        )
+        expected_frontier = (
+            "the bytecode verifier supplies NULL in the reserved slot and "
+            "NULL or an exact dict for kwargs",
+        )
+        expected_normalization = (
+            GUARD_SELECTED_NON_PYTHON_CALL_EX_SOURCE_NORMALIZATION_PROFILE
+        )
+        expected_observation = (
+            GUARD_SELECTED_NON_PYTHON_CALL_EX_OBSERVATION_MODEL_ID
+        )
+        expected_residualization = (
+            "instrumentation-false+python-inline-false+"
+            "shared-tuple-normalization+selected-PyObject_Call+"
+            "shared-cleanup+shared-periodic"
+        )
+        expected_core_relation = (
+            "source-normalized-identical-call-ex-object-call"
+        )
+        expected_projection_structure = "same-callargs+kwargs+cleanup"
+        expected_direct_helper_source = "Python/bytecodes.c"
+        required_route_symbols = (
+            "call-ex-generic-dispatch",
+            "_MAKE_CALLARGS_A_TUPLE",
+            "_CALL_FUNCTION_EX_NON_PY_GENERAL",
+            "_DO_CALL_FUNCTION_EX.prelude",
+            "_DO_CALL_FUNCTION_EX.instrumentation-selector",
+            "_DO_CALL_FUNCTION_EX.python-inline-selector",
+            "_DO_CALL_FUNCTION_EX.common-cleanup",
+        )
+    elif evidence.variant_id == "observable-builtin-class":
+        expected_operation = (
+            "fixed-purpose-call-with-heap-and-periodic-effects"
+        )
+        expected_value_domain = "fixed-purpose-observable-call"
+        expected_guards = (
+            "! PyType_Check ( callable_o )",
+            "tp -> tp_vectorcall == NULL",
+        )
+        expected_source_symbol = "call-purpose-generic-observation"
+        expected_discharged = (
+            "direct helper completion equals generic instrumentation-aware "
+            "vectorcall completion",
+        )
+        expected_frontier = (
+            "the selected type object's metatype vectorcall offset denotes "
+            "its tp_vectorcall field and the callback obeys CPython's "
+            "result/error coherence rule",
+            "reference counting, allocation failure details, free-threaded "
+            "contention, tracing, and signals outside the quiescent profile",
+        )
+        expected_normalization = (
+            GUARD_SELECTED_BUILTIN_CLASS_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        expected_observation = (
+            GUARD_SELECTED_BUILTIN_CLASS_CALL_OBSERVATION_MODEL_ID
+        )
+        expected_residualization = (
+            "class-guard+python-inline-false+instrumentation-false+"
+            "selected-type-vectorcall"
+        )
+        expected_core_relation = (
+            "source-derived-tp-vectorcall-to-generic-vectorcall-chain"
+        )
+        expected_projection_structure = "same-argument-shift"
+        expected_direct_helper_source = "Python/ceval.c"
+        required_route_symbols = (
+            "PyObject_Vectorcall",
+            "_PyObject_VectorcallTstate",
+            "_PyVectorcall_FunctionInline",
+            "PyType_Type.tp_vectorcall_offset",
+        )
+    elif evidence.variant_id == "observable-isinstance":
+        expected_operation = (
+            "fixed-purpose-call-with-heap-and-periodic-effects"
+        )
+        expected_value_domain = "fixed-purpose-observable-call"
+        expected_guards = (
+            "! PyStackRef_IsNull ( null )",
+            "callable_o != interp -> callable_cache . isinstance",
+        )
+        expected_source_symbol = "call-purpose-generic-observation"
+        expected_discharged = (
+            "direct helper completion equals generic instrumentation-aware "
+            "vectorcall completion",
+        )
+        expected_frontier = (
+            "the guard-selected cached C-call route enters below the C-stack "
+            "recursion limit",
+            "CALL_ISINSTANCE and CALL_LIST_APPEND execute with no pending "
+            "periodic exception",
+            "reference counting, allocation failure details, free-threaded "
+            "contention, tracing, and signals outside the quiescent profile",
+        )
+        expected_normalization = (
+            GUARD_SELECTED_ISINSTANCE_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        expected_observation = (
+            GUARD_SELECTED_ISINSTANCE_CALL_OBSERVATION_MODEL_ID
+        )
+        expected_residualization = (
+            "null-marker+cached-isinstance+python-inline-false+"
+            "instrumentation-false+fastcall-two-args+"
+            "c-stack-success+periodic-quiescence"
+        )
+        expected_core_relation = (
+            "source-derived-shared-PyObject_IsInstance+"
+            "bool-singleton-projection"
+        )
+        expected_projection_structure = "fixed-two-argument-projection"
+        expected_direct_helper_source = "Python/bytecodes.c"
+        required_route_symbols = (
+            "PyObject_Vectorcall",
+            "_PyObject_VectorcallTstate",
+            "_PyVectorcall_FunctionInline",
+            "PyCMethod_New",
+            "cfunction_vectorcall_FASTCALL",
+            "cfunction_enter_call",
+            "builtin_isinstance",
+            "builtin_isinstance_impl",
+            "PyBool_FromLong",
+            "pycore_init_builtins",
+        )
+    elif evidence.variant_id == "observable-list-append":
+        expected_operation = (
+            "fixed-purpose-call-with-heap-and-periodic-effects"
+        )
+        expected_value_domain = "fixed-purpose-observable-call"
+        expected_guards = (
+            "callable_o != interp -> callable_cache . list_append",
+            "PyStackRef_IsNull ( nos )",
+            "! PyList_CheckExact ( o )",
+            "! LOCK_OBJECT ( self_o )",
+        )
+        expected_source_symbol = "call-purpose-generic-observation"
+        expected_discharged = (
+            "direct helper completion equals generic instrumentation-aware "
+            "vectorcall completion",
+            "CALL_LIST_APPEND completion preserves the same observable heap "
+            "mutation and exception",
+        )
+        expected_frontier = (
+            "the guard-selected method-descriptor C-call route enters below "
+            "the C-stack recursion limit",
+            "CALL_ISINSTANCE and CALL_LIST_APPEND execute with no pending "
+            "periodic exception",
+            "reference counting, allocation failure details, free-threaded "
+            "contention, tracing, and signals outside the quiescent profile",
+        )
+        expected_normalization = (
+            GUARD_SELECTED_LIST_APPEND_CALL_SOURCE_NORMALIZATION_PROFILE
+        )
+        expected_observation = (
+            GUARD_SELECTED_LIST_APPEND_CALL_OBSERVATION_MODEL_ID
+        )
+        expected_residualization = (
+            "cached-list-append+nonnull-exact-list+lock-success+"
+            "python-inline-false+instrumentation-false+method-descriptor-o+"
+            "c-stack-success+periodic-quiescence"
+        )
+        expected_core_relation = (
+            "source-derived-shared-_PyList_AppendTakeRef+"
+            "none-or-exception+list-heap-projection"
+        )
+        expected_projection_structure = (
+            "fixed-self-and-one-argument-projection"
+        )
+        expected_direct_helper_source = "Python/bytecodes.c"
+        required_route_symbols = (
+            "PyObject_Vectorcall",
+            "_PyObject_VectorcallTstate",
+            "_PyVectorcall_FunctionInline",
+            "method_check_args",
+            "method_enter_call",
+            "method_vectorcall_O",
+            "PyDescr_NewMethod",
+            "PyMethodDescr_Type",
+            "LIST_APPEND_METHODDEF",
+            "list_append",
+            "list_append_impl",
+            "_PyList_AppendTakeRef",
+            "_PyList_AppendTakeRefListResize",
+            "Py_RETURN_NONE",
+            "PyStackRef_None",
+            "pycore_init_builtins",
+        )
+    else:
+        raise CompCertBridgeError(
+            "unknown selected non-Python vectorcall evidence profile"
+        )
     hashes = (
         evidence.fast_action_body_sha256,
         evidence.generic_action_body_sha256,
@@ -27619,6 +30613,38 @@ def validate_guard_selected_non_python_call_clight_evidence(
             "qsbr-quiescent-state",
             "atomic-eval-breaker-events-predicate",
         )
+    ) or (
+        evidence.periodic_shape == "generic-only-quiescent-profile"
+        and evidence.variant_id in {
+            "observable-isinstance",
+            "observable-list-append",
+        }
+        and evidence.periodic_prelude_atoms in {
+            (),
+            (
+                "emscripten-signals-periodic-hook",
+                "qsbr-quiescent-state",
+                "atomic-eval-breaker-events-predicate",
+            ),
+        }
+    ) or (
+        evidence.periodic_shape == "specialized-only-quiescent-profile"
+        and evidence.variant_id == "keyword-non-python-vectorcall"
+        and evidence.periodic_prelude_atoms in {
+            (),
+            (
+                "emscripten-signals-periodic-hook",
+                "qsbr-quiescent-state",
+                "atomic-eval-breaker-events-predicate",
+            ),
+        }
+    )
+    expected_observation_components = (
+        "+result+exception+trace+list-heap-projected-memory+"
+        "temporary-environment+statement-outcome"
+        if evidence.variant_id == "observable-list-append"
+        else "+result+exception+trace+memory+temporary-environment+"
+        "statement-outcome"
     )
     if (
         evidence.schema_version
@@ -27627,29 +30653,35 @@ def validate_guard_selected_non_python_call_clight_evidence(
         or evidence.status
         != "guard-selected-non-python-call-clight-kernel-checked"
         or evidence.helper is not None
-        or evidence.operation
-        != "non-python-call-with-vectorcall-and-periodic-effects"
-        or evidence.value_domain != "non-python-general-vectorcall"
-        or evidence.variant_id != "general-vectorcall"
-        or evidence.branch_residualization_kind
-        != "python-inline-false+instrumentation-false+selected-vectorcall"
+        or evidence.operation != expected_operation
+        or evidence.value_domain != expected_value_domain
+        or evidence.branch_residualization_kind != expected_residualization
         or evidence.source_file != "Python/bytecodes.c"
-        or evidence.ceval_source_file != "Python/ceval.c"
-        or len(evidence.runtime_guard_source_bindings) != 2
+        or evidence.ceval_source_file != (
+            "Python/bytecodes.c"
+            if evidence.variant_id == "extended-non-python-direct"
+            else "Python/ceval.c"
+        )
+        or evidence.direct_helper_source_file
+        != expected_direct_helper_source
+        or len(evidence.runtime_guard_source_bindings) != len(expected_guards)
         or tuple(
             item[5] for item in evidence.runtime_guard_source_bindings
-        ) != (
-            "PyFunction_Check ( callable_o )",
-            "Py_TYPE ( callable_o ) == & PyMethod_Type",
-        )
+        ) != expected_guards
         or not evidence.generic_route_source_bindings
         or not any(
-            role == "generic-transition"
-            and symbol == "call-generic-selected-non-python"
+            role == (
+                "generic-specialized-relation"
+                if evidence.variant_id == "keyword-non-python-vectorcall"
+                else "generic-transition"
+            )
+            and symbol == expected_source_symbol
             for role, symbol, *_rest
             in evidence.generic_route_source_bindings
         )
-        or len(evidence.generic_path_predicates) != 2
+        or len(evidence.generic_path_predicates) != (
+            3 if evidence.variant_id == "keyword-non-python-vectorcall" else 2
+        )
         or any(
             direction != "false"
             for _condition, direction in evidence.generic_path_predicates
@@ -27662,23 +30694,32 @@ def validate_guard_selected_non_python_call_clight_evidence(
             "PyFunction" in condition and "vectorcall" in condition
             for condition, _direction in evidence.generic_path_predicates
         )
-        or evidence.discharged_frontier_contracts != (
-            "generic-vectorcall-steal-agrees-with-generic-call",
-            "periodic-at-end-preserves-call-outcome",
+        or (
+            evidence.variant_id == "keyword-non-python-vectorcall"
+            and not any(
+                "PyMethod_Type" in condition
+                for condition, _direction in evidence.generic_path_predicates
+            )
         )
-        or evidence.frontier_contracts != ()
+        or any(
+            symbol not in {
+                item[1] for item in evidence.generic_route_source_bindings
+            }
+            for symbol in required_route_symbols
+        )
+        or evidence.discharged_frontier_contracts != expected_discharged
+        or evidence.frontier_contracts != expected_frontier
         or not shape_valid
         or evidence.source_normalization_profile
-        != GUARD_SELECTED_NON_PYTHON_CALL_SOURCE_NORMALIZATION_PROFILE
+        != expected_normalization
         or evidence.source_projection_kind
         != (
-            "same-selected-vectorcall-core+same-argument-shift+"
+            expected_core_relation + "+" + expected_projection_structure + "+"
             + evidence.periodic_shape
-            + "+result+exception+trace+memory+temporary-environment+"
-            "statement-outcome"
+            + expected_observation_components
         )
         or evidence.observation_model_id
-        != GUARD_SELECTED_NON_PYTHON_CALL_OBSERVATION_MODEL_ID
+        != expected_observation
         or re.fullmatch(
             r"[A-Za-z_][A-Za-z0-9_]*", evidence.periodic_uop
         ) is None
@@ -27738,8 +30779,60 @@ def validate_guard_selected_non_python_call_clight_evidence(
         or not set(evidence.rocq_axioms) <= _ALLOWED_COMPCERT_AXIOMS
         or not evidence.contract_derivation_ready
     ):
+        profile_diagnostics = {
+            "variant": evidence.variant_id,
+            "operation": evidence.operation == expected_operation,
+            "value_domain": evidence.value_domain == expected_value_domain,
+            "residualization": (
+                evidence.branch_residualization_kind
+                == expected_residualization
+            ),
+            "direct_source": (
+                evidence.direct_helper_source_file
+                == expected_direct_helper_source
+            ),
+            "guards": tuple(
+                item[5] for item in evidence.runtime_guard_source_bindings
+            ) == expected_guards,
+            "path_predicates": evidence.generic_path_predicates,
+            "missing_route_symbols": tuple(sorted(
+                set(required_route_symbols)
+                - {
+                    item[1]
+                    for item in evidence.generic_route_source_bindings
+                }
+            )),
+            "discharged": (
+                evidence.discharged_frontier_contracts
+                == expected_discharged
+            ),
+            "frontier": evidence.frontier_contracts == expected_frontier,
+            "periodic_shape": shape_valid,
+            "normalization": (
+                evidence.source_normalization_profile
+                == expected_normalization
+            ),
+            "projection": (
+                evidence.source_projection_kind
+                == (
+                    expected_core_relation
+                    + "+"
+                    + expected_projection_structure
+                    + "+"
+                    + evidence.periodic_shape
+                    + expected_observation_components
+                )
+            ),
+            "observation": (
+                evidence.observation_model_id == expected_observation
+            ),
+            "unexpected_axioms": tuple(sorted(
+                set(evidence.rocq_axioms) - _ALLOWED_COMPCERT_AXIOMS
+            )),
+        }
         raise CompCertBridgeError(
-            "invalid or overstated selected non-Python CALL Clight evidence"
+            "invalid or overstated selected non-Python CALL Clight evidence: "
+            + repr(profile_diagnostics)
         )
 
 
@@ -27771,22 +30864,72 @@ def validate_guard_selected_non_python_call_macro_binding(
         for guard in rule.guards
         if guard.uop in guard_parts
     )
+    expected_action_uop = (
+        "_CALL_NON_PY_GENERAL"
+        if evidence.variant_id == "general-vectorcall"
+        else "_CALL_KW_NON_PY"
+        if evidence.variant_id == "keyword-non-python-vectorcall"
+        else "_CALL_FUNCTION_EX_NON_PY_GENERAL"
+        if evidence.variant_id == "extended-non-python-direct"
+        else "_CALL_BUILTIN_CLASS"
+        if evidence.variant_id == "observable-builtin-class"
+        else rule.fast_action.uop
+        if evidence.variant_id in {
+            "observable-isinstance",
+            "observable-list-append",
+        }
+        else ""
+    )
+    expected_final_uop = (
+        rule.fast_action.uop
+        if evidence.variant_id == "observable-isinstance"
+        else "_POP_TOP"
+        if evidence.variant_id == "observable-list-append"
+        else evidence.periodic_uop
+        if evidence.variant_id == "keyword-non-python-vectorcall"
+        else evidence.periodic_uop
+    )
+    extended_profile = evidence.variant_id == "extended-non-python-direct"
+    action_parts = tuple(
+        part
+        for part in rule.parts
+        if isinstance(part, UopPart) and part.name == expected_action_uop
+    )
+    expected_family = (
+        "CALL_FUNCTION_EX"
+        if extended_profile
+        else "CALL_KW"
+        if evidence.variant_id == "keyword-non-python-vectorcall"
+        else "CALL"
+    )
+    expected_rule_action_uop = (
+        f"macro:{rule.name}" if extended_profile else expected_action_uop
+    )
+    expected_action_hash = (
+        action_parts[0].body_sha256
+        if extended_profile and len(action_parts) == 1
+        else sha256(rule.fast_action.body.encode()).hexdigest()
+    )
     if (
         macro_result.status != "ready"
         or macro_effect is None
-        or rule.family != "CALL"
-        or rule.deopt.target != "CALL"
+        or rule.family != expected_family
+        or rule.deopt.target != expected_family
         or rule.source.file != evidence.source_file
-        or rule.fast_action.kind != "uop"
-        or rule.fast_action.uop != "_CALL_NON_PY_GENERAL"
+        or rule.fast_action.kind != ("macro" if extended_profile else "uop")
+        or rule.fast_action.uop != expected_rule_action_uop
         or rule.fast_action.helper is not None
+        or (extended_profile and len(action_parts) != 1)
         or rule.fast_action.trusted_contract not in {
-            f"trusted:uop:{rule.fast_action.uop}",
+            (
+                f"trusted:macro:{rule.name}"
+                if extended_profile
+                else f"trusted:uop:{rule.fast_action.uop}"
+            ),
             "compcert-guard-selected-non-python-call:"
             + evidence.evidence_id,
         }
-        or sha256(rule.fast_action.body.encode()).hexdigest()
-        != evidence.fast_action_body_sha256
+        or expected_action_hash != evidence.fast_action_body_sha256
         or current_guards != evidence.runtime_guard_source_bindings
         or macro_effect.semantic_sha256
         != evidence.macro_effect_semantic_sha256
@@ -27794,10 +30937,45 @@ def validate_guard_selected_non_python_call_macro_binding(
         != evidence.macro_effect_source_witness_sha256
         or tuple(
             getattr(part, "name", "flush") for part in rule.parts
-        )[-1:] != (evidence.periodic_uop,)
+        )[-1:] != (expected_final_uop,)
     ):
+        diagnostics = {
+            "macro_status": macro_result.status,
+            "has_macro_effect": macro_effect is not None,
+            "family": (rule.family, expected_family),
+            "deopt": (rule.deopt.target, expected_family),
+            "source": (rule.source.file, evidence.source_file),
+            "action_kind": rule.fast_action.kind,
+            "action_uop": (rule.fast_action.uop, expected_rule_action_uop),
+            "action_helper": rule.fast_action.helper,
+            "selected_action_parts": len(action_parts),
+            "action_contract": rule.fast_action.trusted_contract,
+            "action_hash_matches": (
+                expected_action_hash == evidence.fast_action_body_sha256
+            ),
+            "guards_match": (
+                current_guards == evidence.runtime_guard_source_bindings
+            ),
+            "macro_semantics_match": (
+                macro_effect is not None
+                and macro_effect.semantic_sha256
+                == evidence.macro_effect_semantic_sha256
+            ),
+            "macro_source_matches": (
+                macro_effect is not None
+                and macro_effect.source_witness_sha256
+                == evidence.macro_effect_source_witness_sha256
+            ),
+            "final_uop": (
+                tuple(
+                    getattr(part, "name", "flush") for part in rule.parts
+                )[-1:],
+                (expected_final_uop,),
+            ),
+        }
         raise CompCertBridgeError(
-            "selected non-Python CALL receipt does not bind current RuleIR"
+            "selected non-Python CALL receipt does not bind current RuleIR: "
+            + repr(diagnostics)
         )
 
 
@@ -30304,8 +33482,179 @@ def render_guard_selected_call_periodic_slice(
     )
 
 
+def render_guard_selected_isinstance_call_slice() -> str:
+    """Render the observable quotient around the shared isinstance leaf.
+
+    Source extraction separately proves that both selected routes reach
+    ``PyObject_IsInstance`` with the same two objects and map its integer
+    return through the same True/False singletons.  Generic-only C-stack and
+    periodic checks are explicit profile frontiers, so they are not silently
+    compiled as if they were common effects.
+    """
+
+    selected = (
+        "    int retval;\n"
+        "    retval = _CRISSelectedIsInstance(instance, cls);\n"
+        "    out->leaf_result = retval;\n"
+        "    if (retval < 0) {\n"
+        "        out->result = (void *)0;\n"
+        "        out->call_error = 1;\n"
+        "        return -1;\n"
+        "    }\n"
+        "    out->result = retval ? true_object : false_object;\n"
+        "    out->call_error = 0;\n"
+        "    return 0;\n"
+    )
+    parameters = (
+        "void *instance, void *cls, void *true_object, void *false_object, "
+        "_CRISIsInstanceObservation *out"
+    )
+    return (
+        "typedef struct {\n"
+        "    void *result;\n"
+        "    int leaf_result;\n"
+        "    int call_error;\n"
+        "} _CRISIsInstanceObservation;\n\n"
+        "extern int _CRISSelectedIsInstance(void *instance, void *cls);\n\n"
+        "int _CRISFastNonPythonCallSelected("
+        + parameters
+        + ")\n{\n"
+        + selected
+        + "}\n\n"
+        "int _CRISGenericNonPythonCallSelected("
+        + parameters
+        + ")\n{\n"
+        "    if (0) {\n"
+        "        return -2;\n"
+        "    }\n"
+        "    else {\n"
+        + selected
+        + "    }\n"
+        "}\n"
+    )
+
+
+def render_guard_selected_list_append_call_slice() -> str:
+    """Render the list-heap quotient around the shared append leaf.
+
+    Source extraction proves that the guarded fast route and the selected
+    method-descriptor route call ``_PyList_AppendTakeRef`` on the same exact
+    list and argument.  Reference ownership and locking are explicit profile
+    boundaries; the quotient retains the leaf's list-memory transition,
+    return/error branch, and the common None result.
+    """
+
+    selected = (
+        "    int err;\n"
+        "    err = _CRISSelectedListAppend(self, arg);\n"
+        "    out->leaf_result = err;\n"
+        "    if (err != 0) {\n"
+        "        out->result = (void *)0;\n"
+        "        out->call_error = 1;\n"
+        "        return -1;\n"
+        "    }\n"
+        "    out->result = none_object;\n"
+        "    out->call_error = 0;\n"
+        "    return 0;\n"
+    )
+    parameters = (
+        "void *self, void *arg, void *none_object, "
+        "_CRISListAppendObservation *out"
+    )
+    return (
+        "typedef struct {\n"
+        "    void *result;\n"
+        "    int leaf_result;\n"
+        "    int call_error;\n"
+        "} _CRISListAppendObservation;\n\n"
+        "extern int _CRISSelectedListAppend(void *self, void *arg);\n\n"
+        "int _CRISFastNonPythonCallSelected("
+        + parameters
+        + ")\n{\n"
+        + selected
+        + "}\n\n"
+        "int _CRISGenericNonPythonCallSelected("
+        + parameters
+        + ")\n{\n"
+        "    if (0) {\n"
+        "        return -2;\n"
+        "    }\n"
+        "    else {\n"
+        + selected
+        + "    }\n"
+        "}\n"
+    )
+
+
+def render_guard_selected_keyword_non_python_call_slice() -> str:
+    """Render the guard-selected non-Python keyword-call quotient.
+
+    Source extraction proves that the method-expansion and Python-inline
+    branches are unreachable under the runtime guards, and that the generic
+    helper's instrumentation flag is false.  The remaining direct and generic
+    helper bodies are source-normalized identical, including kwnames handling
+    and ownership cleanup.  The specialized-only periodic suffix is omitted
+    only under its explicit quiescence frontier.
+    """
+
+    parameters = (
+        "void *callable, void **args, int oparg, int has_self, "
+        "void *kwnames, _CRISKeywordCallObservation *out"
+    )
+    selected = (
+        "    void **arguments;\n"
+        "    int total_args;\n"
+        "    void *res;\n"
+        "    total_args = oparg;\n"
+        "    arguments = args;\n"
+        "    if (has_self) {\n"
+        "        arguments--;\n"
+        "        total_args++;\n"
+        "    }\n"
+        "    out->arguments = arguments;\n"
+        "    out->total_args = total_args;\n"
+        "    out->kwnames = kwnames;\n"
+        "    res = _CRISSelectedKeywordVectorcall(\n"
+        "        callable, arguments, total_args, kwnames);\n"
+        "    out->result = res;\n"
+        "    out->call_error = (res == (void *)0);\n"
+        "    if (res == (void *)0) {\n"
+        "        return -1;\n"
+        "    }\n"
+        "    return 0;\n"
+    )
+    return (
+        "typedef struct {\n"
+        "    void *result;\n"
+        "    void **arguments;\n"
+        "    int total_args;\n"
+        "    void *kwnames;\n"
+        "    int call_error;\n"
+        "} _CRISKeywordCallObservation;\n\n"
+        "extern void *_CRISSelectedKeywordVectorcall(\n"
+        "    void *callable, void **arguments, int total_args, "
+        "void *kwnames);\n\n"
+        "int _CRISFastNonPythonCallSelected("
+        + parameters
+        + ")\n{\n"
+        + selected
+        + "}\n\n"
+        "int _CRISGenericNonPythonCallSelected("
+        + parameters
+        + ")\n{\n"
+        "    if (0) {\n"
+        "        return -2;\n"
+        "    }\n"
+        "    else {\n"
+        + selected
+        + "    }\n"
+        "}\n"
+    )
+
+
 def render_guard_selected_non_python_call_slice(
     *,
+    variant_id: str,
     periodic_provider: str,
     provider_arity: int,
     periodic_shape: str,
@@ -30319,6 +33668,33 @@ def render_guard_selected_non_python_call_slice(
     memory behavior without assigning it a handwritten Python denotation.
     """
 
+    if variant_id == "observable-isinstance":
+        if periodic_shape != "generic-only-quiescent-profile":
+            raise CompCertBridgeError(
+                "isinstance quotient lost its generic-only context frontier"
+            )
+        return render_guard_selected_isinstance_call_slice()
+    if variant_id == "observable-list-append":
+        if periodic_shape != "generic-only-quiescent-profile":
+            raise CompCertBridgeError(
+                "list-append quotient lost its generic-only context frontier"
+            )
+        return render_guard_selected_list_append_call_slice()
+    if variant_id == "keyword-vectorcall":
+        if periodic_shape != "specialized-only-quiescent-profile":
+            raise CompCertBridgeError(
+                "keyword CALL quotient lost its specialized-only context "
+                "frontier"
+            )
+        return render_guard_selected_keyword_non_python_call_slice()
+    if variant_id == "extended-object-call":
+        return render_guard_selected_call_ex_non_python_slice(
+            periodic_provider=periodic_provider,
+            provider_arity=provider_arity,
+            periodic_shape=periodic_shape,
+        )
+    if variant_id not in {"general-vectorcall", "observable-builtin-class"}:
+        raise CompCertBridgeError("unsupported selected CALL quotient profile")
     if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", periodic_provider) is None:
         raise CompCertBridgeError("periodic provider is not a C identifier")
     if provider_arity not in {1, 2}:
@@ -30415,6 +33791,122 @@ def render_guard_selected_non_python_call_slice(
         + selected
         + "    }\n"
         + "}\n"
+    )
+
+
+def render_guard_selected_call_ex_non_python_slice(
+    *,
+    periodic_provider: str,
+    provider_arity: int,
+    periodic_shape: str,
+) -> str:
+    """Render only CALL_FUNCTION_EX's guard-reachable external-call path."""
+
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", periodic_provider) is None:
+        raise CompCertBridgeError("CALL_FUNCTION_EX periodic provider is invalid")
+    if provider_arity not in {1, 2}:
+        raise CompCertBridgeError(
+            "CALL_FUNCTION_EX periodic provider arity is unsupported"
+        )
+    periodic_arguments = "tstate" + (
+        ", frame" if provider_arity == 2 else ""
+    )
+    if periodic_shape == "direct-provider-error-check":
+        periodic_declarations = (
+            f"extern int {periodic_provider}(void *tstate"
+            + (", void *frame" if provider_arity == 2 else "")
+            + ");\n"
+        )
+        periodic_body = (
+            f"    err = {periodic_provider}({periodic_arguments});\n"
+            "    out->periodic_error = err;\n"
+            "    if (err != 0) {\n"
+            "        return err;\n"
+            "    }\n"
+        )
+    elif periodic_shape == "eval-breaker-gated-provider":
+        if provider_arity != 1:
+            raise CompCertBridgeError(
+                "gated CALL_FUNCTION_EX periodic provider has wrong arity"
+            )
+        periodic_declarations = (
+            "extern void _CRISEmscriptenSignalsPeriodically(void);\n"
+            "extern void _CRISQSBRQuiescentState(void *tstate);\n"
+            "extern int _CRISPeriodicEventsPending(void *tstate);\n"
+            f"extern int {periodic_provider}(void *tstate);\n"
+        )
+        periodic_body = (
+            "    _CRISEmscriptenSignalsPeriodically();\n"
+            "    _CRISQSBRQuiescentState(tstate);\n"
+            "    err = 0;\n"
+            "    if (_CRISPeriodicEventsPending(tstate)) {\n"
+            f"        err = {periodic_provider}(tstate);\n"
+            "    }\n"
+            "    out->periodic_error = err;\n"
+            "    if (err != 0) {\n"
+            "        return err;\n"
+            "    }\n"
+        )
+    else:
+        raise CompCertBridgeError(
+            "CALL_FUNCTION_EX periodic source shape is unsupported"
+        )
+    parameters = (
+        "void *func, void *callargs, void *kwargs, void *tstate, "
+        "void *frame, _CRISNonPythonCallObservation *out"
+    )
+    selected = (
+        "    void *normalized;\n"
+        "    void *result;\n"
+        "    int err;\n"
+        "    normalized = _CRISNormalizeCallArgs(func, callargs);\n"
+        "    out->arguments = normalized;\n"
+        "    out->total_args = 0;\n"
+        "    out->periodic_error = 0;\n"
+        "    if (normalized == (void *)0) {\n"
+        "        out->result = (void *)0;\n"
+        "        out->call_error = 1;\n"
+        "        return -3;\n"
+        "    }\n"
+        "    result = _CRISSelectedPyObjectCall(func, normalized, kwargs);\n"
+        "    _CRISCloseStackRef(kwargs);\n"
+        "    _CRISCloseStackRef(normalized);\n"
+        "    _CRISCloseStackRef(func);\n"
+        "    out->result = result;\n"
+        "    out->call_error = (result == (void *)0);\n"
+        "    if (result == (void *)0) {\n"
+        "        return -1;\n"
+        "    }\n"
+        + periodic_body
+        + "    return 0;\n"
+    )
+    return (
+        "typedef struct {\n"
+        "    void *result;\n"
+        "    void *arguments;\n"
+        "    int total_args;\n"
+        "    int call_error;\n"
+        "    int periodic_error;\n"
+        "} _CRISNonPythonCallObservation;\n\n"
+        "extern void *_CRISNormalizeCallArgs(void *func, void *callargs);\n"
+        "extern void *_CRISSelectedPyObjectCall(\n"
+        "    void *func, void *callargs, void *kwargs);\n"
+        "extern void _CRISCloseStackRef(void *value);\n"
+        + periodic_declarations
+        + "\nint _CRISFastNonPythonCallSelected("
+        + parameters
+        + ")\n{\n"
+        + selected
+        + "}\n\nint _CRISGenericNonPythonCallSelected("
+        + parameters
+        + ")\n{\n"
+        "    if (0) {\n"
+        "        return -2;\n"
+        "    }\n"
+        "    else {\n"
+        + selected
+        + "    }\n"
+        "}\n"
     )
 
 
@@ -38545,6 +42037,118 @@ def bind_compcert_operation_to_rule(
     denotation to the opaque leaf.
     """
 
+    if isinstance(evidence, GuardSelectedControlTransferClightEvidence):
+        from .control_transfer_compcert import (
+            validate_guard_selected_control_transfer_macro_binding,
+        )
+
+        validate_guard_selected_control_transfer_macro_binding(rule, evidence)
+        derived_source_contract = (
+            "compcert-guard-selected-control-transfer:"
+            + evidence.evidence_id
+        )
+        original_source_contract = (
+            f"trusted:macro:{rule.fast_action.uop.removeprefix('macro:')}"
+            if rule.fast_action.kind == "macro"
+            else f"trusted:uop:{rule.fast_action.uop}"
+        )
+        if rule.fast_action.trusted_contract not in {
+            original_source_contract,
+            derived_source_contract,
+        }:
+            raise CompCertBridgeError(
+                "checked control-transfer evidence does not bind the action"
+            )
+        return replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                trusted_contract=derived_source_contract,
+            ),
+        )
+
+    if isinstance(evidence, GuardSelectedLoadAttrClightEvidence):
+        from .load_attr_compcert import (
+            validate_guard_selected_load_attr_macro_binding,
+        )
+
+        validate_guard_selected_load_attr_macro_binding(rule, evidence)
+        derived_source_contract = (
+            "compcert-guard-selected-load-attr:" + evidence.evidence_id
+        )
+        original_source_contract = (
+            f"trusted:macro:{rule.fast_action.uop.removeprefix('macro:')}"
+            if rule.fast_action.kind == "macro"
+            else f"trusted:uop:{rule.fast_action.uop}"
+        )
+        if rule.fast_action.trusted_contract not in {
+            original_source_contract,
+            derived_source_contract,
+        }:
+            raise CompCertBridgeError(
+                "checked LOAD_ATTR evidence does not bind the selected action"
+            )
+        return replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                trusted_contract=derived_source_contract,
+            ),
+        )
+
+    if isinstance(evidence, GuardSelectedStoreAttrClightEvidence):
+        from .store_attr_compcert import (
+            validate_guard_selected_store_attr_macro_binding,
+        )
+
+        validate_guard_selected_store_attr_macro_binding(rule, evidence)
+        derived_source_contract = (
+            "compcert-guard-selected-store-attr:" + evidence.evidence_id
+        )
+        if rule.fast_action.trusted_contract not in {
+            f"trusted:uop:{rule.fast_action.uop}",
+            derived_source_contract,
+        }:
+            raise CompCertBridgeError(
+                "checked STORE_ATTR evidence does not bind the direct uop"
+            )
+        return replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                trusted_contract=derived_source_contract,
+            ),
+        )
+
+    if isinstance(evidence, GuardSelectedLoadGlobalClightEvidence):
+        from .load_global_compcert import (
+            validate_guard_selected_load_global_macro_binding,
+        )
+
+        validate_guard_selected_load_global_macro_binding(rule, evidence)
+        derived_source_contract = (
+            "compcert-guard-selected-load-global:" + evidence.evidence_id
+        )
+        original_source_contract = (
+            f"trusted:macro:{rule.name}"
+            if rule.fast_action.kind == "macro"
+            else f"trusted:uop:{rule.fast_action.uop}"
+        )
+        if rule.fast_action.trusted_contract not in {
+            original_source_contract,
+            derived_source_contract,
+        }:
+            raise CompCertBridgeError(
+                "checked LOAD_GLOBAL evidence does not bind the fast action"
+            )
+        return replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                trusted_contract=derived_source_contract,
+            ),
+        )
+
     if isinstance(
         evidence, GuardSelectedOpaqueBinaryCallClightEvidence
     ):
@@ -38565,6 +42169,111 @@ def bind_compcert_operation_to_rule(
         }:
             raise CompCertBridgeError(
                 "checked opaque-binary evidence does not bind the direct uop"
+            )
+        return replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                trusted_contract=derived_source_contract,
+            ),
+        )
+
+    if isinstance(evidence, GuardSelectedIndexedSequenceClightEvidence):
+        from .indexed_sequence_compcert import (
+            validate_guard_selected_indexed_sequence_macro_binding,
+        )
+
+        validate_guard_selected_indexed_sequence_macro_binding(rule, evidence)
+        derived_source_contract = (
+            "compcert-guard-selected-indexed-sequence:"
+            + evidence.evidence_id
+        )
+        if rule.fast_action.trusted_contract not in {
+            f"trusted:uop:{rule.fast_action.uop}",
+            derived_source_contract,
+        }:
+            raise CompCertBridgeError(
+                "checked indexed-sequence evidence does not bind the direct uop"
+            )
+        return replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                trusted_contract=derived_source_contract,
+            ),
+        )
+
+    if isinstance(evidence, GuardSelectedStoreSubscrClightEvidence):
+        from .store_subscr_compcert import (
+            validate_guard_selected_store_subscr_macro_binding,
+        )
+
+        validate_guard_selected_store_subscr_macro_binding(rule, evidence)
+        derived_source_contract = (
+            "compcert-guard-selected-store-subscr:"
+            + evidence.evidence_id
+        )
+        if rule.fast_action.trusted_contract not in {
+            f"trusted:uop:{rule.fast_action.uop}",
+            derived_source_contract,
+        }:
+            raise CompCertBridgeError(
+                "checked STORE_SUBSCR evidence does not bind the direct uop"
+            )
+        return replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                trusted_contract=derived_source_contract,
+            ),
+        )
+
+    if isinstance(evidence, GuardSelectedSequenceUnpackClightEvidence):
+        from .unpack_compcert import (
+            validate_guard_selected_sequence_unpack_macro_binding,
+        )
+
+        validate_guard_selected_sequence_unpack_macro_binding(rule, evidence)
+        derived_source_contract = (
+            "compcert-guard-selected-sequence-unpack:"
+            + evidence.evidence_id
+        )
+        if rule.fast_action.trusted_contract not in {
+            f"trusted:uop:{rule.fast_action.uop}",
+            derived_source_contract,
+        }:
+            raise CompCertBridgeError(
+                "checked sequence-unpack evidence does not bind the direct uop"
+            )
+        return replace(
+            rule,
+            fast_action=replace(
+                rule.fast_action,
+                trusted_contract=derived_source_contract,
+            ),
+        )
+
+    if isinstance(
+        evidence, GuardSelectedNormalizedBinaryClightEvidence
+    ):
+        from .comparison_compcert import (
+            validate_guard_selected_normalized_binary_macro_binding,
+        )
+
+        validate_guard_selected_normalized_binary_macro_binding(
+            rule, evidence
+        )
+        derived_source_contract = (
+            "compcert-guard-selected-normalized-binary:"
+            + evidence.evidence_id
+        )
+        if rule.fast_action.trusted_contract not in {
+            f"trusted:uop:{rule.fast_action.uop}",
+            derived_source_contract,
+        }:
+            raise CompCertBridgeError(
+                "checked normalized-binary evidence does not bind the "
+                "direct uop"
             )
         return replace(
             rule,
@@ -38620,8 +42329,13 @@ def bind_compcert_operation_to_rule(
         derived_source_contract = (
             "compcert-guard-selected-non-python-call:" + evidence.evidence_id
         )
+        original_source_contract = (
+            f"trusted:macro:{rule.name}"
+            if evidence.variant_id == "extended-non-python-direct"
+            else f"trusted:uop:{rule.fast_action.uop}"
+        )
         if rule.fast_action.trusted_contract not in {
-            f"trusted:uop:{rule.fast_action.uop}",
+            original_source_contract,
             derived_source_contract,
         }:
             raise CompCertBridgeError(
@@ -38932,6 +42646,9 @@ def derive_compcert_helper_semantic_contract(
             GuardSelectedFrameTransferClightEvidence,
             GuardSelectedCallVersionCacheClightEvidence,
             GuardSelectedOpaqueBinaryCallClightEvidence,
+            GuardSelectedIndexedSequenceClightEvidence,
+            GuardSelectedSequenceUnpackClightEvidence,
+            GuardSelectedNormalizedBinaryClightEvidence,
         ),
     ):
         raise CompCertBridgeError(

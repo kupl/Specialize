@@ -32,11 +32,18 @@ from pathlib import Path
 import re
 
 
-GENERATED_TIER1_POSTLUDE_IR_SCHEMA_VERSION = 8
+GENERATED_TIER1_POSTLUDE_IR_SCHEMA_VERSION = 10
 GENERATED_CASES_SOURCE_FILE = "Python/generated_cases.c.h"
 GENERATED_RETAINED_BINARY_POSTLUDE_KIND = "retained-binary"
+GENERATED_SUCCESS_ONLY_RETAINED_BINARY_POSTLUDE_KIND = (
+    "retained-binary-success-only"
+)
+GENERATED_SUCCESS_ONLY_MIXED_BINARY_POSTLUDE_KIND = (
+    "retained-fast-consuming-generic-binary-success-only"
+)
 GENERATED_CONSUMING_BINARY_POSTLUDE_KIND = "consuming-binary"
 GENERATED_GUARDED_UNARY_TRUTH_POSTLUDE_KIND = "guarded-unary-truth"
+GENERATED_STORE_SUBSCR_POSTLUDE_KIND = "consuming-ternary-to-zero"
 
 
 class GeneratedTier1IRError(RuntimeError):
@@ -122,8 +129,8 @@ class GeneratedTier1TargetPostludeIR:
     action_marker: str
     target_binding: GeneratedSourceBinding
     action_binding: GeneratedSourceBinding
-    error_label: str
-    error_label_binding: GeneratedSourceBinding
+    error_label: str | None
+    error_label_binding: GeneratedSourceBinding | None
     error_transfer: str
     cleanup_realization: str
     cleanup_call_count: int
@@ -156,7 +163,11 @@ class GeneratedTier1TargetPostludeIR:
         return {
             "target_binding": asdict(self.target_binding),
             "action_binding": asdict(self.action_binding),
-            "error_label_binding": asdict(self.error_label_binding),
+            "error_label_binding": (
+                None
+                if self.error_label_binding is None
+                else asdict(self.error_label_binding)
+            ),
         }
 
     def to_dict(self) -> dict[str, object]:
@@ -170,6 +181,86 @@ class GeneratedTier1BinaryPostludeIR:
     canonical_profile: str
     fast: GeneratedTier1TargetPostludeIR
     generic: GeneratedTier1TargetPostludeIR
+    semantic_sha256: str
+    source_witness_sha256: str
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class GeneratedTier1StoreSubscrTargetIR:
+    """Observable 3-to-0 suffix of one generated item-store TARGET.
+
+    The action body itself is certified separately.  This receipt records
+    only the generated interpreter effects that surround it: all three input
+    stack references are consumed, no result is produced, both success and
+    error commit the same stack delta, and the error edge reaches the ordinary
+    interpreter unwind label.  ``cleanup_realization`` intentionally
+    distinguishes an owned-input helper from three explicit closes without
+    assigning a Python meaning to either action.
+    """
+
+    target: str
+    action_marker: str
+    target_binding: GeneratedSourceBinding
+    action_binding: GeneratedSourceBinding
+    error_label_binding: GeneratedSourceBinding | None
+    cleanup_realization: str
+    cleanup_call_symbols: tuple[str, ...]
+    consuming_leaf: str | None
+    logical_input_consumption: int
+    logical_output_count: int
+    success_stack_delta: int
+    error_stack_delta: int | None
+    error_transfer: str
+    guard_deopt_target: str | None
+    guard_deopt_count: int
+    guard_deopt_before_action: bool
+    success_dispatch: str
+    semantic_sha256: str
+    source_witness_sha256: str
+
+    def semantic_payload(self) -> dict[str, object]:
+        return {
+            "target": self.target,
+            "action_marker": self.action_marker,
+            "cleanup_realization": self.cleanup_realization,
+            "cleanup_call_symbols": self.cleanup_call_symbols,
+            "consuming_leaf": self.consuming_leaf,
+            "logical_input_consumption": self.logical_input_consumption,
+            "logical_output_count": self.logical_output_count,
+            "success_stack_delta": self.success_stack_delta,
+            "error_stack_delta": self.error_stack_delta,
+            "error_transfer": self.error_transfer,
+            "guard_deopt_target": self.guard_deopt_target,
+            "guard_deopt_count": self.guard_deopt_count,
+            "guard_deopt_before_action": self.guard_deopt_before_action,
+            "success_dispatch": self.success_dispatch,
+        }
+
+    def source_payload(self) -> dict[str, object]:
+        return {
+            "target_binding": asdict(self.target_binding),
+            "action_binding": asdict(self.action_binding),
+            "error_label_binding": (
+                None
+                if self.error_label_binding is None
+                else asdict(self.error_label_binding)
+            ),
+        }
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class GeneratedTier1StoreSubscrPostludeIR:
+    schema_version: int
+    canonical_kind: str
+    canonical_profile: str
+    fast: GeneratedTier1StoreSubscrTargetIR
+    generic: GeneratedTier1StoreSubscrTargetIR
     semantic_sha256: str
     source_witness_sha256: str
 
@@ -301,7 +392,8 @@ def validate_generated_tier1_binary_postlude(
     for target in (ir.fast, ir.generic):
         _validate_source_binding(target.target_binding)
         _validate_source_binding(target.action_binding)
-        _validate_source_binding(target.error_label_binding)
+        if target.error_label_binding is not None:
+            _validate_source_binding(target.error_label_binding)
         expected_cleanup_count = (
             0
             if target.cleanup_realization == "action-helper-consumes-two"
@@ -312,6 +404,12 @@ def validate_generated_tier1_binary_postlude(
                 "action-consumes-two",
                 "action-helper-consumes-two",
                 "post-action-consumes-two",
+            }
+            or target.error_transfer not in {
+                "interpreter-error-unwind",
+                "pop-two-then-interpreter-error-unwind",
+                "action-pop-two-before-interpreter-error-unwind",
+                "no-action-error-transfer",
             }
             or target.cleanup_call_count != expected_cleanup_count
             or len(target.cleanup_call_symbols)
@@ -325,16 +423,9 @@ def validate_generated_tier1_binary_postlude(
             raise GeneratedTier1IRError(
                 "invalid generated target postlude receipt"
             )
-    if ir.canonical_kind == GENERATED_RETAINED_BINARY_POSTLUDE_KIND:
-        expected_fast_cleanup = {"post-action-consumes-two"}
-        expected_fast_error = "error"
-    elif ir.canonical_kind == GENERATED_CONSUMING_BINARY_POSTLUDE_KIND:
-        expected_fast_cleanup = {
-            "action-consumes-two",
-            "action-helper-consumes-two",
-        }
-        expected_fast_error = "pop_2_error"
-    else:
+    if not _binary_postlude_dialect_is_valid(
+        ir.canonical_kind, ir.fast, ir.generic
+    ):
         raise GeneratedTier1IRError("unknown canonical binary postlude profile")
     semantic_payload = {
         "schema_version": ir.schema_version,
@@ -350,9 +441,6 @@ def validate_generated_tier1_binary_postlude(
     }
     if (
         ir.schema_version != GENERATED_TIER1_POSTLUDE_IR_SCHEMA_VERSION
-        or ir.fast.cleanup_realization not in expected_fast_cleanup
-        or ir.fast.error_label != expected_fast_error
-        or ir.generic.error_label != "error"
         or ir.fast.result_store_offset != ir.generic.result_store_offset
         or ir.fast.success_stack_delta != ir.generic.success_stack_delta
         or ir.generic.cleanup_call_count != 2
@@ -362,6 +450,191 @@ def validate_generated_tier1_binary_postlude(
         raise GeneratedTier1IRError(
             "invalid generated binary postlude receipt"
         )
+
+
+def validate_generated_tier1_store_subscr_postlude(
+    ir: GeneratedTier1StoreSubscrPostludeIR,
+) -> None:
+    """Validate a generated 3-to-0 item-store observation receipt."""
+
+    allowed_realizations = {
+        "owned-two-plus-close-container",
+        "steal-value-plus-close-index-container",
+        "explicit-close-three",
+    }
+    for target in (ir.fast, ir.generic):
+        _validate_source_binding(target.target_binding)
+        _validate_source_binding(target.action_binding)
+        if target.error_label_binding is not None:
+            _validate_source_binding(target.error_label_binding)
+        expected_explicit_closes = {
+            "owned-two-plus-close-container": 2,
+            "steal-value-plus-close-index-container": 2,
+            "explicit-close-three": 3,
+        }.get(target.cleanup_realization)
+        has_error_unwind = (
+            target.error_label_binding is not None
+            and target.error_stack_delta == -3
+            and target.error_transfer == "interpreter-error-unwind"
+        )
+        is_success_only_list_store = (
+            target.cleanup_realization
+            == "steal-value-plus-close-index-container"
+            and target.error_label_binding is None
+            and target.error_stack_delta is None
+            and target.error_transfer == "none-success-only"
+        )
+        if (
+            target.cleanup_realization not in allowed_realizations
+            or len(target.cleanup_call_symbols) != expected_explicit_closes
+            or (
+                target.cleanup_realization
+                == "owned-two-plus-close-container"
+                and target.consuming_leaf is None
+            )
+            or (
+                target.cleanup_realization == "explicit-close-three"
+                and target.consuming_leaf is not None
+            )
+            or (
+                target.cleanup_realization
+                == "steal-value-plus-close-index-container"
+                and target.consuming_leaf is not None
+            )
+            or target.logical_input_consumption != 3
+            or target.logical_output_count != 0
+            or target.success_stack_delta != -3
+            or (
+                target.cleanup_realization
+                == "steal-value-plus-close-index-container"
+                and not is_success_only_list_store
+            )
+            or (
+                target.cleanup_realization
+                != "steal-value-plus-close-index-container"
+                and not has_error_unwind
+            )
+            or target.guard_deopt_count < 0
+            or (
+                target.guard_deopt_target is None
+                and target.guard_deopt_count != 0
+            )
+            or (
+                target.guard_deopt_target is not None
+                and (
+                    target.guard_deopt_count == 0
+                    or not target.guard_deopt_before_action
+                )
+            )
+            or target.success_dispatch != "DISPATCH"
+            or target.semantic_sha256 != _digest(target.semantic_payload())
+            or target.source_witness_sha256 != _digest(target.source_payload())
+        ):
+            raise GeneratedTier1IRError(
+                "invalid generated STORE_SUBSCR target receipt"
+            )
+    semantic_payload = {
+        "schema_version": ir.schema_version,
+        "canonical_kind": ir.canonical_kind,
+        "canonical_profile": ir.canonical_profile,
+        "fast": ir.fast.semantic_payload(),
+        "generic": ir.generic.semantic_payload(),
+    }
+    source_payload = {
+        "schema_version": ir.schema_version,
+        "fast": ir.fast.source_payload(),
+        "generic": ir.generic.source_payload(),
+    }
+    if (
+        ir.schema_version != GENERATED_TIER1_POSTLUDE_IR_SCHEMA_VERSION
+        or ir.canonical_kind != GENERATED_STORE_SUBSCR_POSTLUDE_KIND
+        or not ir.canonical_profile
+        or ir.fast.cleanup_realization not in {
+            "owned-two-plus-close-container",
+            "steal-value-plus-close-index-container",
+        }
+        or ir.generic.cleanup_realization != "explicit-close-three"
+        or ir.fast.guard_deopt_target != ir.generic.target
+        or ir.fast.guard_deopt_count < 1
+        or not ir.fast.guard_deopt_before_action
+        or ir.generic.guard_deopt_target is not None
+        or ir.generic.guard_deopt_count != 0
+        or ir.semantic_sha256 != _digest(semantic_payload)
+        or ir.source_witness_sha256 != _digest(source_payload)
+    ):
+        raise GeneratedTier1IRError(
+            "invalid generated STORE_SUBSCR postlude receipt"
+        )
+
+
+def _binary_postlude_dialect_is_valid(
+    canonical_kind: str,
+    fast: GeneratedTier1TargetPostludeIR,
+    generic: GeneratedTier1TargetPostludeIR,
+) -> bool:
+    """Recognize semantic cleanup/error dialects, not opcode spellings."""
+
+    if canonical_kind == GENERATED_RETAINED_BINARY_POSTLUDE_KIND:
+        return bool(
+            fast.cleanup_realization == "post-action-consumes-two"
+            and fast.error_label == "error"
+            and fast.error_transfer == "interpreter-error-unwind"
+            and generic.error_label == "error"
+            and generic.error_transfer == "interpreter-error-unwind"
+        )
+    if (
+        canonical_kind
+        == GENERATED_SUCCESS_ONLY_RETAINED_BINARY_POSTLUDE_KIND
+    ):
+        return bool(
+            fast.cleanup_realization == "post-action-consumes-two"
+            and fast.error_label is None
+            and fast.error_label_binding is None
+            and fast.error_transfer == "no-action-error-transfer"
+            and generic.error_label == "error"
+            and generic.error_label_binding is not None
+            and generic.error_transfer == "interpreter-error-unwind"
+        )
+    if (
+        canonical_kind
+        == GENERATED_SUCCESS_ONLY_MIXED_BINARY_POSTLUDE_KIND
+    ):
+        return bool(
+            fast.cleanup_realization == "post-action-consumes-two"
+            and fast.error_label is None
+            and fast.error_label_binding is None
+            and fast.error_transfer == "no-action-error-transfer"
+            and generic.cleanup_realization == "action-consumes-two"
+            and generic.error_label == "error"
+            and generic.error_label_binding is not None
+            and generic.error_transfer
+            == "action-pop-two-before-interpreter-error-unwind"
+        )
+    if canonical_kind != GENERATED_CONSUMING_BINARY_POSTLUDE_KIND:
+        return False
+
+    deferred_error_pop = bool(
+        fast.cleanup_realization in {
+            "action-consumes-two",
+            "action-helper-consumes-two",
+        }
+        and fast.error_label == "pop_2_error"
+        and fast.error_transfer
+        == "pop-two-then-interpreter-error-unwind"
+        and generic.error_label == "error"
+        and generic.error_transfer == "interpreter-error-unwind"
+    )
+    action_pop_before_error = bool(
+        fast.cleanup_realization == "action-consumes-two"
+        and generic.cleanup_realization == "action-consumes-two"
+        and fast.error_label == "error"
+        and generic.error_label == "error"
+        and fast.error_transfer
+        == "action-pop-two-before-interpreter-error-unwind"
+        and generic.error_transfer
+        == "action-pop-two-before-interpreter-error-unwind"
+    )
+    return deferred_error_pop or action_pop_before_error
 
 
 def validate_generated_tier1_unary_postlude(
@@ -732,6 +1005,7 @@ def _extract_target_postlude(
     target: str,
     action_marker: str,
     consuming_helper: str | None = None,
+    allow_no_action_error: bool = False,
 ) -> GeneratedTier1TargetPostludeIR:
     target_fragment, target_binding, target_start, target_end = _target_fragment(
         source, target
@@ -748,28 +1022,28 @@ def _extract_target_postlude(
         r"\bJUMP_TO_LABEL\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
         action_fragment,
     ))
-    if len(error_matches) != 1:
+    if len(error_matches) == 0 and allow_no_action_error:
+        error_label = None
+        error_label_fragment = ""
+        error_label_binding = None
+    elif error_matches and len({match.group(1) for match in error_matches}) == 1:
+        # One action may contain several failure predicates that all transfer
+        # to the same interpreter error continuation (for example pointer
+        # failure followed by Boolean-normalization failure in COMPARE_OP).
+        # They are one observable postlude edge, not an ambiguous choice.
+        error_label = error_matches[0].group(1)
+        error_label_fragment, error_label_binding = _label_fragment(
+            source, error_label
+        )
+    else:
         raise GeneratedTier1IRError(
             f"{target} action error transfer is missing or ambiguous"
         )
-    error_label = error_matches[0].group(1)
-    error_label_fragment, error_label_binding = _label_fragment(
-        source, error_label
-    )
 
     stores = tuple(re.finditer(
         r"\bstack_pointer\s*\[\s*(-?\d+)\s*\]\s*=\s*([^;]+);",
         target_fragment,
     ))
-    result_stores = tuple(
-        item for item in stores if int(item.group(1)) == -2
-    )
-    if len(result_stores) != 1:
-        raise GeneratedTier1IRError(
-            f"{target} does not have one generated result store at stack[-2]"
-        )
-    result_store = result_stores[0]
-
     delta_matches = tuple(re.finditer(
         r"\bstack_pointer\s*(\+=|-=)\s*(-?\d+)\s*;",
         target_fragment,
@@ -778,14 +1052,55 @@ def _extract_target_postlude(
     for match in delta_matches:
         value = int(match.group(2))
         deltas.append(value if match.group(1) == "+=" else -value)
-    if deltas != [-1]:
+    action_stack_pop_before_error = False
+    if deltas == [-1]:
+        syntactic_result_offset = -2
+    elif deltas == [-2, 1]:
+        action_deltas = tuple(re.finditer(
+            r"\bstack_pointer\s*(\+=|-=)\s*(-?\d+)\s*;",
+            action_fragment,
+        ))
+        action_delta_values = tuple(
+            int(match.group(2))
+            if match.group(1) == "+="
+            else -int(match.group(2))
+            for match in action_deltas
+        )
+        if (
+            action_delta_values != (-2,)
+            or not error_matches
+            or action_deltas[0].end() >= error_matches[0].start()
+        ):
+            raise GeneratedTier1IRError(
+                f"{target} action stack pop does not precede its error edge"
+            )
+        action_stack_pop_before_error = True
+        syntactic_result_offset = 0
+    else:
         raise GeneratedTier1IRError(
             f"{target} success stack delta changed: {tuple(deltas)}"
         )
 
+    result_stores = tuple(
+        item
+        for item in stores
+        if int(item.group(1)) == syntactic_result_offset
+    )
+    if len(result_stores) != 1:
+        raise GeneratedTier1IRError(
+            f"{target} does not have one normalized result store at stack[-2]"
+        )
+    result_store = result_stores[0]
+    if result_store.end() >= delta_matches[-1].start():
+        raise GeneratedTier1IRError(
+            f"{target} result store does not precede final stack commit"
+        )
+
+    action_close_matches = tuple(
+        _CLOSE_CALL_SYMBOL_PATTERN.finditer(action_fragment)
+    )
     action_close_symbols = tuple(
-        match.group("symbol")
-        for match in _CLOSE_CALL_SYMBOL_PATTERN.finditer(action_fragment)
+        match.group("symbol") for match in action_close_matches
     )
     post_action_close_symbols = tuple(
         match.group("symbol")
@@ -831,13 +1146,31 @@ def _extract_target_postlude(
         raise GeneratedTier1IRError(
             f"{target} unexpectedly has post-action cleanup markers"
         )
+    if action_stack_pop_before_error and (
+        cleanup_realization != "action-consumes-two"
+        or not action_close_matches
+        or action_close_matches[-1].end()
+        >= next(re.finditer(
+            r"\bstack_pointer\s*(?:\+=|-=)\s*-?2\s*;",
+            action_fragment,
+        )).start()
+    ):
+        raise GeneratedTier1IRError(
+            f"{target} stack pop does not follow both input closes"
+        )
 
     if len(re.findall(r"\bDISPATCH\s*\(\s*\)\s*;", post_action)) != 1:
         raise GeneratedTier1IRError(
             f"{target} success dispatch is missing or ambiguous"
         )
-    if error_label == "error":
-        error_transfer = "interpreter-error-unwind"
+    if error_label is None:
+        error_transfer = "no-action-error-transfer"
+    elif error_label == "error":
+        error_transfer = (
+            "action-pop-two-before-interpreter-error-unwind"
+            if action_stack_pop_before_error
+            else "interpreter-error-unwind"
+        )
     elif error_label == "pop_2_error":
         label_deltas = tuple(re.findall(
             r"\bstack_pointer\s*-=\s*2\s*;", error_label_fragment
@@ -871,7 +1204,11 @@ def _extract_target_postlude(
     source_payload = {
         "target_binding": asdict(target_binding),
         "action_binding": asdict(action_binding),
-        "error_label_binding": asdict(error_label_binding),
+        "error_label_binding": (
+            None
+            if error_label_binding is None
+            else asdict(error_label_binding)
+        ),
     }
     return GeneratedTier1TargetPostludeIR(
         target=target,
@@ -1476,29 +1813,25 @@ def extract_generated_tier1_binary_postlude(
         target=fast_target,
         action_marker=fast_action_marker,
         consuming_helper=fast_consuming_helper,
+        allow_no_action_error=(
+            canonical_kind in {
+                GENERATED_SUCCESS_ONLY_RETAINED_BINARY_POSTLUDE_KIND,
+                GENERATED_SUCCESS_ONLY_MIXED_BINARY_POSTLUDE_KIND,
+            }
+        ),
     )
     generic = _extract_target_postlude(
         source, target=generic_target, action_marker=generic_action_marker
     )
 
-    if canonical_kind == GENERATED_RETAINED_BINARY_POSTLUDE_KIND:
-        expected_fast_cleanup = {"post-action-consumes-two"}
-        expected_fast_error = "error"
-    elif canonical_kind == GENERATED_CONSUMING_BINARY_POSTLUDE_KIND:
-        expected_fast_cleanup = {
-            "action-consumes-two",
-            "action-helper-consumes-two",
-        }
-        expected_fast_error = "pop_2_error"
-    else:
+    if not _binary_postlude_dialect_is_valid(
+        canonical_kind, fast, generic
+    ):
         raise GeneratedTier1IRError(
             f"unsupported generated binary postlude profile {canonical_profile}"
         )
     if (
-        fast.cleanup_realization not in expected_fast_cleanup
-        or fast.error_label != expected_fast_error
-        or generic.error_label != "error"
-        or fast.result_store_offset != generic.result_store_offset
+        fast.result_store_offset != generic.result_store_offset
         or fast.success_stack_delta != generic.success_stack_delta
         or generic.cleanup_call_count != 2
         or fast.cleanup_call_count
@@ -1531,6 +1864,309 @@ def extract_generated_tier1_binary_postlude(
         source_witness_sha256=_digest(source_payload),
     )
     validate_generated_tier1_binary_postlude(ir)
+    return ir
+
+
+def _signed_stack_deltas(fragment: str) -> tuple[int, ...]:
+    matches = tuple(re.finditer(
+        r"\bstack_pointer\s*(\+=|-=)\s*(-?\d+)\s*;", fragment
+    ))
+    return tuple(
+        int(match.group(2))
+        if match.group(1) == "+="
+        else -int(match.group(2))
+        for match in matches
+    )
+
+
+def _extract_store_subscr_target(
+    source: str,
+    *,
+    target: str,
+    action_marker: str,
+    consuming_leaf: str | None,
+    cleanup_realization: str,
+    guard_deopt_target: str | None,
+) -> GeneratedTier1StoreSubscrTargetIR:
+    target_fragment, target_binding, target_start, target_end = (
+        _target_fragment(source, target)
+    )
+    action_fragment, action_binding, _action_start, action_end = (
+        _action_fragment(
+            source,
+            target_start=target_start,
+            target_end=target_end,
+            action_marker=action_marker,
+        )
+    )
+    post_action = source[action_end:target_end]
+    error_jumps = tuple(re.finditer(
+        r"\bJUMP_TO_LABEL\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        action_fragment,
+    ))
+    action_deltas = _signed_stack_deltas(action_fragment)
+    post_deltas = _signed_stack_deltas(post_action)
+    target_deltas = _signed_stack_deltas(target_fragment)
+    action_closes = tuple(
+        match.group("symbol")
+        for match in _CLOSE_CALL_SYMBOL_PATTERN.finditer(action_fragment)
+    )
+    post_closes = tuple(
+        match.group("symbol")
+        for match in _CLOSE_CALL_SYMBOL_PATTERN.finditer(post_action)
+    )
+    err_conditions = tuple(re.finditer(
+        r"\bif\s*\(\s*err\s*\)", action_fragment
+    ))
+    error_binding: GeneratedSourceBinding | None
+    error_stack_delta: int | None
+    error_transfer: str
+
+    if cleanup_realization == "owned-two-plus-close-container":
+        if consuming_leaf is None:
+            raise GeneratedTier1IRError(
+                f"{target} owned-input leaf is missing"
+            )
+        leaf_calls = tuple(re.finditer(
+            r"\b" + re.escape(consuming_leaf) + r"\s*\(",
+            action_fragment,
+        ))
+        if (
+            len(leaf_calls) != 1
+            or len(error_jumps) != 1
+            or error_jumps[0].group(1) != "error"
+            or len(err_conditions) != 1
+            or action_deltas != (-3,)
+            or post_deltas != (-3,)
+            or target_deltas != (-3, -3)
+            or len(action_closes) != 1
+            or len(post_closes) != 1
+            or err_conditions[0].start()
+            >= next(re.finditer(
+                r"\bstack_pointer\s*(?:\+=|-=)\s*-?3\s*;",
+                action_fragment,
+            )).start()
+            or re.search(r"\bst\s*=\s*dict_st\s*;", action_fragment)
+            is None
+        ):
+            raise GeneratedTier1IRError(
+                f"{target} owned-input item-store postlude changed"
+            )
+        _error_fragment, error_binding = _label_fragment(source, "error")
+        error_stack_delta = -3
+        error_transfer = "interpreter-error-unwind"
+        observable_action_pattern = (
+            r"\b" + re.escape(consuming_leaf) + r"\s*\("
+        )
+    elif cleanup_realization == "explicit-close-three":
+        if consuming_leaf is not None:
+            raise GeneratedTier1IRError(
+                f"{target} explicit cleanup unexpectedly consumes a leaf"
+            )
+        delta_match = tuple(re.finditer(
+            r"\bstack_pointer\s*(?:\+=|-=)\s*-?3\s*;",
+            action_fragment,
+        ))
+        if (
+            action_deltas != (-3,)
+            or post_deltas
+            or target_deltas != (-3,)
+            or len(action_closes) != 3
+            or post_closes
+            or len(error_jumps) != 1
+            or error_jumps[0].group(1) != "error"
+            or len(err_conditions) != 1
+            or len(delta_match) != 1
+            or delta_match[0].end() >= err_conditions[0].start()
+        ):
+            raise GeneratedTier1IRError(
+                f"{target} explicit-cleanup item-store postlude changed"
+            )
+        _error_fragment, error_binding = _label_fragment(source, "error")
+        error_stack_delta = -3
+        error_transfer = "interpreter-error-unwind"
+        observable_action_pattern = r"\bPyObject_SetItem\s*\("
+    elif cleanup_realization == "steal-value-plus-close-index-container":
+        store_calls = tuple(re.finditer(
+            r"\bFT_ATOMIC_STORE_PTR_RELEASE\s*\(\s*"
+            r"_PyList_ITEMS\s*\(\s*list\s*\)\s*\[\s*index\s*\]\s*,"
+            r"\s*PyStackRef_AsPyObjectSteal\s*\(\s*value\s*\)\s*\)",
+            action_fragment,
+        ))
+        old_value_releases = tuple(re.finditer(
+            r"\bPy_DECREF\s*\(\s*old_value\s*\)\s*;",
+            action_fragment,
+        ))
+        if (
+            consuming_leaf is not None
+            or len(store_calls) != 1
+            or len(old_value_releases) != 1
+            or error_jumps
+            or err_conditions
+            or action_deltas != (-1,)
+            or post_deltas != (-2,)
+            or target_deltas != (-1, -2)
+            or action_closes
+            or len(post_closes) != 2
+            or tuple(post_closes)
+            != ("PyStackRef_CLOSE_SPECIALIZED", "PyStackRef_XCLOSE")
+            or store_calls[0].start() >= old_value_releases[0].start()
+        ):
+            raise GeneratedTier1IRError(
+                f"{target} direct-list item-store postlude changed"
+            )
+        error_binding = None
+        error_stack_delta = None
+        error_transfer = "none-success-only"
+        observable_action_pattern = (
+            r"\bFT_ATOMIC_STORE_PTR_RELEASE\s*\("
+        )
+    else:
+        raise GeneratedTier1IRError(
+            f"{target} has an unsupported item-store cleanup realization"
+        )
+
+    predicted = tuple(re.finditer(
+        r"\bJUMP_TO_PREDICTED\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        target_fragment,
+    ))
+    observable_action = tuple(re.finditer(
+        observable_action_pattern, target_fragment
+    ))
+    if len(observable_action) != 1:
+        raise GeneratedTier1IRError(
+            f"{target} observable item-store action is ambiguous"
+        )
+    observable_offset = observable_action[0].start()
+    if guard_deopt_target is None:
+        if predicted:
+            raise GeneratedTier1IRError(
+                f"{target} unexpectedly contains a predicted deopt"
+            )
+        guard_deopt_count = 0
+        guard_deopt_before_action = True
+    else:
+        before_action = target_fragment[:observable_offset]
+        if (
+            not predicted
+            or any(match.group(1) != guard_deopt_target for match in predicted)
+            or any(match.start() >= observable_offset for match in predicted)
+            or _signed_stack_deltas(before_action)
+            or _CLOSE_CALL_SYMBOL_PATTERN.search(before_action) is not None
+        ):
+            raise GeneratedTier1IRError(
+                f"{target} deopt no longer precedes observable mutation"
+            )
+        guard_deopt_count = len(predicted)
+        guard_deopt_before_action = True
+
+    if len(re.findall(r"\bDISPATCH\s*\(\s*\)\s*;", post_action)) != 1:
+        raise GeneratedTier1IRError(
+            f"{target} item-store success dispatch changed"
+        )
+    semantic_payload = {
+        "target": target,
+        "action_marker": action_marker,
+        "cleanup_realization": cleanup_realization,
+        "cleanup_call_symbols": action_closes + post_closes,
+        "consuming_leaf": consuming_leaf,
+        "logical_input_consumption": 3,
+        "logical_output_count": 0,
+        "success_stack_delta": -3,
+        "error_stack_delta": error_stack_delta,
+        "error_transfer": error_transfer,
+        "guard_deopt_target": guard_deopt_target,
+        "guard_deopt_count": guard_deopt_count,
+        "guard_deopt_before_action": guard_deopt_before_action,
+        "success_dispatch": "DISPATCH",
+    }
+    source_payload = {
+        "target_binding": asdict(target_binding),
+        "action_binding": asdict(action_binding),
+        "error_label_binding": (
+            None if error_binding is None else asdict(error_binding)
+        ),
+    }
+    return GeneratedTier1StoreSubscrTargetIR(
+        target=target,
+        action_marker=action_marker,
+        target_binding=target_binding,
+        action_binding=action_binding,
+        error_label_binding=error_binding,
+        cleanup_realization=cleanup_realization,
+        cleanup_call_symbols=action_closes + post_closes,
+        consuming_leaf=consuming_leaf,
+        logical_input_consumption=3,
+        logical_output_count=0,
+        success_stack_delta=-3,
+        error_stack_delta=error_stack_delta,
+        error_transfer=error_transfer,
+        guard_deopt_target=guard_deopt_target,
+        guard_deopt_count=guard_deopt_count,
+        guard_deopt_before_action=guard_deopt_before_action,
+        success_dispatch="DISPATCH",
+        semantic_sha256=_digest(semantic_payload),
+        source_witness_sha256=_digest(source_payload),
+    )
+
+
+def extract_generated_tier1_store_subscr_postlude(
+    *,
+    cpython_root: Path,
+    fast_target: str,
+    generic_target: str,
+    fast_action_marker: str,
+    generic_action_marker: str,
+    consuming_leaf: str | None,
+    canonical_profile: str,
+    fast_cleanup_realization: str = "owned-two-plus-close-container",
+) -> GeneratedTier1StoreSubscrPostludeIR:
+    """Extract the common 3-input/0-output success and error suffix."""
+
+    generated_path = cpython_root.resolve() / GENERATED_CASES_SOURCE_FILE
+    if not generated_path.is_file():
+        raise GeneratedTier1IRError(
+            f"generated Tier-1 source is missing: {generated_path}"
+        )
+    source = generated_path.read_text()
+    fast = _extract_store_subscr_target(
+        source,
+        target=fast_target,
+        action_marker=fast_action_marker,
+        consuming_leaf=consuming_leaf,
+        cleanup_realization=fast_cleanup_realization,
+        guard_deopt_target=generic_target,
+    )
+    generic = _extract_store_subscr_target(
+        source,
+        target=generic_target,
+        action_marker=generic_action_marker,
+        consuming_leaf=None,
+        cleanup_realization="explicit-close-three",
+        guard_deopt_target=None,
+    )
+    semantic_payload = {
+        "schema_version": GENERATED_TIER1_POSTLUDE_IR_SCHEMA_VERSION,
+        "canonical_kind": GENERATED_STORE_SUBSCR_POSTLUDE_KIND,
+        "canonical_profile": canonical_profile,
+        "fast": fast.semantic_payload(),
+        "generic": generic.semantic_payload(),
+    }
+    source_payload = {
+        "schema_version": GENERATED_TIER1_POSTLUDE_IR_SCHEMA_VERSION,
+        "fast": fast.source_payload(),
+        "generic": generic.source_payload(),
+    }
+    ir = GeneratedTier1StoreSubscrPostludeIR(
+        schema_version=GENERATED_TIER1_POSTLUDE_IR_SCHEMA_VERSION,
+        canonical_kind=GENERATED_STORE_SUBSCR_POSTLUDE_KIND,
+        canonical_profile=canonical_profile,
+        fast=fast,
+        generic=generic,
+        semantic_sha256=_digest(semantic_payload),
+        source_witness_sha256=_digest(source_payload),
+    )
+    validate_generated_tier1_store_subscr_postlude(ir)
     return ir
 
 

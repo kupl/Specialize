@@ -33,6 +33,7 @@ from .compcert_bridge import (
     build_shared_leaf_clight_evidence,
     build_unicode_add_clight_evidence,
     build_unicode_inplace_add_clight_evidence,
+    guard_selected_non_python_call_profile,
     _ALLOWED_COMPCERT_AXIOMS,
     _run,
 )
@@ -60,9 +61,41 @@ from .subscript_compcert import (
     build_guard_selected_opaque_binary_call_clight_evidence,
     supports_guard_selected_opaque_binary_call,
 )
+from .indexed_sequence_compcert import (
+    build_guard_selected_indexed_sequence_clight_evidence,
+    supports_guard_selected_indexed_sequence,
+)
 from .contains_compcert import (
     build_guard_selected_opaque_membership_call_clight_evidence,
     supports_guard_selected_opaque_membership_call,
+)
+from .comparison_compcert import (
+    build_guard_selected_normalized_binary_clight_evidence,
+    supports_guard_selected_normalized_binary,
+)
+from .unpack_compcert import (
+    build_guard_selected_sequence_unpack_clight_evidence,
+    supports_guard_selected_sequence_unpack,
+)
+from .store_subscr_compcert import (
+    build_guard_selected_store_subscr_clight_evidence,
+    supports_guard_selected_store_subscr,
+)
+from .load_attr_compcert import (
+    build_guard_selected_load_attr_clight_evidence,
+    supports_guard_selected_load_attr,
+)
+from .store_attr_compcert import (
+    build_guard_selected_store_attr_clight_evidence,
+    supports_guard_selected_store_attr,
+)
+from .load_global_compcert import (
+    build_guard_selected_load_global_clight_evidence,
+    supports_guard_selected_load_global,
+)
+from .control_transfer_compcert import (
+    build_guard_selected_control_transfer_clight_evidence,
+    supports_guard_selected_control_transfer,
 )
 from .contains_op_component_construction import ContainsOpConstructionReport
 from .compcert_receipt_validation import (
@@ -76,17 +109,25 @@ from .generic_path_ir import (
     extract_always_true_guard_directed_generic_path,
     extract_construction_guard_directed_generic_path,
     extract_contains_guard_directed_generic_path,
+    extract_comparison_guard_directed_generic_path,
     extract_guard_directed_generic_path,
+    extract_load_global_guard_directed_generic_path,
+    extract_load_attr_guard_directed_generic_path,
+    extract_store_attr_guard_directed_generic_path,
     extract_subscript_guard_directed_generic_path,
+    extract_store_subscr_guard_directed_generic_path,
     extract_truthiness_guard_directed_generic_path,
+    extract_unpack_guard_directed_generic_path,
 )
 from .installations import InstallationReport
 from .ir import SpecializationRule
 from .templates.evidence import (
+    ComparisonEvidence,
     ConstructionEvidence,
     GenericOperationEvidence,
     SubscriptEvidence,
     TruthinessEvidence,
+    UnpackSequenceEvidence,
     generic_operation_evidence,
 )
 
@@ -163,14 +204,38 @@ def compcert_capability(
     truth_evidence: TruthinessEvidence | None = None,
     subscript_evidence: SubscriptEvidence | None = None,
     construction_evidence: ConstructionEvidence | None = None,
+    comparison_evidence: ComparisonEvidence | None = None,
+    unpack_evidence: UnpackSequenceEvidence | None = None,
 ) -> str | None:
     """Return a source-shape capability, never an opcode-name selection."""
 
     if rule.family == "TO_BOOL" and truth_evidence is not None:
         return "guarded-unary-observation"
+    if supports_guard_selected_normalized_binary(
+        rule, comparison_evidence
+    ):
+        return "guard-selected-normalized-binary-observation"
+    if supports_guard_selected_sequence_unpack(rule, unpack_evidence):
+        return "guard-selected-sequence-unpack-observation"
+    if supports_guard_selected_indexed_sequence(rule, subscript_evidence):
+        return "guard-selected-indexed-sequence-observation"
     if supports_guard_selected_opaque_binary_call(rule, subscript_evidence):
         return "guard-selected-opaque-binary-call-observation"
     if construction_evidence is not None:
+        if supports_guard_selected_control_transfer(
+            rule, construction_evidence
+        ):
+            return "guard-selected-control-transfer-observation"
+        if supports_guard_selected_load_global(rule, construction_evidence):
+            return "guard-selected-load-global-observation"
+        if supports_guard_selected_load_attr(rule, construction_evidence):
+            return "guard-selected-load-attr-observation"
+        if supports_guard_selected_store_attr(rule, construction_evidence):
+            return "guard-selected-store-attr-observation"
+        if supports_guard_selected_store_subscr(
+            rule, construction_evidence
+        ):
+            return "guard-selected-store-subscr-observation"
         if supports_guard_selected_opaque_membership_call(
             rule, construction_evidence
         ):
@@ -205,11 +270,9 @@ def compcert_capability(
             return "guard-selected-len-call-observation"
         if construction_evidence.evidence_kind == "binary-extend-construction":
             return "guard-selected-binary-extend-relational-observation"
-        if (
-            construction_evidence.evidence_kind
-            == "non-python-general-vectorcall"
-            and construction_evidence.variant_id == "general-vectorcall"
-        ):
+        if guard_selected_non_python_call_profile(
+            rule, construction_evidence
+        ) is not None:
             return "guard-selected-non-python-call-observation"
         if (
             construction_evidence.evidence_kind
@@ -290,6 +353,8 @@ def build_guard_selected_compcert_evidence(
     truth_evidence: TruthinessEvidence | None = None,
     subscript_evidence: SubscriptEvidence | None = None,
     construction_evidence: ConstructionEvidence | None = None,
+    comparison_evidence: ComparisonEvidence | None = None,
+    unpack_evidence: UnpackSequenceEvidence | None = None,
     contains_op_report: ContainsOpConstructionReport | None = None,
     source_overrides: Mapping[str, Path] | None = None,
 ) -> CompCertRuleEvidence:
@@ -301,6 +366,8 @@ def build_guard_selected_compcert_evidence(
         truth_evidence=truth_evidence,
         subscript_evidence=subscript_evidence,
         construction_evidence=construction_evidence,
+        comparison_evidence=comparison_evidence,
+        unpack_evidence=unpack_evidence,
     )
     if capability is None:
         raise CompCertEvidenceFactoryError(
@@ -318,7 +385,128 @@ def build_guard_selected_compcert_evidence(
 
     project_module_sources: tuple[CompCertProjectModuleSource, ...] = ()
     try:
-        if (
+        if supports_guard_selected_control_transfer(
+            rule, construction_evidence
+        ):
+            assert construction_evidence is not None
+            generic_path = extract_construction_guard_directed_generic_path(
+                rule, cpython_root, construction_evidence
+            )
+            evidence = (
+                build_guard_selected_control_transfer_clight_evidence(
+                    cpython_root=cpython_root,
+                    project_root=project_root,
+                    rule=rule,
+                    construction_evidence=construction_evidence,
+                    generic_path=generic_path,
+                    output_dir=output_dir,
+                    toolchain=toolchain,
+                )
+            )
+        elif supports_guard_selected_load_global(
+            rule, construction_evidence
+        ):
+            assert construction_evidence is not None
+            generic_path = extract_load_global_guard_directed_generic_path(
+                rule, cpython_root, construction_evidence
+            )
+            evidence = build_guard_selected_load_global_clight_evidence(
+                cpython_root=cpython_root,
+                project_root=project_root,
+                rule=rule,
+                construction_evidence=construction_evidence,
+                generic_path=generic_path,
+                output_dir=output_dir,
+                toolchain=toolchain,
+            )
+        elif supports_guard_selected_load_attr(rule, construction_evidence):
+            assert construction_evidence is not None
+            generic_path = extract_load_attr_guard_directed_generic_path(
+                rule, cpython_root, construction_evidence
+            )
+            evidence = build_guard_selected_load_attr_clight_evidence(
+                cpython_root=cpython_root,
+                project_root=project_root,
+                rule=rule,
+                construction_evidence=construction_evidence,
+                generic_path=generic_path,
+                output_dir=output_dir,
+                toolchain=toolchain,
+            )
+        elif supports_guard_selected_store_attr(
+            rule, construction_evidence
+        ):
+            assert construction_evidence is not None
+            generic_path = extract_store_attr_guard_directed_generic_path(
+                rule, cpython_root, construction_evidence
+            )
+            evidence = build_guard_selected_store_attr_clight_evidence(
+                cpython_root=cpython_root,
+                project_root=project_root,
+                rule=rule,
+                construction_evidence=construction_evidence,
+                generic_path=generic_path,
+                output_dir=output_dir,
+                toolchain=toolchain,
+            )
+        elif supports_guard_selected_sequence_unpack(rule, unpack_evidence):
+            assert unpack_evidence is not None
+            generic_path = extract_unpack_guard_directed_generic_path(
+                rule,
+                cpython_root,
+                unpack_evidence,
+                defer_action_agreement_to_c=True,
+            )
+            evidence = build_guard_selected_sequence_unpack_clight_evidence(
+                cpython_root=cpython_root,
+                project_root=project_root,
+                rule=rule,
+                unpack_evidence=unpack_evidence,
+                generic_path=generic_path,
+                output_dir=output_dir,
+                toolchain=toolchain,
+            )
+        elif supports_guard_selected_normalized_binary(
+            rule, comparison_evidence
+        ):
+            assert comparison_evidence is not None
+            generic_path = extract_comparison_guard_directed_generic_path(
+                rule,
+                cpython_root,
+                comparison_evidence,
+                defer_action_agreement_to_c=True,
+            )
+            evidence = (
+                build_guard_selected_normalized_binary_clight_evidence(
+                    cpython_root=cpython_root,
+                    project_root=project_root,
+                    rule=rule,
+                    comparison_evidence=comparison_evidence,
+                    generic_path=generic_path,
+                    output_dir=output_dir,
+                    toolchain=toolchain,
+                )
+            )
+        elif supports_guard_selected_store_subscr(
+            rule, construction_evidence
+        ):
+            assert construction_evidence is not None
+            generic_path = extract_store_subscr_guard_directed_generic_path(
+                rule,
+                cpython_root,
+                construction_evidence,
+                defer_action_agreement_to_c=True,
+            )
+            evidence = build_guard_selected_store_subscr_clight_evidence(
+                cpython_root=cpython_root,
+                project_root=project_root,
+                rule=rule,
+                construction_evidence=construction_evidence,
+                generic_path=generic_path,
+                output_dir=output_dir,
+                toolchain=toolchain,
+            )
+        elif (
             construction_evidence is not None
             and construction_evidence.evidence_kind
             == "binary-extend-construction"
@@ -540,9 +728,9 @@ def build_guard_selected_compcert_evidence(
             )
         elif (
             construction_evidence is not None
-            and construction_evidence.evidence_kind
-            == "non-python-general-vectorcall"
-            and construction_evidence.variant_id == "general-vectorcall"
+            and guard_selected_non_python_call_profile(
+                rule, construction_evidence
+            ) is not None
         ):
             generic_path = extract_construction_guard_directed_generic_path(
                 rule, cpython_root, construction_evidence
@@ -653,8 +841,22 @@ def build_guard_selected_compcert_evidence(
                 subscript_evidence,
                 defer_action_agreement_to_c=True,
             )
-            evidence = (
-                build_guard_selected_opaque_binary_call_clight_evidence(
+            if supports_guard_selected_indexed_sequence(
+                rule, subscript_evidence
+            ):
+                evidence = (
+                    build_guard_selected_indexed_sequence_clight_evidence(
+                        cpython_root=cpython_root,
+                        project_root=project_root,
+                        rule=rule,
+                        subscript_evidence=subscript_evidence,
+                        generic_path=generic_path,
+                        output_dir=output_dir,
+                        toolchain=toolchain,
+                    )
+                )
+            else:
+                evidence = build_guard_selected_opaque_binary_call_clight_evidence(
                     cpython_root=cpython_root,
                     project_root=project_root,
                     rule=rule,
@@ -663,7 +865,6 @@ def build_guard_selected_compcert_evidence(
                     output_dir=output_dir,
                     toolchain=toolchain,
                 )
-            )
         elif truth_evidence is not None:
             generic_path = extract_truthiness_guard_directed_generic_path(
                 rule,

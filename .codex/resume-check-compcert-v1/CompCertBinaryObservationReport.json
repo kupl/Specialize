@@ -1,0 +1,60 @@
+{
+  "compcert_version": "3.17",
+  "cpython_root": "/home/wonseokoh/cpython-3.15.0b4",
+  "rules": [
+    {
+      "boxer_coupling_source_profile": null,
+      "decoder_source_profile": null,
+      "evidence": "/home/wonseokoh/CRIS-examples/.codex/resume-check-compcert-v1/RESUME_CHECK/CompCertEvidence.json",
+      "evidence_id": "6f14c48da3cf144862387bd68f2db8a6dcca8147be1d1a0c937f26dda316f011",
+      "generated_rocq": "/home/wonseokoh/CRIS-examples/.codex/resume-check-compcert-v1/RESUME_CHECK/RESUME_CHECKCompCertExtracted.v",
+      "generated_rocq_axioms": [
+        "ClassicalDedekindReals.sig_forall_dec",
+        "ClassicalDedekindReals.sig_not_dec",
+        "Classical_Prop.classic",
+        "FunctionalExtensionality.functional_extensionality_dep",
+        "external_functions_sem",
+        "inline_assembly_sem"
+      ],
+      "generated_rocq_kernel": "/home/wonseokoh/CRIS-examples/.codex/resume-check-compcert-v1/RESUME_CHECK/RESUME_CHECKCompCertExtracted.vo",
+      "generated_rocq_kernel_sha256": "061ce830c8f33d641ef1bb32b97675f73b129195fa0e3a7caa1b93ede77538af",
+      "generated_unary_cleanup_normalization_profile": null,
+      "generated_unary_stack_commit_normalization_profile": null,
+      "generic_scope": "guard-selected-path-only",
+      "guarded_unary_observation_ir": null,
+      "helper": null,
+      "helper_contract_origin": "not-applicable-relational-c-evidence",
+      "human_helper_contracts_used": [],
+      "natural_measure_source_profile": null,
+      "operation": "resume-maintenance-check",
+      "receipt_dependency": "/home/wonseokoh/CRIS-examples/.codex/resume-check-compcert-v1/RESUME_CHECK/CompCertReceiptDependency.json",
+      "receipt_dependency_root": "extracted_conditional_contextual_refinement",
+      "receipt_dependency_sha256": "dc014c1871810b1b6db76d40e89d41abdd9dd5809cb8ea4a292dd531149cbeef",
+      "receipt_paths": [
+        [
+          "GuardSelectedResumeMaintenanceClightCertificate",
+          "extracted_action_execution_agreement",
+          [
+            "extracted_conditional_contextual_refinement",
+            "extracted_proof_obligations",
+            "extracted_base_proof_obligations",
+            "extracted_guarded_refinement",
+            "extracted_clight_relational_witness"
+          ]
+        ]
+      ],
+      "resource_observation_policy": null,
+      "rocq_common_proof": {
+        "module": "CompCertIdenticalActionObservation",
+        "sha256": "7b4e1d9886ed3e16c11da2ea97df930f24edacd6f42d7d295c8078f67f5f7f4d"
+      },
+      "rule": "RESUME_CHECK",
+      "singleton_measure_source_profile": null,
+      "stackref_observation_source_profile": null,
+      "status": "clight-guard-selected-control-transfer-observation-kernel-checked",
+      "unicode_inplace_observation_ir": null
+    }
+  ],
+  "schema_version": 36,
+  "status": "passed"
+}

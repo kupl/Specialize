@@ -19,7 +19,10 @@
   },
   "remaining_trusted_contracts": [
     "periodic-check-preserves-method-descriptor-call-outcome",
-    "exact-method-descriptor-direct-call-agrees-with-generic-vectorcall"
+    "same-native-method-descriptor-call-payload",
+    "generic-method-descriptor-validation-observation",
+    "generic-recursion-entry-and-restore-observation",
+    "generic-function-result-validation-observation"
   ],
   "rules": [
     {
@@ -101,6 +104,242 @@
         "_POP_TOP",
         "_CHECK_PERIODIC_AT_END"
       ],
+      "observable_ir": {
+        "binding_sha256": "cc708ae8eaf97432fd3bd8d6055b2186248a66b0d0458df0ff47a9d47e4666ff",
+        "fast_guard_effect_protocol": "guard-evaluation-prefix-before-native-action",
+        "fast_guard_layout_kind": "separate-prefix-members",
+        "fast_guard_source_bindings": [
+          {
+            "end_line": 5312,
+            "role": "fast-guard-0",
+            "semantic_sha256": "d7e10b3d3473325f64ce1646217e9cceb058a4e46cd990a3b93ee2a6593553fe",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "a96910d25f0e45c239356da05da2b064ce85ef6a78eea2b715aa8dfbdafc5f28",
+            "start_line": 5298,
+            "symbol": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST"
+          }
+        ],
+        "fast_provider": "_CALL_METHOD_DESCRIPTOR_FAST",
+        "generic_entry_provider": "_Py_VectorCallInstrumentation_StackRefSteal",
+        "generic_frame_type_symbol": "PyFunction_Type",
+        "generic_only_observable_effects": [
+          "generic-method-descriptor-validation-observation",
+          "generic-recursion-entry-and-restore-observation",
+          "generic-function-result-validation-observation"
+        ],
+        "generic_opcode_symbol": "CALL",
+        "generic_opcode_value": 50,
+        "generic_path_predicates": [
+          [
+            "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+            "false"
+          ],
+          [
+            "opcode == INSTRUMENTED_CALL",
+            "false"
+          ]
+        ],
+        "grammar_id": "cpython.call.exact-method-descriptor.guard-selected-native-payload.v1",
+        "guard_type_symbol": "PyMethodDescr_Type",
+        "instrumented_opcode_symbol": "INSTRUMENTED_CALL",
+        "instrumented_opcode_value": 249,
+        "nargs_projection_provider": "PyVectorcall_NARGS",
+        "native_entry_projection_provider": "method_enter_call",
+        "observable_preconditions": [
+          {
+            "binding_sha256": "269fe1fdf06d2053da5dd71dbfb0caf44297dbd3441d1cb242aac51c8e8f3d5e",
+            "normalized_condition": "exact-receiver+guarded-arity+null-keywords-imply-method-validation-success",
+            "semantic_kind": "method-descriptor-validation-success",
+            "semantic_sha256": "fcf18403c455bf548398b19af874cbc2b015205d4fe3ad505271f5e66e355048",
+            "source_expression": "! Py_IS_TYPE ( method , & PyMethodDescr_Type ) && method -> d_method -> ml_flags != METH_FASTCALL && total_args == 0 && ! Py_IS_TYPE ( self , method -> d_common . d_type ) && nargs < 1 && funcstr != NULL && descr_check ( ( PyDescrObject * ) func , self ) < 0 && kwnames && PyTuple_GET_SIZE ( kwnames ) && funcstr != NULL && ! PyObject_TypeCheck ( obj , descr -> d_type )",
+            "source_roles": [
+              "fast-provider",
+              "generic-call-shift",
+              "selected-vectorcall",
+              "method-validation",
+              "receiver-validation"
+            ]
+          },
+          {
+            "binding_sha256": "fac06191c6c44e696df2e6b88b6f5caabe1595d8f0a987ea1340cfd0c57fa620",
+            "normalized_condition": "recursion-entry-expression-evaluates-zero-and-restore-has-no-observable-effect",
+            "semantic_kind": "recursion-entry-success",
+            "semantic_sha256": "2957ccc2523b79f22a7cf2112008e56199c170fb53687f923aa3a1bc1ff4fc32",
+            "source_expression": "( _Py_ReachedRecursionLimit ( tstate ) && _Py_CheckRecursiveCall ( tstate , where ) )",
+            "source_roles": [
+              "native-entry-projection",
+              "recursion-entry",
+              "recursion-restore"
+            ]
+          },
+          {
+            "binding_sha256": "5ff9bdd509548f308a2e96bcf343707f8f0fe41c0336da88c9100e6151e6e93b",
+            "normalized_condition": "result-nonnull-xor-error-set",
+            "semantic_kind": "native-result-error-coherence",
+            "semantic_sha256": "a39a0c40b5b8f04b6667f2e7ce49f7f98bea6c2cdca4fe1a367ebe6857839592",
+            "source_expression": "( res != NULL ) ^ ( PyErr_Occurred ( ) != NULL )",
+            "source_roles": [
+              "fast-native-provider",
+              "vectorcall-tstate",
+              "result-validation"
+            ]
+          }
+        ],
+        "payload_components": [
+          "native-entrypoint",
+          "self",
+          "argument-vector",
+          "positional-arity",
+          "keyword-names"
+        ],
+        "payload_dataflow_kind": "method-fastcall-same-entry+receiver+vector+arity",
+        "schema_version": 1,
+        "selected_vectorcall_provider": "method_vectorcall_FASTCALL",
+        "self_projection_provider": "method_vectorcall_FASTCALL",
+        "semantic_sha256": "bd01b2b557395c23b301e5930bce26bf4ad446660c9dc48791fc0656fb893d57",
+        "source_slices": [
+          {
+            "end_line": 5341,
+            "role": "fast-provider",
+            "semantic_sha256": "1d80d4a459f5a104baf4af8556fb97ff855e0f39e5a13244df19ab8f4c22c8d3",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "27c659790c2c451a4521d7d80958091e6f32702f073c313b8d425878114076bf",
+            "start_line": 5314,
+            "symbol": "_CALL_METHOD_DESCRIPTOR_FAST"
+          },
+          {
+            "end_line": 866,
+            "role": "fast-native-provider",
+            "semantic_sha256": "3ed1d1d8ab47c1445bcfd7d607d5e7f8ad5f3b88b80c0ce3f5e2a9b66186d0f0",
+            "source_file": "Python/ceval.c",
+            "source_sha256": "b6aa3347d76c0ad0f32004267bad1818e5107605550e6ed5505c96b49ee99329",
+            "start_line": 848,
+            "symbol": "_PyCallMethodDescriptorFast_StackRef"
+          },
+          {
+            "end_line": 4426,
+            "role": "generic-call-shift",
+            "semantic_sha256": "acd172f8cb3e21ae4c05d54afcf402a3420697d67708ae3926de3c6b634b6960",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "77318a08ff06ebf5431c49a373f74122b793a1f12a56a5a81caa914980d37896",
+            "start_line": 4378,
+            "symbol": "_DO_CALL"
+          },
+          {
+            "end_line": 802,
+            "role": "generic-entry",
+            "semantic_sha256": "9181570591218634c8e39a0995b7cee2286dc7a5e580ff8503ee4016bf9c8366",
+            "source_file": "Python/ceval.c",
+            "source_sha256": "1801b3a28db61f4d40c4552ac3e7a11a50eac75a034eba8ddd036d94f6cca227",
+            "start_line": 746,
+            "symbol": "_Py_VectorCallInstrumentation_StackRefSteal"
+          },
+          {
+            "end_line": 329,
+            "role": "vectorcall-provider",
+            "semantic_sha256": "cc5d1ec026dfae2cebcde392e02fa0de75662a85161017411108b6e424195fb5",
+            "source_file": "Objects/call.c",
+            "source_sha256": "2e0ba658e6f3836c762df0198fd64f4b72d246c7cbebc3203339c2edefb1ac63",
+            "start_line": 323,
+            "symbol": "PyObject_Vectorcall"
+          },
+          {
+            "end_line": 146,
+            "role": "vectorcall-tstate",
+            "semantic_sha256": "8c397c722bee795c531315c43ede622717102a15e971c32df787b63bf88036c8",
+            "source_file": "Include/internal/pycore_call.h",
+            "source_sha256": "36a5c4102885b91596ab0c95725843cd3758d8397a390c7cb879fac8d61d6ff3",
+            "start_line": 129,
+            "symbol": "_PyObject_VectorcallTstate"
+          },
+          {
+            "end_line": 107,
+            "role": "vectorcall-selector",
+            "semantic_sha256": "0594459df4b9a5a891b0460bb8075ead6b01515c179af9f4aa8d21e7afdf8af3",
+            "source_file": "Include/internal/pycore_call.h",
+            "source_sha256": "fd227c7cf4692f4eb7d9d2abc2d4104adaffcc33ebff3e8e0baed4aed2966d78",
+            "start_line": 91,
+            "symbol": "_PyVectorcall_FunctionInline"
+          },
+          {
+            "end_line": 978,
+            "role": "vectorcall-constructor",
+            "semantic_sha256": "2217450d1977c26405a7725d8dbfd5ea5d055be0ec06feefce8e707ad9d3c833",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "ec78b5785ae9800a040d8642a604efd5bf11abe02c1c7240e29286478e0c5065",
+            "start_line": 935,
+            "symbol": "PyDescr_NewMethod"
+          },
+          {
+            "end_line": 405,
+            "role": "selected-vectorcall",
+            "semantic_sha256": "a68bfb7b61d79ba01dbc80b68dfc438632227bd92a4910be421344551ab86c4a",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "2f102815e922d923b2d224a1c2a6c329b74a36f205d3621bab80ec242601aaf3",
+            "start_line": 389,
+            "symbol": "method_vectorcall_FASTCALL"
+          },
+          {
+            "end_line": 293,
+            "role": "method-validation",
+            "semantic_sha256": "1e1573d30276c69e7d0b2620b2221d41fdf00f222adb6c98b7eb53a13f112aac",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "b36c664ea349cd742a51d6c30ca6072d6042b2e3512de83113987744cffe0836",
+            "start_line": 267,
+            "symbol": "method_check_args"
+          },
+          {
+            "end_line": 92,
+            "role": "receiver-validation",
+            "semantic_sha256": "870c6872311e386a771fb9bf3a76b5f1544745f1c756c3f8927f643909fd96cf",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "05335d960a9ce60433a0dff1d04a8395b50f989c15a3629cb3b5d1180f94dea1",
+            "start_line": 80,
+            "symbol": "descr_check"
+          },
+          {
+            "end_line": 304,
+            "role": "native-entry-projection",
+            "semantic_sha256": "b4fe6f1c84e83bf3d4abd86bf95f01bb7e1740535f7d26f32d3f3130c86decff",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "0a2fb074b68b5ae547f248779c0017d2940bf73b41260f571d9170a9f33508c3",
+            "start_line": 298,
+            "symbol": "method_enter_call"
+          },
+          {
+            "end_line": 236,
+            "role": "recursion-entry",
+            "semantic_sha256": "360521adcd71749a13e58df5aa51ea72036170443416f3fbd9c977317676d23c",
+            "source_file": "Include/internal/pycore_ceval.h",
+            "source_sha256": "1d351bf8bd4b952df01e953898a7b8e9eb655ed6e2bc3a8748acf468b096c313",
+            "start_line": 233,
+            "symbol": "_Py_EnterRecursiveCallTstate"
+          },
+          {
+            "end_line": 245,
+            "role": "recursion-restore",
+            "semantic_sha256": "0b590e4a3334a122942e1e734b4cc896f6a352e3b23796433dc78940fea182b9",
+            "source_file": "Include/internal/pycore_ceval.h",
+            "source_sha256": "9dcfe89cecbf64382f443ceb2902b01673a515aeeaf774aa6a10a3a298966f77",
+            "start_line": 243,
+            "symbol": "_Py_LeaveRecursiveCallTstate"
+          },
+          {
+            "end_line": 71,
+            "role": "result-validation",
+            "semantic_sha256": "42a0bb4388362cf6e1c054f0e0f358a42f76d44e58f71724e3fbd8cfb416b4c2",
+            "source_file": "Objects/call.c",
+            "source_sha256": "687a7c96de80ee6bf01e68ce4aea6e58fe2eac9e750e244fa62767720692f125",
+            "start_line": 25,
+            "symbol": "_Py_CheckFunctionResult"
+          }
+        ],
+        "variant_id": "descriptor-fastcall",
+        "vectorcall_constructor_provider": "PyDescr_NewMethod",
+        "vectorcall_provider": "PyObject_Vectorcall",
+        "vectorcall_selector_provider": "_PyVectorcall_FunctionInline",
+        "vectorcall_tstate_provider": "_PyObject_VectorcallTstate"
+      },
       "opcode": 159,
       "producer_consumer_protocol": "no-semantic-cache+specialize-method-descriptor-route",
       "route_binding_capability": "call-method-descriptor-install-route:descriptor-fast",
@@ -209,6 +448,242 @@
         "_POP_TOP",
         "_CHECK_PERIODIC_AT_END"
       ],
+      "observable_ir": {
+        "binding_sha256": "1b2c0b667db54b3a7198138b77e83d665d9011723730fd22c7e08c9079e55954",
+        "fast_guard_effect_protocol": "guard-evaluation-prefix-before-native-action",
+        "fast_guard_layout_kind": "separate-prefix-members",
+        "fast_guard_source_bindings": [
+          {
+            "end_line": 5170,
+            "role": "fast-guard-0",
+            "semantic_sha256": "ebce6d4d97483e59d0c694cc3e541291a1c513d0378f99ef291f3445d2545581",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "d948f79cb85e43017688d1f60cda69840b6c5cf538df9fe439272900a6cf011d",
+            "start_line": 5156,
+            "symbol": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+          }
+        ],
+        "fast_provider": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+        "generic_entry_provider": "_Py_VectorCallInstrumentation_StackRefSteal",
+        "generic_frame_type_symbol": "PyFunction_Type",
+        "generic_only_observable_effects": [
+          "generic-method-descriptor-validation-observation",
+          "generic-recursion-entry-and-restore-observation",
+          "generic-function-result-validation-observation"
+        ],
+        "generic_opcode_symbol": "CALL",
+        "generic_opcode_value": 50,
+        "generic_path_predicates": [
+          [
+            "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+            "false"
+          ],
+          [
+            "opcode == INSTRUMENTED_CALL",
+            "false"
+          ]
+        ],
+        "grammar_id": "cpython.call.exact-method-descriptor.guard-selected-native-payload.v1",
+        "guard_type_symbol": "PyMethodDescr_Type",
+        "instrumented_opcode_symbol": "INSTRUMENTED_CALL",
+        "instrumented_opcode_value": 249,
+        "nargs_projection_provider": "PyVectorcall_NARGS",
+        "native_entry_projection_provider": "method_enter_call",
+        "observable_preconditions": [
+          {
+            "binding_sha256": "5bd0fdcabf6d788ded62f03b205fc8d391ad707bab266cf9a7e9165fbef68356",
+            "normalized_condition": "exact-receiver+guarded-arity+null-keywords-imply-method-validation-success",
+            "semantic_kind": "method-descriptor-validation-success",
+            "semantic_sha256": "fcf18403c455bf548398b19af874cbc2b015205d4fe3ad505271f5e66e355048",
+            "source_expression": "! Py_IS_TYPE ( method , & PyMethodDescr_Type ) && method -> d_method -> ml_flags != ( METH_FASTCALL | METH_KEYWORDS ) && total_args == 0 && ! Py_IS_TYPE ( self , method -> d_common . d_type ) && nargs < 1 && funcstr != NULL && descr_check ( ( PyDescrObject * ) func , self ) < 0 && kwnames && PyTuple_GET_SIZE ( kwnames ) && funcstr != NULL && ! PyObject_TypeCheck ( obj , descr -> d_type )",
+            "source_roles": [
+              "fast-provider",
+              "generic-call-shift",
+              "selected-vectorcall",
+              "method-validation",
+              "receiver-validation"
+            ]
+          },
+          {
+            "binding_sha256": "fac06191c6c44e696df2e6b88b6f5caabe1595d8f0a987ea1340cfd0c57fa620",
+            "normalized_condition": "recursion-entry-expression-evaluates-zero-and-restore-has-no-observable-effect",
+            "semantic_kind": "recursion-entry-success",
+            "semantic_sha256": "2957ccc2523b79f22a7cf2112008e56199c170fb53687f923aa3a1bc1ff4fc32",
+            "source_expression": "( _Py_ReachedRecursionLimit ( tstate ) && _Py_CheckRecursiveCall ( tstate , where ) )",
+            "source_roles": [
+              "native-entry-projection",
+              "recursion-entry",
+              "recursion-restore"
+            ]
+          },
+          {
+            "binding_sha256": "5f43bb53e719ce3cfdd66297f600206358b818cab78daa81eeb429097c9a4361",
+            "normalized_condition": "result-nonnull-xor-error-set",
+            "semantic_kind": "native-result-error-coherence",
+            "semantic_sha256": "a39a0c40b5b8f04b6667f2e7ce49f7f98bea6c2cdca4fe1a367ebe6857839592",
+            "source_expression": "( res != NULL ) ^ ( PyErr_Occurred ( ) != NULL )",
+            "source_roles": [
+              "fast-native-provider",
+              "vectorcall-tstate",
+              "result-validation"
+            ]
+          }
+        ],
+        "payload_components": [
+          "native-entrypoint",
+          "self",
+          "argument-vector",
+          "positional-arity",
+          "keyword-names"
+        ],
+        "payload_dataflow_kind": "method-fastcall-keywords-same-entry+receiver+vector+arity+null-keywords",
+        "schema_version": 1,
+        "selected_vectorcall_provider": "method_vectorcall_FASTCALL_KEYWORDS",
+        "self_projection_provider": "method_vectorcall_FASTCALL_KEYWORDS",
+        "semantic_sha256": "5ddbf57c7f45de203d7c38c01e894478e6d2fe1a4070a6a6f9b8cf57ff22fdb5",
+        "source_slices": [
+          {
+            "end_line": 5199,
+            "role": "fast-provider",
+            "semantic_sha256": "61f0865098b325aafdda2b57702b56ad0b1b913ab8b7237a289707fd7a256554",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "069029c6337e61a77cfa6f9a66166995dfe03fa29b3f36efbb2ffcb6bfab26ce",
+            "start_line": 5172,
+            "symbol": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS"
+          },
+          {
+            "end_line": 887,
+            "role": "fast-native-provider",
+            "semantic_sha256": "3f54b35bd01ebc70b82c6602231fb9f91b79fe9550ffae03baa7c6b5ec2a7258",
+            "source_file": "Python/ceval.c",
+            "source_sha256": "b1c2440c6c712b58eb872201c38246d46ab599175e80bc9ce8ba906a1ca7a1a9",
+            "start_line": 869,
+            "symbol": "_PyCallMethodDescriptorFastWithKeywords_StackRef"
+          },
+          {
+            "end_line": 4426,
+            "role": "generic-call-shift",
+            "semantic_sha256": "acd172f8cb3e21ae4c05d54afcf402a3420697d67708ae3926de3c6b634b6960",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "77318a08ff06ebf5431c49a373f74122b793a1f12a56a5a81caa914980d37896",
+            "start_line": 4378,
+            "symbol": "_DO_CALL"
+          },
+          {
+            "end_line": 802,
+            "role": "generic-entry",
+            "semantic_sha256": "9181570591218634c8e39a0995b7cee2286dc7a5e580ff8503ee4016bf9c8366",
+            "source_file": "Python/ceval.c",
+            "source_sha256": "1801b3a28db61f4d40c4552ac3e7a11a50eac75a034eba8ddd036d94f6cca227",
+            "start_line": 746,
+            "symbol": "_Py_VectorCallInstrumentation_StackRefSteal"
+          },
+          {
+            "end_line": 329,
+            "role": "vectorcall-provider",
+            "semantic_sha256": "cc5d1ec026dfae2cebcde392e02fa0de75662a85161017411108b6e424195fb5",
+            "source_file": "Objects/call.c",
+            "source_sha256": "2e0ba658e6f3836c762df0198fd64f4b72d246c7cbebc3203339c2edefb1ac63",
+            "start_line": 323,
+            "symbol": "PyObject_Vectorcall"
+          },
+          {
+            "end_line": 146,
+            "role": "vectorcall-tstate",
+            "semantic_sha256": "8c397c722bee795c531315c43ede622717102a15e971c32df787b63bf88036c8",
+            "source_file": "Include/internal/pycore_call.h",
+            "source_sha256": "36a5c4102885b91596ab0c95725843cd3758d8397a390c7cb879fac8d61d6ff3",
+            "start_line": 129,
+            "symbol": "_PyObject_VectorcallTstate"
+          },
+          {
+            "end_line": 107,
+            "role": "vectorcall-selector",
+            "semantic_sha256": "0594459df4b9a5a891b0460bb8075ead6b01515c179af9f4aa8d21e7afdf8af3",
+            "source_file": "Include/internal/pycore_call.h",
+            "source_sha256": "fd227c7cf4692f4eb7d9d2abc2d4104adaffcc33ebff3e8e0baed4aed2966d78",
+            "start_line": 91,
+            "symbol": "_PyVectorcall_FunctionInline"
+          },
+          {
+            "end_line": 978,
+            "role": "vectorcall-constructor",
+            "semantic_sha256": "2217450d1977c26405a7725d8dbfd5ea5d055be0ec06feefce8e707ad9d3c833",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "ec78b5785ae9800a040d8642a604efd5bf11abe02c1c7240e29286478e0c5065",
+            "start_line": 935,
+            "symbol": "PyDescr_NewMethod"
+          },
+          {
+            "end_line": 424,
+            "role": "selected-vectorcall",
+            "semantic_sha256": "030974894e01206a3117a563897e2c41751d4a36a3abaecca1b065933155d09a",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "89712f0d8d2ad2eabb663a1c8d90ff2a8a57ac011ac57d9433400ce051e1238d",
+            "start_line": 408,
+            "symbol": "method_vectorcall_FASTCALL_KEYWORDS"
+          },
+          {
+            "end_line": 293,
+            "role": "method-validation",
+            "semantic_sha256": "1e1573d30276c69e7d0b2620b2221d41fdf00f222adb6c98b7eb53a13f112aac",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "b36c664ea349cd742a51d6c30ca6072d6042b2e3512de83113987744cffe0836",
+            "start_line": 267,
+            "symbol": "method_check_args"
+          },
+          {
+            "end_line": 92,
+            "role": "receiver-validation",
+            "semantic_sha256": "870c6872311e386a771fb9bf3a76b5f1544745f1c756c3f8927f643909fd96cf",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "05335d960a9ce60433a0dff1d04a8395b50f989c15a3629cb3b5d1180f94dea1",
+            "start_line": 80,
+            "symbol": "descr_check"
+          },
+          {
+            "end_line": 304,
+            "role": "native-entry-projection",
+            "semantic_sha256": "b4fe6f1c84e83bf3d4abd86bf95f01bb7e1740535f7d26f32d3f3130c86decff",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "0a2fb074b68b5ae547f248779c0017d2940bf73b41260f571d9170a9f33508c3",
+            "start_line": 298,
+            "symbol": "method_enter_call"
+          },
+          {
+            "end_line": 236,
+            "role": "recursion-entry",
+            "semantic_sha256": "360521adcd71749a13e58df5aa51ea72036170443416f3fbd9c977317676d23c",
+            "source_file": "Include/internal/pycore_ceval.h",
+            "source_sha256": "1d351bf8bd4b952df01e953898a7b8e9eb655ed6e2bc3a8748acf468b096c313",
+            "start_line": 233,
+            "symbol": "_Py_EnterRecursiveCallTstate"
+          },
+          {
+            "end_line": 245,
+            "role": "recursion-restore",
+            "semantic_sha256": "0b590e4a3334a122942e1e734b4cc896f6a352e3b23796433dc78940fea182b9",
+            "source_file": "Include/internal/pycore_ceval.h",
+            "source_sha256": "9dcfe89cecbf64382f443ceb2902b01673a515aeeaf774aa6a10a3a298966f77",
+            "start_line": 243,
+            "symbol": "_Py_LeaveRecursiveCallTstate"
+          },
+          {
+            "end_line": 71,
+            "role": "result-validation",
+            "semantic_sha256": "42a0bb4388362cf6e1c054f0e0f358a42f76d44e58f71724e3fbd8cfb416b4c2",
+            "source_file": "Objects/call.c",
+            "source_sha256": "687a7c96de80ee6bf01e68ce4aea6e58fe2eac9e750e244fa62767720692f125",
+            "start_line": 25,
+            "symbol": "_Py_CheckFunctionResult"
+          }
+        ],
+        "variant_id": "descriptor-fastcall-keywords",
+        "vectorcall_constructor_provider": "PyDescr_NewMethod",
+        "vectorcall_provider": "PyObject_Vectorcall",
+        "vectorcall_selector_provider": "_PyVectorcall_FunctionInline",
+        "vectorcall_tstate_provider": "_PyObject_VectorcallTstate"
+      },
       "opcode": 160,
       "producer_consumer_protocol": "no-semantic-cache+specialize-method-descriptor-route",
       "route_binding_capability": "call-method-descriptor-install-route:descriptor-fast-keywords",
@@ -326,6 +801,251 @@
         "_POP_TOP",
         "_CHECK_PERIODIC_AT_END"
       ],
+      "observable_ir": {
+        "binding_sha256": "d4889b03185ddd7bc088092d84003bddfaf6b12c26143fc87df400890e4aaaf5",
+        "fast_guard_effect_protocol": "guard-evaluation-prefix-before-native-action",
+        "fast_guard_layout_kind": "separate-prefix-members",
+        "fast_guard_source_bindings": [
+          {
+            "end_line": 5243,
+            "role": "fast-guard-0",
+            "semantic_sha256": "91af75811f1edc122a5409bab735660297102609c96a41458b02dd36a379f494",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "e43d8d95182b701bed60becd292630bf84f9707c4813cad39bfc43fd460b24cd",
+            "start_line": 5230,
+            "symbol": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS"
+          },
+          {
+            "end_line": 5123,
+            "role": "fast-guard-1",
+            "semantic_sha256": "ebfc7e01be0cfe0ff160453e7fd73aef45f65c674997bd6dcd471ac4664d0700",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "02528f88a33143c01eeba3af3c087d17120dd2c3249af6e101fcbba749397c1c",
+            "start_line": 5121,
+            "symbol": "_CHECK_RECURSION_LIMIT"
+          }
+        ],
+        "fast_provider": "_CALL_METHOD_DESCRIPTOR_NOARGS",
+        "generic_entry_provider": "_Py_VectorCallInstrumentation_StackRefSteal",
+        "generic_frame_type_symbol": "PyFunction_Type",
+        "generic_only_observable_effects": [
+          "generic-method-descriptor-validation-observation",
+          "generic-recursion-entry-and-restore-observation",
+          "generic-function-result-validation-observation"
+        ],
+        "generic_opcode_symbol": "CALL",
+        "generic_opcode_value": 50,
+        "generic_path_predicates": [
+          [
+            "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+            "false"
+          ],
+          [
+            "opcode == INSTRUMENTED_CALL",
+            "false"
+          ]
+        ],
+        "grammar_id": "cpython.call.exact-method-descriptor.guard-selected-native-payload.v1",
+        "guard_type_symbol": "PyMethodDescr_Type",
+        "instrumented_opcode_symbol": "INSTRUMENTED_CALL",
+        "instrumented_opcode_value": 249,
+        "nargs_projection_provider": "PyVectorcall_NARGS",
+        "native_entry_projection_provider": "method_enter_call",
+        "observable_preconditions": [
+          {
+            "binding_sha256": "b28af4e66f00ed42e3d999ba73ec37306d108640bc9a1162b4d4f8d66738bc6c",
+            "normalized_condition": "exact-receiver+guarded-arity+null-keywords-imply-method-validation-success",
+            "semantic_kind": "method-descriptor-validation-success",
+            "semantic_sha256": "fcf18403c455bf548398b19af874cbc2b015205d4fe3ad505271f5e66e355048",
+            "source_expression": "! Py_IS_TYPE ( method , & PyMethodDescr_Type ) && method -> d_method -> ml_flags != METH_NOARGS && total_args != 1 && ! Py_IS_TYPE ( self , method -> d_common . d_type ) && _Py_ReachedRecursionLimit ( tstate ) && nargs < 1 && funcstr != NULL && descr_check ( ( PyDescrObject * ) func , self ) < 0 && kwnames && PyTuple_GET_SIZE ( kwnames ) && funcstr != NULL && ! PyObject_TypeCheck ( obj , descr -> d_type )",
+            "source_roles": [
+              "fast-provider",
+              "generic-call-shift",
+              "selected-vectorcall",
+              "method-validation",
+              "receiver-validation"
+            ]
+          },
+          {
+            "binding_sha256": "fac06191c6c44e696df2e6b88b6f5caabe1595d8f0a987ea1340cfd0c57fa620",
+            "normalized_condition": "recursion-entry-expression-evaluates-zero-and-restore-has-no-observable-effect",
+            "semantic_kind": "recursion-entry-success",
+            "semantic_sha256": "2957ccc2523b79f22a7cf2112008e56199c170fb53687f923aa3a1bc1ff4fc32",
+            "source_expression": "( _Py_ReachedRecursionLimit ( tstate ) && _Py_CheckRecursiveCall ( tstate , where ) )",
+            "source_roles": [
+              "native-entry-projection",
+              "recursion-entry",
+              "recursion-restore"
+            ]
+          },
+          {
+            "binding_sha256": "421987396bb03cf4b8e567af5d727cbd941e5e62a1e25f7641cd259e126a5bab",
+            "normalized_condition": "result-nonnull-xor-error-set",
+            "semantic_kind": "native-result-error-coherence",
+            "semantic_sha256": "a39a0c40b5b8f04b6667f2e7ce49f7f98bea6c2cdca4fe1a367ebe6857839592",
+            "source_expression": "( res_o != NULL ) ^ ( _PyErr_Occurred ( tstate ) != NULL )",
+            "source_roles": [
+              "fast-native-provider",
+              "vectorcall-tstate",
+              "result-validation"
+            ]
+          }
+        ],
+        "payload_components": [
+          "native-entrypoint",
+          "self",
+          "argument-vector",
+          "positional-arity",
+          "keyword-names"
+        ],
+        "payload_dataflow_kind": "method-noargs-same-entry+receiver+null-argument",
+        "schema_version": 1,
+        "selected_vectorcall_provider": "method_vectorcall_NOARGS",
+        "self_projection_provider": "method_vectorcall_NOARGS",
+        "semantic_sha256": "c84b48342fe69a76069993b81e23a3341123b1c23cadef5245ae190d8f0fb156",
+        "source_slices": [
+          {
+            "end_line": 5267,
+            "role": "fast-provider",
+            "semantic_sha256": "5cca5517981d8bd1a028761e1b498c16904b3770303260e598c434b120884d32",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "c1d660f290ba6399333976719e28dbfa114a3f1016b314875121e5aa0b569f56",
+            "start_line": 5245,
+            "symbol": "_CALL_METHOD_DESCRIPTOR_NOARGS"
+          },
+          {
+            "end_line": 5267,
+            "role": "fast-native-provider",
+            "semantic_sha256": "5cca5517981d8bd1a028761e1b498c16904b3770303260e598c434b120884d32",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "c1d660f290ba6399333976719e28dbfa114a3f1016b314875121e5aa0b569f56",
+            "start_line": 5245,
+            "symbol": "_CALL_METHOD_DESCRIPTOR_NOARGS"
+          },
+          {
+            "end_line": 4426,
+            "role": "generic-call-shift",
+            "semantic_sha256": "acd172f8cb3e21ae4c05d54afcf402a3420697d67708ae3926de3c6b634b6960",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "77318a08ff06ebf5431c49a373f74122b793a1f12a56a5a81caa914980d37896",
+            "start_line": 4378,
+            "symbol": "_DO_CALL"
+          },
+          {
+            "end_line": 802,
+            "role": "generic-entry",
+            "semantic_sha256": "9181570591218634c8e39a0995b7cee2286dc7a5e580ff8503ee4016bf9c8366",
+            "source_file": "Python/ceval.c",
+            "source_sha256": "1801b3a28db61f4d40c4552ac3e7a11a50eac75a034eba8ddd036d94f6cca227",
+            "start_line": 746,
+            "symbol": "_Py_VectorCallInstrumentation_StackRefSteal"
+          },
+          {
+            "end_line": 329,
+            "role": "vectorcall-provider",
+            "semantic_sha256": "cc5d1ec026dfae2cebcde392e02fa0de75662a85161017411108b6e424195fb5",
+            "source_file": "Objects/call.c",
+            "source_sha256": "2e0ba658e6f3836c762df0198fd64f4b72d246c7cbebc3203339c2edefb1ac63",
+            "start_line": 323,
+            "symbol": "PyObject_Vectorcall"
+          },
+          {
+            "end_line": 146,
+            "role": "vectorcall-tstate",
+            "semantic_sha256": "8c397c722bee795c531315c43ede622717102a15e971c32df787b63bf88036c8",
+            "source_file": "Include/internal/pycore_call.h",
+            "source_sha256": "36a5c4102885b91596ab0c95725843cd3758d8397a390c7cb879fac8d61d6ff3",
+            "start_line": 129,
+            "symbol": "_PyObject_VectorcallTstate"
+          },
+          {
+            "end_line": 107,
+            "role": "vectorcall-selector",
+            "semantic_sha256": "0594459df4b9a5a891b0460bb8075ead6b01515c179af9f4aa8d21e7afdf8af3",
+            "source_file": "Include/internal/pycore_call.h",
+            "source_sha256": "fd227c7cf4692f4eb7d9d2abc2d4104adaffcc33ebff3e8e0baed4aed2966d78",
+            "start_line": 91,
+            "symbol": "_PyVectorcall_FunctionInline"
+          },
+          {
+            "end_line": 978,
+            "role": "vectorcall-constructor",
+            "semantic_sha256": "2217450d1977c26405a7725d8dbfd5ea5d055be0ec06feefce8e707ad9d3c833",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "ec78b5785ae9800a040d8642a604efd5bf11abe02c1c7240e29286478e0c5065",
+            "start_line": 935,
+            "symbol": "PyDescr_NewMethod"
+          },
+          {
+            "end_line": 451,
+            "role": "selected-vectorcall",
+            "semantic_sha256": "586d377946c1fed94d17844c3489bf5a898ebe95941f7c41744a4317c09090cd",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "c7130e526bfed36116221b60ce5696fb211e64a1ea3a819b3e6af6a8a8857099",
+            "start_line": 427,
+            "symbol": "method_vectorcall_NOARGS"
+          },
+          {
+            "end_line": 293,
+            "role": "method-validation",
+            "semantic_sha256": "1e1573d30276c69e7d0b2620b2221d41fdf00f222adb6c98b7eb53a13f112aac",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "b36c664ea349cd742a51d6c30ca6072d6042b2e3512de83113987744cffe0836",
+            "start_line": 267,
+            "symbol": "method_check_args"
+          },
+          {
+            "end_line": 92,
+            "role": "receiver-validation",
+            "semantic_sha256": "870c6872311e386a771fb9bf3a76b5f1544745f1c756c3f8927f643909fd96cf",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "05335d960a9ce60433a0dff1d04a8395b50f989c15a3629cb3b5d1180f94dea1",
+            "start_line": 80,
+            "symbol": "descr_check"
+          },
+          {
+            "end_line": 304,
+            "role": "native-entry-projection",
+            "semantic_sha256": "b4fe6f1c84e83bf3d4abd86bf95f01bb7e1740535f7d26f32d3f3130c86decff",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "0a2fb074b68b5ae547f248779c0017d2940bf73b41260f571d9170a9f33508c3",
+            "start_line": 298,
+            "symbol": "method_enter_call"
+          },
+          {
+            "end_line": 236,
+            "role": "recursion-entry",
+            "semantic_sha256": "360521adcd71749a13e58df5aa51ea72036170443416f3fbd9c977317676d23c",
+            "source_file": "Include/internal/pycore_ceval.h",
+            "source_sha256": "1d351bf8bd4b952df01e953898a7b8e9eb655ed6e2bc3a8748acf468b096c313",
+            "start_line": 233,
+            "symbol": "_Py_EnterRecursiveCallTstate"
+          },
+          {
+            "end_line": 245,
+            "role": "recursion-restore",
+            "semantic_sha256": "0b590e4a3334a122942e1e734b4cc896f6a352e3b23796433dc78940fea182b9",
+            "source_file": "Include/internal/pycore_ceval.h",
+            "source_sha256": "9dcfe89cecbf64382f443ceb2902b01673a515aeeaf774aa6a10a3a298966f77",
+            "start_line": 243,
+            "symbol": "_Py_LeaveRecursiveCallTstate"
+          },
+          {
+            "end_line": 71,
+            "role": "result-validation",
+            "semantic_sha256": "42a0bb4388362cf6e1c054f0e0f358a42f76d44e58f71724e3fbd8cfb416b4c2",
+            "source_file": "Objects/call.c",
+            "source_sha256": "687a7c96de80ee6bf01e68ce4aea6e58fe2eac9e750e244fa62767720692f125",
+            "start_line": 25,
+            "symbol": "_Py_CheckFunctionResult"
+          }
+        ],
+        "variant_id": "descriptor-noargs",
+        "vectorcall_constructor_provider": "PyDescr_NewMethod",
+        "vectorcall_provider": "PyObject_Vectorcall",
+        "vectorcall_selector_provider": "_PyVectorcall_FunctionInline",
+        "vectorcall_tstate_provider": "_PyObject_VectorcallTstate"
+      },
       "opcode": 161,
       "producer_consumer_protocol": "no-semantic-cache+specialize-method-descriptor-route",
       "route_binding_capability": "call-method-descriptor-install-route:descriptor-noargs",
@@ -445,6 +1165,251 @@
         "_POP_TOP",
         "_CHECK_PERIODIC_AT_END"
       ],
+      "observable_ir": {
+        "binding_sha256": "ee9bb69b6440854bb3fd4792b455af15481f12aed6883a19cf5a4046b9d6e4e6",
+        "fast_guard_effect_protocol": "guard-evaluation-prefix-before-native-action",
+        "fast_guard_layout_kind": "separate-prefix-members",
+        "fast_guard_source_bindings": [
+          {
+            "end_line": 5094,
+            "role": "fast-guard-0",
+            "semantic_sha256": "eeeae01c4a722c42c7e36539c872864987f8c9f32e15ded6721a5d4ec2850c77",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "b8bf0035c82907dfacab0a79a62c4b6dd6074045591b0f08e16436919dcd3bb0",
+            "start_line": 5081,
+            "symbol": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O"
+          },
+          {
+            "end_line": 5123,
+            "role": "fast-guard-1",
+            "semantic_sha256": "ebfc7e01be0cfe0ff160453e7fd73aef45f65c674997bd6dcd471ac4664d0700",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "02528f88a33143c01eeba3af3c087d17120dd2c3249af6e101fcbba749397c1c",
+            "start_line": 5121,
+            "symbol": "_CHECK_RECURSION_LIMIT"
+          }
+        ],
+        "fast_provider": "_CALL_METHOD_DESCRIPTOR_O",
+        "generic_entry_provider": "_Py_VectorCallInstrumentation_StackRefSteal",
+        "generic_frame_type_symbol": "PyFunction_Type",
+        "generic_only_observable_effects": [
+          "generic-method-descriptor-validation-observation",
+          "generic-recursion-entry-and-restore-observation",
+          "generic-function-result-validation-observation"
+        ],
+        "generic_opcode_symbol": "CALL",
+        "generic_opcode_value": 50,
+        "generic_path_predicates": [
+          [
+            "Py_TYPE ( callable_o ) == & PyFunction_Type && ! IS_PEP523_HOOKED ( tstate ) && ( ( PyFunctionObject * ) callable_o ) -> vectorcall == _PyFunction_Vectorcall",
+            "false"
+          ],
+          [
+            "opcode == INSTRUMENTED_CALL",
+            "false"
+          ]
+        ],
+        "grammar_id": "cpython.call.exact-method-descriptor.guard-selected-native-payload.v1",
+        "guard_type_symbol": "PyMethodDescr_Type",
+        "instrumented_opcode_symbol": "INSTRUMENTED_CALL",
+        "instrumented_opcode_value": 249,
+        "nargs_projection_provider": "PyVectorcall_NARGS",
+        "native_entry_projection_provider": "method_enter_call",
+        "observable_preconditions": [
+          {
+            "binding_sha256": "ff1f101a6ebafa175e4f72aa802be8d94c09ed1cc18362eaa6e96f33e37e599c",
+            "normalized_condition": "exact-receiver+guarded-arity+null-keywords-imply-method-validation-success",
+            "semantic_kind": "method-descriptor-validation-success",
+            "semantic_sha256": "fcf18403c455bf548398b19af874cbc2b015205d4fe3ad505271f5e66e355048",
+            "source_expression": "! Py_IS_TYPE ( method , & PyMethodDescr_Type ) && method -> d_method -> ml_flags != METH_O && total_args != 2 && ! Py_IS_TYPE ( self , method -> d_common . d_type ) && _Py_ReachedRecursionLimit ( tstate ) && nargs < 1 && funcstr != NULL && descr_check ( ( PyDescrObject * ) func , self ) < 0 && kwnames && PyTuple_GET_SIZE ( kwnames ) && funcstr != NULL && ! PyObject_TypeCheck ( obj , descr -> d_type )",
+            "source_roles": [
+              "fast-provider",
+              "generic-call-shift",
+              "selected-vectorcall",
+              "method-validation",
+              "receiver-validation"
+            ]
+          },
+          {
+            "binding_sha256": "fac06191c6c44e696df2e6b88b6f5caabe1595d8f0a987ea1340cfd0c57fa620",
+            "normalized_condition": "recursion-entry-expression-evaluates-zero-and-restore-has-no-observable-effect",
+            "semantic_kind": "recursion-entry-success",
+            "semantic_sha256": "2957ccc2523b79f22a7cf2112008e56199c170fb53687f923aa3a1bc1ff4fc32",
+            "source_expression": "( _Py_ReachedRecursionLimit ( tstate ) && _Py_CheckRecursiveCall ( tstate , where ) )",
+            "source_roles": [
+              "native-entry-projection",
+              "recursion-entry",
+              "recursion-restore"
+            ]
+          },
+          {
+            "binding_sha256": "47acc148277872ee59fe750835c7f626a5799a9c61bfd03be8b08a6b82f2643b",
+            "normalized_condition": "result-nonnull-xor-error-set",
+            "semantic_kind": "native-result-error-coherence",
+            "semantic_sha256": "a39a0c40b5b8f04b6667f2e7ce49f7f98bea6c2cdca4fe1a367ebe6857839592",
+            "source_expression": "( res_o != NULL ) ^ ( _PyErr_Occurred ( tstate ) != NULL )",
+            "source_roles": [
+              "fast-native-provider",
+              "vectorcall-tstate",
+              "result-validation"
+            ]
+          }
+        ],
+        "payload_components": [
+          "native-entrypoint",
+          "self",
+          "argument-vector",
+          "positional-arity",
+          "keyword-names"
+        ],
+        "payload_dataflow_kind": "method-one-arg-same-entry+receiver+single-argument",
+        "schema_version": 1,
+        "selected_vectorcall_provider": "method_vectorcall_O",
+        "self_projection_provider": "method_vectorcall_O",
+        "semantic_sha256": "89e899fd19a7e837ca249f0fd8d0d7f29b9539fd0226a0dac154d5e9fa809733",
+        "source_slices": [
+          {
+            "end_line": 5119,
+            "role": "fast-provider",
+            "semantic_sha256": "4b90fae71ab1312ff5d8b3c0590bcb48decac17fd442962516211e9b36b5c64a",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "45326cd4f5a294bdc4966f0877109aa9a5ff49e04ae88cc72bc68c723c8de80e",
+            "start_line": 5096,
+            "symbol": "_CALL_METHOD_DESCRIPTOR_O"
+          },
+          {
+            "end_line": 5119,
+            "role": "fast-native-provider",
+            "semantic_sha256": "4b90fae71ab1312ff5d8b3c0590bcb48decac17fd442962516211e9b36b5c64a",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "45326cd4f5a294bdc4966f0877109aa9a5ff49e04ae88cc72bc68c723c8de80e",
+            "start_line": 5096,
+            "symbol": "_CALL_METHOD_DESCRIPTOR_O"
+          },
+          {
+            "end_line": 4426,
+            "role": "generic-call-shift",
+            "semantic_sha256": "acd172f8cb3e21ae4c05d54afcf402a3420697d67708ae3926de3c6b634b6960",
+            "source_file": "Python/bytecodes.c",
+            "source_sha256": "77318a08ff06ebf5431c49a373f74122b793a1f12a56a5a81caa914980d37896",
+            "start_line": 4378,
+            "symbol": "_DO_CALL"
+          },
+          {
+            "end_line": 802,
+            "role": "generic-entry",
+            "semantic_sha256": "9181570591218634c8e39a0995b7cee2286dc7a5e580ff8503ee4016bf9c8366",
+            "source_file": "Python/ceval.c",
+            "source_sha256": "1801b3a28db61f4d40c4552ac3e7a11a50eac75a034eba8ddd036d94f6cca227",
+            "start_line": 746,
+            "symbol": "_Py_VectorCallInstrumentation_StackRefSteal"
+          },
+          {
+            "end_line": 329,
+            "role": "vectorcall-provider",
+            "semantic_sha256": "cc5d1ec026dfae2cebcde392e02fa0de75662a85161017411108b6e424195fb5",
+            "source_file": "Objects/call.c",
+            "source_sha256": "2e0ba658e6f3836c762df0198fd64f4b72d246c7cbebc3203339c2edefb1ac63",
+            "start_line": 323,
+            "symbol": "PyObject_Vectorcall"
+          },
+          {
+            "end_line": 146,
+            "role": "vectorcall-tstate",
+            "semantic_sha256": "8c397c722bee795c531315c43ede622717102a15e971c32df787b63bf88036c8",
+            "source_file": "Include/internal/pycore_call.h",
+            "source_sha256": "36a5c4102885b91596ab0c95725843cd3758d8397a390c7cb879fac8d61d6ff3",
+            "start_line": 129,
+            "symbol": "_PyObject_VectorcallTstate"
+          },
+          {
+            "end_line": 107,
+            "role": "vectorcall-selector",
+            "semantic_sha256": "0594459df4b9a5a891b0460bb8075ead6b01515c179af9f4aa8d21e7afdf8af3",
+            "source_file": "Include/internal/pycore_call.h",
+            "source_sha256": "fd227c7cf4692f4eb7d9d2abc2d4104adaffcc33ebff3e8e0baed4aed2966d78",
+            "start_line": 91,
+            "symbol": "_PyVectorcall_FunctionInline"
+          },
+          {
+            "end_line": 978,
+            "role": "vectorcall-constructor",
+            "semantic_sha256": "2217450d1977c26405a7725d8dbfd5ea5d055be0ec06feefce8e707ad9d3c833",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "ec78b5785ae9800a040d8642a604efd5bf11abe02c1c7240e29286478e0c5065",
+            "start_line": 935,
+            "symbol": "PyDescr_NewMethod"
+          },
+          {
+            "end_line": 479,
+            "role": "selected-vectorcall",
+            "semantic_sha256": "cce5f2f346b812803a0490961837d751f8727ddb01fb700fd68441e0efd8b968",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "a25ff87d718c05f55963ecfffdc953eecaa461ce8bf6dc85d6ba0c94477c9f8f",
+            "start_line": 454,
+            "symbol": "method_vectorcall_O"
+          },
+          {
+            "end_line": 293,
+            "role": "method-validation",
+            "semantic_sha256": "1e1573d30276c69e7d0b2620b2221d41fdf00f222adb6c98b7eb53a13f112aac",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "b36c664ea349cd742a51d6c30ca6072d6042b2e3512de83113987744cffe0836",
+            "start_line": 267,
+            "symbol": "method_check_args"
+          },
+          {
+            "end_line": 92,
+            "role": "receiver-validation",
+            "semantic_sha256": "870c6872311e386a771fb9bf3a76b5f1544745f1c756c3f8927f643909fd96cf",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "05335d960a9ce60433a0dff1d04a8395b50f989c15a3629cb3b5d1180f94dea1",
+            "start_line": 80,
+            "symbol": "descr_check"
+          },
+          {
+            "end_line": 304,
+            "role": "native-entry-projection",
+            "semantic_sha256": "b4fe6f1c84e83bf3d4abd86bf95f01bb7e1740535f7d26f32d3f3130c86decff",
+            "source_file": "Objects/descrobject.c",
+            "source_sha256": "0a2fb074b68b5ae547f248779c0017d2940bf73b41260f571d9170a9f33508c3",
+            "start_line": 298,
+            "symbol": "method_enter_call"
+          },
+          {
+            "end_line": 236,
+            "role": "recursion-entry",
+            "semantic_sha256": "360521adcd71749a13e58df5aa51ea72036170443416f3fbd9c977317676d23c",
+            "source_file": "Include/internal/pycore_ceval.h",
+            "source_sha256": "1d351bf8bd4b952df01e953898a7b8e9eb655ed6e2bc3a8748acf468b096c313",
+            "start_line": 233,
+            "symbol": "_Py_EnterRecursiveCallTstate"
+          },
+          {
+            "end_line": 245,
+            "role": "recursion-restore",
+            "semantic_sha256": "0b590e4a3334a122942e1e734b4cc896f6a352e3b23796433dc78940fea182b9",
+            "source_file": "Include/internal/pycore_ceval.h",
+            "source_sha256": "9dcfe89cecbf64382f443ceb2902b01673a515aeeaf774aa6a10a3a298966f77",
+            "start_line": 243,
+            "symbol": "_Py_LeaveRecursiveCallTstate"
+          },
+          {
+            "end_line": 71,
+            "role": "result-validation",
+            "semantic_sha256": "42a0bb4388362cf6e1c054f0e0f358a42f76d44e58f71724e3fbd8cfb416b4c2",
+            "source_file": "Objects/call.c",
+            "source_sha256": "687a7c96de80ee6bf01e68ce4aea6e58fe2eac9e750e244fa62767720692f125",
+            "start_line": 25,
+            "symbol": "_Py_CheckFunctionResult"
+          }
+        ],
+        "variant_id": "descriptor-one-arg",
+        "vectorcall_constructor_provider": "PyDescr_NewMethod",
+        "vectorcall_provider": "PyObject_Vectorcall",
+        "vectorcall_selector_provider": "_PyVectorcall_FunctionInline",
+        "vectorcall_tstate_provider": "_PyObject_VectorcallTstate"
+      },
       "opcode": 162,
       "producer_consumer_protocol": "no-semantic-cache+specialize-method-descriptor-route",
       "route_binding_capability": "call-method-descriptor-install-route:descriptor-one-arg",
